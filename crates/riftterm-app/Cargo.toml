@@ -1,0 +1,15 @@
+[package]
+name = "riftterm-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "NetLite"
+path = "src/main.rs"
+
+[dependencies]
+gpui-kit = "0.8"
+vt100 = "0.18.1"
+riftterm-terminal = { path = "../riftterm-terminal" }
+riftterm-ui = { path = "../riftterm-ui" }

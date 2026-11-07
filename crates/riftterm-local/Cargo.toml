@@ -1,0 +1,20 @@
+[package]
+name = "riftterm-local"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+# Windows ConPTY is implemented with dynamic kernel32 binding (no `windows`
+# crate), keeping the dependency footprint minimal. Unix uses libc for the
+# canonical forkpty() backend.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+# The integration test feeds collected output through the real terminal core to
+# verify the bytes that arrive over the pty render correctly.
+riftterm-terminal = { path = "../riftterm-terminal" }
