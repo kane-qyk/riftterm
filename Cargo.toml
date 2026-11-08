@@ -5,6 +5,7 @@ members = [
     "crates/riftterm-terminal",
     "crates/riftterm-ui",
     "crates/riftterm-local",
+    "crates/riftterm-ssh",
 ]
 
 [workspace.package]

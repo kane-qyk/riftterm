@@ -1,0 +1,25 @@
+[package]
+name = "riftterm-ssh"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+# russh 0.63 uses the `ssh-key` crate (re-exported as `russh::keys`) for key
+# parsing, fingerprinting and known_hosts. We use the `ring` cipher backend
+# (pure-cc, needs only a C compiler) instead of the default `aws-lc-rs`
+# (which needs cmake), and keep rsa for rsa host-key signatures.
+russh = { version = "0.63", default-features = false, features = [
+    "ring",
+    "flate2",
+    "rsa",
+] }
+tokio = { version = "1", features = ["rt", "net", "sync", "time", "macros", "rt-multi-thread", "test-util"] }
+tracing = "0.1"
+thiserror = "1"
+
+[dev-dependencies]
+riftterm-terminal = { path = "../riftterm-terminal" }
