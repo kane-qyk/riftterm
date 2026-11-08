@@ -116,7 +116,9 @@ impl Render for TerminalView {
         let grid = self.terminal.lock().unwrap().visible_grid();
 
         // Inherit the window's text style; per-run we only override color.
-        let base = window.text_style().clone();
+        // A monospace family keeps every cell the same width so columns line up.
+        let mut base = window.text_style().clone();
+        base.font_family = "DejaVu Sans Mono".into();
         let default_fg = base.color;
         let default_bg = base.background_color;
 
@@ -124,6 +126,13 @@ impl Render for TerminalView {
         // character. Wide characters occupy two columns but store a single
         // cell; the continuation column is skipped so the string stays
         // column-aligned.
+        //
+        // `StyledText::with_runs` treats each `run.len` as a byte offset into
+        // the *whole* string, so runs must tile it contiguously: every byte —
+        // including the `'\n'` row separators — needs exactly one run or GPUI
+        // panics with "invalid text run". The newline run uses the base style
+        // (no glyph); each cell's own run already carries the full-bleed
+        // background, so rows stay fully painted.
         let mut text = String::new();
         let mut runs: Vec<TextRun> = Vec::new();
 
@@ -176,7 +185,9 @@ impl Render for TerminalView {
                 }
             }
             if row + 1 < grid.rows {
+                // Run for the newline so the byte offsets stay contiguous.
                 text.push('\n');
+                runs.push(base.to_run(1));
             }
         }
 

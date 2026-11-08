@@ -5,7 +5,7 @@
 //! go through that master fd; terminal size is tuned with `ioctl(TIOCSWINSZ)`.
 
 use std::error::Error;
-use std::ffi::{CStr, CString};
+use std::ffi::{c_void, CString};
 use std::os::raw::{c_char, c_int};
 use std::ptr;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -52,14 +52,13 @@ impl UnixPty {
 
         // Inheritable environment: merge `spec.env` into the current environment.
         for (key, value) in &spec.env {
-            std::env::set_var(key, value);
+            unsafe { std::env::set_var(key, value) };
         }
 
         let mut master_fd: c_int = 0;
         let pid = unsafe {
             libc::forkpty(
                 &mut master_fd,
-                ptr::null_mut(),
                 ptr::null_mut(),
                 ptr::null_mut(),
                 ptr::null_mut(),
@@ -76,7 +75,7 @@ impl UnixPty {
                 libc::execvp(argv_ptrs[0], argv_ptrs.as_mut_ptr());
             }
             // Only reached if execvp failed.
-            std::process::_exit(127);
+            std::process::exit(127);
         }
 
         // Parent: apply the initial terminal size.
@@ -105,10 +104,10 @@ impl UnixPty {
         let mut status: c_int = 0;
         let ret = unsafe { libc::waitpid(self.pid, &mut status, libc::WNOHANG) };
         if ret == self.pid {
-            let code = if unsafe { libc::WIFEXITED(status) } {
-                Some(unsafe { libc::WEXITSTATUS(status) } as i32)
-            } else if unsafe { libc::WIFSIGNALED(status) } {
-                Some(-(unsafe { libc::WTERMSIG(status) } as i32))
+            let code = if libc::WIFEXITED(status) {
+                Some(libc::WEXITSTATUS(status) as i32)
+            } else if libc::WIFSIGNALED(status) {
+                Some(-(libc::WTERMSIG(status) as i32))
             } else {
                 None
             };
@@ -126,7 +125,7 @@ impl Pty for UnixPty {
             return;
         }
         // Best-effort: a killed/gone child just drops the write.
-        let _ = unsafe { libc::write(self.master_fd, bytes.as_ptr(), bytes.len()) };
+        let _ = unsafe { libc::write(self.master_fd, bytes.as_ptr() as *const c_void, bytes.len()) };
     }
 
     fn resize(&self, rows: u16, cols: u16) {
@@ -142,7 +141,7 @@ impl Pty for UnixPty {
     fn read(&self, buf: &mut [u8]) -> ReadOutcome {
         loop {
             let n =
-                unsafe { libc::read(self.master_fd, buf.as_mut_ptr() as *mut c_char, buf.len()) };
+                unsafe { libc::read(self.master_fd, buf.as_mut_ptr() as *mut c_void, buf.len()) };
             if n < 0 {
                 let err = std::io::Error::last_os_error();
                 match err.kind() {

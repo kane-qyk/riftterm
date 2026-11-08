@@ -13,3 +13,4 @@ gpui-kit = "0.8"
 vt100 = "0.18.1"
 riftterm-terminal = { path = "../riftterm-terminal" }
 riftterm-ui = { path = "../riftterm-ui" }
+riftterm-local = { path = "../riftterm-local" }

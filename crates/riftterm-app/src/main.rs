@@ -1,29 +1,26 @@
-use std::sync::{Arc, Mutex};
+//! RiftTerm (product NetLite) — application shell / window bootstrap.
+//!
+//! The first runnable target wires a local shell onto a pseudo-terminal and
+//! displays it through the GPUI `TerminalView` (see `local_terminal.rs`).
+
+mod local_terminal;
 
 use gpui_kit::*;
-use riftterm_terminal::Terminal;
-use riftterm_ui::TerminalView;
+use local_terminal::LocalTerminal;
 
-/// Sample output seeded into the spike window: a mix of ANSI colors, wide
-/// (CJK) characters, and inverse video to exercise the renderer.
-const SAMPLE: &[u8] = b"\x1b[1;32mNetLite\x1b[0m ready \xe2\x80\x94 Rust + GPUI terminal\n\
-\x1b[31mRED\x1b[0m \x1b[32mgreen\x1b[0m \x1b[34mblue\x1b[0m \x1b[33myellow\x1b[0m\n\
-Wide: \xe4\xbd\xa0\xe5\xa5\xbd\xe6\x84\x9f\xe5\xb0\x9f \x1b[36m\xE2\x80\x94 CJK renders per cell\x1b[0m\n\
-inverse: \x1b[7minverse video\x1b[0m done";
+/// Rows/columns for the local terminal window on launch.
+const INITIAL_ROWS: u16 = 34;
+const INITIAL_COLS: u16 = 100;
 
 fn main() {
-    // Seed sample output into the shared terminal before the window mounts.
-    let terminal = Arc::new(Mutex::new(Terminal::new(12, 60)));
-    terminal.lock().unwrap().feed(SAMPLE);
-
     gpui_kit::application()
         .with_assets(gpui_kit::assets::Assets)
-        .run(move |cx| {
+        .run(|cx| {
             gpui_kit::init(cx); // MUST be first
             gpui_kit::open_window(
                 WindowOptions::default(),
                 cx,
-                |_, cx| cx.new(|_| TerminalView::with_terminal(terminal.clone())),
+                |_, cx| cx.new(|cx| LocalTerminal::new(INITIAL_ROWS, INITIAL_COLS, cx)),
             )
             .expect("Failed to open window");
         });

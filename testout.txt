@@ -1,3 +1,0 @@
-
-running 2 tests
-test child_output_streams_through_pty_and_renders ... 
