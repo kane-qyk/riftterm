@@ -1,0 +1,30 @@
+[package]
+name = "riftterm-app"
+description = "RiftTerm - Rust + GPUI Modern Terminal Client"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "riftterm"
+path = "src/main.rs"
+
+[dependencies]
+riftterm-ui = { workspace = true }
+riftterm-core = { workspace = true }
+riftterm-config = { workspace = true }
+riftterm-platform = { workspace = true }
+riftterm-terminal = { workspace = true }
+riftterm-ssh = { workspace = true }
+riftterm-local = { workspace = true }
+riftterm-sftp = { workspace = true }
+
+tokio = { workspace = true, features = ["sync"] }
+anyhow = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+clap = { workspace = true }
+gpui = { workspace = true }
+
+[dev-dependencies]
