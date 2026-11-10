@@ -2,8 +2,8 @@
 
 /// 应用启动
 pub fn run_app() {
-    // GPUI App 初始化将在后续实现
-    // 当前使用最低依赖，确保编译通过
+    let app = gpui::Application::new();
+    let _ = app;
 }
 
 /// 应用状态

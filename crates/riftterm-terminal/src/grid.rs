@@ -70,6 +70,29 @@ pub enum AnsiColor {
     BrightWhite,
 }
 
+impl AnsiColor {
+    pub fn to_rgb(&self) -> (u8, u8, u8) {
+        match self {
+            AnsiColor::Black => (0x00, 0x00, 0x00),
+            AnsiColor::Red => (0x80, 0x00, 0x00),
+            AnsiColor::Green => (0x00, 0x80, 0x00),
+            AnsiColor::Yellow => (0x80, 0x80, 0x00),
+            AnsiColor::Blue => (0x00, 0x00, 0x80),
+            AnsiColor::Magenta => (0x80, 0x00, 0x80),
+            AnsiColor::Cyan => (0x00, 0x80, 0x80),
+            AnsiColor::White => (0xC0, 0xC0, 0xC0),
+            AnsiColor::BrightBlack => (0x80, 0x80, 0x80),
+            AnsiColor::BrightRed => (0xFF, 0x00, 0x00),
+            AnsiColor::BrightGreen => (0x00, 0xFF, 0x00),
+            AnsiColor::BrightYellow => (0xFF, 0xFF, 0x00),
+            AnsiColor::BrightBlue => (0x00, 0x00, 0xFF),
+            AnsiColor::BrightMagenta => (0xFF, 0x00, 0xFF),
+            AnsiColor::BrightCyan => (0x00, 0xFF, 0xFF),
+            AnsiColor::BrightWhite => (0xFF, 0xFF, 0xFF),
+        }
+    }
+}
+
 /// 终端光标状态
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CursorState {

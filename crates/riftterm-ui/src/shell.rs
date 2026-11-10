@@ -10,6 +10,8 @@ pub struct AppShell {
     pub sidebar_width: f64,
     /// 活跃标签索引
     pub active_tab: usize,
+    /// 标签页数量
+    pub tab_count: usize,
 }
 
 impl AppShell {
@@ -18,7 +20,30 @@ impl AppShell {
             sidebar_visible: true,
             sidebar_width: 240.0,
             active_tab: 0,
+            tab_count: 1,
         }
+    }
+
+    /// 注册快捷键
+    pub fn register_bindings(window: &mut Window) {
+        // 终端输入焦点时的快捷键
+        window.on_key_event::<gpui::KeyDownEvent>(|event, _phase, _window, _app| {
+            match event.keystroke.key.as_str() {
+                "ctrl-b" => {
+                    // 切换侧边栏
+                    println!("Toggle sidebar");
+                }
+                "ctrl-w" => {
+                    // 关闭标签
+                    println!("Close tab");
+                }
+                "ctrl-shift-t" => {
+                    // 新建标签
+                    println!("New tab");
+                }
+                _ => {}
+            }
+        });
     }
 
     /// 切换侧边栏
@@ -29,6 +54,21 @@ impl AppShell {
     /// 切换标签
     pub fn switch_tab(&mut self, index: usize) {
         self.active_tab = index;
+    }
+
+    /// 添加标签页
+    pub fn add_tab(&mut self) {
+        self.tab_count += 1;
+    }
+
+    /// 关闭标签页
+    pub fn close_tab(&mut self, index: usize) {
+        if self.tab_count > 1 {
+            self.tab_count -= 1;
+            if index < self.active_tab {
+                self.active_tab -= 1;
+            }
+        }
     }
 }
 
@@ -46,12 +86,12 @@ pub struct AppTheme {
 impl Default for AppTheme {
     fn default() -> Self {
         Self {
-            background: gpui::Hsla::black(),
-            foreground: gpui::Hsla::black(),
-            cursor: gpui::Hsla::black(),
-            selection: gpui::Hsla::black(),
-            line: gpui::Hsla::black(),
-            border: gpui::Hsla::black(),
+            background: gpui::hsla(0.067, 0.0, 0.125, 1.0),
+            foreground: gpui::hsla(0.0, 0.0, 0.831, 1.0),
+            cursor: gpui::hsla(0.0, 0.0, 0.831, 1.0),
+            selection: gpui::hsla(0.667, 0.0, 0.459, 0.3),
+            line: gpui::hsla(0.667, 0.0, 0.341, 0.3),
+            border: gpui::hsla(0.667, 0.0, 0.341, 0.5),
         }
     }
 }
