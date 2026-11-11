@@ -158,7 +158,7 @@ pub struct Grid {
     /// 列数
     pub cols: usize,
     /// 当前屏幕数据 (扁平化存储)
-    data: Vec<Cell>,
+    pub data: Vec<Cell>,
     /// 光标位置
     pub cursor: CursorState,
     /// 光标属性

@@ -8,7 +8,7 @@ pub mod pty;
 pub mod reconnect;
 pub mod forwarding;
 
-pub use client::SSHClient;
+pub use client::{SSHClient, SSHConnectConfig};
 pub use channel::{Channel, ChannelId};
 pub use auth::{AuthConfig, AuthResult};
 pub use host_key::HostKeyStore;

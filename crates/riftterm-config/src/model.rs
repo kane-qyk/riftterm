@@ -2,6 +2,25 @@
 
 use serde::{Deserialize, Serialize};
 
+/// 连接配置（Connection Profile）
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ConnectionProfile {
+    /// 配置名称
+    pub name: String,
+    /// 主机地址
+    pub host: String,
+    /// 端口
+    pub port: u16,
+    /// 用户名
+    pub username: String,
+    /// 认证方法
+    #[serde(default)]
+    pub auth_method: String,
+    /// 是否最近使用
+    #[serde(default)]
+    pub is_recent: bool,
+}
+
 /// 应用配置
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppConfig {
@@ -13,7 +32,21 @@ pub struct AppConfig {
     pub appearance: AppearanceConfig,
     /// 窗口
     pub window: WindowConfig,
+    /// 侧边栏可见
+    #[serde(default = "default_sidebar_visible")]
+    pub sidebar_visible: bool,
+    /// 自动重连
+    #[serde(default)]
+    pub auto_reconnect: bool,
+    /// 最近打开的会话
+    #[serde(default)]
+    pub recent_sessions: Vec<String>,
+    /// 连接配置列表
+    #[serde(default)]
+    pub connection_profiles: Vec<ConnectionProfile>,
 }
+
+fn default_sidebar_visible() -> bool { true }
 
 /// 字体配置
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -62,6 +95,10 @@ impl Default for AppConfig {
                 height: 768.0,
                 maximized: false,
             },
+            sidebar_visible: default_sidebar_visible(),
+            auto_reconnect: true,
+            recent_sessions: Vec::new(),
+            connection_profiles: Vec::new(),
         }
     }
 }

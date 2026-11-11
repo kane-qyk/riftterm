@@ -8,7 +8,7 @@ pub mod action;
 pub mod workspace;
 pub mod config;
 
-pub use session::{SessionId, SessionState, SessionConfig};
+pub use session::{SessionId, SessionState, SessionConfig, SessionManager, SessionInfo};
 pub use event::{EventBus, Event};
 pub use action::{Action, ActionHandler};
 pub use workspace::{Workspace, WorkspaceId};

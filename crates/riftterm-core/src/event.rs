@@ -94,6 +94,7 @@ pub enum UiEvent {
 }
 
 /// 事件总线 (newtype wrapper)
+#[derive(Clone)]
 pub struct EventBus {
     inner: broadcast::Sender<Event>,
 }

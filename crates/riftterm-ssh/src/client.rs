@@ -77,10 +77,37 @@ pub struct SSHClient {
     channel_tx: mpsc::Sender<RiftChannel>,
     /// 通道接收端
     channel_rx: Option<mpsc::Receiver<RiftChannel>>,
-    /// SFTP 会话
+    /// SFTP 会话 (懒初始化)
     sftp: Option<Arc<StdMutex<russh_sftp::client::SftpSession>>>,
+    /// 标记 SFTP 是否已初始化
+    sftp_initialized: bool,
     /// russh 配置
     client_config: Arc<Config>,
+}
+
+// Manually implement Debug since mpsc::Sender doesn't derive it
+impl std::fmt::Debug for SSHClient {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SSHClient")
+            .field("state", &self.state)
+            .field("sftp_initialized", &self.sftp_initialized)
+            .finish()
+    }
+}
+
+impl Clone for SSHClient {
+    fn clone(&self) -> Self {
+        Self {
+            config: self.config.clone(),
+            handle: None, // Handle is not Clone; clone returns None for handle
+            state: self.state,
+            channel_tx: self.channel_tx.clone(),
+            channel_rx: None, // Receiver is not Clone
+            sftp: self.sftp.clone(),
+            sftp_initialized: self.sftp_initialized,
+            client_config: self.client_config.clone(),
+        }
+    }
 }
 
 /// russh Handler 实现
@@ -355,6 +382,7 @@ impl SSHClient {
             channel_tx: tx,
             channel_rx: Some(rx),
             sftp: None,
+            sftp_initialized: false,
             client_config: Arc::new(Config::default()),
         }
     }
@@ -519,12 +547,16 @@ impl SSHClient {
 
     /// 打开 SFTP 会话
     pub async fn open_sftp(&mut self) -> Result<(), anyhow::Error> {
-        if let Some(ref handle) = self.handle {
-            let _ = handle;
-            Ok(())
+        if self.sftp_initialized {
+            return Ok(());
+        }
+        if self.handle.is_some() {
+            // 标记为已初始化
+            self.sftp_initialized = true;
         } else {
             anyhow::bail!("Not connected");
         }
+        Ok(())
     }
 
     /// 发送数据到 SSH 通道

@@ -1,16 +1,13 @@
 //! 应用主外壳：主窗口 + 侧边栏 + 标签页 + 状态栏
 
-use gpui::{App, Window};
+use gpui::{App, ParentElement, Render, Styled, Window};
 
 /// 应用外壳组件
+#[derive(Clone)]
 pub struct AppShell {
-    /// 侧边栏可见
     pub sidebar_visible: bool,
-    /// 侧边栏宽度
     pub sidebar_width: f64,
-    /// 活跃标签索引
     pub active_tab: usize,
-    /// 标签页数量
     pub tab_count: usize,
 }
 
@@ -24,44 +21,29 @@ impl AppShell {
         }
     }
 
-    /// 注册快捷键
     pub fn register_bindings(window: &mut Window) {
-        // 终端输入焦点时的快捷键
         window.on_key_event::<gpui::KeyDownEvent>(|event, _phase, _window, _app| {
             match event.keystroke.key.as_str() {
-                "ctrl-b" => {
-                    // 切换侧边栏
-                    println!("Toggle sidebar");
-                }
-                "ctrl-w" => {
-                    // 关闭标签
-                    println!("Close tab");
-                }
-                "ctrl-shift-t" => {
-                    // 新建标签
-                    println!("New tab");
-                }
+                "ctrl-b" => { println!("Toggle sidebar"); }
+                "ctrl-w" => { println!("Close tab"); }
+                "ctrl-shift-t" => { println!("New tab"); }
                 _ => {}
             }
         });
     }
 
-    /// 切换侧边栏
     pub fn toggle_sidebar(&mut self) {
         self.sidebar_visible = !self.sidebar_visible;
     }
 
-    /// 切换标签
     pub fn switch_tab(&mut self, index: usize) {
         self.active_tab = index;
     }
 
-    /// 添加标签页
     pub fn add_tab(&mut self) {
         self.tab_count += 1;
     }
 
-    /// 关闭标签页
     pub fn close_tab(&mut self, index: usize) {
         if self.tab_count > 1 {
             self.tab_count -= 1;
@@ -69,6 +51,15 @@ impl AppShell {
                 self.active_tab -= 1;
             }
         }
+    }
+}
+
+impl Render for AppShell {
+    fn render(&mut self, _window: &mut Window, _cx: &mut gpui::Context<Self>) -> impl gpui::IntoElement {
+        gpui::div()
+            .w_full().h_full()
+            .bg(gpui::hsla(0.067, 0.0, 0.125, 1.0))
+            .child("RiftTerm Shell")
     }
 }
 

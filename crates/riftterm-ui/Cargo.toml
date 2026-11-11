@@ -10,6 +10,7 @@ rust-version.workspace = true
 gpui = { workspace = true }
 riftterm-core = { workspace = true }
 riftterm-terminal = { workspace = true }
+riftterm-sftp = { workspace = true }
 
 tokio = { workspace = true }
 futures = { workspace = true }
