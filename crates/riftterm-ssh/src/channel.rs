@@ -36,4 +36,5 @@ pub enum ChannelType {
     X11,
     DirectTCPIP,
     ForwardedTCPIP,
+    Pty { width: u32, height: u32 },
 }

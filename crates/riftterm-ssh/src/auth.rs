@@ -37,3 +37,14 @@ impl Default for AuthMethod {
         Self::None
     }
 }
+
+impl Default for AuthConfig {
+    fn default() -> Self {
+        Self {
+            method: AuthMethod::PublicKeyOrPassword,
+            password: None,
+            private_key_path: None,
+            use_agent: false,
+        }
+    }
+}

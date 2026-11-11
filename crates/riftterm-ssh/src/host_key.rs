@@ -1,6 +1,5 @@
 //! 主机密钥管理
 
-use std::path::PathBuf;
 use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 
@@ -10,7 +9,7 @@ pub struct HostKeyStore {
     /// host:port -> key (base64)
     keys: HashMap<String, String>,
     /// 自动接受未知主机
-    auto_accept: bool,
+    pub auto_accept: bool,
 }
 
 impl HostKeyStore {
@@ -19,6 +18,16 @@ impl HostKeyStore {
             keys: HashMap::new(),
             auto_accept: false,
         }
+    }
+
+    /// 获取主机密钥标识 (host:port 格式)
+    pub fn host_key_id(&self) -> String {
+        format!("{}:{}", "localhost", 22)
+    }
+
+    /// 获取指定 host:port 的主机密钥标识
+    pub fn host_key_id_at(&self, host: &str, port: u16) -> String {
+        format!("{host}:{port}")
     }
 
     /// 验证主机密钥
