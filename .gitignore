@@ -1,43 +1,55 @@
-# Build artifacts
-/target/
-**/*.pdb
-**/*.dll
-**/*.exe
-**/*.lib
-**/*.so
-**/*.dylib
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
 
-# Cargo registry
-/Cargo.toml
-/Cargo.lock
+node_modules
+docs-site/node_modules
+docs-site/build
+docs-site/.docusaurus
+dist
+dist-ssr
+*.local
 
-# Documentation
-/docs/
-*.html
-/*.txt
-
-# Dependencies (if vendored)
-/vendor/
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
 
 # IDE
-.idea/
-.vscode/
-*.swp
-*.swo
-*~
+.vscode
+.idea
 
-# OS
-.DS_Store
-Thumbs.db
+# AI
+.cursor
+.claude
+.codex
+.trae
+.kiro
 
-# GPUI build artifacts
-*.node
-node_modules/
+# Also holds read-only copies of the sources that used to be vendored. Not part
+# of the build: those dependencies come from pinned fork revisions in Cargo.toml.
+temp/
 
-# Logs
-*.log
-logs/
+# Python automation
+__pycache__/
+*.py[cod]
 
-# Release
-dist/
-release/
+# Rust / native app
+target/
+/artifacts/
+/data/
+nyaterm-portable
+/gen/schemas
+/src-tauri
+docs/
