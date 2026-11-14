@@ -6810,7 +6810,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-agent-client"
+name = "riftterm-agent-client"
 version = "2.0.5"
 dependencies = [
  "nyaterm-core",
@@ -6820,7 +6820,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-ai-client"
+name = "riftterm-ai-client"
 version = "2.0.5"
 dependencies = [
  "futures",
@@ -6836,7 +6836,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-android"
+name = "riftterm-android"
 version = "2.0.5"
 dependencies = [
  "hex",
@@ -6851,7 +6851,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-android-helper"
+name = "riftterm-android-helper"
 version = "2.0.5"
 dependencies = [
  "ffmpeg-next",
@@ -6861,7 +6861,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-app"
+name = "riftterm-app"
 version = "2.0.5"
 dependencies = [
  "anyhow",
@@ -6888,7 +6888,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-cloud-storage"
+name = "riftterm-cloud-storage"
 version = "2.0.5"
 dependencies = [
  "futures",
@@ -6913,7 +6913,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-core"
+name = "riftterm-core"
 version = "2.0.5"
 dependencies = [
  "aes 0.8.4",
@@ -6960,7 +6960,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-desktop"
+name = "riftterm-desktop"
 version = "2.0.5"
 dependencies = [
  "anyhow",
@@ -7021,7 +7021,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-files"
+name = "riftterm-files"
 version = "2.0.5"
 dependencies = [
  "anyhow",
@@ -7051,7 +7051,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-mcp"
+name = "riftterm-mcp"
 version = "2.0.5"
 dependencies = [
  "dirs",
@@ -7068,7 +7068,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-mcp-host"
+name = "riftterm-mcp-host"
 version = "2.0.5"
 dependencies = [
  "anyhow",
@@ -7088,7 +7088,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-mcp-protocol"
+name = "riftterm-mcp-protocol"
 version = "2.0.5"
 dependencies = [
  "schemars 1.2.2",
@@ -7097,18 +7097,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-otp"
+name = "riftterm-otp"
 version = "0.1.0"
 
 [[package]]
-name = "nyaterm-plugin-api"
+name = "riftterm-plugin-api"
 version = "1.0.0"
 dependencies = [
  "wit-bindgen 0.49.0",
 ]
 
 [[package]]
-name = "nyaterm-plugin-host"
+name = "riftterm-plugin-host"
 version = "2.0.5"
 dependencies = [
  "futures",
@@ -7123,7 +7123,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-preview"
+name = "riftterm-preview"
 version = "2.0.5"
 dependencies = [
  "bytemuck",
@@ -7136,7 +7136,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-rdp-helper"
+name = "riftterm-rdp-helper"
 version = "2.0.5"
 dependencies = [
  "anyhow",
@@ -7161,7 +7161,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-recording"
+name = "riftterm-recording"
 version = "2.0.5"
 dependencies = [
  "futures",
@@ -7177,7 +7177,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-remote-desktop"
+name = "riftterm-remote-desktop"
 version = "2.0.5"
 dependencies = [
  "anyhow",
@@ -7191,7 +7191,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-remote-ops"
+name = "riftterm-remote-ops"
 version = "2.0.5"
 dependencies = [
  "anyhow",
@@ -7211,7 +7211,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-store"
+name = "riftterm-store"
 version = "2.0.5"
 dependencies = [
  "aes-gcm",
@@ -7235,7 +7235,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-sync"
+name = "riftterm-sync"
 version = "2.0.5"
 dependencies = [
  "automerge",
@@ -7251,7 +7251,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-terminal"
+name = "riftterm-terminal"
 version = "2.0.5"
 dependencies = [
  "alacritty_terminal",
@@ -7266,7 +7266,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-terminal-gpui"
+name = "riftterm-terminal-gpui"
 version = "2.0.5"
 dependencies = [
  "aho-corasick",
@@ -7284,7 +7284,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-translation-client"
+name = "riftterm-translation-client"
 version = "2.0.5"
 dependencies = [
  "nyaterm-core",
@@ -7294,7 +7294,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-transport"
+name = "riftterm-transport"
 version = "2.0.5"
 dependencies = [
  "anyhow",
@@ -7331,7 +7331,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-ui"
+name = "riftterm-ui"
 version = "2.0.5"
 dependencies = [
  "gpui",
@@ -7344,7 +7344,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-updater"
+name = "riftterm-updater"
 version = "2.0.5"
 dependencies = [
  "base64 0.22.1",
@@ -7358,7 +7358,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-vnc-helper"
+name = "riftterm-vnc-helper"
 version = "2.0.5"
 dependencies = [
  "nyaterm-core",
@@ -7371,7 +7371,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-windows-rdp"
+name = "riftterm-windows-rdp"
 version = "2.0.5"
 dependencies = [
  "anyhow",
