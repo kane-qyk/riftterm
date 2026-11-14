@@ -2,43 +2,43 @@
 # The application resolves its helpers beside its executable. Include the Windows
 # ActiveX host in development builds; release packaging filters it by platform.
 default-members = [
-    "crates/nyaterm-android-helper",
-    "crates/nyaterm-app",
-    "crates/nyaterm-mcp",
-    "crates/nyaterm-rdp-helper",
-    "crates/nyaterm-vnc-helper",
+    "crates/riftterm-android-helper",
+    "crates/riftterm-app",
+    "crates/riftterm-mcp",
+    "crates/riftterm-rdp-helper",
+    "crates/riftterm-vnc-helper",
 ]
 members = [
-    "crates/nyaterm-android-helper",
-    "crates/nyaterm-android",
-    "crates/nyaterm-app",
-    "crates/nyaterm-ai-client",
-    "crates/nyaterm-agent-client",
-    "crates/nyaterm-cloud-storage",
-    "crates/nyaterm-core",
-    "crates/nyaterm-desktop",
-    "crates/nyaterm-mcp",
-    "crates/nyaterm-mcp-protocol",
-    "crates/nyaterm-mcp-host",
-    "crates/nyaterm-otp",
-    "crates/nyaterm-preview",
-    "crates/nyaterm-translation-client",
-    "crates/nyaterm-plugin-api",
-    "crates/nyaterm-plugin-host",
-    "crates/nyaterm-rdp-helper",
-    "crates/nyaterm-remote-desktop",
-    "crates/nyaterm-windows-rdp",
-    "crates/nyaterm-store",
-    "crates/nyaterm-sync",
-    "crates/nyaterm-terminal",
-    "crates/nyaterm-terminal-gpui",
-    "crates/nyaterm-recording",
-    "crates/nyaterm-remote-ops",
-    "crates/nyaterm-files",
-    "crates/nyaterm-transport",
-    "crates/nyaterm-ui",
-    "crates/nyaterm-updater",
-    "crates/nyaterm-vnc-helper",
+    "crates/riftterm-android-helper",
+    "crates/riftterm-android",
+    "crates/riftterm-app",
+    "crates/riftterm-ai-client",
+    "crates/riftterm-agent-client",
+    "crates/riftterm-cloud-storage",
+    "crates/riftterm-core",
+    "crates/riftterm-desktop",
+    "crates/riftterm-mcp",
+    "crates/riftterm-mcp-protocol",
+    "crates/riftterm-mcp-host",
+    "crates/riftterm-otp",
+    "crates/riftterm-preview",
+    "crates/riftterm-translation-client",
+    "crates/riftterm-plugin-api",
+    "crates/riftterm-plugin-host",
+    "crates/riftterm-rdp-helper",
+    "crates/riftterm-remote-desktop",
+    "crates/riftterm-windows-rdp",
+    "crates/riftterm-store",
+    "crates/riftterm-sync",
+    "crates/riftterm-terminal",
+    "crates/riftterm-terminal-gpui",
+    "crates/riftterm-recording",
+    "crates/riftterm-remote-ops",
+    "crates/riftterm-files",
+    "crates/riftterm-transport",
+    "crates/riftterm-ui",
+    "crates/riftterm-updater",
+    "crates/riftterm-vnc-helper",
 ]
 resolver = "3"
 # `temp/` is untracked and holds local reference checkouts, including the
@@ -57,7 +57,7 @@ license = "Apache-2.0"
 repository = "https://github.com/nyakang/nyaterm"
 
 [workspace.dependencies]
-nyaterm-android = { path = "crates/nyaterm-android" }
+riftterm-android = { path = "crates/riftterm-android" }
 nucleo-matcher = "0.3.1"
 automerge = "=0.12.0"
 httpdate = "1.0"
@@ -107,30 +107,30 @@ keyring = { version = "3.6", features = [
 ] }
 log = "0.4.11"
 md5 = "0.8"
-nyaterm-core = { path = "crates/nyaterm-core" }
-nyaterm-mcp-protocol = { path = "crates/nyaterm-mcp-protocol" }
-nyaterm-mcp-host = { path = "crates/nyaterm-mcp-host" }
-nyaterm-desktop = { path = "crates/nyaterm-desktop" }
-nyaterm-ai-client = { path = "crates/nyaterm-ai-client" }
-nyaterm-agent-client = { path = "crates/nyaterm-agent-client" }
-nyaterm-cloud-storage = { path = "crates/nyaterm-cloud-storage" }
-nyaterm-otp = { path = "crates/nyaterm-otp" }
-nyaterm-preview = { path = "crates/nyaterm-preview" }
-nyaterm-translation-client = { path = "crates/nyaterm-translation-client" }
-nyaterm-plugin-api = { path = "crates/nyaterm-plugin-api" }
-nyaterm-plugin-host = { path = "crates/nyaterm-plugin-host" }
-nyaterm-remote-desktop = { path = "crates/nyaterm-remote-desktop" }
-nyaterm-windows-rdp = { path = "crates/nyaterm-windows-rdp" }
-nyaterm-store = { path = "crates/nyaterm-store" }
-nyaterm-sync = { path = "crates/nyaterm-sync" }
-nyaterm-terminal = { path = "crates/nyaterm-terminal" }
-nyaterm-terminal-gpui = { path = "crates/nyaterm-terminal-gpui" }
-nyaterm-recording = { path = "crates/nyaterm-recording" }
-nyaterm-remote-ops = { path = "crates/nyaterm-remote-ops" }
-nyaterm-files = { path = "crates/nyaterm-files" }
-nyaterm-transport = { path = "crates/nyaterm-transport" }
-nyaterm-ui = { path = "crates/nyaterm-ui" }
-nyaterm-updater = { path = "crates/nyaterm-updater" }
+riftterm-core = { path = "crates/riftterm-core" }
+riftterm-mcp-protocol = { path = "crates/riftterm-mcp-protocol" }
+riftterm-mcp-host = { path = "crates/riftterm-mcp-host" }
+riftterm-desktop = { path = "crates/riftterm-desktop" }
+riftterm-ai-client = { path = "crates/riftterm-ai-client" }
+riftterm-agent-client = { path = "crates/riftterm-agent-client" }
+riftterm-cloud-storage = { path = "crates/riftterm-cloud-storage" }
+riftterm-otp = { path = "crates/riftterm-otp" }
+riftterm-preview = { path = "crates/riftterm-preview" }
+riftterm-translation-client = { path = "crates/riftterm-translation-client" }
+riftterm-plugin-api = { path = "crates/riftterm-plugin-api" }
+riftterm-plugin-host = { path = "crates/riftterm-plugin-host" }
+riftterm-remote-desktop = { path = "crates/riftterm-remote-desktop" }
+riftterm-windows-rdp = { path = "crates/riftterm-windows-rdp" }
+riftterm-store = { path = "crates/riftterm-store" }
+riftterm-sync = { path = "crates/riftterm-sync" }
+riftterm-terminal = { path = "crates/riftterm-terminal" }
+riftterm-terminal-gpui = { path = "crates/riftterm-terminal-gpui" }
+riftterm-recording = { path = "crates/riftterm-recording" }
+riftterm-remote-ops = { path = "crates/riftterm-remote-ops" }
+riftterm-files = { path = "crates/riftterm-files" }
+riftterm-transport = { path = "crates/riftterm-transport" }
+riftterm-ui = { path = "crates/riftterm-ui" }
+riftterm-updater = { path = "crates/riftterm-updater" }
 percent-encoding = "=2.3.2"
 portable-pty = { git = "https://github.com/nyakang/portable-pty", rev = "1ececcf9a10437f2fe04d0756735cd0847219a26" }
 quick-xml = "0.40"
@@ -224,7 +224,7 @@ sspi = { git = "https://github.com/nyakang/sspi-rs", rev = "df7ce588457cad66e6f3
 # from git as well. Without these entries the graph holds both a registry and a
 # git copy of each and the SvcClientProcessor impls stop unifying. The versions
 # are identical on both sides. `ironrdp-tls` is here for the same reason:
-# `nyaterm-rdp-helper` names its certificate-validation types directly, because
+# `riftterm-rdp-helper` names its certificate-validation types directly, because
 # ironrdp-client does not re-export them.
 ironrdp-cliprdr = { git = "https://github.com/nyakang/IronRDP", rev = "5d933375c13b0f95391f1aa1fff6488a647a35f7" }
 ironrdp-core = { git = "https://github.com/nyakang/IronRDP", rev = "5d933375c13b0f95391f1aa1fff6488a647a35f7" }

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="./docs-site/static/img/nyaterm.svg" alt="NyaTerm" width="128" height="128">
+  <img src="./docs-site/static/img/riftterm.svg" alt="riftterm" width="128" height="128">
 </p>
 
-<h1 align="center">NyaTerm</h1>
+<h1 align="center">riftterm</h1>
 
 <p align="center">
   <em>/ˈnjaː tɜːrm/</em>
@@ -10,8 +10,8 @@
 
 <p align="center">
   <strong>A modern native remote terminal workspace built with GPUI.</strong><br/>
-  <a href="https://nyaterm.app"><strong>nyaterm.app</strong></a> ·
-  <a href="https://nyaterm.app/docs/"><strong>Documentation</strong></a>
+  <a href="https://riftterm.app"><strong>riftterm.app</strong></a> ·
+  <a href="https://riftterm.app/docs/"><strong>Documentation</strong></a>
 </p>
 
 <p align="center">
@@ -27,9 +27,9 @@
     <img src="https://img.shields.io/badge/LINUX%20DO-Forum-F0B003?style=for-the-badge&logo=discourse&logoColor=white" alt="LINUX DO" />
   </a>
   <br/>
-  <a href="https://nyaterm.app"><img alt="Version" src="https://img.shields.io/github/v/release/nyakang/nyaterm?style=flat-square&logo=github&color=0EA5E9&labelColor=334155"></a>
+  <a href="https://riftterm.app"><img alt="Version" src="https://img.shields.io/github/v/release/nyakang/riftterm?style=flat-square&logo=github&color=0EA5E9&labelColor=334155"></a>
   &nbsp;
-  <a href="https://github.com/nyakang/nyaterm/releases"><img alt="GitHub downloads" src="https://img.shields.io/github/downloads/nyakang/nyaterm/total?style=flat-square&logo=github&color=0EA5E9&label=Downloads&labelColor=334155"></a>
+  <a href="https://github.com/nyakang/riftterm/releases"><img alt="GitHub downloads" src="https://img.shields.io/github/downloads/nyakang/riftterm/total?style=flat-square&logo=github&color=0EA5E9&label=Downloads&labelColor=334155"></a>
   &nbsp;
   <a href="#"><img alt="Platform" src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-0EA5E9?style=flat-square&logo=linux&labelColor=334155"></a>
   &nbsp;
@@ -46,7 +46,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs-site/static/img/home/product-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="./docs-site/static/img/home/product-light.png">
-    <img alt="NyaTerm main workspace" src="./docs-site/static/img/home/product-light.png">
+    <img alt="riftterm main workspace" src="./docs-site/static/img/home/product-light.png">
   </picture>
 </p>
 
@@ -55,7 +55,7 @@
 <a name="ai-assistant"></a>
 # AI Assistant
 
-NyaTerm includes an AI Assistant panel for command generation, terminal output explanation, error analysis, and multi-step terminal workflows.
+riftterm includes an AI Assistant panel for command generation, terminal output explanation, error analysis, and multi-step terminal workflows.
 
 ## What It Can Do
 
@@ -71,22 +71,22 @@ NyaTerm includes an AI Assistant panel for command generation, terminal output e
 
 ---
 
-<a name="what-is-nyaterm"></a>
-# What is NyaTerm
+<a name="what-is-riftterm"></a>
+# What is riftterm
 
-**NyaTerm** is a native GPUI desktop client for SSH-centric operations and mixed terminal workflows. Its Rust workspace combines the desktop interface, terminal rendering, transport protocols, persistence, authentication, network tooling, AI-assisted terminal actions, session import/export, diagnostics, and encrypted sync/backup in one application.
+**riftterm** is a native GPUI desktop client for SSH-centric operations and mixed terminal workflows. Its Rust workspace combines the desktop interface, terminal rendering, transport protocols, persistence, authentication, network tooling, AI-assisted terminal actions, session import/export, diagnostics, and encrypted sync/backup in one application.
 
-- **NyaTerm is** an SSH client for developers, sysadmins, and DevOps engineers
-- **NyaTerm is** a terminal workspace with tabs, horizontal splits, and vertical splits
-- **NyaTerm is** an SFTP browser with a transfer queue and local-edit-then-upload-back workflow
-- **NyaTerm supports** SSH, Local Terminal, Telnet, Serial, RDP, and VNC sessions
+- **riftterm is** an SSH client for developers, sysadmins, and DevOps engineers
+- **riftterm is** a terminal workspace with tabs, horizontal splits, and vertical splits
+- **riftterm is** an SFTP browser with a transfer queue and local-edit-then-upload-back workflow
+- **riftterm supports** SSH, Local Terminal, Telnet, Serial, RDP, and VNC sessions
 
 ---
 
-<a name="why-nyaterm"></a>
-# Why NyaTerm
+<a name="why-riftterm"></a>
+# Why riftterm
 
-NyaTerm is built for people who move between servers, local commands, devices, and configuration files all day.
+riftterm is built for people who move between servers, local commands, devices, and configuration files all day.
 
 - **Workspace-first** — keep related terminals together with tabs, split panes, side panels, and child windows
 - **Remote operations in context** — browse SFTP files, follow terminal paths, run transfers, and edit remote files without leaving the session
@@ -162,8 +162,8 @@ NyaTerm is built for people who move between servers, local commands, devices, a
 - Master password required before sync, backup, encrypted import/export, or scheduled encrypted backup actions
 - Startup sync checks, debounced auto-push after supported local changes, detailed status updates, and scheduled backup retention
 - Manual test / push / pull / backup actions, remote backup restore, and snapshot-level conflict resolution
-- Session import from Xshell, MobaXterm, WindTerm, and NyaTerm JSON definitions
-- Full-app encrypted `.nya` import/export for portable NyaTerm configuration
+- Session import from Xshell, MobaXterm, WindTerm, and riftterm JSON definitions
+- Full-app encrypted `.nya` import/export for portable riftterm configuration
 
 ---
 
@@ -178,7 +178,7 @@ Manage SSH, local shell, Telnet, and Serial sessions inside one tabbed and split
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs-site/static/img/home/overview-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="./docs-site/static/img/home/overview-light.png">
-    <img alt="NyaTerm workspace overview" src="./docs-site/static/img/home/overview-light.png">
+    <img alt="riftterm workspace overview" src="./docs-site/static/img/home/overview-light.png">
   </picture>
 </p>
 
@@ -190,7 +190,7 @@ Use a local wallpaper behind the main window, tune `Image Sizing`, `Image Opacit
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs-site/static/img/home/cover-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="./docs-site/static/img/home/cover-light.png">
-    <img alt="NyaTerm background image customization" src="./docs-site/static/img/home/cover-light.png">
+    <img alt="riftterm background image customization" src="./docs-site/static/img/home/cover-light.png">
   </picture>
 </p>
 
@@ -202,7 +202,7 @@ Use command history, search, translation, action links, timestamps, keyword high
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs-site/static/img/home/terminal-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="./docs-site/static/img/home/terminal-light.png">
-    <img alt="NyaTerm terminal features" src="./docs-site/static/img/home/terminal-light.png">
+    <img alt="riftterm terminal features" src="./docs-site/static/img/home/terminal-light.png">
   </picture>
 </p>
 
@@ -214,7 +214,7 @@ Browse SFTP files beside the terminal, manage transfers, and send local editor c
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs-site/static/img/home/files-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="./docs-site/static/img/home/files-light.png">
-    <img alt="NyaTerm SFTP file workflow" src="./docs-site/static/img/home/files-light.png">
+    <img alt="riftterm SFTP file workflow" src="./docs-site/static/img/home/files-light.png">
   </picture>
 </p>
 
@@ -226,7 +226,7 @@ Manage credentials, OTP, known hosts, proxies, jump hosts, and SSH tunnels from 
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs-site/static/img/home/security-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="./docs-site/static/img/home/security-light.png">
-    <img alt="NyaTerm security and network tools" src="./docs-site/static/img/home/security-light.png">
+    <img alt="riftterm security and network tools" src="./docs-site/static/img/home/security-light.png">
   </picture>
 </p>
 
@@ -238,7 +238,7 @@ Sync encrypted portable configuration snapshots and restore backups through WebD
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs-site/static/img/home/sync-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="./docs-site/static/img/home/sync-light.png">
-    <img alt="NyaTerm sync and backup" src="./docs-site/static/img/home/sync-light.png">
+    <img alt="riftterm sync and backup" src="./docs-site/static/img/home/sync-light.png">
   </picture>
 </p>
 
@@ -260,7 +260,7 @@ a newer glibc. The compatibility build includes all runtime helpers, an ABI
 report, a system/GPU-first launcher and an explicit private CPU OpenGL fallback;
 the target needs a working X11 session.
 
-Download installers from [nyaterm.app](https://nyaterm.app) or the [Releases](https://github.com/nyakang/nyaterm/releases) page.
+Download installers from [riftterm.app](https://riftterm.app) or the [Releases](https://github.com/nyakang/riftterm/releases) page.
 
 ---
 
@@ -281,7 +281,7 @@ Download installers from [nyaterm.app](https://nyaterm.app) or the [Releases](ht
 
 ## Download
 
-Download the latest build for your platform from [nyaterm.app](https://nyaterm.app) or [Releases](https://github.com/nyakang/nyaterm/releases).
+Download the latest build for your platform from [riftterm.app](https://riftterm.app) or [Releases](https://github.com/nyakang/riftterm/releases).
 
 | Platform | Format |
 |----------|--------|
@@ -289,51 +289,51 @@ Download the latest build for your platform from [nyaterm.app](https://nyaterm.a
 | macOS | `.dmg` |
 | Linux | `.deb` / `.AppImage` / `.rpm` |
 
-For the Windows portable edition, extract the ZIP and run `NyaTerm.exe`; data lives in the adjacent `data/` directory. GPUI **Help → Check Updates** uses signed manifests and supports downloading and installing updates for supported installation types. Homebrew and deb/rpm installations use their package manager.
+For the Windows portable edition, extract the ZIP and run `riftterm.exe`; data lives in the adjacent `data/` directory. GPUI **Help → Check Updates** uses signed manifests and supports downloading and installing updates for supported installation types. Homebrew and deb/rpm installations use their package manager.
 
-**Migrating from 1.x: Windows portable and old MSI installations require manual upgrades.** Quit and back up all data and keys first. Replace the complete portable program payload while preserving `data/`; for MSI, back up, uninstall the old version, and install NSIS. Replacing only the main executable is insufficient, and automatic migration is not promised for all legacy installers. See the [2.0 migration guide](https://nyaterm.app/en/docs/getting-started/migration-v2).
+**Migrating from 1.x: Windows portable and old MSI installations require manual upgrades.** Quit and back up all data and keys first. Replace the complete portable program payload while preserving `data/`; for MSI, back up, uninstall the old version, and install NSIS. Replacing only the main executable is insufficient, and automatic migration is not promised for all legacy installers. See the [2.0 migration guide](https://riftterm.app/en/docs/getting-started/migration-v2).
 
 ### macOS
 
-macOS users can install NyaTerm with Homebrew:
+macOS users can install riftterm with Homebrew:
 
 ```bash
-brew install nyakang/nyaterm/nyaterm
+brew install nyakang/riftterm/riftterm
 ```
 
-This uses the [`nyakang/homebrew-nyaterm`](https://github.com/nyakang/homebrew-nyaterm) tap and installs the `nyaterm` cask. You can also download the `.dmg` installer from [nyaterm.app](https://nyaterm.app) or [Releases](https://github.com/nyakang/nyaterm/releases), then drag NyaTerm into `/Applications`.
+This uses the [`nyakang/homebrew-riftterm`](https://github.com/nyakang/homebrew-riftterm) tap and installs the `riftterm` cask. You can also download the `.dmg` installer from [riftterm.app](https://riftterm.app) or [Releases](https://github.com/nyakang/riftterm/releases), then drag riftterm into `/Applications`.
 
-NyaTerm is currently not signed with an Apple Developer certificate. If macOS reports that the app is damaged or cannot be opened after installation, remove the quarantine attribute and open it again:
+riftterm is currently not signed with an Apple Developer certificate. If macOS reports that the app is damaged or cannot be opened after installation, remove the quarantine attribute and open it again:
 
 ```bash
-sudo xattr -cr /Applications/NyaTerm.app
+sudo xattr -cr /Applications/riftterm.app
 ```
 
 ### Arch Linux / AUR
 
-Arch Linux users can install NyaTerm from the AUR:
+Arch Linux users can install riftterm from the AUR:
 
 ```bash
-yay -S nyaterm-bin
+yay -S riftterm-bin
 ```
 
 Or with `paru`:
 
 ```bash
-paru -S nyaterm-bin
+paru -S riftterm-bin
 ```
 
 You can also build it manually from the AUR repository:
 
 ```bash
-git clone https://aur.archlinux.org/nyaterm-bin.git
-cd nyaterm-bin
+git clone https://aur.archlinux.org/riftterm-bin.git
+cd riftterm-bin
 makepkg -si
 ```
 
-AUR package: [`nyaterm-bin`](https://aur.archlinux.org/packages/nyaterm-bin)
+AUR package: [`riftterm-bin`](https://aur.archlinux.org/packages/riftterm-bin)
 
-> `nyaterm-bin` is a community-maintained binary AUR package. If the AUR package has not yet caught up with the latest release, download the official package from [Releases](https://github.com/nyakang/nyaterm/releases).
+> `riftterm-bin` is a community-maintained binary AUR package. If the AUR package has not yet caught up with the latest release, download the official package from [Releases](https://github.com/nyakang/riftterm/releases).
 
 
 ## Prerequisites for Development
@@ -344,27 +344,27 @@ AUR package: [`nyaterm-bin`](https://aur.archlinux.org/packages/nyaterm-bin)
 ## Development
 
 ```bash
-git clone https://github.com/nyakang/nyaterm.git
-cd nyaterm
-cargo run -p nyaterm-app --bin nyaterm
+git clone https://github.com/nyakang/riftterm.git
+cd riftterm
+cargo run -p riftterm-app --bin riftterm
 ```
 
 ## Project Structure
 
 ```text
 ├── crates/
-│   ├── nyaterm-app/             # Native GPUI application entry point and assets
-│   ├── nyaterm-desktop/         # GPUI application composition and feature state
-│   ├── nyaterm-core/            # UI-independent domain models and policies
-│   ├── nyaterm-terminal/        # Terminal state machine and parsing
-│   ├── nyaterm-terminal-gpui/   # GPUI terminal layout, input, and painting
-│   ├── nyaterm-transport/       # SSH, PTY, SFTP, Telnet, Serial, and transfers
-│   ├── nyaterm-store/           # Persistence and database compatibility
-│   ├── nyaterm-ui/              # Shared GPUI controls and theme integration
-│   ├── nyaterm-remote-desktop/  # UI-independent RDP/VNC sessions and typed IPC
-│   ├── nyaterm-rdp-helper/      # Isolated IronRDP protocol helper process
-│   ├── nyaterm-vnc-helper/      # Isolated VNC protocol helper process
-│   └── nyaterm-otp/             # OTP compatibility implementation
+│   ├── riftterm-app/             # Native GPUI application entry point and assets
+│   ├── riftterm-desktop/         # GPUI application composition and feature state
+│   ├── riftterm-core/            # UI-independent domain models and policies
+│   ├── riftterm-terminal/        # Terminal state machine and parsing
+│   ├── riftterm-terminal-gpui/   # GPUI terminal layout, input, and painting
+│   ├── riftterm-transport/       # SSH, PTY, SFTP, Telnet, Serial, and transfers
+│   ├── riftterm-store/           # Persistence and database compatibility
+│   ├── riftterm-ui/              # Shared GPUI controls and theme integration
+│   ├── riftterm-remote-desktop/  # UI-independent RDP/VNC sessions and typed IPC
+│   ├── riftterm-rdp-helper/      # Isolated IronRDP protocol helper process
+│   ├── riftterm-vnc-helper/      # Isolated VNC protocol helper process
+│   └── riftterm-otp/             # OTP compatibility implementation
 ├── docs-site/                   # Docusaurus documentation site
 ├── Cargo.toml                   # Rust workspace definition
 └── Cargo.lock
@@ -374,10 +374,10 @@ cargo run -p nyaterm-app --bin nyaterm
 
 <a name="credits"></a>
 # Credits
-Thanks to the following projects and libraries that make NyaTerm possible:
-- [WindTerm](https://github.com/kingToolbox/WindTerm) - Inspired the design and features of NyaTerm
+Thanks to the following projects and libraries that make riftterm possible:
+- [WindTerm](https://github.com/kingToolbox/WindTerm) - Inspired the design and features of riftterm
 - [tabby](https://github.com/Eugeny/tabby) - An excellent cross-platform terminal that provided many design inspirations
-- [Alacritty](https://github.com/alacritty/alacritty) - Terminal emulation components used by NyaTerm
+- [Alacritty](https://github.com/alacritty/alacritty) - Terminal emulation components used by riftterm
 - [russh](https://github.com/warp-tech/russh) - An SSH client and server implementation in Rust
 
 ---
@@ -385,14 +385,14 @@ Thanks to the following projects and libraries that make NyaTerm possible:
 <a name="sponsor"></a>
 # Sponsor
 
-If NyaTerm helps your daily development, operations, or remote terminal workflow, you can support ongoing maintenance from the [Sponsor page](./docs-site/i18n/en/docusaurus-plugin-content-docs/current/sponsor.md).
+If riftterm helps your daily development, operations, or remote terminal workflow, you can support ongoing maintenance from the [Sponsor page](./docs-site/i18n/en/docusaurus-plugin-content-docs/current/sponsor.md).
 
 ---
 
 <a name="contributors"></a>
 # Contributors
 
-<a href="https://github.com/nyakang/nyaterm/graphs/contributors">
+<a href="https://github.com/nyakang/riftterm/graphs/contributors">
   <img src="https://contrib-wall.coderkang.workers.dev/image?snapshot=EEZNlyhjBOrARLki-MUhXqKk&amp;sealed_token=eyJ2IjoxLCJ0eXBlIjoic25hcHNob3QiLCJzbmFwc2hvdCI6IkVFWk5seWhqQk9yQVJMa2ktTVVoWHFLayIsImV4cCI6MTgxNTAzNjQ0NH0.UwegiwfiT3KSKQ17n5ivt24EFwAtoaHZGRwx97t0ODA&amp;sealed_github_token=A6pS93BW-53hz_Cs.8rPY0yM6koNS_UowTbu8qkWzmPLRco8HJRJO2_yp5MZH9yz9o1Ob2g5MUL4aLFK24gjbDexjdErw6eR72ruRbNcsFciYuM4DghLZJgi9V5D9f1-_xFT-sGYK6ibc1A4aWz8EyvFIQo0byPAXv-d410cJmhwsH-bqc963L8J-z0kU6oIi-2zCSszxllze23WmJsWnTJBFUBrQbllg5cLwuHm6q-BMkjoVxChLdOMVwEs" alt="Contributors" />
 </a>
 
@@ -400,11 +400,11 @@ If NyaTerm helps your daily development, operations, or remote terminal workflow
 
 ## Star History
 
-<a href="https://www.star-history.com/?repos=nyakang%2Fnyaterm&type=date&legend=top-left">
+<a href="https://www.star-history.com/?repos=nyakang%2Friftterm&type=date&legend=top-left">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=nyakang/nyaterm&type=date&theme=dark&legend=top-left&sealed_token=B9FcRzP_4KoFVgTzgY_L9J4F1huRnhx9N962VMQBHjFsF-VtiApJNnKYWg5IaJDZtDm7iCd3epIU3uEZTSG2XVoU8jVssH-ge-gPjPGq5cRz9xtF2N_piA" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=nyakang/nyaterm&type=date&legend=top-left&sealed_token=B9FcRzP_4KoFVgTzgY_L9J4F1huRnhx9N962VMQBHjFsF-VtiApJNnKYWg5IaJDZtDm7iCd3epIU3uEZTSG2XVoU8jVssH-ge-gPjPGq5cRz9xtF2N_piA" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=nyakang/nyaterm&type=date&legend=top-left&sealed_token=B9FcRzP_4KoFVgTzgY_L9J4F1huRnhx9N962VMQBHjFsF-VtiApJNnKYWg5IaJDZtDm7iCd3epIU3uEZTSG2XVoU8jVssH-ge-gPjPGq5cRz9xtF2N_piA" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=nyakang/riftterm&type=date&theme=dark&legend=top-left&sealed_token=B9FcRzP_4KoFVgTzgY_L9J4F1huRnhx9N962VMQBHjFsF-VtiApJNnKYWg5IaJDZtDm7iCd3epIU3uEZTSG2XVoU8jVssH-ge-gPjPGq5cRz9xtF2N_piA" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=nyakang/riftterm&type=date&legend=top-left&sealed_token=B9FcRzP_4KoFVgTzgY_L9J4F1huRnhx9N962VMQBHjFsF-VtiApJNnKYWg5IaJDZtDm7iCd3epIU3uEZTSG2XVoU8jVssH-ge-gPjPGq5cRz9xtF2N_piA" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=nyakang/riftterm&type=date&legend=top-left&sealed_token=B9FcRzP_4KoFVgTzgY_L9J4F1huRnhx9N962VMQBHjFsF-VtiApJNnKYWg5IaJDZtDm7iCd3epIU3uEZTSG2XVoU8jVssH-ge-gPjPGq5cRz9xtF2N_piA" />
  </picture>
 </a>
 
