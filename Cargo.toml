@@ -240,4 +240,4 @@ ironrdp-tls = { git = "ssh://git@github.com/Devolutions/IronRDP.git", rev = "5d9
 zed-reqwest = { version = "0.12.15-zed" }
 
 # wycheproof
-wycheproof = { git = "ssh://git@github.com/C2SP/wycheproof.git", rev = "HEAD" }
+wycheproof = { git = "ssh://git@github.com/C2SP/wycheproof.git", branch = "main" }
