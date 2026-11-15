@@ -181,7 +181,7 @@ dependencies = [
 [[package]]
 name = "alacritty_terminal"
 version = "0.26.1-dev"
-source = "git+https://github.com/nyakang/alacritty?rev=c81fc5409a47214ac4327c72e03e9349cd96fd30#c81fc5409a47214ac4327c72e03e9349cd96fd30"
+source = "git+ssh://git@github.com/alacritty/alacritty.git?rev=c81fc5409a47214ac4327c72e03e9349cd96fd30#c81fc5409a47214ac4327c72e03e9349cd96fd30"
 dependencies = [
  "arrayvec",
  "base64 0.22.1",
@@ -922,7 +922,7 @@ dependencies = [
 [[package]]
 name = "bench_metrics"
 version = "0.1.0"
-source = "git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
+source = "git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
 dependencies = [
  "anyhow",
  "criterion",
@@ -1550,9 +1550,19 @@ dependencies = [
 [[package]]
 name = "collections"
 version = "0.1.0"
+source = "git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
+dependencies = [
+ "gpui_util 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "indexmap 2.14.2",
+ "rustc-hash 2.1.3",
+]
+
+[[package]]
+name = "collections"
+version = "0.1.0"
 source = "git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
 dependencies = [
- "gpui_util",
+ "gpui_util 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "indexmap 2.14.2",
  "rustc-hash 2.1.3",
 ]
@@ -2430,6 +2440,16 @@ dependencies = [
  "rustc_version",
  "syn 2.0.119",
  "unicode-xid",
+]
+
+[[package]]
+name = "derive_refineable"
+version = "0.1.0"
+source = "git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -3773,7 +3793,7 @@ dependencies = [
 [[package]]
 name = "gpui"
 version = "0.2.2"
-source = "git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
+source = "git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
 dependencies = [
  "accesskit",
  "anyhow",
@@ -3783,19 +3803,19 @@ dependencies = [
  "bench_metrics",
  "bitflags 2.13.2",
  "chrono",
- "collections",
+ "collections 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "derive_more",
  "embed-resource",
  "etagere",
  "futures",
  "futures-concurrency",
  "getrandom 0.3.4",
- "gpui_macros",
- "gpui_shared_string",
- "gpui_util",
+ "gpui_macros 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_shared_string 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_util 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "hdrhistogram",
  "heapless",
- "http_client",
+ "http_client 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "icu_segmenter",
  "image",
  "inventory",
@@ -3815,10 +3835,10 @@ dependencies = [
  "proptest",
  "rand 0.9.5",
  "raw-window-handle",
- "refineable",
+ "refineable 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "regex",
  "resvg 0.46.0",
- "scheduler",
+ "scheduler 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "schemars 1.2.2",
  "seahash",
  "serde",
@@ -3827,7 +3847,7 @@ dependencies = [
  "smallvec",
  "spin 0.10.1",
  "strum",
- "sum_tree",
+ "sum_tree 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "taffy",
  "thiserror 2.0.20",
  "tiny-skia-path",
@@ -3843,9 +3863,75 @@ dependencies = [
 ]
 
 [[package]]
+name = "gpui"
+version = "0.2.2"
+source = "git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
+dependencies = [
+ "accesskit",
+ "anyhow",
+ "async-channel",
+ "async-task",
+ "backtrace",
+ "bitflags 2.13.2",
+ "chrono",
+ "collections 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "derive_more",
+ "embed-resource",
+ "etagere",
+ "futures",
+ "getrandom 0.3.4",
+ "gpui_macros 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_shared_string 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_util 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "heapless",
+ "http_client 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "icu_segmenter",
+ "image",
+ "inventory",
+ "itertools 0.14.0",
+ "libc",
+ "log",
+ "lyon_path",
+ "num_cpus",
+ "objc2-core-foundation",
+ "objc2-core-video",
+ "parking",
+ "parking_lot",
+ "pin-project",
+ "pollster 0.4.0",
+ "profiling",
+ "rand 0.9.5",
+ "raw-window-handle",
+ "refineable 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "regex",
+ "resvg 0.46.0",
+ "scheduler 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "schemars 1.2.2",
+ "seahash",
+ "serde",
+ "serde_json",
+ "slotmap",
+ "smallvec",
+ "spin 0.10.1",
+ "strum",
+ "sum_tree 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "taffy",
+ "thiserror 2.0.20",
+ "tiny-skia-path",
+ "ttf-parser",
+ "unicode-segmentation",
+ "url",
+ "usvg 0.46.0",
+ "uuid",
+ "waker-fn",
+ "windows 0.62.2",
+ "zed-scap",
+]
+
+[[package]]
 name = "gpui-base"
 version = "0.9.1"
-source = "git+https://github.com/nyakang/gpui-kit?rev=b5aa33828849f185e9b9509ea2f7885fcb0ceae9#b5aa33828849f185e9b9509ea2f7885fcb0ceae9"
+source = "git+ssh://git@github.com/longbridge/gpui-kit.git?rev=b5aa33828849f185e9b9509ea2f7885fcb0ceae9#b5aa33828849f185e9b9509ea2f7885fcb0ceae9"
 dependencies = [
  "aho-corasick",
  "anyhow",
@@ -3854,8 +3940,8 @@ dependencies = [
  "chrono",
  "data-url",
  "futures",
- "gpui",
- "gpui_macros",
+ "gpui 0.2.2 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_macros 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "html5ever",
  "instant",
  "itertools 0.13.0",
@@ -3874,7 +3960,7 @@ dependencies = [
  "serde_json",
  "smallvec",
  "smol",
- "sum_tree",
+ "sum_tree 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "sys-locale",
  "tracing",
  "unicode-linebreak",
@@ -3886,17 +3972,17 @@ dependencies = [
 [[package]]
 name = "gpui-component"
 version = "0.9.1"
-source = "git+https://github.com/nyakang/gpui-kit?rev=b5aa33828849f185e9b9509ea2f7885fcb0ceae9#b5aa33828849f185e9b9509ea2f7885fcb0ceae9"
+source = "git+ssh://git@github.com/longbridge/gpui-kit.git?rev=b5aa33828849f185e9b9509ea2f7885fcb0ceae9#b5aa33828849f185e9b9509ea2f7885fcb0ceae9"
 dependencies = [
  "anyhow",
  "chrono",
  "core-text",
  "enum-iterator",
- "gpui",
+ "gpui 0.2.2 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "gpui-base",
  "gpui-component-macros",
  "gpui-kit-assets",
- "gpui_macros",
+ "gpui_macros 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "instant",
  "itertools 0.13.0",
  "log",
@@ -3921,7 +4007,7 @@ dependencies = [
  "similar",
  "smallvec",
  "smol",
- "sum_tree",
+ "sum_tree 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "tracing",
  "tree-sitter",
  "tree-sitter-astro-next",
@@ -3962,7 +4048,7 @@ dependencies = [
 [[package]]
 name = "gpui-component-macros"
 version = "0.9.1"
-source = "git+https://github.com/nyakang/gpui-kit?rev=b5aa33828849f185e9b9509ea2f7885fcb0ceae9#b5aa33828849f185e9b9509ea2f7885fcb0ceae9"
+source = "git+ssh://git@github.com/longbridge/gpui-kit.git?rev=b5aa33828849f185e9b9509ea2f7885fcb0ceae9#b5aa33828849f185e9b9509ea2f7885fcb0ceae9"
 dependencies = [
  "proc-macro-crate 3.5.0",
  "proc-macro2",
@@ -3973,29 +4059,68 @@ dependencies = [
 [[package]]
 name = "gpui-kit"
 version = "0.9.1"
-source = "git+https://github.com/nyakang/gpui-kit?rev=b5aa33828849f185e9b9509ea2f7885fcb0ceae9#b5aa33828849f185e9b9509ea2f7885fcb0ceae9"
+source = "git+ssh://git@github.com/longbridge/gpui-kit.git?rev=b5aa33828849f185e9b9509ea2f7885fcb0ceae9#b5aa33828849f185e9b9509ea2f7885fcb0ceae9"
 dependencies = [
- "gpui",
+ "gpui 0.2.2 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "gpui-base",
  "gpui-component",
  "gpui-kit-assets",
- "gpui_macros",
- "gpui_platform",
- "gpui_web",
+ "gpui_macros 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_platform 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_web 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
 ]
 
 [[package]]
 name = "gpui-kit-assets"
 version = "0.9.1"
-source = "git+https://github.com/nyakang/gpui-kit?rev=b5aa33828849f185e9b9509ea2f7885fcb0ceae9#b5aa33828849f185e9b9509ea2f7885fcb0ceae9"
+source = "git+ssh://git@github.com/longbridge/gpui-kit.git?rev=b5aa33828849f185e9b9509ea2f7885fcb0ceae9#b5aa33828849f185e9b9509ea2f7885fcb0ceae9"
 dependencies = [
  "anyhow",
- "gpui",
+ "gpui 0.2.2 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "log",
  "rust-embed",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "zed-reqwest",
+]
+
+[[package]]
+name = "gpui_apple"
+version = "0.1.0"
+source = "git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
+dependencies = [
+ "anyhow",
+ "async-task",
+ "block2 0.6.2",
+ "cbindgen",
+ "collections 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "core-foundation 0.10.1",
+ "core-foundation-sys",
+ "core-graphics",
+ "core-text",
+ "dispatch2",
+ "etagere",
+ "futures",
+ "gpui 0.2.2 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_util 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "image",
+ "libc",
+ "log",
+ "mach2 0.6.0",
+ "objc2 0.6.4",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-core-text",
+ "objc2-core-video",
+ "objc2-foundation 0.3.2",
+ "objc2-metal 0.3.2",
+ "objc2-quartz-core 0.3.2",
+ "objc2-security",
+ "parking_lot",
+ "pathfinder_geometry",
+ "smallvec",
+ "thiserror 2.0.20",
+ "zed-font-kit",
 ]
 
 [[package]]
@@ -4007,7 +4132,7 @@ dependencies = [
  "async-task",
  "block2 0.6.2",
  "cbindgen",
- "collections",
+ "collections 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "core-foundation 0.10.1",
  "core-foundation-sys",
  "core-graphics",
@@ -4015,8 +4140,8 @@ dependencies = [
  "dispatch2",
  "etagere",
  "futures",
- "gpui",
- "gpui_util",
+ "gpui 0.2.2 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_util 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "image",
  "libc",
  "log",
@@ -4040,13 +4165,13 @@ dependencies = [
 [[package]]
 name = "gpui_ios"
 version = "0.1.0"
-source = "git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
+source = "git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
 dependencies = [
  "anyhow",
  "block2 0.6.2",
  "futures",
- "gpui",
- "gpui_apple",
+ "gpui 0.2.2 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_apple 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "log",
  "objc2 0.6.4",
  "objc2-core-foundation",
@@ -4055,6 +4180,54 @@ dependencies = [
  "objc2-ui-kit",
  "parking_lot",
  "raw-window-handle",
+ "uuid",
+]
+
+[[package]]
+name = "gpui_ios"
+version = "0.1.0"
+source = "git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
+dependencies = [
+ "anyhow",
+ "block2 0.6.2",
+ "futures",
+ "gpui 0.2.2 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_apple 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "log",
+ "objc2 0.6.4",
+ "objc2-core-foundation",
+ "objc2-foundation 0.3.2",
+ "objc2-quartz-core 0.3.2",
+ "objc2-ui-kit",
+ "parking_lot",
+ "raw-window-handle",
+ "uuid",
+]
+
+[[package]]
+name = "gpui_linux"
+version = "0.1.0"
+source = "git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
+dependencies = [
+ "accesskit",
+ "anyhow",
+ "bytemuck",
+ "calloop",
+ "collections 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "futures",
+ "gpui 0.2.2 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_util 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "http_client 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "libc",
+ "log",
+ "notify-rust",
+ "oo7",
+ "parking_lot",
+ "raw-window-handle",
+ "smallvec",
+ "smol",
+ "strum",
+ "url",
  "uuid",
 ]
 
@@ -4071,13 +4244,13 @@ dependencies = [
  "bytemuck",
  "calloop",
  "calloop-wayland-source",
- "collections",
+ "collections 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "filedescriptor",
  "futures",
- "gpui",
- "gpui_util",
- "gpui_wgpu",
- "http_client",
+ "gpui 0.2.2 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_util 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_wgpu 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "http_client 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "libc",
  "log",
  "notify-rust",
@@ -4105,13 +4278,13 @@ dependencies = [
 [[package]]
 name = "gpui_macos"
 version = "0.1.0"
-source = "git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
+source = "git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
 dependencies = [
  "accesskit",
  "accesskit_macos",
  "anyhow",
  "block2 0.6.2",
- "collections",
+ "collections 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "core-foundation 0.10.1",
  "core-foundation-sys",
  "core-graphics",
@@ -4119,9 +4292,9 @@ dependencies = [
  "dispatch2",
  "foreign-types",
  "futures",
- "gpui",
- "gpui_apple",
- "gpui_util",
+ "gpui 0.2.2 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_apple 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_util 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "image",
  "itertools 0.14.0",
  "log",
@@ -4135,12 +4308,64 @@ dependencies = [
  "objc2-user-notifications",
  "parking_lot",
  "raw-window-handle",
- "scheduler",
+ "scheduler 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "semver",
  "serde_json",
  "smallvec",
  "strum",
  "uuid",
+]
+
+[[package]]
+name = "gpui_macos"
+version = "0.1.0"
+source = "git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
+dependencies = [
+ "accesskit",
+ "accesskit_macos",
+ "anyhow",
+ "block2 0.6.2",
+ "collections 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "core-foundation 0.10.1",
+ "core-foundation-sys",
+ "core-graphics",
+ "ctor",
+ "dispatch2",
+ "foreign-types",
+ "futures",
+ "gpui 0.2.2 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_apple 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_util 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "image",
+ "itertools 0.14.0",
+ "log",
+ "objc2 0.6.4",
+ "objc2-app-kit 0.3.2",
+ "objc2-core-graphics",
+ "objc2-core-video",
+ "objc2-foundation 0.3.2",
+ "objc2-quartz-core 0.3.2",
+ "objc2-uniform-type-identifiers",
+ "objc2-user-notifications",
+ "parking_lot",
+ "raw-window-handle",
+ "scheduler 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "semver",
+ "serde_json",
+ "smallvec",
+ "strum",
+ "uuid",
+]
+
+[[package]]
+name = "gpui_macros"
+version = "0.1.0"
+source = "git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
+dependencies = [
+ "heck 0.5.0",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -4157,17 +4382,42 @@ dependencies = [
 [[package]]
 name = "gpui_platform"
 version = "0.1.0"
+source = "git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
+dependencies = [
+ "anyhow",
+ "console_error_panic_hook",
+ "gpui 0.2.2 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_ios 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_linux 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_macos 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_web 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_wgpu 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_windows 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+]
+
+[[package]]
+name = "gpui_platform"
+version = "0.1.0"
 source = "git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
 dependencies = [
  "anyhow",
  "console_error_panic_hook",
- "gpui",
- "gpui_ios",
- "gpui_linux",
- "gpui_macos",
- "gpui_web",
- "gpui_wgpu",
- "gpui_windows",
+ "gpui 0.2.2 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_ios 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_linux 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_macos 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_web 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_windows 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+]
+
+[[package]]
+name = "gpui_shared_string"
+version = "0.1.0"
+source = "git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
+dependencies = [
+ "schemars 1.2.2",
+ "serde",
+ "smol_str",
 ]
 
 [[package]]
@@ -4183,11 +4433,50 @@ dependencies = [
 [[package]]
 name = "gpui_util"
 version = "0.1.0"
+source = "git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
+dependencies = [
+ "anyhow",
+ "log",
+ "which",
+]
+
+[[package]]
+name = "gpui_util"
+version = "0.1.0"
 source = "git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
 dependencies = [
  "anyhow",
  "log",
  "which",
+]
+
+[[package]]
+name = "gpui_web"
+version = "0.1.0"
+source = "git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
+dependencies = [
+ "anyhow",
+ "async-channel",
+ "console_error_panic_hook",
+ "futures",
+ "gpui 0.2.2 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_wgpu 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "http_client 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "js-sys",
+ "log",
+ "parking_lot",
+ "raw-window-handle",
+ "scheduler 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "smallvec",
+ "unicode-properties",
+ "unicode-script",
+ "unicode-segmentation",
+ "uuid",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "wasm_thread",
+ "web-sys",
+ "web-time",
 ]
 
 [[package]]
@@ -4199,14 +4488,14 @@ dependencies = [
  "async-channel",
  "console_error_panic_hook",
  "futures",
- "gpui",
- "gpui_wgpu",
- "http_client",
+ "gpui 0.2.2 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_wgpu 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "http_client 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "js-sys",
  "log",
  "parking_lot",
  "raw-window-handle",
- "scheduler",
+ "scheduler 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "smallvec",
  "unicode-properties",
  "unicode-script",
@@ -4222,16 +4511,42 @@ dependencies = [
 [[package]]
 name = "gpui_wgpu"
 version = "0.1.0"
+source = "git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "collections 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "cosmic-text",
+ "etagere",
+ "gpui 0.2.2 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_util 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "image",
+ "itertools 0.14.0",
+ "js-sys",
+ "log",
+ "parking_lot",
+ "profiling",
+ "raw-window-handle",
+ "smallvec",
+ "swash",
+ "unicode-bidi",
+ "unicode-segmentation",
+ "web-sys",
+ "wgpu",
+]
+
+[[package]]
+name = "gpui_wgpu"
+version = "0.1.0"
 source = "git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
 dependencies = [
  "anyhow",
  "bytemuck",
- "collections",
+ "collections 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "cosmic-text",
  "etagere",
- "gpui",
- "gpui_util",
- "image",
+ "gpui 0.2.2 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_util 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "itertools 0.14.0",
  "js-sys",
  "log",
@@ -4250,24 +4565,53 @@ dependencies = [
 [[package]]
 name = "gpui_windows"
 version = "0.1.0"
-source = "git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
+source = "git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
 dependencies = [
  "accesskit",
  "accesskit_windows",
  "anyhow",
- "collections",
+ "collections 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "dunce",
  "etagere",
  "futures",
- "gpui",
- "gpui_util",
+ "gpui 0.2.2 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_util 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "image",
  "itertools 0.14.0",
  "log",
  "parking_lot",
  "rand 0.9.5",
  "raw-window-handle",
- "scheduler",
+ "scheduler 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "smallvec",
+ "uuid",
+ "windows 0.62.2",
+ "windows-core 0.62.2",
+ "windows-numerics 0.3.1",
+ "windows-registry 0.6.1",
+]
+
+[[package]]
+name = "gpui_windows"
+version = "0.1.0"
+source = "git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
+dependencies = [
+ "accesskit",
+ "accesskit_windows",
+ "anyhow",
+ "collections 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "dunce",
+ "etagere",
+ "futures",
+ "gpui 0.2.2 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_util 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "image",
+ "itertools 0.14.0",
+ "log",
+ "parking_lot",
+ "rand 0.9.5",
+ "raw-window-handle",
+ "scheduler 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
  "smallvec",
  "uuid",
  "windows 0.62.2",
@@ -4712,7 +5056,7 @@ dependencies = [
 [[package]]
 name = "http_client"
 version = "0.1.0"
-source = "git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
+source = "git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
 dependencies = [
  "anyhow",
  "bytes",
@@ -4720,6 +5064,23 @@ dependencies = [
  "http",
  "http-body",
  "log",
+ "parking_lot",
+ "serde",
+ "serde_json",
+ "serde_urlencoded",
+ "url",
+]
+
+[[package]]
+name = "http_client"
+version = "0.1.0"
+source = "git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
+dependencies = [
+ "anyhow",
+ "bytes",
+ "futures",
+ "http",
+ "http-body",
  "parking_lot",
  "serde",
  "serde_json",
@@ -5186,7 +5547,7 @@ checksum = "791930b43c0d5973160d90a8f3894509f2b273430f5c5c73b668636d0287c5c0"
 [[package]]
 name = "ironrdp-async"
 version = "0.12.0"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 dependencies = [
  "bytes",
  "ironrdp-connector",
@@ -5199,12 +5560,12 @@ dependencies = [
 [[package]]
 name = "ironrdp-bulk"
 version = "0.2.0"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 
 [[package]]
 name = "ironrdp-cfg"
 version = "0.3.0"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 dependencies = [
  "ironrdp-propertyset",
 ]
@@ -5212,7 +5573,7 @@ dependencies = [
 [[package]]
 name = "ironrdp-client"
 version = "0.1.0"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 dependencies = [
  "anyhow",
  "futures-util",
@@ -5250,7 +5611,7 @@ dependencies = [
 [[package]]
 name = "ironrdp-cliprdr"
 version = "0.9.0"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 dependencies = [
  "bitflags 2.13.2",
  "ironrdp-core",
@@ -5262,7 +5623,7 @@ dependencies = [
 [[package]]
 name = "ironrdp-cliprdr-format"
 version = "0.3.0"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 dependencies = [
  "ironrdp-core",
  "png 0.18.1",
@@ -5271,7 +5632,7 @@ dependencies = [
 [[package]]
 name = "ironrdp-cliprdr-native"
 version = "0.9.0"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 dependencies = [
  "ironrdp-cliprdr",
  "ironrdp-cliprdr-format",
@@ -5289,7 +5650,7 @@ dependencies = [
 [[package]]
 name = "ironrdp-connector"
 version = "0.12.0"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 dependencies = [
  "ironrdp-core",
  "ironrdp-error",
@@ -5305,7 +5666,7 @@ dependencies = [
 [[package]]
 name = "ironrdp-core"
 version = "0.3.1"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 dependencies = [
  "ironrdp-error",
 ]
@@ -5313,7 +5674,7 @@ dependencies = [
 [[package]]
 name = "ironrdp-displaycontrol"
 version = "0.10.0"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 dependencies = [
  "ironrdp-core",
  "ironrdp-dvc",
@@ -5325,7 +5686,7 @@ dependencies = [
 [[package]]
 name = "ironrdp-dvc"
 version = "0.10.0"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 dependencies = [
  "ironrdp-bulk",
  "ironrdp-core",
@@ -5337,7 +5698,7 @@ dependencies = [
 [[package]]
 name = "ironrdp-echo"
 version = "0.6.0"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 dependencies = [
  "ironrdp-core",
  "ironrdp-dvc",
@@ -5348,7 +5709,7 @@ dependencies = [
 [[package]]
 name = "ironrdp-egfx"
 version = "0.5.0"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 dependencies = [
  "bit_field",
  "bitflags 2.13.2",
@@ -5362,7 +5723,7 @@ dependencies = [
 [[package]]
 name = "ironrdp-egfx-native"
 version = "0.2.0"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 dependencies = [
  "ironrdp-egfx",
  "tracing",
@@ -5372,12 +5733,12 @@ dependencies = [
 [[package]]
 name = "ironrdp-error"
 version = "0.2.1"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 
 [[package]]
 name = "ironrdp-graphics"
 version = "0.11.0"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 dependencies = [
  "bit_field",
  "bitflags 2.13.2",
@@ -5394,7 +5755,7 @@ dependencies = [
 [[package]]
 name = "ironrdp-input"
 version = "0.9.0"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 dependencies = [
  "bitvec",
  "ironrdp-pdu",
@@ -5404,7 +5765,7 @@ dependencies = [
 [[package]]
 name = "ironrdp-mstsgu"
 version = "0.1.0"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 dependencies = [
  "base64 0.22.1",
  "bitflags 2.13.2",
@@ -5427,7 +5788,7 @@ dependencies = [
 [[package]]
 name = "ironrdp-pdu"
 version = "0.11.0"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 dependencies = [
  "bit_field",
  "bitflags 2.13.2",
@@ -5450,12 +5811,12 @@ dependencies = [
 [[package]]
 name = "ironrdp-propertyset"
 version = "0.1.1"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 
 [[package]]
 name = "ironrdp-rail"
 version = "0.3.0"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 dependencies = [
  "ironrdp-core",
  "ironrdp-svc",
@@ -5464,7 +5825,7 @@ dependencies = [
 [[package]]
 name = "ironrdp-rdcleanpath"
 version = "0.3.1"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 dependencies = [
  "der 0.8.2",
 ]
@@ -5472,7 +5833,7 @@ dependencies = [
 [[package]]
 name = "ironrdp-rdpei"
 version = "0.3.0"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 dependencies = [
  "bitflags 2.13.2",
  "ironrdp-core",
@@ -5485,7 +5846,7 @@ dependencies = [
 [[package]]
 name = "ironrdp-rdpemsc"
 version = "0.0.0"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 dependencies = [
  "ironrdp-core",
  "ironrdp-dvc",
@@ -5496,7 +5857,7 @@ dependencies = [
 [[package]]
 name = "ironrdp-session"
 version = "0.13.0"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 dependencies = [
  "ironrdp-bulk",
  "ironrdp-core",
@@ -5514,7 +5875,7 @@ dependencies = [
 [[package]]
 name = "ironrdp-svc"
 version = "0.10.0"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 dependencies = [
  "bitflags 2.13.2",
  "ironrdp-core",
@@ -5524,7 +5885,7 @@ dependencies = [
 [[package]]
 name = "ironrdp-tls"
 version = "0.3.0"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 dependencies = [
  "rustls-native-certs",
  "tokio",
@@ -5535,7 +5896,7 @@ dependencies = [
 [[package]]
 name = "ironrdp-tokio"
 version = "0.12.0"
-source = "git+https://github.com/nyakang/IronRDP?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
+source = "git+ssh://git@github.com/Devolutions/IronRDP.git?rev=5d933375c13b0f95391f1aa1fff6488a647a35f7#5d933375c13b0f95391f1aa1fff6488a647a35f7"
 dependencies = [
  "ironrdp-async",
  "ironrdp-connector",
@@ -6810,585 +7171,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "riftterm-agent-client"
-version = "2.0.5"
-dependencies = [
- "nyaterm-core",
- "serde_json",
- "tracing",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "riftterm-ai-client"
-version = "2.0.5"
-dependencies = [
- "futures",
- "genai",
- "httpdate",
- "nyaterm-core",
- "reqwest 0.13.5",
- "rustls",
- "serde_json",
- "tokio",
- "tokio-util",
- "uuid",
-]
-
-[[package]]
-name = "riftterm-android"
-version = "2.0.5"
-dependencies = [
- "hex",
- "nyaterm-core",
- "serde",
- "serde_json",
- "sha2 0.11.0",
- "tempfile",
- "thiserror 2.0.20",
- "tokio",
- "uuid",
-]
-
-[[package]]
-name = "riftterm-android-helper"
-version = "2.0.5"
-dependencies = [
- "ffmpeg-next",
- "nyaterm-android",
- "nyaterm-core",
- "tempfile",
-]
-
-[[package]]
-name = "riftterm-app"
-version = "2.0.5"
-dependencies = [
- "anyhow",
- "embed-resource",
- "futures",
- "gpui",
- "gpui-kit",
- "gpui_platform",
- "log",
- "nyaterm-core",
- "nyaterm-desktop",
- "nyaterm-store",
- "nyaterm-transport",
- "nyaterm-ui",
- "rust-embed",
- "serde_json",
- "time",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
- "usvg 0.46.0",
- "uuid",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "riftterm-cloud-storage"
-version = "2.0.5"
-dependencies = [
- "futures",
- "hex",
- "http",
- "httpdate",
- "md5",
- "nyaterm-core",
- "opendal",
- "quick-xml 0.40.1",
- "rcgen",
- "rustls",
- "serde",
- "serde_json",
- "sha2 0.11.0",
- "tempfile",
- "tokio",
- "tracing",
- "url",
- "uuid",
- "zed-reqwest",
-]
-
-[[package]]
-name = "riftterm-core"
-version = "2.0.5"
-dependencies = [
- "aes 0.8.4",
- "aes-gcm",
- "argon2 0.5.3",
- "base64 0.22.1",
- "cbc 0.1.2",
- "crypto_secretbox",
- "csscolorparser",
- "dirs",
- "encoding_rs",
- "flate2",
- "futures",
- "glob",
- "hex",
- "hmac 0.13.0",
- "jsonc-parser",
- "md5",
- "nucleo-matcher",
- "nyaterm-mcp-protocol",
- "nyaterm-plugin-api",
- "pbkdf2 0.12.2",
- "percent-encoding",
- "quick-xml 0.40.1",
- "rand 0.10.3",
- "regex",
- "rusty-leveldb",
- "semver",
- "serde",
- "serde_json",
- "sha1 0.11.0",
- "sha2 0.11.0",
- "sha3 0.10.9",
- "ssh-key",
- "thiserror 2.0.20",
- "time",
- "toml 0.9.12+spec-1.1.0",
- "unicode-normalization",
- "unicode-segmentation",
- "url",
- "uuid",
- "zeroize",
- "zip",
-]
-
-[[package]]
-name = "riftterm-desktop"
-version = "2.0.5"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "dirs",
- "futures",
- "gpui",
- "gpui_platform",
- "gtk",
- "hex",
- "image",
- "keyring",
- "nyaterm-agent-client",
- "nyaterm-ai-client",
- "nyaterm-android",
- "nyaterm-cloud-storage",
- "nyaterm-core",
- "nyaterm-files",
- "nyaterm-mcp-host",
- "nyaterm-mcp-protocol",
- "nyaterm-otp",
- "nyaterm-plugin-host",
- "nyaterm-preview",
- "nyaterm-recording",
- "nyaterm-remote-desktop",
- "nyaterm-remote-ops",
- "nyaterm-store",
- "nyaterm-sync",
- "nyaterm-terminal",
- "nyaterm-terminal-gpui",
- "nyaterm-translation-client",
- "nyaterm-transport",
- "nyaterm-ui",
- "nyaterm-updater",
- "nyaterm-windows-rdp",
- "rand 0.10.3",
- "raw-window-handle",
- "redb",
- "regex",
- "russh",
- "rust-i18n",
- "serde",
- "serde_json",
- "sha2 0.11.0",
- "tempfile",
- "time",
- "tokio",
- "tokio-util",
- "tracing",
- "tracing-subscriber",
- "tray-icon",
- "url",
- "uuid",
- "windows-sys 0.61.2",
- "x11rb",
- "zeroize",
- "zip",
-]
-
-[[package]]
-name = "riftterm-files"
-version = "2.0.5"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "dirs",
- "encoding_rs",
- "futures",
- "libc",
- "nyaterm-android",
- "nyaterm-core",
- "nyaterm-terminal",
- "nyaterm-transport",
- "russh",
- "russh-sftp",
- "same-file",
- "serde",
- "serde_json",
- "sha2 0.11.0",
- "tempfile",
- "thiserror 2.0.20",
- "tokio",
- "tokio-util",
- "tracing",
- "unicode-normalization",
- "uuid",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "riftterm-mcp"
-version = "2.0.5"
-dependencies = [
- "dirs",
- "nyaterm-core",
- "nyaterm-mcp-protocol",
- "rmcp",
- "schemars 1.2.2",
- "serde",
- "serde_json",
- "thiserror 2.0.20",
- "tokio",
- "tokio-util",
- "uuid",
-]
-
-[[package]]
-name = "riftterm-mcp-host"
-version = "2.0.5"
-dependencies = [
- "anyhow",
- "futures",
- "hex",
- "nyaterm-core",
- "nyaterm-mcp-protocol",
- "rand 0.10.3",
- "serde_json",
- "sha2 0.11.0",
- "tempfile",
- "tokio",
- "tokio-util",
- "tracing",
- "uuid",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "riftterm-mcp-protocol"
-version = "2.0.5"
-dependencies = [
- "schemars 1.2.2",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "riftterm-otp"
-version = "0.1.0"
-
-[[package]]
-name = "riftterm-plugin-api"
-version = "1.0.0"
-dependencies = [
- "wit-bindgen 0.49.0",
-]
-
-[[package]]
-name = "riftterm-plugin-host"
-version = "2.0.5"
-dependencies = [
- "futures",
- "nyaterm-core",
- "nyaterm-store",
- "serde_json",
- "uuid",
- "wasmparser 0.240.0",
- "wasmtime",
- "wit-component",
- "zip",
-]
-
-[[package]]
-name = "riftterm-preview"
-version = "2.0.5"
-dependencies = [
- "bytemuck",
- "hayro",
- "image",
- "nyaterm-core",
- "qrcode",
- "rqrr",
- "serde_json",
-]
-
-[[package]]
-name = "riftterm-rdp-helper"
-version = "2.0.5"
-dependencies = [
- "anyhow",
- "arboard",
- "dirs",
- "hostname",
- "ironrdp-client",
- "ironrdp-cliprdr",
- "ironrdp-core",
- "ironrdp-input",
- "ironrdp-pdu",
- "ironrdp-svc",
- "ironrdp-tls",
- "nyaterm-core",
- "nyaterm-remote-desktop",
- "rustls",
- "sha2 0.11.0",
- "smallvec",
- "tokio",
- "uuid",
- "x509-cert 0.2.5",
-]
-
-[[package]]
-name = "riftterm-recording"
-version = "2.0.5"
-dependencies = [
- "futures",
- "nyaterm-core",
- "nyaterm-terminal",
- "regex",
- "same-file",
- "serde",
- "tempfile",
- "thiserror 2.0.20",
- "time",
- "tracing",
-]
-
-[[package]]
-name = "riftterm-remote-desktop"
-version = "2.0.5"
-dependencies = [
- "anyhow",
- "nyaterm-core",
- "serde",
- "serde_json",
- "sha2 0.11.0",
- "thiserror 2.0.20",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "riftterm-remote-ops"
-version = "2.0.5"
-dependencies = [
- "anyhow",
- "libc",
- "listeners",
- "nyaterm-core",
- "nyaterm-transport",
- "russh",
- "serde",
- "serde_json",
- "sysinfo 0.39.6",
- "tempfile",
- "tokio",
- "tracing",
- "windows-sys 0.61.2",
- "zeroize",
-]
-
-[[package]]
-name = "riftterm-store"
-version = "2.0.5"
-dependencies = [
- "aes-gcm",
- "base64 0.22.1",
- "dirs",
- "futures",
- "hmac 0.13.0",
- "nyaterm-core",
- "nyaterm-sync",
- "rand 0.10.3",
- "redb",
- "semver",
- "serde",
- "serde_json",
- "sha1 0.11.0",
- "sha2 0.11.0",
- "ssh-key",
- "thiserror 2.0.20",
- "uuid",
- "zeroize",
-]
-
-[[package]]
-name = "riftterm-sync"
-version = "2.0.5"
-dependencies = [
- "automerge",
- "hex",
- "nyaterm-core",
- "rand 0.10.3",
- "serde",
- "serde_json",
- "sha2 0.11.0",
- "thiserror 2.0.20",
- "uuid",
- "zeroize",
-]
-
-[[package]]
-name = "riftterm-terminal"
-version = "2.0.5"
-dependencies = [
- "alacritty_terminal",
- "encoding_rs",
- "flate2",
- "memchr",
- "nyaterm-core",
- "regex",
- "unicode-segmentation",
- "unicode-width",
- "zeroize",
-]
-
-[[package]]
-name = "riftterm-terminal-gpui"
-version = "2.0.5"
-dependencies = [
- "aho-corasick",
- "futures",
- "gpui",
- "gpui_platform",
- "image",
- "nyaterm-core",
- "nyaterm-terminal",
- "nyaterm-ui",
- "regex",
- "serde_json",
- "smallvec",
- "tracing",
-]
-
-[[package]]
-name = "riftterm-translation-client"
-version = "2.0.5"
-dependencies = [
- "nyaterm-core",
- "serde_json",
- "url",
- "zed-reqwest",
-]
-
-[[package]]
-name = "riftterm-transport"
-version = "2.0.5"
-dependencies = [
- "anyhow",
- "async-http-proxy",
- "base64 0.22.1",
- "dirs",
- "flate2",
- "futures",
- "libc",
- "md5",
- "nyaterm-android",
- "nyaterm-core",
- "nyaterm-terminal",
- "portable-pty",
- "rand 0.10.3",
- "regex",
- "russh",
- "serde",
- "serde_json",
- "serialport",
- "sha2 0.11.0",
- "tempfile",
- "thiserror 2.0.20",
- "time",
- "tokio",
- "tokio-socks",
- "tokio-util",
- "tracing",
- "uuid",
- "windows-sys 0.61.2",
- "zeroize",
- "zmodem2",
- "zstd",
-]
-
-[[package]]
-name = "riftterm-ui"
-version = "2.0.5"
-dependencies = [
- "gpui",
- "gpui-base",
- "gpui-kit",
- "nyaterm-core",
- "ropey",
- "rust-i18n",
- "url",
-]
-
-[[package]]
-name = "riftterm-updater"
-version = "2.0.5"
-dependencies = [
- "base64 0.22.1",
- "flate2",
- "minisign-verify",
- "nyaterm-core",
- "tar",
- "windows-sys 0.61.2",
- "zed-reqwest",
- "zip",
-]
-
-[[package]]
-name = "riftterm-vnc-helper"
-version = "2.0.5"
-dependencies = [
- "nyaterm-core",
- "nyaterm-remote-desktop",
- "sha2 0.11.0",
- "tokio",
- "uuid",
- "vnc-rs",
- "zeroize",
-]
-
-[[package]]
-name = "riftterm-windows-rdp"
-version = "2.0.5"
-dependencies = [
- "anyhow",
- "cc",
- "gpui",
- "gpui_platform",
- "nyaterm-core",
- "nyaterm-remote-desktop",
- "nyaterm-store",
- "raw-window-handle",
- "serde_json",
- "tracing",
- "windows 0.62.2",
- "zeroize",
-]
-
-[[package]]
 name = "objc-sys"
 version = "0.3.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8061,7 +7843,7 @@ dependencies = [
 [[package]]
 name = "pageant"
 version = "0.2.5"
-source = "git+https://github.com/nyakang/russh?rev=f02221071224eb53501a620464e572c0559a91bd#f02221071224eb53501a620464e572c0559a91bd"
+source = "git+ssh://git@github.com/nyakang/russh.git?rev=f02221071224eb53501a620464e572c0559a91bd#f02221071224eb53501a620464e572c0559a91bd"
 dependencies = [
  "base16ct",
  "byteorder",
@@ -8419,7 +8201,7 @@ dependencies = [
 [[package]]
 name = "picky"
 version = "7.0.0-rc.29"
-source = "git+https://github.com/nyakang/picky-rs?rev=1977c9f86465e63966b69e4e6368064a33d32c8f#1977c9f86465e63966b69e4e6368064a33d32c8f"
+source = "git+ssh://git@github.com/Devolutions/picky-rs.git?rev=1977c9f86465e63966b69e4e6368064a33d32c8f#1977c9f86465e63966b69e4e6368064a33d32c8f"
 dependencies = [
  "base64 0.23.1",
  "crypto-bigint",
@@ -8451,7 +8233,7 @@ dependencies = [
 [[package]]
 name = "picky-asn1"
 version = "0.10.2"
-source = "git+https://github.com/nyakang/picky-rs?rev=1977c9f86465e63966b69e4e6368064a33d32c8f#1977c9f86465e63966b69e4e6368064a33d32c8f"
+source = "git+ssh://git@github.com/Devolutions/picky-rs.git?rev=1977c9f86465e63966b69e4e6368064a33d32c8f#1977c9f86465e63966b69e4e6368064a33d32c8f"
 dependencies = [
  "oid",
  "serde",
@@ -8463,7 +8245,7 @@ dependencies = [
 [[package]]
 name = "picky-asn1-der"
 version = "0.5.7"
-source = "git+https://github.com/nyakang/picky-rs?rev=1977c9f86465e63966b69e4e6368064a33d32c8f#1977c9f86465e63966b69e4e6368064a33d32c8f"
+source = "git+ssh://git@github.com/Devolutions/picky-rs.git?rev=1977c9f86465e63966b69e4e6368064a33d32c8f#1977c9f86465e63966b69e4e6368064a33d32c8f"
 dependencies = [
  "picky-asn1",
  "serde",
@@ -8473,7 +8255,7 @@ dependencies = [
 [[package]]
 name = "picky-asn1-x509"
 version = "0.15.6"
-source = "git+https://github.com/nyakang/picky-rs?rev=1977c9f86465e63966b69e4e6368064a33d32c8f#1977c9f86465e63966b69e4e6368064a33d32c8f"
+source = "git+ssh://git@github.com/Devolutions/picky-rs.git?rev=1977c9f86465e63966b69e4e6368064a33d32c8f#1977c9f86465e63966b69e4e6368064a33d32c8f"
 dependencies = [
  "base64 0.23.1",
  "crypto-bigint",
@@ -8769,7 +8551,7 @@ dependencies = [
 [[package]]
 name = "portable-pty"
 version = "0.9.0"
-source = "git+https://github.com/nyakang/portable-pty?rev=1ececcf9a10437f2fe04d0756735cd0847219a26#1ececcf9a10437f2fe04d0756735cd0847219a26"
+source = "git+ssh://git@github.com/nyakang/portable-pty.git?rev=1ececcf9a10437f2fe04d0756735cd0847219a26#1ececcf9a10437f2fe04d0756735cd0847219a26"
 dependencies = [
  "anyhow",
  "bitflags 1.3.2",
@@ -9496,9 +9278,17 @@ dependencies = [
 [[package]]
 name = "refineable"
 version = "0.1.0"
+source = "git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
+dependencies = [
+ "derive_refineable 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+]
+
+[[package]]
+name = "refineable"
+version = "0.1.0"
 source = "git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
 dependencies = [
- "derive_refineable",
+ "derive_refineable 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
 ]
 
 [[package]]
@@ -9756,6 +9546,585 @@ dependencies = [
 ]
 
 [[package]]
+name = "riftterm-agent-client"
+version = "2.0.5"
+dependencies = [
+ "riftterm-core",
+ "serde_json",
+ "tracing",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "riftterm-ai-client"
+version = "2.0.5"
+dependencies = [
+ "futures",
+ "genai",
+ "httpdate",
+ "reqwest 0.13.5",
+ "riftterm-core",
+ "rustls",
+ "serde_json",
+ "tokio",
+ "tokio-util",
+ "uuid",
+]
+
+[[package]]
+name = "riftterm-android"
+version = "2.0.5"
+dependencies = [
+ "hex",
+ "riftterm-core",
+ "serde",
+ "serde_json",
+ "sha2 0.11.0",
+ "tempfile",
+ "thiserror 2.0.20",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
+name = "riftterm-android-helper"
+version = "2.0.5"
+dependencies = [
+ "ffmpeg-next",
+ "riftterm-android",
+ "riftterm-core",
+ "tempfile",
+]
+
+[[package]]
+name = "riftterm-app"
+version = "2.0.5"
+dependencies = [
+ "anyhow",
+ "embed-resource",
+ "futures",
+ "gpui 0.2.2 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui-kit",
+ "gpui_platform 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "log",
+ "riftterm-core",
+ "riftterm-desktop",
+ "riftterm-store",
+ "riftterm-transport",
+ "riftterm-ui",
+ "rust-embed",
+ "serde_json",
+ "time",
+ "tracing",
+ "tracing-appender",
+ "tracing-subscriber",
+ "usvg 0.46.0",
+ "uuid",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "riftterm-cloud-storage"
+version = "2.0.5"
+dependencies = [
+ "futures",
+ "hex",
+ "http",
+ "httpdate",
+ "md5",
+ "opendal",
+ "quick-xml 0.40.1",
+ "rcgen",
+ "riftterm-core",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha2 0.11.0",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "url",
+ "uuid",
+ "zed-reqwest",
+]
+
+[[package]]
+name = "riftterm-core"
+version = "2.0.5"
+dependencies = [
+ "aes 0.8.4",
+ "aes-gcm",
+ "argon2 0.5.3",
+ "base64 0.22.1",
+ "cbc 0.1.2",
+ "crypto_secretbox",
+ "csscolorparser",
+ "dirs",
+ "encoding_rs",
+ "flate2",
+ "futures",
+ "glob",
+ "hex",
+ "hmac 0.13.0",
+ "jsonc-parser",
+ "md5",
+ "nucleo-matcher",
+ "pbkdf2 0.12.2",
+ "percent-encoding",
+ "quick-xml 0.40.1",
+ "rand 0.10.3",
+ "regex",
+ "riftterm-mcp-protocol",
+ "riftterm-plugin-api",
+ "rusty-leveldb",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha1 0.11.0",
+ "sha2 0.11.0",
+ "sha3 0.10.9",
+ "ssh-key",
+ "thiserror 2.0.20",
+ "time",
+ "toml 0.9.12+spec-1.1.0",
+ "unicode-normalization",
+ "unicode-segmentation",
+ "url",
+ "uuid",
+ "zeroize",
+ "zip",
+]
+
+[[package]]
+name = "riftterm-desktop"
+version = "2.0.5"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "dirs",
+ "futures",
+ "gpui 0.2.2 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_platform 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gtk",
+ "hex",
+ "image",
+ "keyring",
+ "rand 0.10.3",
+ "raw-window-handle",
+ "redb",
+ "regex",
+ "riftterm-agent-client",
+ "riftterm-ai-client",
+ "riftterm-android",
+ "riftterm-cloud-storage",
+ "riftterm-core",
+ "riftterm-files",
+ "riftterm-mcp-host",
+ "riftterm-mcp-protocol",
+ "riftterm-otp",
+ "riftterm-plugin-host",
+ "riftterm-preview",
+ "riftterm-recording",
+ "riftterm-remote-desktop",
+ "riftterm-remote-ops",
+ "riftterm-store",
+ "riftterm-sync",
+ "riftterm-terminal",
+ "riftterm-terminal-gpui",
+ "riftterm-translation-client",
+ "riftterm-transport",
+ "riftterm-ui",
+ "riftterm-updater",
+ "riftterm-windows-rdp",
+ "russh",
+ "rust-i18n",
+ "serde",
+ "serde_json",
+ "sha2 0.11.0",
+ "tempfile",
+ "time",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "tracing-subscriber",
+ "tray-icon",
+ "url",
+ "uuid",
+ "windows-sys 0.61.2",
+ "x11rb",
+ "zeroize",
+ "zip",
+]
+
+[[package]]
+name = "riftterm-files"
+version = "2.0.5"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "dirs",
+ "encoding_rs",
+ "futures",
+ "libc",
+ "riftterm-android",
+ "riftterm-core",
+ "riftterm-terminal",
+ "riftterm-transport",
+ "russh",
+ "russh-sftp",
+ "same-file",
+ "serde",
+ "serde_json",
+ "sha2 0.11.0",
+ "tempfile",
+ "thiserror 2.0.20",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "unicode-normalization",
+ "uuid",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "riftterm-mcp"
+version = "2.0.5"
+dependencies = [
+ "dirs",
+ "riftterm-core",
+ "riftterm-mcp-protocol",
+ "rmcp",
+ "schemars 1.2.2",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.20",
+ "tokio",
+ "tokio-util",
+ "uuid",
+]
+
+[[package]]
+name = "riftterm-mcp-host"
+version = "2.0.5"
+dependencies = [
+ "anyhow",
+ "futures",
+ "hex",
+ "rand 0.10.3",
+ "riftterm-core",
+ "riftterm-mcp-protocol",
+ "serde_json",
+ "sha2 0.11.0",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "uuid",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "riftterm-mcp-protocol"
+version = "2.0.5"
+dependencies = [
+ "schemars 1.2.2",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "riftterm-otp"
+version = "0.1.0"
+
+[[package]]
+name = "riftterm-plugin-api"
+version = "1.0.0"
+dependencies = [
+ "wit-bindgen 0.49.0",
+]
+
+[[package]]
+name = "riftterm-plugin-host"
+version = "2.0.5"
+dependencies = [
+ "futures",
+ "riftterm-core",
+ "riftterm-store",
+ "serde_json",
+ "uuid",
+ "wasmparser 0.240.0",
+ "wasmtime",
+ "wit-component",
+ "zip",
+]
+
+[[package]]
+name = "riftterm-preview"
+version = "2.0.5"
+dependencies = [
+ "bytemuck",
+ "hayro",
+ "image",
+ "qrcode",
+ "riftterm-core",
+ "rqrr",
+ "serde_json",
+]
+
+[[package]]
+name = "riftterm-rdp-helper"
+version = "2.0.5"
+dependencies = [
+ "anyhow",
+ "arboard",
+ "dirs",
+ "hostname",
+ "ironrdp-client",
+ "ironrdp-cliprdr",
+ "ironrdp-core",
+ "ironrdp-input",
+ "ironrdp-pdu",
+ "ironrdp-svc",
+ "ironrdp-tls",
+ "riftterm-core",
+ "riftterm-remote-desktop",
+ "rustls",
+ "sha2 0.11.0",
+ "smallvec",
+ "tokio",
+ "uuid",
+ "x509-cert 0.2.5",
+]
+
+[[package]]
+name = "riftterm-recording"
+version = "2.0.5"
+dependencies = [
+ "futures",
+ "regex",
+ "riftterm-core",
+ "riftterm-terminal",
+ "same-file",
+ "serde",
+ "tempfile",
+ "thiserror 2.0.20",
+ "time",
+ "tracing",
+]
+
+[[package]]
+name = "riftterm-remote-desktop"
+version = "2.0.5"
+dependencies = [
+ "anyhow",
+ "riftterm-core",
+ "serde",
+ "serde_json",
+ "sha2 0.11.0",
+ "thiserror 2.0.20",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "riftterm-remote-ops"
+version = "2.0.5"
+dependencies = [
+ "anyhow",
+ "libc",
+ "listeners",
+ "riftterm-core",
+ "riftterm-transport",
+ "russh",
+ "serde",
+ "serde_json",
+ "sysinfo 0.39.6",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "windows-sys 0.61.2",
+ "zeroize",
+]
+
+[[package]]
+name = "riftterm-store"
+version = "2.0.5"
+dependencies = [
+ "aes-gcm",
+ "base64 0.22.1",
+ "dirs",
+ "futures",
+ "hmac 0.13.0",
+ "rand 0.10.3",
+ "redb",
+ "riftterm-core",
+ "riftterm-sync",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha1 0.11.0",
+ "sha2 0.11.0",
+ "ssh-key",
+ "thiserror 2.0.20",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
+name = "riftterm-sync"
+version = "2.0.5"
+dependencies = [
+ "automerge",
+ "hex",
+ "rand 0.10.3",
+ "riftterm-core",
+ "serde",
+ "serde_json",
+ "sha2 0.11.0",
+ "thiserror 2.0.20",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
+name = "riftterm-terminal"
+version = "2.0.5"
+dependencies = [
+ "alacritty_terminal",
+ "encoding_rs",
+ "flate2",
+ "memchr",
+ "regex",
+ "riftterm-core",
+ "unicode-segmentation",
+ "unicode-width",
+ "zeroize",
+]
+
+[[package]]
+name = "riftterm-terminal-gpui"
+version = "2.0.5"
+dependencies = [
+ "aho-corasick",
+ "futures",
+ "gpui 0.2.2 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_platform 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "image",
+ "regex",
+ "riftterm-core",
+ "riftterm-terminal",
+ "riftterm-ui",
+ "serde_json",
+ "smallvec",
+ "tracing",
+]
+
+[[package]]
+name = "riftterm-translation-client"
+version = "2.0.5"
+dependencies = [
+ "riftterm-core",
+ "serde_json",
+ "url",
+ "zed-reqwest",
+]
+
+[[package]]
+name = "riftterm-transport"
+version = "2.0.5"
+dependencies = [
+ "anyhow",
+ "async-http-proxy",
+ "base64 0.22.1",
+ "dirs",
+ "flate2",
+ "futures",
+ "libc",
+ "md5",
+ "portable-pty",
+ "rand 0.10.3",
+ "regex",
+ "riftterm-android",
+ "riftterm-core",
+ "riftterm-terminal",
+ "russh",
+ "serde",
+ "serde_json",
+ "serialport",
+ "sha2 0.11.0",
+ "tempfile",
+ "thiserror 2.0.20",
+ "time",
+ "tokio",
+ "tokio-socks",
+ "tokio-util",
+ "tracing",
+ "uuid",
+ "windows-sys 0.61.2",
+ "zeroize",
+ "zmodem2",
+ "zstd",
+]
+
+[[package]]
+name = "riftterm-ui"
+version = "2.0.5"
+dependencies = [
+ "gpui 0.2.2 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui-base",
+ "gpui-kit",
+ "riftterm-core",
+ "ropey",
+ "rust-i18n",
+ "url",
+]
+
+[[package]]
+name = "riftterm-updater"
+version = "2.0.5"
+dependencies = [
+ "base64 0.22.1",
+ "flate2",
+ "minisign-verify",
+ "riftterm-core",
+ "tar",
+ "windows-sys 0.61.2",
+ "zed-reqwest",
+ "zip",
+]
+
+[[package]]
+name = "riftterm-vnc-helper"
+version = "2.0.5"
+dependencies = [
+ "riftterm-core",
+ "riftterm-remote-desktop",
+ "sha2 0.11.0",
+ "tokio",
+ "uuid",
+ "vnc-rs",
+ "zeroize",
+]
+
+[[package]]
+name = "riftterm-windows-rdp"
+version = "2.0.5"
+dependencies = [
+ "anyhow",
+ "cc",
+ "gpui 0.2.2 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "gpui_platform 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+ "raw-window-handle",
+ "riftterm-core",
+ "riftterm-remote-desktop",
+ "riftterm-store",
+ "serde_json",
+ "tracing",
+ "windows 0.62.2",
+ "zeroize",
+]
+
+[[package]]
 name = "ring"
 version = "0.17.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -9884,7 +10253,7 @@ dependencies = [
 [[package]]
 name = "russh"
 version = "0.65.1"
-source = "git+https://github.com/nyakang/russh?rev=f02221071224eb53501a620464e572c0559a91bd#f02221071224eb53501a620464e572c0559a91bd"
+source = "git+ssh://git@github.com/nyakang/russh.git?rev=f02221071224eb53501a620464e572c0559a91bd#f02221071224eb53501a620464e572c0559a91bd"
 dependencies = [
  "aes 0.9.3",
  "aws-lc-rs",
@@ -9955,7 +10324,7 @@ dependencies = [
 [[package]]
 name = "russh-cryptovec"
 version = "0.62.0"
-source = "git+https://github.com/nyakang/russh?rev=f02221071224eb53501a620464e572c0559a91bd#f02221071224eb53501a620464e572c0559a91bd"
+source = "git+ssh://git@github.com/nyakang/russh.git?rev=f02221071224eb53501a620464e572c0559a91bd#f02221071224eb53501a620464e572c0559a91bd"
 dependencies = [
  "log",
  "nix 0.31.3",
@@ -9966,7 +10335,7 @@ dependencies = [
 [[package]]
 name = "russh-sftp"
 version = "3.0.1"
-source = "git+https://github.com/nyakang/russh-sftp?rev=b638b4896de6a0efd699e4c3833873221b3b3f01#b638b4896de6a0efd699e4c3833873221b3b3f01"
+source = "git+ssh://git@github.com/AspectUnk/russh-sftp.git?rev=b638b4896de6a0efd699e4c3833873221b3b3f01#b638b4896de6a0efd699e4c3833873221b3b3f01"
 dependencies = [
  "bitflags 2.13.2",
  "bytes",
@@ -9985,7 +10354,7 @@ dependencies = [
 [[package]]
 name = "russh-util"
 version = "0.52.0"
-source = "git+https://github.com/nyakang/russh?rev=f02221071224eb53501a620464e572c0559a91bd#f02221071224eb53501a620464e572c0559a91bd"
+source = "git+ssh://git@github.com/nyakang/russh.git?rev=f02221071224eb53501a620464e572c0559a91bd#f02221071224eb53501a620464e572c0559a91bd"
 dependencies = [
  "chrono",
  "tokio",
@@ -10339,6 +10708,22 @@ dependencies = [
 [[package]]
 name = "scheduler"
 version = "0.1.0"
+source = "git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
+dependencies = [
+ "async-task",
+ "backtrace",
+ "chrono",
+ "flume",
+ "futures",
+ "parking_lot",
+ "rand 0.9.5",
+ "wasm_thread",
+ "web-time",
+]
+
+[[package]]
+name = "scheduler"
+version = "0.1.0"
 source = "git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
 dependencies = [
  "async-task",
@@ -10438,7 +10823,7 @@ dependencies = [
 [[package]]
 name = "secret"
 version = "0.1.0"
-source = "git+https://github.com/nyakang/sspi-rs?rev=df7ce588457cad66e6f3d0a46b3e35a86eec281b#df7ce588457cad66e6f3d0a46b3e35a86eec281b"
+source = "git+ssh://git@github.com/Devolutions/sspi-rs.git?rev=df7ce588457cad66e6f3d0a46b3e35a86eec281b#df7ce588457cad66e6f3d0a46b3e35a86eec281b"
 dependencies = [
  "picky",
  "serde",
@@ -11137,7 +11522,7 @@ dependencies = [
 [[package]]
 name = "sspi"
 version = "0.23.1"
-source = "git+https://github.com/nyakang/sspi-rs?rev=df7ce588457cad66e6f3d0a46b3e35a86eec281b#df7ce588457cad66e6f3d0a46b3e35a86eec281b"
+source = "git+ssh://git@github.com/Devolutions/sspi-rs.git?rev=df7ce588457cad66e6f3d0a46b3e35a86eec281b#df7ce588457cad66e6f3d0a46b3e35a86eec281b"
 dependencies = [
  "async-dnssd",
  "async-recursion",
@@ -11278,12 +11663,23 @@ checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 [[package]]
 name = "sum_tree"
 version = "0.1.0"
+source = "git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
+dependencies = [
+ "heapless",
+ "rayon",
+ "tracing",
+ "ztracing 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+]
+
+[[package]]
+name = "sum_tree"
+version = "0.1.0"
 source = "git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
 dependencies = [
  "heapless",
  "rayon",
  "tracing",
- "ztracing",
+ "ztracing 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
 ]
 
 [[package]]
@@ -12830,7 +13226,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 [[package]]
 name = "vnc-rs"
 version = "0.6.0"
-source = "git+https://github.com/nyakang/vnc-rs?rev=1faaf127fb804f779991cde08fafe4934b58598a#1faaf127fb804f779991cde08fafe4934b58598a"
+source = "git+ssh://git@github.com/HsuJv/vnc-rs.git?rev=1faaf127fb804f779991cde08fafe4934b58598a#1faaf127fb804f779991cde08fafe4934b58598a"
 dependencies = [
  "aes 0.8.4",
  "async_io_stream",
@@ -15110,7 +15506,7 @@ checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
 [[package]]
 name = "zmodem2"
 version = "0.7.3"
-source = "git+https://github.com/nyakang/zmodem2?rev=87a80216179f29d90e0b8c06ee5b4a6a0132c763#87a80216179f29d90e0b8c06ee5b4a6a0132c763"
+source = "git+ssh://git@github.com/nyakang/zmodem2.git?rev=87a80216179f29d90e0b8c06ee5b4a6a0132c763#87a80216179f29d90e0b8c06ee5b4a6a0132c763"
 dependencies = [
  "bitflags 2.13.2",
  "hex",
@@ -15160,11 +15556,25 @@ dependencies = [
 [[package]]
 name = "ztracing"
 version = "0.1.0"
+source = "git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
+dependencies = [
+ "tracing",
+ "ztracing_macro 0.1.0 (git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
+]
+
+[[package]]
+name = "ztracing"
+version = "0.1.0"
 source = "git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
 dependencies = [
  "tracing",
- "ztracing_macro",
+ "ztracing_macro 0.1.0 (git+https://github.com/nyakang/zed?rev=09b9329058efebd954b61a7222e87e7f4c9353e1)",
 ]
+
+[[package]]
+name = "ztracing_macro"
+version = "0.1.0"
+source = "git+ssh://git@github.com/zed-industries/zed.git?rev=09b9329058efebd954b61a7222e87e7f4c9353e1#09b9329058efebd954b61a7222e87e7f4c9353e1"
 
 [[package]]
 name = "ztracing_macro"
