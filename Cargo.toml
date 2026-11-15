@@ -238,3 +238,6 @@ ironrdp-tls = { git = "ssh://git@github.com/Devolutions/IronRDP.git", rev = "5d9
 # published crate; without this both end up in the graph.
 [patch."https://github.com/zed-industries/reqwest.git"]
 zed-reqwest = { version = "0.12.15-zed" }
+
+# wycheproof
+wycheproof = { git = "ssh://git@github.com/C2SP/wycheproof.git", rev = "HEAD" }
