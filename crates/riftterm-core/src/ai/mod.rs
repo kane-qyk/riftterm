@@ -101,6 +101,7 @@ pub enum AiAgentKind {
     Nyaterm,
     Codex,
     ClaudeCode,
+    RiftTerm,
 }
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize, PartialEq, Eq)]

@@ -5,7 +5,7 @@ use serde::Deserialize;
 
 use crate::{ConnectionAuth, ConnectionType};
 
-use super::riftterm_json::parse_riftterm_json_content;
+use super::nyaterm_json::parse_riftterm_json_content;
 use super::{
     AppError, AppResult, PreparedJsonConnection, PreparedJsonImport, read_text_file_limited,
 };

@@ -520,6 +520,7 @@ impl SettingsPanel {
                 ],
                 Some(
                     match settings.default_agent_kind {
+                        riftterm_core::AiAgentKind::Nyaterm => "nyaterm",
                         riftterm_core::AiAgentKind::RiftTerm => "nyaterm",
                         riftterm_core::AiAgentKind::Codex => "codex",
                         riftterm_core::AiAgentKind::ClaudeCode => "claude_code",

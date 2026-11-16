@@ -236,6 +236,18 @@ ironrdp-tls = { git = "ssh://git@github.com/Devolutions/IronRDP.git", rev = "5d9
 
 # gpui-kit takes zed-reqwest from git while this workspace uses the
 # published crate; without this both end up in the graph.
+[patch."https://github.com/zed-industries/zed"]
+gpui = { git = "ssh://git@github.com/zed-industries/zed.git", rev = "09b9329058efebd954b61a7222e87e7f4c9353e1" }
+gpui_platform = { git = "ssh://git@github.com/zed-industries/zed.git", rev = "09b9329058efebd954b61a7222e87e7f4c9353e1" }
+gpui_web = { git = "ssh://git@github.com/zed-industries/zed.git", rev = "09b9329058efebd954b61a7222e87e7f4c9353e1" }
+gpui_macros = { git = "ssh://git@github.com/zed-industries/zed.git", rev = "09b9329058efebd954b61a7222e87e7f4c9353e1" }
+
+[patch."https://github.com/nyakang/zed"]
+gpui = { git = "ssh://git@github.com/zed-industries/zed.git", rev = "09b9329058efebd954b61a7222e87e7f4c9353e1" }
+gpui_platform = { git = "ssh://git@github.com/zed-industries/zed.git", rev = "09b9329058efebd954b61a7222e87e7f4c9353e1" }
+gpui_web = { git = "ssh://git@github.com/zed-industries/zed.git", rev = "09b9329058efebd954b61a7222e87e7f4c9353e1" }
+gpui_macros = { git = "ssh://git@github.com/zed-industries/zed.git", rev = "09b9329058efebd954b61a7222e87e7f4c9353e1" }
+
 [patch."https://github.com/zed-industries/reqwest.git"]
 zed-reqwest = { version = "0.12.15-zed" }
 

@@ -34,6 +34,8 @@ impl RiftTermApp {
             .unwrap_or_else(|| t!("ai.notConfigured").to_string());
         if self.ai.chat_run_mode() == AiMode::Agent {
             match self.ai.chat_agent_kind() {
+                AiAgentKind::Nyaterm => {}
+                AiAgentKind::RiftTerm => {}
                 AiAgentKind::Codex => {
                     model_label = self
                         .ai
@@ -54,7 +56,6 @@ impl RiftTermApp {
                         .filter(|model| !model.trim().is_empty())
                         .unwrap_or_else(|| "Claude Code".to_string())
                 }
-                AiAgentKind::RiftTerm => {}
             }
         }
         if let Some(active_id) = self.session.active_id() {
@@ -344,6 +345,8 @@ impl RiftTermApp {
             claude_code_enabled: self.ai.settings_config().claude_code.enabled,
             external_agent,
             external_model_label: match self.ai.chat_agent_kind() {
+                AiAgentKind::Nyaterm => String::new(),
+                AiAgentKind::RiftTerm => String::new(),
                 AiAgentKind::Codex => self
                     .ai
                     .settings_config()
@@ -360,7 +363,6 @@ impl RiftTermApp {
                     .clone()
                     .filter(|value| !value.trim().is_empty())
                     .unwrap_or_else(|| "Claude Code".to_string()),
-                AiAgentKind::RiftTerm => String::new(),
             },
             selected_model_id,
             selected_model_exists,

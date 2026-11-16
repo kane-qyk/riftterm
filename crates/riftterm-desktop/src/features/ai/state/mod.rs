@@ -688,9 +688,10 @@ impl AiFeatureState {
     pub(in crate::features) fn chat_run_mode(&self) -> AiMode {
         if self.chat.run_mode == AiMode::Agent
             && match self.chat.agent_kind {
+                AiAgentKind::Nyaterm => false,
+                AiAgentKind::RiftTerm => false,
                 AiAgentKind::Codex => !self.settings.config.codex.enabled,
                 AiAgentKind::ClaudeCode => !self.settings.config.claude_code.enabled,
-                AiAgentKind::RiftTerm => false,
             }
         {
             return AiMode::Ask;
@@ -725,9 +726,10 @@ impl AiFeatureState {
     ) -> bool {
         if mode == AiMode::Agent
             && match kind {
+                AiAgentKind::Nyaterm => false,
+                AiAgentKind::RiftTerm => false,
                 AiAgentKind::Codex => !self.settings.config.codex.enabled,
                 AiAgentKind::ClaudeCode => !self.settings.config.claude_code.enabled,
-                AiAgentKind::RiftTerm => false,
             }
         {
             return false;

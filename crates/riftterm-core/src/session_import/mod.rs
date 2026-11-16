@@ -12,7 +12,7 @@ mod electerm;
 mod finalshell;
 pub mod mobaxterm;
 mod mobaxterm_crypto;
-mod riftterm_json;
+mod nyaterm_json;
 mod securecrt;
 mod ssh_config;
 mod termius;

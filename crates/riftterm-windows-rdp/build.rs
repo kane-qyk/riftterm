@@ -23,10 +23,33 @@ fn build() {
     );
     // Cargo normally discovers Visual Studio without a developer shell. The
     // compiler lives under <tools>/bin/Host<host>/<target>/cl.exe.
-    let tools = std::env::var_os("VCToolsInstallDir")
+    let mut tools = std::env::var_os("VCToolsInstallDir")
         .map(PathBuf::from)
         .or_else(|| compiler.path().ancestors().nth(4).map(PathBuf::from))
         .expect("locate the installed MSVC toolchain");
+
+    // If atlmfc/include is empty, search for it in sibling version directories
+    let atlmfc = tools.join("atlmfc");
+    if !atlmfc.join("include/atlbase.h").is_file() {
+        if let Some(parent) = tools.ancestors().nth(1) {
+            if let Ok(entries) = std::fs::read_dir(parent) {
+                for entry in entries {
+                    if let Ok(e) = entry {
+                        let path = e.path();
+                        if path.is_dir() && path.join("atlmfc/include/atlbase.h").is_file() {
+                            if let Some(name) = path.file_name() {
+                                if name.to_string_lossy().starts_with("14.") {
+                                    println!("cargo:warning=Using atlmfc from {}", path.display());
+                                    tools = path;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
     let configure = || {
         let mut build = cc::Build::new();
         build

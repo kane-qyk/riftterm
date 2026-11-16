@@ -157,13 +157,14 @@ impl RiftTermApp {
             AiAgentKind::Codex | AiAgentKind::ClaudeCode
         );
         let tool_integration_enabled = match request.agent_kind {
+            AiAgentKind::Nyaterm => true,
+            AiAgentKind::RiftTerm => true,
             AiAgentKind::Codex => {
                 settings.codex.tool_integration_mode.as_deref() == Some("riftterm_mcp")
             }
             AiAgentKind::ClaudeCode => {
                 settings.claude_code.tool_integration_mode.as_deref() == Some("riftterm_mcp")
             }
-            AiAgentKind::RiftTerm => true,
         };
         if external_agent && !tool_integration_enabled {
             self.ai.reject_chat_start(
