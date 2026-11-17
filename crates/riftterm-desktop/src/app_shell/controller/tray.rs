@@ -33,12 +33,12 @@ impl DesktopController {
                     #[cfg(target_os = "macos")]
                     let icon_bytes = include_bytes!(concat!(
                         env!("CARGO_MANIFEST_DIR"),
-                        "/../riftterm-app/resources/icons/tray-template.png"
+                        "/../riftterm-app/resources/icons/32x32.ico"
                     ));
                     #[cfg(not(target_os = "macos"))]
                     let icon_bytes = include_bytes!(concat!(
                         env!("CARGO_MANIFEST_DIR"),
-                        "/../riftterm-app/resources/icons/32x32.png"
+                        "/../riftterm-app/resources/icons/32x32.ico"
                     ));
                     image::load_from_memory(icon_bytes).map(|image| {
                         let image = image.to_rgba8();
