@@ -46,8 +46,8 @@ type LatestDownloadManifest = {
 
 // downloads.json is intentionally separate from latest.json. The latter remains a
 // signed Tauri updater bridge for installed pre-GPUI releases.
-const latestDownloadManifestUrl = 'https://downloads.nyaterm.app/downloads.json';
-const downloadBaseUrl = 'https://downloads.nyaterm.app';
+const latestDownloadManifestUrl = 'https://downloads.RiftTerm.app/downloads.json';
+const downloadBaseUrl = 'https://downloads.RiftTerm.app';
 
 // Fallback for the initial render and older manifests that predate portable targets.
 // The application updater itself never uses this unsigned URL derivation.
@@ -69,11 +69,11 @@ function buildPortableHref(key: DownloadPlatformKey, version: string): string | 
 const downloadPlatforms: DownloadPlatform[] = [
   {
     key: 'windows-x86_64',
-    href: 'https://nyaterm.app/download/windows-x86_64',
+    href: 'https://RiftTerm.app/download/windows-x86_64',
   },
   {
     key: 'windows-aarch64',
-    href: 'https://nyaterm.app/download/windows-aarch64',
+    href: 'https://RiftTerm.app/download/windows-aarch64',
   },
   {
     key: 'windows-x86_64-portable',
@@ -85,23 +85,23 @@ const downloadPlatforms: DownloadPlatform[] = [
   },
   {
     key: 'linux-x86_64',
-    href: 'https://nyaterm.app/download/linux-x86_64',
+    href: 'https://RiftTerm.app/download/linux-x86_64',
   },
   {
     key: 'linux-aarch64',
-    href: 'https://nyaterm.app/download/linux-aarch64',
+    href: 'https://RiftTerm.app/download/linux-aarch64',
   },
   {
     key: 'darwin-x86_64',
-    href: 'https://nyaterm.app/download/darwin-x86_64',
+    href: 'https://RiftTerm.app/download/darwin-x86_64',
   },
   {
     key: 'darwin-aarch64',
-    href: 'https://nyaterm.app/download/darwin-aarch64',
+    href: 'https://RiftTerm.app/download/darwin-aarch64',
   },
 ];
 
-const featureAutoplayStoppedKey = 'nyaterm-home-feature-tabs-autoplay-stopped';
+const featureAutoplayStoppedKey = 'RiftTerm-home-feature-tabs-autoplay-stopped';
 const featureAutoplayIntervalMs = 4200;
 const featurePreviewImageCache = new Map<string, 'loaded' | Promise<boolean>>();
 
