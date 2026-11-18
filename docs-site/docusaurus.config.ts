@@ -10,7 +10,7 @@ const config: Config = {
   url: 'https://nyaterm.app',
   baseUrl: '/',
 
-  organizationName: 'NyaKang',
+  organizationName: 'RiftKang',
   projectName: 'nyaterm',
 
   onBrokenLinks: 'throw',
@@ -43,7 +43,7 @@ const config: Config = {
       {
         docs: {
           sidebarPath: './sidebars.ts',
-          editUrl: 'https://github.com/nyakang/nyaterm/edit/main/docs-site/',
+          editUrl: 'https://github.com/nyakang/riftterm/edit/main/docs-site/',
         },
         blog: false,
         theme: {
@@ -114,7 +114,7 @@ const config: Config = {
           position: 'right',
         },
         {
-          href: 'https://github.com/nyakang/nyaterm',
+          href: 'https://github.com/nyakang/riftterm',
           label: 'GitHub',
           position: 'right',
         },
@@ -154,16 +154,16 @@ const config: Config = {
           items: [
             {
               label: 'GitHub',
-              href: 'https://github.com/nyakang/nyaterm',
+              href: 'https://github.com/nyakang/riftterm',
             },
             {
               label: '问题反馈',
-              href: 'https://github.com/nyakang/nyaterm/issues',
+              href: 'https://github.com/nyakang/riftterm/issues',
             },
           ],
         },
       ],
-      copyright: `Copyright &copy; ${new Date().getFullYear()} NyaKang. Built with Docusaurus.`,
+      copyright: `Copyright &copy; ${new Date().getFullYear()} RiftKang. Built with Docusaurus.`,
     },
     prism: {
       theme: prismThemes.github,

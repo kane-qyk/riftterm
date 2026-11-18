@@ -1,6 +1,6 @@
 # SSH Connection Management
 
-SSH is still NyaTerm's most complete session type. Beyond a basic login, an SSH connection can also be tied to:
+SSH is still RiftTerm's most complete session type. Beyond a basic login, an SSH connection can also be tied to:
 
 - SFTP file explorer
 - Remote resource, GPU, process, and Docker monitoring
@@ -10,7 +10,7 @@ SSH is still NyaTerm's most complete session type. Beyond a basic login, an SSH 
 - Port tunnels
 - SSH algorithm preferences
 
-If you are new to NyaTerm, it usually makes sense to configure SSH first, then expand into file workflows, terminal enhancements, and network features.
+If you are new to RiftTerm, it usually makes sense to configure SSH first, then expand into file workflows, terminal enhancements, and network features.
 
 ## Create an SSH connection
 
@@ -30,7 +30,7 @@ In the **New Session** window, switch to the **SSH** tab and fill in these field
 
 ### Authentication methods
 
-NyaTerm supports four SSH authentication methods:
+RiftTerm supports four SSH authentication methods:
 
 - **Password**
 - **Private key**
@@ -47,15 +47,15 @@ Both passwords and keys are managed centrally in **Security/Auth**.
 
 #### SSH Agent authentication
 
-SSH Agent mode only uses signing provided by the local Agent; private keys and hardware-key material are never imported into NyaTerm. The authentication section selects one Agent endpoint. Endpoint options are filtered for the current device: macOS/Linux provide automatic discovery, an environment variable, and a Unix domain socket, while Windows provides automatic discovery, Pageant, and the Windows OpenSSH Agent. `Auto` uses the platform default Agent. Connections fail with a clear error when the Agent is unavailable or has no usable identity.
+SSH Agent mode only uses signing provided by the local Agent; private keys and hardware-key material are never imported into RiftTerm. The authentication section selects one Agent endpoint. Endpoint options are filtered for the current device: macOS/Linux provide automatic discovery, an environment variable, and a Unix domain socket, while Windows provides automatic discovery, Pageant, and the Windows OpenSSH Agent. `Auto` uses the platform default Agent. Connections fail with a clear error when the Agent is unavailable or has no usable identity.
 
 The Agent endpoint and forwarding switch are device-local connection settings. Cross-device sync does not overwrite these values on the destination device, so a macOS Unix socket path is never applied to Windows.
 
-When the Agent is waiting for a hardware touch, PIN, or desktop approval, NyaTerm shows a confirmation dialog. If the Agent times out or authentication fails, **Retry** discards the current attempt and rebuilds the complete SSH/jump-host chain. **Cancel** terminates the connection attempt.
+When the Agent is waiting for a hardware touch, PIN, or desktop approval, RiftTerm shows a confirmation dialog. If the Agent times out or authentication fails, **Retry** discards the current attempt and rebuilds the complete SSH/jump-host chain. **Cancel** terminates the connection attempt.
 
 ### Interactive authentication requests
 
-When a server asks for additional keyboard-interactive input, OTP, or a restarted authentication step, NyaTerm collects the information through a dedicated SSH authentication request window instead of mixing every prompt into terminal output. The window distinguishes:
+When a server asks for additional keyboard-interactive input, OTP, or a restarted authentication step, RiftTerm collects the information through a dedicated SSH authentication request window instead of mixing every prompt into terminal output. The window distinguishes:
 
 - Normal password / private-key authentication
 - Keyboard-interactive authentication
@@ -70,7 +70,7 @@ The SSH form includes **Profile** and **Terminal Type** settings.
 
 **Standard server** is for regular Linux / Unix shells. It keeps SFTP browsing, directory tracking, shell detection, shell integration, remote stats, and automatic icon detection available.
 
-**Network device** is for switches, routers, and other device CLIs that are not Linux shells. At runtime, NyaTerm disables SFTP browsing, directory tracking, shell detection, shell integration, remote stats, and automatic icon detection so the device CLI is not probed like a full shell. This does not rewrite your saved SFTP choices.
+**Network device** is for switches, routers, and other device CLIs that are not Linux shells. At runtime, RiftTerm disables SFTP browsing, directory tracking, shell detection, shell integration, remote stats, and automatic icon detection so the device CLI is not probed like a full shell. This does not rewrite your saved SFTP choices.
 
 Terminal Type controls the `$TERM` value declared to the remote SSH session. You can choose `xterm-256color`, `xterm`, `vt100`, `vt220`, `ansi`, or `linux`. If an older device renders strangely, try a more conservative terminal type.
 
@@ -98,16 +98,16 @@ A proxy record can store:
 
 ### SSH Agent forwarding
 
-The **SSH Agent** tab in advanced configuration controls forwarding independently. When it is disabled, NyaTerm does not create a local Agent connection for forwarding and does not send an agent-forwarding request to the server. An SSH Agent authentication connection, when selected as the authentication method, still uses the Agent for authentication. When forwarding is enabled, only interactive terminal sessions request it; SFTP, tunnels, and jump-host transport connections do not implicitly enable local Agent forwarding.
+The **SSH Agent** tab in advanced configuration controls forwarding independently. When it is disabled, RiftTerm does not create a local Agent connection for forwarding and does not send an agent-forwarding request to the server. An SSH Agent authentication connection, when selected as the authentication method, still uses the Agent for authentication. When forwarding is enabled, only interactive terminal sessions request it; SFTP, tunnels, and jump-host transport connections do not implicitly enable local Agent forwarding.
 
-Forwarding endpoints are independent from the login authentication endpoint. You can add multiple external SSH Agent endpoints in order, for example a primary SSH Agent and a gpg-agent SSH-compatible socket. The login authentication endpoint is never added to forwarding automatically. Forwarding sources are controlled only by the external SSH Agent list and the NyaTerm stored-key switch, and both source types use the same fingerprint allowlist or AllowAll policy.
+Forwarding endpoints are independent from the login authentication endpoint. You can add multiple external SSH Agent endpoints in order, for example a primary SSH Agent and a gpg-agent SSH-compatible socket. The login authentication endpoint is never added to forwarding automatically. Forwarding sources are controlled only by the external SSH Agent list and the RiftTerm stored-key switch, and both source types use the same fingerprint allowlist or AllowAll policy.
 
 The default policy is a fingerprint allowlist; an empty allowlist exposes no identities. Switching to AllowAll requires an explicit risk confirmation and exposes current and future identities from the enabled sources. If one endpoint is unavailable, the identity picker reports a local endpoint error while preserving successful results from other endpoints. Identities are merged in endpoint order and bounded by the SSH Agent protocol response limits of 1,024 identities and 256 KiB; when a limit is reached, the picker explicitly reports that only the deterministic prefix is shown and forwarded.
 
 Established stored-key forwarding channels are invalidated after a saved key is successfully added, replaced, or deleted; a new channel reads the current key set. Broker and legacy raw-relay channels share a bounded local channel quota, and Broker channels have first-frame and idle timeouts. When a Backup is restored across operating systems, unsupported device-specific Agent endpoints are removed while malformed values still fail validation.
 
 :::warning
-Agent forwarding allows remote processes to use the signing capability of selected external Agents or NyaTerm stored keys through SSH. Enable it only for trusted servers and keep it disabled when it is not needed. The Agent endpoint and forwarding policy are device-local connection settings; external hardware keys are never imported, while NyaTerm stored-key synchronization continues to follow the application's existing encrypted snapshot/sync policy.
+Agent forwarding allows remote processes to use the signing capability of selected external Agents or RiftTerm stored keys through SSH. Enable it only for trusted servers and keep it disabled when it is not needed. The Agent endpoint and forwarding policy are device-local connection settings; external hardware keys are never imported, while RiftTerm stored-key synchronization continues to follow the application's existing encrypted snapshot/sync policy.
 :::
 
 ### Jump host
@@ -120,11 +120,11 @@ Typical cases include:
 - Reaching internal production hosts
 - Multi-hop SSH login chains
 
-NyaTerm validates jump-host chains and rejects missing or cyclic references, so a saved connection cannot recurse forever through its own proxy path.
+RiftTerm validates jump-host chains and rejects missing or cyclic references, so a saved connection cannot recurse forever through its own proxy path.
 
 ### Post-login command
 
-You can configure a command that NyaTerm runs automatically once the SSH session is established and the shell is ready.
+You can configure a command that RiftTerm runs automatically once the SSH session is established and the shell is ready.
 
 Common uses:
 
@@ -138,7 +138,7 @@ The command is sent as terminal input after login, so it behaves exactly like ty
 
 X11 Forwarding allows remote graphical applications to display on your local machine through SSH.
 
-NyaTerm does not include an X server. You need to install and start one:
+RiftTerm does not include an X server. You need to install and start one:
 
 - Windows: VcXsrv or Xming
 - macOS: XQuartz
@@ -165,11 +165,11 @@ Each algorithm carries a risk label:
 - **Legacy** (amber, e.g. `ssh-rsa`, `*-cbc`)
 - **Insecure** (red, e.g. `3des-cbc`, `hmac-sha1`, `ssh-dss`)
 
-When you save a custom configuration, NyaTerm validates that each category is non-empty and rejects unknown algorithm names. If you are unsure what to pick, keep **Compatible** mode; for security-sensitive environments, use **Secure** or a custom, tightened list.
+When you save a custom configuration, RiftTerm validates that each category is non-empty and rejects unknown algorithm names. If you are unsure what to pick, keep **Compatible** mode; for security-sensitive environments, use **Secure** or a custom, tightened list.
 
 ### Multiplexed SSH sessions
 
-NyaTerm can multiplex multiple terminal sessions over a single SSH connection. Opening additional terminals to the same host reuses the existing authenticated connection instead of re-authenticating each time.
+RiftTerm can multiplex multiple terminal sessions over a single SSH connection. Opening additional terminals to the same host reuses the existing authenticated connection instead of re-authenticating each time.
 
 Benefits:
 
@@ -217,34 +217,34 @@ Conventions and limits:
 - Uses password authentication, with no proxy, jump host, post-login command, or X11
 - For safety, inline passwords (`user:pass@host`) are rejected in every URL and command form; unsupported options such as `-J`, `-L/-R/-D`, `-i`, and `-o ProxyJump/ProxyCommand` are also rejected
 
-A temporary session never becomes a saved connection: NyaTerm strips the connection ID, proxy, jump host, post-login command, X11, and algorithm preferences, so it stays a one-off session.
+A temporary session never becomes a saved connection: RiftTerm strips the connection ID, proxy, jump host, post-login command, X11, and algorithm preferences, so it stays a one-off session.
 
 ## External invocation and protocol links
 
 Open SSH, Telnet, or local terminals from browsers, scripts, and launchers. Launching the app or opening an external connection restores and activates the most recently used workspace window, creating one when none is available. `--reuse-window` remains supported; `--new-window` explicitly creates an independent workspace and handles any accompanying connection there. These flags are mutually exclusive: a conflicting invocation is rejected without opening connections or creating windows.
 
 ```powershell
-NyaTerm.exe
-NyaTerm.exe ssh://root@example.com:22
-NyaTerm.exe --reuse-window
-NyaTerm.exe --new-window
-NyaTerm.exe --new-window ssh://root@example.com:22
-NyaTerm.exe --local --cwd "C:\中文 目录"
-NyaTerm.exe --local "--cwd=C:\My Projects"
+RiftTerm.exe
+RiftTerm.exe ssh://root@example.com:22
+RiftTerm.exe --reuse-window
+RiftTerm.exe --new-window
+RiftTerm.exe --new-window ssh://root@example.com:22
+RiftTerm.exe --local --cwd "C:\中文 目录"
+RiftTerm.exe --local "--cwd=C:\My Projects"
 ```
 
 When the process is not running, a normal launch restores the workspace windows in the saved list. `--new-window` restores them and creates one additional active window. A fresh installation with no saved workspaces opens only one window. The session-tab restoration setting does not control independent workspace window restoration.
 
-Stable installers declare the `nyaterm`, `ssh`, and `telnet` protocols. Preview installers declare only `nyaterm-preview`. Your OS may ask you to choose a default handler. Uninstall removes a registration only while it still points to that installation. Portable packages do not register protocols automatically.
+Stable installers declare the `riftterm`, `ssh`, and `telnet` protocols. Preview installers declare only `riftterm-preview`. Your OS may ask you to choose a default handler. Uninstall removes a registration only while it still points to that installation. Portable packages do not register protocols automatically.
 
-Supported examples (replace the custom prefix with `nyaterm-preview://` for Preview):
+Supported examples (replace the custom prefix with `riftterm-preview://` for Preview):
 
 - `ssh://user@host:port?mode=terminal`
 - `ssh://user:password@host:port?mode=sftp`
 - `telnet://host:port`
-- `nyaterm://connect/ssh?host=host&port=22&username=user&mode=standard`
-- `nyaterm://connect/telnet?host=host&port=23`
-- `nyaterm://connect/local?cwd=C%3A%5CMy%20Projects`
+- `riftterm://connect/ssh?host=host&port=22&username=user&mode=standard`
+- `riftterm://connect/telnet?host=host&port=23`
+- `riftterm://connect/local?cwd=C%3A%5CMy%20Projects`
 
 SSH defaults to username `root` and port `22`; Telnet defaults to port `23`. IPv6 is supported, for example `ssh://user@[2001:db8::1]:2222`. Scheme names are case insensitive. Percent-encode usernames, passwords, and query values as UTF-8; they are decoded exactly once (for example `user%40realm`, `p%40ssword`). Both `--cwd PATH` and `--cwd=PATH` require `--local`. Directories must be nonempty; the background session worker checks existence and accessibility and never treats the path as a startup command.
 
@@ -272,7 +272,7 @@ Configuration, filtering, broadcast control, and the send command panel are docu
 
 ## Import sessions from other clients
 
-NyaTerm can import session definitions from other terminal clients. Current supported imports are:
+RiftTerm can import session definitions from other terminal clients. Current supported imports are:
 
 - **Xshell** (`.xts`)
 - **MobaXterm** (`.mxtsessions` or `MobaXterm.ini`)
@@ -280,7 +280,7 @@ NyaTerm can import session definitions from other terminal clients. Current supp
 - **SecureCRT** (`.xml`)
 - **FinalShell** (`conn` directory)
 - **Termius** (local IndexedDB)
-- **NyaTerm JSON** (`.json`)
+- **RiftTerm JSON** (`.json`)
 
 ### Import from MobaXterm
 
@@ -298,9 +298,9 @@ The importer can bring over SSH hosts, groups, usernames, passwords, and SSH pri
 
 If the default path is not found, select the Termius `file__0.indexeddb.leveldb` directory manually.
 
-### Import from NyaTerm JSON
+### Import from RiftTerm JSON
 
-Choose **NyaTerm JSON** to import a `.json` file, for session data generated from scripts, asset inventories, or other systems.
+Choose **RiftTerm JSON** to import a `.json` file, for session data generated from scripts, asset inventories, or other systems.
 
 Sample file: [session-import-sample.json](/examples/session-import-sample.json)
 
@@ -328,7 +328,7 @@ Supported SSH authentication forms:
 - SSH Agent: `"auth": { "mode": "agent" }`
 - No authentication: `"auth": { "mode": "none" }`
 
-Use either `password` or `password_ref`, but not both. `key` mode must provide `key_ref`. `agent` mode does not import private keys; it uses the current device's available SSH Agent when connecting. A `ref` is only valid inside the current JSON file; after import, NyaTerm generates real local IDs.
+Use either `password` or `password_ref`, but not both. `key` mode must provide `key_ref`. `agent` mode does not import private keys; it uses the current device's available SSH Agent when connecting. A `ref` is only valid inside the current JSON file; after import, RiftTerm generates real local IDs.
 
 :::warning
 Passwords and private keys in the JSON file are plaintext. Delete the file after importing, or at least treat it as a sensitive file.
@@ -343,7 +343,7 @@ After importing, it is a good idea to verify:
 
 ## Host key policy
 
-NyaTerm maintains known-host records and offers three SSH host key policies:
+RiftTerm maintains known-host records and offers three SSH host key policies:
 
 | Policy | Behavior |
 |------|------|

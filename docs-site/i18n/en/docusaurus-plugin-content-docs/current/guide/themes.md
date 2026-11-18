@@ -1,6 +1,6 @@
 # Themes & Appearance
 
-NyaTerm lets you tune the workspace appearance in fairly fine detail, including UI theme, terminal theme, fonts, and cursor behavior.
+RiftTerm lets you tune the workspace appearance in fairly fine detail, including UI theme, terminal theme, fonts, and cursor behavior.
 
 ## UI theme and terminal theme
 
@@ -11,9 +11,9 @@ In **Settings → Appearance**, you can configure these separately:
 
 If you just want a quick theme switch, you can also use **View → Theme** from the top menu.
 
-The built-in **WindTerm Dark** (`windterm-dark`) and **WindTerm Light** (`windterm-light`) themes are based on [WindTerm](https://github.com/kingToolbox/WindTerm)'s `dige-black` and `dige-white` palettes. They retain the 16 ANSI colors and adapt UI state colors for NyaTerm. Select either independently for the UI or terminal, or let the terminal follow the UI. To see the original terminal colors, turn off minimum contrast enhancement below; some ANSI colors in the light theme have low contrast on white.
+The built-in **WindTerm Dark** (`windterm-dark`) and **WindTerm Light** (`windterm-light`) themes are based on [WindTerm](https://github.com/kingToolbox/WindTerm)'s `dige-black` and `dige-white` palettes. They retain the 16 ANSI colors and adapt UI state colors for RiftTerm. Select either independently for the UI or terminal, or let the terminal follow the UI. To see the original terminal colors, turn off minimum contrast enhancement below; some ANSI colors in the light theme have low contrast on white.
 
-The built-in **Dracula** (`dracula`) and **Dracula Light** (`dracula-light`) are based on the [official Dracula specification](https://draculatheme.com/spec): the dark theme uses Dracula Classic and the light theme uses Alucard Classic (cream background). The specification also defines Alucard's 16 ANSI colors, but its ANSI black (`#fffbeb`) is nearly invisible on a light terminal background. NyaTerm intentionally adapts ANSI black to `#1f1f1f` and ANSI white to `#6c664b` for readability; these two values therefore differ from the official ANSI mapping. The dark theme's bright black (`#6272a4`) is fairly dim; turn on minimum contrast if you need it more legible.
+The built-in **Dracula** (`dracula`) and **Dracula Light** (`dracula-light`) are based on the [official Dracula specification](https://draculatheme.com/spec): the dark theme uses Dracula Classic and the light theme uses Alucard Classic (cream background). The specification also defines Alucard's 16 ANSI colors, but its ANSI black (`#fffbeb`) is nearly invisible on a light terminal background. RiftTerm intentionally adapts ANSI black to `#1f1f1f` and ANSI white to `#6c664b` for readability; these two values therefore differ from the official ANSI mapping. The dark theme's bright black (`#6272a4`) is fairly dim; turn on minimum contrast if you need it more legible.
 
 The theme list includes two high-contrast themes, suited for accessibility, bright environments, or screen sharing:
 
@@ -69,7 +69,7 @@ In **Settings → Appearance**, you can adjust:
 
 The default font family is `JetBrains Mono, Noto Sans SC Variable, Inter`: the terminal falls back to `JetBrains Mono` and the UI falls back to `Inter`.
 
-These are **font names, not font files shipped with the app**. NyaTerm resolves them from your system-installed fonts, so on a machine without `JetBrains Mono` the terminal falls back to the platform's default monospace font. If you want this exact stack, install the fonts yourself.
+These are **font names, not font files shipped with the app**. RiftTerm resolves them from your system-installed fonts, so on a machine without `JetBrains Mono` the terminal falls back to the platform's default monospace font. If you want this exact stack, install the fonts yourself.
 
 The font picker lists system-installed fonts so you can build a fallback chain, and the terminal font dropdown only offers families that measure as monospace. System font discovery runs asynchronously, so you may briefly see `Loading system fonts...` when opening the picker; you can still type a font name in the meantime.
 
@@ -84,7 +84,7 @@ If you switch between dark and light themes often, it is worth checking the term
 
 ## Language switching
 
-NyaTerm currently provides:
+RiftTerm currently provides:
 
 - Simplified Chinese
 - English
@@ -106,7 +106,7 @@ These layout states are saved with app settings, which makes it practical to kee
 
 ## Zoom and quick adjustments
 
-NyaTerm provides these common shortcuts:
+RiftTerm provides these common shortcuts:
 
 - **Zoom In** — `Ctrl / Cmd + =`
 - **Zoom Out** — `Ctrl / Cmd + -`
