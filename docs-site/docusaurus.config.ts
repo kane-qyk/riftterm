@@ -3,15 +3,15 @@ import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 
 const config: Config = {
-  title: 'NyaTerm',
+  title: 'RiftTerm',
   tagline: 'A desktop client for SSH-centric operations and mixed terminal workflows.',
   favicon: 'img/logo.svg',
 
-  url: 'https://nyaterm.app',
+  url: 'https://riftterm.app',
   baseUrl: '/',
 
-  organizationName: 'RiftKang',
-  projectName: 'nyaterm',
+  organizationName: 'RiftTerm',
+  projectName: 'riftterm',
 
   onBrokenLinks: 'throw',
   onBrokenAnchors: 'ignore',
@@ -84,7 +84,7 @@ const config: Config = {
       respectPrefersColorScheme: true,
     },
     navbar: {
-      title: 'NyaTerm',
+      title: 'RiftTerm',
       logo: {
         alt: 'NyaTerm Logo',
         src: 'img/logo.svg',
@@ -163,7 +163,7 @@ const config: Config = {
           ],
         },
       ],
-      copyright: `Copyright &copy; ${new Date().getFullYear()} RiftKang. Built with Docusaurus.`,
+      copyright: `Copyright &copy; ${new Date().getFullYear()} RiftTerm. Built with Docusaurus.`,
     },
     prism: {
       theme: prismThemes.github,
