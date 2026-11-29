@@ -596,7 +596,7 @@ impl RiftTermApp {
             30_000
         };
         let source = match &request.caller {
-            CapabilityCaller::Native { .. } => "NyaTerm Agent".into(),
+            CapabilityCaller::Native { .. } => "RiftTerm Agent".into(),
             CapabilityCaller::Mcp => request.client.clone(),
         };
         args.session_id = Some(session_id.clone());

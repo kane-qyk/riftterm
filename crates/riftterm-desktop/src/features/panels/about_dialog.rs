@@ -214,7 +214,7 @@ impl RiftTermApp {
                                 .small()
                                 .full_width()
                                 .on_click(cx.listener(|this, _, _, cx| {
-                                    this.open_external_url_for_ui("https://nyaterm.app", cx);
+                                    this.open_external_url_for_ui("https://riftterm.app", cx);
                                 })),
                         ),
                     )
@@ -225,7 +225,7 @@ impl RiftTermApp {
                                 .full_width()
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.open_external_url_for_ui(
-                                        "https://github.com/nyakang/nyaterm/issues",
+                                        "https://github.com/kane-qyk/riftterm/issues",
                                         cx,
                                     );
                                 })),

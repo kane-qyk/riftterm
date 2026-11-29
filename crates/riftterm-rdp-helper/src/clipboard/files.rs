@@ -442,7 +442,7 @@ pub(super) fn file_list_fingerprint(paths: &[PathBuf]) -> u64 {
 pub(super) fn cache_root() -> PathBuf {
     dirs::cache_dir()
         .unwrap_or_else(std::env::temp_dir)
-        .join("nyaterm")
+        .join("riftterm")
         .join("rdp-clipboard")
 }
 

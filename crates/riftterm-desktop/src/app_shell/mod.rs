@@ -39,7 +39,7 @@ use rust_i18n::t;
 
 use crate::{
     entities::{OverlayStore, StartupRestoreStore, UiStoreHandles},
-    features::{AppLifecycleEvent, RiftTermApp, NyaTermProcessEntities, NyaTermStoreClients},
+    features::{AppLifecycleEvent, RiftTermApp, RiftTermProcessEntities, RiftTermStoreClients},
 };
 
 const SHUTDOWN_STATUS_DELAY: Duration = Duration::from_millis(200);
@@ -314,13 +314,13 @@ impl AppShell {
             RiftTermApp::from_bootstrap(
                 self.runtime.clone(),
                 stores,
-                NyaTermProcessEntities::new(
+                RiftTermProcessEntities::new(
                     process_state,
                     update_store.clone(),
                     sync_operations,
                 ),
                 workspace_init,
-                NyaTermStoreClients::new(
+                RiftTermStoreClients::new(
                     store_runtime.ui_client(),
                     store_runtime.blocking_client(),
                 ),

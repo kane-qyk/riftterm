@@ -40,7 +40,7 @@ pub fn run_claude_code(
         .unwrap_or("claude");
     let mcp_config = serde_json::json!({
         "mcpServers": {
-            "nyaterm": {
+            "riftterm": {
                 "command": mcp_helper,
                 "args": [],
                 "env": mcp_environment
@@ -373,11 +373,11 @@ mod tests {
 
     fn fixture_mcp_environment() -> std::collections::HashMap<String, String> {
         std::collections::HashMap::from([
-            ("NYATERM_MCP_EPHEMERAL".into(), "1".into()),
-            ("NYATERM_MCP_HOST".into(), "127.0.0.1".into()),
-            ("NYATERM_MCP_PORT".into(), "1".into()),
-            ("NYATERM_MCP_TOKEN".into(), "fixture-token".into()),
-            ("NYATERM_MCP_GENERATION".into(), "fixture-generation".into()),
+            ("RIFTTERM_MCP_EPHEMERAL".into(), "1".into()),
+            ("RIFTTERM_MCP_HOST".into(), "127.0.0.1".into()),
+            ("RIFTTERM_MCP_PORT".into(), "1".into()),
+            ("RIFTTERM_MCP_TOKEN".into(), "fixture-token".into()),
+            ("RIFTTERM_MCP_GENERATION".into(), "fixture-generation".into()),
         ])
     }
 

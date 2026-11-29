@@ -567,7 +567,7 @@ mod tests {
                 CreateWindowExW(
                     WINDOW_EX_STYLE::default(),
                     w!("STATIC"),
-                    w!("NyaTerm offline test"),
+                    w!("RiftTerm offline test"),
                     WS_OVERLAPPEDWINDOW,
                     0,
                     0,
@@ -662,7 +662,7 @@ mod tests {
                 CreateWindowExW(
                     WINDOW_EX_STYLE::default(),
                     w!("STATIC"),
-                    w!("NyaTerm event test"),
+                    w!("RiftTerm event test"),
                     WS_OVERLAPPEDWINDOW,
                     0,
                     0,

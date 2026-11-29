@@ -78,7 +78,7 @@ fn cloud_sync_debug_output_redacts_all_secret_values() {
         config_dir: PathBuf::from("config"),
         portable_key_path: None,
         remote_dir: PathBuf::from("remote"),
-        remote_root: "nyaterm".to_string(),
+        remote_root: "riftterm".to_string(),
         device_id: "device".to_string(),
         app_version: "test".to_string(),
         master_password: secret.to_string().into(),
@@ -210,7 +210,7 @@ impl ConnectionStore {
     }
 
     fn db_path(&self) -> PathBuf {
-        self.config_dir.join("nyaterm.redb")
+        self.config_dir.join("riftterm.redb")
     }
 }
 
@@ -838,7 +838,7 @@ impl CloudSyncRemote for ConcurrentUpdateRemote {
 #[test]
 fn remote_path_joins_without_duplicate_slashes() {
     assert_eq!(
-        remote_path("nyaterm", "sync/latest.redb"),
+        remote_path("riftterm", "sync/latest.redb"),
         "nyaterm/sync/latest.redb"
     );
     assert_eq!(
@@ -869,7 +869,7 @@ fn drive_remote_segments_trim_root_and_child_paths() {
     );
     assert_eq!(
         drive_remote_segments("", "nyaterm//sync/latest.redb"),
-        vec!["nyaterm", "sync", "latest.redb"]
+        vec!["riftterm", "sync", "latest.redb"]
     );
 }
 
@@ -926,7 +926,7 @@ fn s3_signed_request_uses_path_style_url_and_headers() {
 fn s3_signed_request_supports_virtual_host_style() {
     let settings = S3SyncSettings {
         endpoint: "https://objects.example.com/base".to_string(),
-        bucket: "nyaterm".to_string(),
+        bucket: "riftterm".to_string(),
         region: String::new(),
         root: String::new(),
         access_key_id: Some("key".to_string().into()),
@@ -2845,7 +2845,7 @@ fn options(config_dir: &Path, remote_dir: &Path, device_id: &str) -> LocalCloudS
         config_dir: config_dir.to_path_buf(),
         portable_key_path: None,
         remote_dir: remote_dir.to_path_buf(),
-        remote_root: "nyaterm".to_string(),
+        remote_root: "riftterm".to_string(),
         device_id: device_id.to_string(),
         app_version: "test".to_string(),
         master_password: "secret".to_string().into(),
@@ -2934,17 +2934,17 @@ fn capacity_cleanup_protects_head_target_foreign_and_corrupted_snapshots() {
         let bytes = store.encode_sync_snapshot(&snapshot, "secret").unwrap();
         remote
             .write(
-                &remote_path("nyaterm", &super::legacy_sync_snapshot_file(revision)),
+                &remote_path("riftterm", &super::legacy_sync_snapshot_file(revision)),
                 &bytes,
             )
             .unwrap();
         snapshots.push(snapshot);
     }
     let pointer = super::protocol::pointer_from_snapshot(&snapshots[1]);
-    super::write_sync_pointer(&store, &remote, "nyaterm", &pointer).unwrap();
+    super::write_sync_pointer(&store, &remote, "riftterm", &pointer).unwrap();
     remote
         .write(
-            &remote_path("nyaterm", super::SYNC_CURRENT_FILE),
+            &remote_path("riftterm", super::SYNC_CURRENT_FILE),
             &store.encode_sync_snapshot(&snapshots[1], "secret").unwrap(),
         )
         .unwrap();
@@ -2953,14 +2953,14 @@ fn capacity_cleanup_protects_head_target_foreign_and_corrupted_snapshots() {
         .unwrap();
     remote
         .write(
-            &remote_path("nyaterm", &super::legacy_sync_snapshot_file("corrupted")),
+            &remote_path("riftterm", &super::legacy_sync_snapshot_file("corrupted")),
             b"corrupted",
         )
         .unwrap();
     // An overwrite consumes no extra slot and must not collect the oldest snapshot.
     super::gc::reserve_snapshot_capacity(&store, &options, &remote, Some(&pointer), "target")
         .unwrap();
-    let old = remote_path("nyaterm", &super::legacy_sync_snapshot_file("old"));
+    let old = remote_path("riftterm", &super::legacy_sync_snapshot_file("old"));
     assert!(remote.read_if_exists(&old).unwrap().is_some());
     super::gc::reserve_snapshot_capacity(&store, &options, &remote, Some(&pointer), "new").unwrap();
     assert!(remote.read_if_exists(&old).unwrap().is_none());
@@ -2973,7 +2973,7 @@ fn capacity_cleanup_protects_head_target_foreign_and_corrupted_snapshots() {
     assert!(
         remote
             .read_if_exists(&remote_path(
-                "nyaterm",
+                "riftterm",
                 &super::legacy_sync_snapshot_file("corrupted")
             ))
             .unwrap()
@@ -3009,17 +3009,17 @@ fn capacity_cleanup_rechecks_changed_or_unreadable_head_before_deleting() {
             snapshot.recalculate_hash().unwrap();
             remote
                 .write(
-                    &remote_path("nyaterm", &super::legacy_sync_snapshot_file(revision)),
+                    &remote_path("riftterm", &super::legacy_sync_snapshot_file(revision)),
                     &store.encode_sync_snapshot(&snapshot, "secret").unwrap(),
                 )
                 .unwrap();
             snapshots.push(snapshot);
         }
         let expected = super::protocol::pointer_from_snapshot(&snapshots[1]);
-        super::write_sync_pointer(&store, &remote, "nyaterm", &expected).unwrap();
+        super::write_sync_pointer(&store, &remote, "riftterm", &expected).unwrap();
         remote
             .write(
-                &remote_path("nyaterm", super::SYNC_CURRENT_FILE),
+                &remote_path("riftterm", super::SYNC_CURRENT_FILE),
                 &store.encode_sync_snapshot(&snapshots[1], "secret").unwrap(),
             )
             .unwrap();
@@ -3036,7 +3036,7 @@ fn capacity_cleanup_rechecks_changed_or_unreadable_head_before_deleting() {
             assert!(
                 remote
                     .read_if_exists(&remote_path(
-                        "nyaterm",
+                        "riftterm",
                         &super::legacy_sync_snapshot_file(revision)
                     ))
                     .unwrap()
@@ -3046,7 +3046,7 @@ fn capacity_cleanup_rechecks_changed_or_unreadable_head_before_deleting() {
         assert_eq!(
             remote
                 .read_if_exists(&remote_path(
-                    "nyaterm",
+                    "riftterm",
                     &super::legacy_sync_snapshot_file("spare")
                 ))
                 .unwrap()
@@ -3075,7 +3075,7 @@ fn capacity_cleanup_stops_on_delete_failure_without_removing_other_files() {
         snapshot.recalculate_hash().unwrap();
         remote
             .write(
-                &remote_path("nyaterm", &super::legacy_sync_snapshot_file(revision)),
+                &remote_path("riftterm", &super::legacy_sync_snapshot_file(revision)),
                 &store.encode_sync_snapshot(&snapshot, "secret").unwrap(),
             )
             .unwrap();
@@ -3102,7 +3102,7 @@ fn cleanup_and_capacity_preserve_legacy_schema_three_snapshots() {
         remote
             .write(
                 &remote_path(
-                    "nyaterm",
+                    "riftterm",
                     &super::legacy_sync_snapshot_file(&snapshot.meta.revision_id),
                 ),
                 &store.encode_sync_snapshot(&snapshot, "secret").unwrap(),

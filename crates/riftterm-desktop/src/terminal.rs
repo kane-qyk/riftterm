@@ -3,7 +3,7 @@ pub(crate) use riftterm_terminal::{
     terminal_text_cells,
 };
 pub(crate) use riftterm_terminal_gpui::{
-    NyaTerminalElement, NyaTerminalLayoutCache, TerminalBufferMatch, TerminalGridSelection,
+    RiftTerminalElement, RiftTerminalLayoutCache, TerminalBufferMatch, TerminalGridSelection,
     TerminalKeyMode, TerminalKeywordHighlightConfig, TerminalKeywordHighlightSnapshot,
     TerminalKeywordHighlighter, TerminalLineDecorations, compile_terminal_keyword_highlighter,
     precompute_terminal_keyword_highlights_for_rows_with_stats_and_cancel, terminal_font_features,

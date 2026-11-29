@@ -10,7 +10,7 @@ use crate::app_identity::AppFlavor;
 // Fixed at build time so direct launches and MCP agree with the application.
 // Ordinary builds retain their existing directories and portable mode wins.
 fn linux_compatibility_build() -> bool {
-    option_env!("NYATERM_LINUX_COMPAT") == Some("glibc231")
+    option_env!("RIFTTERM_LINUX_COMPAT") == Some("glibc231")
 }
 
 #[derive(Debug, Error)]
@@ -204,13 +204,13 @@ mod tests {
             AppFlavor::Preview,
             false,
         );
-        assert_eq!(stable.config_dir(), home.join(".nyaterm"));
+        assert_eq!(stable.config_dir(), home.join(".riftterm"));
         assert_eq!(preview.config_dir(), home.join(".riftterm-preview"));
-        assert_eq!(stable.cache_dir(), Path::new("cache/nyaterm"));
+        assert_eq!(stable.cache_dir(), Path::new("cache/riftterm"));
         assert_eq!(preview.cache_dir(), Path::new("cache/riftterm-preview"));
         assert_ne!(stable.data_dir(), preview.data_dir());
         assert_ne!(stable.log_dir(), preview.log_dir());
-        assert_eq!(stable.crash_dir(), home.join(".nyaterm/crashes"));
+        assert_eq!(stable.crash_dir(), home.join(".riftterm/crashes"));
         assert_eq!(preview.crash_dir(), home.join(".riftterm-preview/crashes"));
         assert_ne!(
             stable.config_dir().join(".instance/owner.lock"),
@@ -264,10 +264,10 @@ mod tests {
 
     #[test]
     fn installed_discovery_path_uses_the_compiled_package_namespace() {
-        let expected = if option_env!("NYATERM_LINUX_COMPAT") == Some("glibc231") {
+        let expected = if option_env!("RIFTTERM_LINUX_COMPAT") == Some("glibc231") {
             [".riftterm-compat", ".riftterm-compat-preview"]
         } else {
-            [".nyaterm", ".riftterm-preview"]
+            [".riftterm", ".riftterm-preview"]
         };
         for (flavor, name) in [AppFlavor::Stable, AppFlavor::Preview]
             .into_iter()

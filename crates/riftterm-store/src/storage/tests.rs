@@ -1874,7 +1874,7 @@ fn cloud_pull_store_worker_flushes_and_reopens_with_local_provider_secrets() {
         config_dir: target_dir.to_path_buf(),
         portable_key_path: None,
         remote_dir: source_dir.to_path_buf(),
-        remote_root: "nyaterm".into(),
+        remote_root: "riftterm".into(),
         device_id: "target".into(),
         app_version: "2.0.0".into(),
         master_password: "shared-password".into(),
@@ -4530,7 +4530,7 @@ fn app_settings_summary_reads_and_updates_host_key_policy() {
     assert_eq!(normalized.host_key_policy, "prompt");
 
     let mut recording_update = normalized.clone();
-    recording_update.recording_path = "/var/log/nyaterm".to_string();
+    recording_update.recording_path = "/var/log/riftterm".to_string();
     recording_update.recording_auto_start = false;
     recording_update.recording_default_mode = RecordingMode::Raw;
     recording_update.recording_path_template = "{host}/{session}.raw.log".to_string();
@@ -4545,7 +4545,7 @@ fn app_settings_summary_reads_and_updates_host_key_policy() {
     let saved_recording = store
         .save_recording_settings(&recording_update)
         .expect("save recording settings");
-    assert_eq!(saved_recording.recording_path, "/var/log/nyaterm");
+    assert_eq!(saved_recording.recording_path, "/var/log/riftterm");
     assert!(!saved_recording.recording_auto_start);
     assert_eq!(saved_recording.recording_default_mode, RecordingMode::Raw);
     assert_eq!(
@@ -4574,7 +4574,7 @@ fn app_settings_summary_reads_and_updates_host_key_policy() {
         .expect("stored recording settings");
     assert_eq!(
         json_path(&stored, &["recording", "base_path"]).and_then(|value| value.as_str()),
-        Some("/var/log/nyaterm")
+        Some("/var/log/riftterm")
     );
     assert_eq!(
         json_path(&stored, &["recording", "default_mode"]).and_then(|value| value.as_str()),
@@ -9158,12 +9158,12 @@ fn failed_maintenance_compaction_keeps_the_store_usable_and_can_be_retried() {
 }
 
 #[test]
-#[ignore = "manual large-database benchmark; set NYATERM_MAINTENANCE_BENCH_MIB to change fixture size"]
+#[ignore = "manual large-database benchmark; set RIFTTERM_MAINTENANCE_BENCH_MIB to change fixture size"]
 fn large_database_bootstrap_and_maintenance_benchmark() {
     use redb::{ReadableTableMetadata, TableDefinition};
     use std::time::Instant;
     let dir = unique_temp_dir("maintenance-benchmark");
-    let mib = std::env::var("NYATERM_MAINTENANCE_BENCH_MIB")
+    let mib = std::env::var("RIFTTERM_MAINTENANCE_BENCH_MIB")
         .ok()
         .and_then(|value| value.parse::<usize>().ok())
         .unwrap_or(128)

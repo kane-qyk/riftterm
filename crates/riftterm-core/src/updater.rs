@@ -7,8 +7,8 @@ use url::Url;
 
 use crate::app_identity::AppFlavor;
 
-pub const STABLE_MANIFEST_URL: &str = "https://downloads.nyaterm.app/latest.json";
-pub const PREVIEW_MANIFEST_URL: &str = "https://downloads.nyaterm.app/channels/preview/latest.json";
+pub const STABLE_MANIFEST_URL: &str = "https://downloads.riftterm.app/latest.json";
+pub const PREVIEW_MANIFEST_URL: &str = "https://downloads.riftterm.app/channels/preview/latest.json";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UpdateChannel {
@@ -75,7 +75,7 @@ impl UpdateManifest {
             release_date: non_empty(self.pub_date.clone()),
             release_notes: non_empty(self.notes.clone()),
             html_url: Some(format!(
-                "https://github.com/nyakang/nyaterm/releases/tag/v{}",
+                "https://github.com/kane-qyk/riftterm/releases/tag/v{}",
                 self.version
             )),
             available: self.version > *current,
@@ -106,9 +106,9 @@ impl UpdateManifest {
 
         let filename = target.artifact_filename(expected_version, package)?;
         let immutable_url =
-            format!("https://downloads.nyaterm.app/releases/v{expected_version}/{filename}");
+            format!("https://downloads.riftterm.app/releases/v{expected_version}/{filename}");
         let github_url = format!(
-            "https://github.com/nyakang/nyaterm/releases/download/v{expected_version}/{filename}"
+            "https://github.com/kane-qyk/riftterm/releases/download/v{expected_version}/{filename}"
         );
         if !artifact_url_matches(&artifact.url, &immutable_url, &github_url) {
             return Err(UpdaterError::InvalidArtifactUrl);
@@ -395,7 +395,7 @@ mod tests {
     fn artifact_selection_rejects_wrong_target_url_and_missing_signature() {
         let version = Version::parse("2.1.0-preview.1").unwrap();
         let version_text = version.to_string();
-        let expected_url = "https://downloads.nyaterm.app/releases/v2.1.0-preview.1/RiftTerm_2.1.0-preview.1_windows_x64-setup.exe";
+        let expected_url = "https://downloads.riftterm.app/releases/v2.1.0-preview.1/RiftTerm_2.1.0-preview.1_windows_x64-setup.exe";
         let target = UpdateTarget::from_rust_target("windows", "x86_64").unwrap();
         let valid = UpdateManifest::parse(&manifest(
             &version_text,
@@ -458,7 +458,7 @@ mod tests {
             Err(UpdaterError::MissingSignature)
         ));
 
-        let portable_url = "https://downloads.nyaterm.app/releases/v2.1.0-preview.1/RiftTerm_2.1.0-preview.1_windows_x64_portable.zip";
+        let portable_url = "https://downloads.riftterm.app/releases/v2.1.0-preview.1/RiftTerm_2.1.0-preview.1_windows_x64_portable.zip";
         let portable = UpdateManifest::parse(&manifest(
             &version_text,
             "windows-x86_64-portable",
@@ -473,7 +473,7 @@ mod tests {
         assert_eq!(
             selected.fallback_url.as_deref(),
             Some(
-                "https://github.com/nyakang/nyaterm/releases/download/v2.1.0-preview.1/RiftTerm_2.1.0-preview.1_windows_x64_portable.zip"
+                "https://github.com/kane-qyk/riftterm/releases/download/v2.1.0-preview.1/RiftTerm_2.1.0-preview.1_windows_x64_portable.zip"
             )
         );
     }
@@ -483,9 +483,9 @@ mod tests {
         let version = Version::parse("2.1.0-preview.1").unwrap();
         let target = UpdateTarget::from_rust_target("windows", "x86_64").unwrap();
         for url in [
-            "https://download.nyaterm.app/releases/v2.1.0-preview.1/RiftTerm_2.1.0-preview.1_windows_x64-setup.exe",
-            "https://downloads.nyaterm.app/releases/releases/v2.1.0-preview.1/RiftTerm_2.1.0-preview.1_windows_x64-setup.exe",
-            "https://downloads.nyaterm.app/releases/v2.1.0-preview.1/RiftTerm_2.1.0-preview.1_windows_x64-setup.exe?mirror=1",
+            "https://download.riftterm.app/releases/v2.1.0-preview.1/RiftTerm_2.1.0-preview.1_windows_x64-setup.exe",
+            "https://downloads.riftterm.app/releases/releases/v2.1.0-preview.1/RiftTerm_2.1.0-preview.1_windows_x64-setup.exe",
+            "https://downloads.riftterm.app/releases/v2.1.0-preview.1/RiftTerm_2.1.0-preview.1_windows_x64-setup.exe?mirror=1",
         ] {
             let manifest = UpdateManifest::parse(&manifest(
                 version.to_string().as_str(),

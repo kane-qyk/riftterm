@@ -1299,7 +1299,7 @@ mod tests {
                 std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700)).unwrap();
             }
         }
-        let shell = std::env::var_os("NYATERM_TEST_SH")
+        let shell = std::env::var_os("RIFTTERM_TEST_SH")
             .map(PathBuf::from)
             .unwrap_or_else(|| {
                 if cfg!(windows) {
@@ -1378,7 +1378,7 @@ mod tests {
             if let Some(body) = body {
                 script(
                     &who,
-                    &format!("printf called >\"$NYATERM_WHO_CALLS\"\n{body}"),
+                    &format!("printf called >\"$RIFTTERM_WHO_CALLS\"\n{body}"),
                 );
             }
             let output = Command::new(&shell)
@@ -1391,7 +1391,7 @@ mod tests {
                 ])
                 .env("PATH", &bin)
                 .env("TMPDIR", dir.path())
-                .env("NYATERM_WHO_CALLS", &marker)
+                .env("RIFTTERM_WHO_CALLS", &marker)
                 .output()
                 .unwrap();
             assert!(

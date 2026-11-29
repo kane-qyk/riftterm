@@ -1,4 +1,4 @@
-//! Bridge from NyaTerm's persisted theme palette to gpui-kit's theme.
+//! Bridge from RiftTerm's persisted theme palette to gpui-kit's theme.
 
 use std::sync::Arc;
 

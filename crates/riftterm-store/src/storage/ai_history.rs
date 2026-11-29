@@ -41,7 +41,7 @@ impl ConnectionStore {
             session_id,
             connection_id,
             user_input,
-            AiAgentKind::Nyaterm,
+            AiAgentKind::RiftTerm,
             AiSessionScope::default(),
         )
     }
@@ -443,7 +443,7 @@ mod tests {
                 "session-scope",
                 None,
                 "first".to_string(),
-                AiAgentKind::Nyaterm,
+                AiAgentKind::RiftTerm,
                 scope.clone(),
             )
             .expect("first message");
@@ -455,7 +455,7 @@ mod tests {
                     "session-scope",
                     None,
                     "wrong terminal".to_string(),
-                    AiAgentKind::Nyaterm,
+                    AiAgentKind::RiftTerm,
                     other_scope,
                 )
                 .is_err()

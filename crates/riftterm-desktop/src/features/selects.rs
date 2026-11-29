@@ -489,7 +489,7 @@ impl RiftTermApp {
                 let kind = match value {
                     "codex" => AiAgentKind::Codex,
                     "claude_code" => AiAgentKind::ClaudeCode,
-                    _ => AiAgentKind::Nyaterm,
+                    _ => AiAgentKind::RiftTerm,
                 };
                 self.set_ai_default_agent(kind, cx);
             }

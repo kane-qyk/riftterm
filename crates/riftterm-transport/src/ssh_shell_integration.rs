@@ -6,9 +6,9 @@ use russh::{ChannelMsg, client};
 
 use super::{SshClientHandler, SshShellHandle};
 
-const READY_MARKER_PREFIX: &str = "7777;NyaTermReady:";
-const SHELL_MARKER_PREFIX: &str = "7777;NyaTermShell:";
-const COMMAND_MARKER_PREFIX: &str = "7777;NyaTermCommand:";
+const READY_MARKER_PREFIX: &str = "7777;RiftTermReady:";
+const SHELL_MARKER_PREFIX: &str = "7777;RiftTermShell:";
+const COMMAND_MARKER_PREFIX: &str = "7777;RiftTermCommand:";
 const LEGACY_READY_MARKER_PREFIX: &str = "7777;DflyReady:";
 const LEGACY_COMMAND_MARKER_PREFIX: &str = "7777;DflyCommand:";
 const MAX_OSC_BUF: usize = 64 * 1024;
@@ -538,7 +538,7 @@ async fn exec_remote_command(
 }
 
 pub(super) fn build_ssh_ready_marker(session_id: &str) -> String {
-    format!("\x1b]7777;NyaTermReady:{session_id}\x07")
+    format!("\x1b]7777;RiftTermReady:{session_id}\x07")
 }
 
 pub(super) fn build_legacy_ssh_ready_marker(ready_marker: &str) -> Option<String> {
@@ -826,7 +826,7 @@ async fn install_remote_shell_integration(
 
 // Precmd/preexec plumbing is adapted from bash-preexec
 // (https://github.com/rcaloras/bash-preexec, MIT), using the vendored subset
-// validated by temp/tty7. NyaTerm-prefixed symbols avoid replacing an existing
+// validated by temp/tty7. RiftTerm-prefixed symbols avoid replacing an existing
 // bash-preexec installation.
 const BASH_PERSISTENT_SCRIPT: &str = r#"# riftterm shell integration v2
 __riftterm_host(){ hostname 2>/dev/null || printf localhost; }
@@ -836,7 +836,7 @@ __riftterm_prune_history(){
   local hline
   hline="$(HISTTIMEFORMAT= history 1 2>/dev/null || true)"
   case "$hline" in
-    (*NYATERM_PRUNE_HISTORY*|*NYATERM_INJ*|*__riftterm_install_prompt*|*NyaTermReady*)
+    (*NYATERM_PRUNE_HISTORY*|*NYATERM_INJ*|*__riftterm_install_prompt*|*RiftTermReady*)
       if [[ "$hline" =~ ^[[:space:]]*([0-9]+) ]]; then
         history -d "${BASH_REMATCH[1]}" 2>/dev/null || true
       fi
@@ -849,7 +849,7 @@ __riftterm_emit_command(){
   [ -n "$cmd" ] || return 0
   if command -v base64 >/dev/null 2>&1; then
     local b64; b64="$(printf '%s' "$cmd" | base64 | tr -d '\r\n')"
-    [ -n "$b64" ] && printf '\033]7777;NyaTermCommand:%s\007' "$b64"
+    [ -n "$b64" ] && printf '\033]7777;RiftTermCommand:%s\007' "$b64"
   fi
 }
 __riftterm_emit_history_command(){
@@ -1107,7 +1107,7 @@ __riftterm_host(){ hostname 2>/dev/null || printf localhost; }
 __riftterm_emit_command(){
   if [ -n "$1" ] && command -v base64 >/dev/null 2>&1; then
     local b64; b64="$(printf '%s' "$1" | base64 | tr -d '\r\n')"
-    [ -n "$b64" ] && printf '\033]7777;NyaTermCommand:%s\007' "$b64"
+    [ -n "$b64" ] && printf '\033]7777;RiftTermCommand:%s\007' "$b64"
   fi
 }
 __riftterm_cwd_prompt(){
@@ -1172,7 +1172,7 @@ const FISH_PERSISTENT_SCRIPT: &str = r#"# riftterm shell integration v2
 function __riftterm_emit_command
   if test -n "$argv[1]"; and command -sq base64
     set -l b64 (printf '%s' "$argv[1]" | base64 | tr -d '\r\n')
-    test -n "$b64"; and printf '\033]7777;NyaTermCommand:%s\007' "$b64"
+    test -n "$b64"; and printf '\033]7777;RiftTermCommand:%s\007' "$b64"
   end
 end
 function __riftterm_cwd_prompt
@@ -1255,7 +1255,7 @@ __riftterm_prune_history(){
   local hline
   hline="$(HISTTIMEFORMAT= history 1 2>/dev/null || true)"
   case "$hline" in
-    (*NYATERM_PRUNE_HISTORY*|*NYATERM_INJ*|*NyaTermReady*)
+    (*NYATERM_PRUNE_HISTORY*|*NYATERM_INJ*|*RiftTermReady*)
       if [[ "$hline" =~ ^[[:space:]]*([0-9]+) ]]; then
         history -d "${BASH_REMATCH[1]}" 2>/dev/null || true
       fi
@@ -1266,7 +1266,7 @@ __riftterm_emit_command(){
   local cmd="$1"
   [ -n "$cmd" ] && command -v base64 >/dev/null 2>&1 || return 0
   local b64; b64="$(printf '%s' "$cmd" | base64 | tr -d '\r\n')"
-  [ -n "$b64" ] && printf '\033]7777;NyaTermCommand:%s\007' "$b64"
+  [ -n "$b64" ] && printf '\033]7777;RiftTermCommand:%s\007' "$b64"
 }
 __riftterm_cwd_prompt(){
   local ret=$? histcmd="${HISTCMD-}"
@@ -1312,7 +1312,7 @@ __riftterm_host(){ hostname 2>/dev/null || printf localhost; }
 __riftterm_emit_command(){
   [ -n "$1" ] && command -v base64 >/dev/null 2>&1 || return 0
   local b64; b64="$(printf '%s' "$1" | base64 | tr -d '\r\n')"
-  [ -n "$b64" ] && printf '\033]7777;NyaTermCommand:%s\007' "$b64"
+  [ -n "$b64" ] && printf '\033]7777;RiftTermCommand:%s\007' "$b64"
 }
 __riftterm_cwd_prompt(){
   [ -n "${NYATERM_ZSH_CWD_READY:-}" ] || return 0
@@ -1338,7 +1338,7 @@ const FISH_CWD_ONLY_SCRIPT: &str = r#"# riftterm cwd integration v2
 function __riftterm_emit_command
   if test -n "$argv[1]"; and command -sq base64
     set -l b64 (printf '%s' "$argv[1]" | base64 | tr -d '\r\n')
-    test -n "$b64"; and printf '\033]7777;NyaTermCommand:%s\007' "$b64"
+    test -n "$b64"; and printf '\033]7777;RiftTermCommand:%s\007' "$b64"
   end
 end
 function __riftterm_cwd_prompt
@@ -1527,7 +1527,7 @@ fn parse_osc7_payload(payload: &[u8]) -> Option<String> {
 
 /// OSC 7 paths are URIs, so `%XX` hex escapes (spaces, non-ASCII) must be
 /// decoded. A `%` not followed by two hex digits is a literal percent sign and
-/// passes through unchanged; NyaTerm's own emitters escape literal `%` as
+/// passes through unchanged; RiftTerm's own emitters escape literal `%` as
 /// `%25`, so those round-trip. If decoding produces invalid UTF-8, the original
 /// text is kept as-is.
 fn percent_decode_path(path: &str) -> String {
@@ -1668,7 +1668,7 @@ mod tests {
 
             assert!(uploaded.contains(".riftterm_inj_test/script.sh"));
             assert!(uploaded.contains("rm -rf '/tmp/.riftterm_inj_test'"));
-            assert!(uploaded.contains("NyaTermReady:history-guard"));
+            assert!(uploaded.contains("RiftTermReady:history-guard"));
             match shell {
                 ShellKind::Bash => {
                     assert!(uploaded.starts_with(" if [[ -o history ]]"));
@@ -1704,7 +1704,7 @@ mod tests {
 
         assert!(payload.contains("__riftterm_install_prompt"));
         assert!(!payload.contains("set +o history"));
-        assert!(!payload.contains("NyaTermReady:payload-only"));
+        assert!(!payload.contains("RiftTermReady:payload-only"));
     }
 
     #[test]
@@ -1717,7 +1717,7 @@ mod tests {
             let script = String::from_utf8(activation.inline_script()).expect("utf8 activation");
 
             assert!(script.contains("__riftterm_install_prompt cwd"));
-            assert!(script.contains("NyaTermReady:rc-history-guard"));
+            assert!(script.contains("RiftTermReady:rc-history-guard"));
             match shell {
                 ShellKind::Bash => assert!(script.contains("if [[ -o history ]]")),
                 ShellKind::Zsh => {
@@ -1747,7 +1747,7 @@ mod tests {
             );
             assert!(!script.contains("mktemp"));
             assert!(!script.contains(".LOCK"));
-            let ready = script.find("NyaTermReady:zsh-history-lock").unwrap();
+            let ready = script.find("RiftTermReady:zsh-history-lock").unwrap();
             let pop = script.find("fc -P 2>/dev/null").unwrap();
             assert!(ready < pop);
             assert!(script.contains("unset NYATERM_INJ_HISTORY_PUSHED NYATERM_INJ; fc -P"));
@@ -1776,7 +1776,7 @@ mod tests {
                 for script in scripts {
                     let marker_line = script
                         .split_inclusive('\n')
-                        .position(|line| line.contains("NyaTermReady:final-marker-line"))
+                        .position(|line| line.contains("RiftTermReady:final-marker-line"))
                         .expect("script emits the ready marker");
                     let line_count = script.split_inclusive('\n').count();
                     assert_eq!(
@@ -1842,8 +1842,8 @@ mod tests {
         let output = state.filter_output(
             format!(
                 "old prompt# \x1b]7;file://host/home/user\x07\
-                 \x1b]7777;NyaTermCommand:{command}\x07\
-                 \x1b]7777;NyaTermReady:session-1\x07prompt# "
+                 \x1b]7777;RiftTermCommand:{command}\x07\
+                 \x1b]7777;RiftTermReady:session-1\x07prompt# "
             )
             .as_bytes(),
         );
@@ -1858,7 +1858,7 @@ mod tests {
     fn osc7_cwd_paths_decode_percent_escapes_and_keep_literal_percent_signs() {
         let mut state = shell_integration_state("session-1");
         mark_injection_sent(&mut state);
-        let ready = "\x1b]7777;NyaTermReady:session-1\x07";
+        let ready = "\x1b]7777;RiftTermReady:session-1\x07";
         let osc7 = |path: &str| format!("\x1b]7;file://host{path}\x07").into_bytes();
 
         // A path may arrive before the ready marker; only post-marker output is
@@ -1871,7 +1871,7 @@ mod tests {
         let output = state.filter_output(&osc7("/home/user/%E4%BD%A0%E5%A5%BD"));
         assert_eq!(output.cwd_paths, vec!["/home/user/你好".to_string()]);
 
-        // NyaTerm emitters escape literal `%` as `%25`; it must round-trip.
+        // RiftTerm emitters escape literal `%` as `%25`; it must round-trip.
         let output = state.filter_output(&osc7("/tmp/50%25ab"));
         assert_eq!(output.cwd_paths, vec!["/tmp/50%ab".to_string()]);
 
@@ -1899,7 +1899,7 @@ mod tests {
         let stale_prompt = state.filter_output(b"root@host:~# ");
         visible.extend_from_slice(&stale_prompt.visible);
 
-        let ready = state.filter_output(b"\x1b]7777;NyaTermReady:session-1\x07root@host:~# ");
+        let ready = state.filter_output(b"\x1b]7777;RiftTermReady:session-1\x07root@host:~# ");
         visible.extend_from_slice(&ready.visible);
 
         assert_eq!(
@@ -1937,7 +1937,7 @@ mod tests {
         assert!(output.accepted_commands.is_empty());
         assert!(state.is_normal());
 
-        let late_marker = state.filter_output(b"\x1b]7777;NyaTermReady:session-1\x07prompt# ");
+        let late_marker = state.filter_output(b"\x1b]7777;RiftTermReady:session-1\x07prompt# ");
         assert_eq!(late_marker.visible, b"prompt# ");
     }
 
@@ -1951,7 +1951,7 @@ mod tests {
         let mut state = shell_integration_state("session-1");
         mark_injection_sent(&mut state);
 
-        let first = state.filter_output(b"stale prompt\x1b]7777;NyaTermRe");
+        let first = state.filter_output(b"stale prompt\x1b]7777;RiftTermRe");
         let second = state.filter_output(b"ady:session-1\x07prompt# ");
         let after = state.filter_output(b"next output");
 

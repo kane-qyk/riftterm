@@ -76,7 +76,7 @@ BEGIN
             VALUE "FileVersion", "{dotted}\0"
             VALUE "ProductVersion", "{version}\0"
             VALUE "InternalName", "nyaterm\0"
-            VALUE "OriginalFilename", "NyaTerm.exe\0"
+            VALUE "OriginalFilename", "RiftTerm.exe\0"
         END
     END
     BLOCK "VarFileInfo"
@@ -87,8 +87,8 @@ END
 "#
         ),
     )
-    .expect("write NyaTerm Windows resource script");
+    .expect("write RiftTerm Windows resource script");
     embed_resource::compile(&resource, embed_resource::NONE)
         .manifest_optional()
-        .expect("compile NyaTerm Windows resources");
+        .expect("compile RiftTerm Windows resources");
 }

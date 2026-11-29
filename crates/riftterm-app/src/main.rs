@@ -63,7 +63,7 @@ fn main() -> anyhow::Result<()> {
         .context("preload translation catalogs")?;
 
     riftterm_desktop::platform::init_native_menu_theme();
-    let application = gpui_platform::application().with_assets(assets::NyaTermAssets);
+    let application = gpui_platform::application().with_assets(assets::RiftTermAssets);
     let open_url_tx = activation_tx.clone();
     application.on_open_urls(move |urls| {
         let request = ActivationRequest::from_os_args(
@@ -217,12 +217,12 @@ mod tests {
 
     #[test]
     fn logging_child() {
-        let Some(root) = std::env::var_os("NYATERM_LOGGING_TEST_DIR") else {
+        let Some(root) = std::env::var_os("RIFTTERM_LOGGING_TEST_DIR") else {
             return;
         };
         let root = PathBuf::from(root);
         let log_dir = root.join("logs");
-        let fallback = std::env::var_os("NYATERM_LOGGING_TEST_FALLBACK").is_some();
+        let fallback = std::env::var_os("RIFTTERM_LOGGING_TEST_FALLBACK").is_some();
         if fallback {
             std::fs::write(&log_dir, b"blocked").unwrap();
         }
@@ -240,12 +240,12 @@ mod tests {
             init_tracing(&runtime).is_err(),
             "duplicate initialization must be visible"
         );
-        tracing::trace!(target: "nyaterm", "trace-event-marker");
-        log::trace!(target: "nyaterm", "trace-log-marker");
-        tracing::debug!(target: "nyaterm", "debug-event-marker");
-        log::debug!(target: "nyaterm", "debug-log-marker");
-        tracing::error!(target: "nyaterm", "error-event-marker");
-        log::error!(target: "nyaterm", "error-log-marker");
+        tracing::trace!(target: "riftterm", "trace-event-marker");
+        log::trace!(target: "riftterm", "trace-log-marker");
+        tracing::debug!(target: "riftterm", "debug-event-marker");
+        log::debug!(target: "riftterm", "debug-log-marker");
+        tracing::error!(target: "riftterm", "error-event-marker");
+        log::error!(target: "riftterm", "error-log-marker");
         tracing::error!(target: "genai::adapter", "secret-body-marker");
         log::error!(target: "reqwest::connect", "secret-body-marker");
         drop(guard);
@@ -265,10 +265,10 @@ mod tests {
             let mut command = Command::new(std::env::current_exe().unwrap());
             command
                 .args(["--exact", "tests::logging_child", "--nocapture"])
-                .env("NYATERM_LOGGING_TEST_DIR", &root)
+                .env("RIFTTERM_LOGGING_TEST_DIR", &root)
                 .env("RUST_LOG", format!("{filter},genai=trace,reqwest=trace"));
             if fallback {
-                command.env("NYATERM_LOGGING_TEST_FALLBACK", "1");
+                command.env("RIFTTERM_LOGGING_TEST_FALLBACK", "1");
             }
             let output = command.output().unwrap();
             assert!(

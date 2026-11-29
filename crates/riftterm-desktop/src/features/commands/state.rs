@@ -1844,7 +1844,7 @@ mod tests {
     fn import_and_detached_editor_lifecycles_clear_pending_state_atomically() {
         let test_dir = TestConfigDir::new("riftterm-command-state-test");
         let mut state = command_state(test_dir.path());
-        assert!(state.request_quick_import_path(QuickCommandImportPathPromptKind::NyatermJson));
+        assert!(state.request_quick_import_path(QuickCommandImportPathPromptKind::RiftTermJson));
         assert!(!state.request_quick_import_path(QuickCommandImportPathPromptKind::XshellXts));
         state.finish_quick_import_path();
         assert!(state.request_quick_import_path(QuickCommandImportPathPromptKind::XshellXts));

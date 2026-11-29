@@ -922,7 +922,7 @@ fn two_devices_join_then_merge_offline_edits_without_overwriting_other_resources
 #[ignore = "requires an explicitly configured disposable WebDAV test server"]
 fn webdav_server_merges_two_devices_and_keeps_unchanged_publications() {
     let endpoint =
-        std::env::var("NYATERM_V4_TEST_WEBDAV").expect("set the disposable test server URL");
+        std::env::var("RIFTTERM_V4_TEST_WEBDAV").expect("set the disposable test server URL");
     let a = TestConfigDir::new("riftterm-v4-webdav-a");
     let b = TestConfigDir::new("riftterm-v4-webdav-b");
     let unused = TestConfigDir::new("riftterm-v4-webdav-unused");

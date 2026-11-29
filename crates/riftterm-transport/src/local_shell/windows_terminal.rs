@@ -331,7 +331,7 @@ mod tests {
         let path = dir.path().join("settings.json");
         std::fs::write(
             &path,
-            profile_settings(r#"cmd.exe /Q /D /K "prompt NYATERM_WT_READY$G""#),
+            profile_settings(r#"cmd.exe /Q /D /K "prompt RIFTTERM_WT_READY$G""#),
         )
         .unwrap();
         let config = LocalSessionConfig {
@@ -351,7 +351,7 @@ mod tests {
         let marker = uuid::Uuid::new_v4().simple().to_string();
         let expected = format!("riftterm-wt-{marker}");
         let input =
-            format!("set \"NYATERM_WT_TEST={marker}\"\recho riftterm-wt-%NYATERM_WT_TEST%\r");
+            format!("set \"RIFTTERM_WT_TEST={marker}\"\recho riftterm-wt-%RIFTTERM_WT_TEST%\r");
         let mut terminal = riftterm_terminal::TerminalCore::new(100, 30);
         let mut sent_input = false;
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
@@ -371,7 +371,7 @@ mod tests {
                 }
             }
             let lines = terminal.lines();
-            if !sent_input && lines.iter().any(|line| line.contains("NYATERM_WT_READY>")) {
+            if !sent_input && lines.iter().any(|line| line.contains("RIFTTERM_WT_READY>")) {
                 manager.write(&session.id, input.as_bytes()).unwrap();
                 sent_input = true;
             }

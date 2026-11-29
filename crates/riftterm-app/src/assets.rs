@@ -27,9 +27,9 @@ use rust_embed::RustEmbed;
 pub struct EmbeddedAssets;
 
 /// Bundled SVG assets for the native shell (activity icons, logo, connection icons).
-pub struct NyaTermAssets;
+pub struct RiftTermAssets;
 
-impl AssetSource for NyaTermAssets {
+impl AssetSource for RiftTermAssets {
     fn load(&self, path: &str) -> Result<Option<Cow<'static, [u8]>>> {
         let path = path.trim_start_matches('/');
         if let Some(file) = EmbeddedAssets::get(path) {
@@ -37,7 +37,7 @@ impl AssetSource for NyaTermAssets {
         }
 
         // gpui-kit's built-in controls address their bundled icons by
-        // names like `icons/search.svg`. Keep NyaTerm assets authoritative, then
+        // names like `icons/search.svg`. Keep RiftTerm assets authoritative, then
         // fall back to the component asset pack for paths we do not ship.
         match gpui_kit::assets::Assets.load(path) {
             Ok(asset) => Ok(asset),
@@ -71,7 +71,7 @@ impl AssetSource for NyaTermAssets {
 mod tests {
     use gpui::AssetSource;
 
-    use super::{EmbeddedAssets, NyaTermAssets};
+    use super::{EmbeddedAssets, RiftTermAssets};
 
     /// `img()` rasterizes at `SMOOTH_SVG_SCALE_FACTOR` (2.0) times the asset's
     /// *intrinsic* size, not its display size, and `App::fetch_asset` never evicts
@@ -140,8 +140,8 @@ mod tests {
 
     #[test]
     fn list_returns_only_entries_below_the_requested_prefix() {
-        let all = NyaTermAssets.list("").expect("list all");
-        let icons = NyaTermAssets.list("icons").expect("list icons");
+        let all = RiftTermAssets.list("").expect("list all");
+        let icons = RiftTermAssets.list("icons").expect("list icons");
 
         assert!(!icons.is_empty(), "no icons are embedded");
         assert!(icons.len() <= all.len());

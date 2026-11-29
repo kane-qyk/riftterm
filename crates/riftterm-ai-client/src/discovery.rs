@@ -111,7 +111,7 @@ pub async fn test_model_connection(
     model.enabled = true;
     settings.default_reasoning_effort = AiReasoningEffort::Auto;
     settings.timeout_ms = settings.timeout_ms.clamp(1_000, 60_000);
-    let mut request: AiChatRequest = serde_json::from_value(serde_json::json!({"action":"explain_output","mode":"ask","agentKind":"nyaterm","modelId":model_id,"userInput":"Reply with OK.","context":{},"options":{}})).map_err(|_| AiProviderError::new(Kind::InvalidRequest))?;
+    let mut request: AiChatRequest = serde_json::from_value(serde_json::json!({"action":"explain_output","mode":"ask","agentKind":"riftterm","modelId":model_id,"userInput":"Reply with OK.","context":{},"options":{}})).map_err(|_| AiProviderError::new(Kind::InvalidRequest))?;
     request.options.connectivity_test = true;
     super::adapter::complete_chat(
         &AiProviderSession::new(settings, &request)?,

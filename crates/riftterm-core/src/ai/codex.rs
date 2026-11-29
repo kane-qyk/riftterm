@@ -47,7 +47,7 @@ pub fn codex_initialize_request(id: u64, version: &str) -> Value {
         "method": "initialize",
         "id": id,
         "params": {
-            "clientInfo": { "name": "nyaterm", "title": "RiftTerm", "version": version },
+            "clientInfo": { "name": "riftterm", "title": "RiftTerm", "version": version },
             "capabilities": { "experimentalApi": true }
         }
     })
@@ -89,7 +89,7 @@ pub fn codex_thread_start_request_with_language(
         "developerInstructions": codex_developer_instructions_with_language(language),
         "config": {
             "mcp_servers": {
-                "nyaterm": {
+                "riftterm": {
                     "command": mcp.command,
                     "args": [],
                     "env": mcp.env,
@@ -321,14 +321,14 @@ mod tests {
     fn thread_params_are_read_only_and_use_ephemeral_mcp_environment() {
         let mcp = CodexMcpConfig {
             command: "riftterm-mcp".into(),
-            env: HashMap::from([("NYATERM_MCP_EPHEMERAL".into(), "1".into())]),
+            env: HashMap::from([("RIFTTERM_MCP_EPHEMERAL".into(), "1".into())]),
         };
         let request = codex_thread_start_request(2, Some("gpt-5-codex"), false, &mcp);
         let params = &request["params"];
         assert_eq!(params["sandbox"], "read-only");
-        assert_eq!(params["config"]["mcp_servers"]["nyaterm"]["required"], true);
+        assert_eq!(params["config"]["mcp_servers"]["riftterm"]["required"], true);
         assert_eq!(
-            params["config"]["mcp_servers"]["nyaterm"]["env"]["NYATERM_MCP_EPHEMERAL"],
+            params["config"]["mcp_servers"]["riftterm"]["env"]["RIFTTERM_MCP_EPHEMERAL"],
             "1"
         );
     }

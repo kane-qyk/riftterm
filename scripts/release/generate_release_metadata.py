@@ -73,7 +73,7 @@ def canonical_base_url(base_url: str) -> str:
     parsed = urlsplit(base_url)
     if (
         parsed.scheme != "https"
-        or parsed.hostname != "downloads.nyaterm.app"
+        or parsed.hostname != "downloads.riftterm.app"
         or parsed.port is not None
         or parsed.username is not None
         or parsed.password is not None
@@ -83,9 +83,9 @@ def canonical_base_url(base_url: str) -> str:
     ):
         raise ValueError(
             "release base URL must be the canonical origin "
-            "https://downloads.nyaterm.app"
+            "https://downloads.riftterm.app"
         )
-    return "https://downloads.nyaterm.app"
+    return "https://downloads.riftterm.app"
 
 
 def artifact_url(base_url: str, tag: str, filename: str) -> str:

@@ -100,10 +100,9 @@ pub enum AiBackendKind {
 #[serde(rename_all = "snake_case")]
 pub enum AiAgentKind {
     #[default]
-    Nyaterm,
+    RiftTerm,
     Codex,
     ClaudeCode,
-    RiftTerm,
 }
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -221,7 +220,7 @@ pub fn validate_ai_session_scope(
 
 pub fn normalize_ai_history_sessions(history: &mut AiHistoryFile) {
     for session in &mut history.sessions {
-        if session.agent_kind == AiAgentKind::Nyaterm
+        if session.agent_kind == AiAgentKind::RiftTerm
             && let Some(metadata) = session.backend_metadata.as_ref()
             && metadata.backend == AiBackendKind::Codex
         {

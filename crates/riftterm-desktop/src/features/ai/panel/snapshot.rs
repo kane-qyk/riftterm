@@ -34,7 +34,7 @@ impl RiftTermApp {
             .unwrap_or_else(|| t!("ai.notConfigured").to_string());
         if self.ai.chat_run_mode() == AiMode::Agent {
             match self.ai.chat_agent_kind() {
-                AiAgentKind::Nyaterm => {}
+                AiAgentKind::RiftTerm => {}
                 AiAgentKind::RiftTerm => {}
                 AiAgentKind::Codex => {
                     model_label = self
@@ -156,7 +156,7 @@ impl RiftTermApp {
         let agent_mode = self.ai.chat_run_mode() == AiMode::Agent;
         let running = self.ai.chat_or_agent_is_running();
         let agent_kind = self.ai.chat_agent_kind();
-        let external_agent = agent_mode && agent_kind != AiAgentKind::Nyaterm;
+        let external_agent = agent_mode && agent_kind != AiAgentKind::RiftTerm;
         let selected_model_id = self.ai_selected_model_id();
         let enabled_models: Arc<[AiModelConfigItem]> = self.ai_enabled_models().into();
         let selected_model_exists = selected_model_id
@@ -345,7 +345,7 @@ impl RiftTermApp {
             claude_code_enabled: self.ai.settings_config().claude_code.enabled,
             external_agent,
             external_model_label: match self.ai.chat_agent_kind() {
-                AiAgentKind::Nyaterm => String::new(),
+                AiAgentKind::RiftTerm => String::new(),
                 AiAgentKind::RiftTerm => String::new(),
                 AiAgentKind::Codex => self
                     .ai

@@ -87,7 +87,7 @@ impl NyaAppMenu {
     }
 }
 
-/// Coordinated menubar behavior for NyaTerm's custom title bar.
+/// Coordinated menubar behavior for RiftTerm's custom title bar.
 pub struct NyaAppMenuBar {
     menus: Vec<Entity<NyaAppMenuEntry>>,
     selected_index: Option<usize>,

@@ -82,7 +82,7 @@ class PackageIdentity:
 
     @property
     def url_schemes(self) -> tuple[str, ...]:
-        return (self.desktop_id, "ssh", "telnet") if self.desktop_id == "nyaterm" else (self.desktop_id,)
+        return (self.desktop_id, "ssh", "telnet") if self.desktop_id == "riftterm" else (self.desktop_id,)
 
     @property
     def macos_bundle_name(self) -> str:
@@ -101,9 +101,9 @@ class PackageIdentity:
         return f"{self.desktop_id}.desktop"
 
 
-STABLE_IDENTITY = PackageIdentity("NyaTerm", "com.kang.nyaterm", "NyaTerm", "nyaterm")
+STABLE_IDENTITY = PackageIdentity("NyaTerm", "com.kang.riftterm", "NyaTerm", "riftterm")
 PREVIEW_IDENTITY = PackageIdentity(
-    "NyaTerm Preview", "com.kang.nyaterm.preview", "NyaTermPreview", "nyaterm-preview"
+    "NyaTerm Preview", "com.kang.riftterm.preview", "NyaTermPreview", "riftterm-preview"
 )
 
 # SemVer 2.0: prerelease numeric identifiers cannot have leading zeroes.

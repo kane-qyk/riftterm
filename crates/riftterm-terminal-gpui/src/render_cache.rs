@@ -3,11 +3,11 @@
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
-use crate::element::{NyaTerminalLayoutCache, TerminalLineDecorations};
+use crate::element::{RiftTerminalLayoutCache, TerminalLineDecorations};
 
 #[derive(Debug, Default)]
 pub struct TerminalRenderCache {
-    pub layout_cache: Arc<Mutex<NyaTerminalLayoutCache>>,
+    pub layout_cache: Arc<Mutex<RiftTerminalLayoutCache>>,
     decoration_cache: Arc<Mutex<TerminalDecorationCache>>,
 }
 

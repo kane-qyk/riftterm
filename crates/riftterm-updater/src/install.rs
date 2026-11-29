@@ -55,7 +55,7 @@ pub enum PreparedUpdate {
 fn is_valid_installed_executable(path: &Path) -> bool {
     path.file_name()
         .and_then(|name| name.to_str())
-        .is_some_and(|name| name.eq_ignore_ascii_case("NyaTerm.exe"))
+        .is_some_and(|name| name.eq_ignore_ascii_case("RiftTerm.exe"))
 }
 
 pub fn prepare_artifact(
@@ -88,7 +88,7 @@ pub fn prepare_artifact(
             .parent()
             .ok_or("update directory unavailable")?
             .to_path_buf();
-        let helper = work_dir.join("NyaTerm-update-helper.exe");
+        let helper = work_dir.join("RiftTerm-update-helper.exe");
         std::fs::copy(&executable, &helper).map_err(|error| error.to_string())?;
         Ok(PreparedUpdate::WindowsInstalled {
             helper,
@@ -189,7 +189,7 @@ fn prepare_windows_portable(
         let _ = std::fs::remove_dir_all(&staged_dir);
         return Err(error);
     }
-    let helper = work_dir.join("NyaTerm-update-helper.exe");
+    let helper = work_dir.join("RiftTerm-update-helper.exe");
     std::fs::copy(&executable, &helper)
         .map_err(|error| format!("failed to prepare portable update helper: {error}"))?;
     Ok(PreparedUpdate::WindowsPortable {
@@ -314,7 +314,7 @@ pub fn run_update_helper_if_requested(
         let portable = flag == PORTABLE_HELPER_FLAG;
         let target = args.get(4).map(PathBuf::from).map(|path| {
             if portable {
-                path.join("NyaTerm.exe")
+                path.join("RiftTerm.exe")
             } else {
                 path
             }
@@ -351,7 +351,7 @@ pub fn run_update_helper_if_requested(
                 }
                 let child = command
                     .spawn()
-                    .map_err(|error| format!("failed to restart NyaTerm: {error}"))?;
+                    .map_err(|error| format!("failed to restart RiftTerm: {error}"))?;
                 // Keep the helper's progress window visible while the new GUI initializes.
                 unsafe { WaitForInputIdle(child.as_raw_handle(), 30_000) };
                 Ok(())
@@ -556,16 +556,16 @@ fn wait_for_process_exit(process_id: u32) -> Result<(), String> {
         if error.raw_os_error() == Some(ERROR_INVALID_PARAMETER as i32) {
             return Ok(());
         }
-        return Err(format!("failed to wait for NyaTerm to exit: {error}"));
+        return Err(format!("failed to wait for RiftTerm to exit: {error}"));
     }
     let result = unsafe { WaitForSingleObject(process, 120_000) };
     let wait_error = (result == WAIT_FAILED).then(std::io::Error::last_os_error);
     unsafe { CloseHandle(process) };
     match result {
         WAIT_OBJECT_0 => Ok(()),
-        WAIT_TIMEOUT => Err("timed out waiting for NyaTerm to exit".into()),
+        WAIT_TIMEOUT => Err("timed out waiting for RiftTerm to exit".into()),
         _ => Err(format!(
-            "failed to wait for NyaTerm to exit ({result}): {wait_error:?}"
+            "failed to wait for RiftTerm to exit ({result}): {wait_error:?}"
         )),
     }
 }
@@ -602,7 +602,7 @@ fn staged_macos_bundle(
 ) -> Result<PathBuf, String> {
     let bundle = stage.join(flavor.macos_bundle_name());
     for binary in [
-        "NyaTerm",
+        "RiftTerm",
         "riftterm-rdp-helper",
         "riftterm-vnc-helper",
         "riftterm-mcp",
@@ -670,7 +670,7 @@ mod tests {
             let bundle = stage.join(flavor.macos_bundle_name());
             let binaries = bundle.join("Contents/MacOS");
             std::fs::create_dir_all(&binaries).unwrap();
-            for name in ["NyaTerm", "riftterm-rdp-helper", "riftterm-vnc-helper"] {
+            for name in ["RiftTerm", "riftterm-rdp-helper", "riftterm-vnc-helper"] {
                 std::fs::write(binaries.join(name), b"test").unwrap();
             }
             assert!(staged_macos_bundle(&stage, flavor).is_err());
@@ -685,13 +685,13 @@ mod tests {
         use super::is_valid_installed_executable;
         use std::path::Path;
 
-        for name in ["NyaTerm.exe", "nyaterm.exe", "NYATERM.EXE", "NyAtErM.ExE"] {
+        for name in ["RiftTerm.exe", "nyaterm.exe", "NYATERM.EXE", "NyAtErM.ExE"] {
             assert!(is_valid_installed_executable(Path::new(name)));
         }
 
         for name in [
-            "NyaTerm-old.exe",
-            "NyaTerm.exe.bak",
+            "RiftTerm-old.exe",
+            "RiftTerm.exe.bak",
             "Uninstall.exe",
             "other.exe",
         ] {

@@ -67,7 +67,7 @@ class DeliveryTests(unittest.TestCase):
         for template in generate_release_metadata.updater_artifacts(self.version).values():
             (self.dist / (template.format(version=self.version) + ".sig")).write_text("signature", encoding="utf-8")
         generate_release_metadata.generate(self.dist, version=self.version, tag="v" + self.version,
-                                           base_url="https://downloads.nyaterm.app", notes="notes",
+                                           base_url="https://downloads.riftterm.app", notes="notes",
                                            pub_date="2026-11-07T00:00:00Z", include_focal=True)
         for path in self.dist.glob("*.sig"):
             path.unlink()

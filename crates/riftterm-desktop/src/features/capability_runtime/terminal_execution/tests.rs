@@ -415,7 +415,7 @@ fn shared_entry_routes_native_codex_claude_and_external_calls_on_a_hidden_termin
     };
     let session = manager.create_local_session(config).expect("Windows PTY");
     manager
-        .write(&session.id, b"set NYATERM_CAPTURE_FIXTURE=current-pty\r")
+        .write(&session.id, b"set RIFTTERM_CAPTURE_FIXTURE=current-pty\r")
         .unwrap();
     cx.update_entity(&app, |app, _| {
         let mut metadata = app.session.metadata("visible").unwrap().clone();
@@ -450,7 +450,7 @@ fn shared_entry_routes_native_codex_claude_and_external_calls_on_a_hidden_termin
             } else { CapabilityCaller::Mcp };
             let generation = if integrated {
                 let credential = app.create_ephemeral_mcp_credential(vec![session.id.clone()], Some(session.id.clone()), AiPermissionMode::FullAccess, policy).unwrap();
-                let generation = credential.environment().remove("NYATERM_MCP_GENERATION").unwrap();
+                let generation = credential.environment().remove("RIFTTERM_MCP_GENERATION").unwrap();
                 credentials.push(credential);
                 generation
             } else { "external-generation".into() };
@@ -465,7 +465,7 @@ fn shared_entry_routes_native_codex_claude_and_external_calls_on_a_hidden_termin
                 client: source.into(), permission_mode: AiPermissionMode::FullAccess,
                 scope: CapabilityScope::AllSessions,
                 tool: riftterm_mcp_protocol::tool::TERMINAL_EXECUTE.into(),
-                arguments: json!({"sessionId":session.id,"command":if background { "echo background-value" } else { "echo %NYATERM_CAPTURE_FIXTURE%" },"timeoutMs":10000}),
+                arguments: json!({"sessionId":session.id,"command":if background { "echo background-value" } else { "echo %RIFTTERM_CAPTURE_FIXTURE%" },"timeoutMs":10000}),
                 cancellation: CancellationToken::new(), approved: true, approval_decision: None, caller, reply,
             }, session.id.clone(), cx);
             assert_eq!(app.mcp.capabilities.terminal_executions.tasks[&session.id].request.policy.background, background);
@@ -529,7 +529,7 @@ fn shared_entry_routes_native_codex_claude_and_external_calls_on_a_hidden_termin
     assert!(!transcript.contains("┌ AI #"));
     assert_eq!(
         transcript
-            .matches("[INPUT] echo %NYATERM_CAPTURE_FIXTURE%")
+            .matches("[INPUT] echo %RIFTTERM_CAPTURE_FIXTURE%")
             .count(),
         3
     );

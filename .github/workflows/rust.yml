@@ -190,24 +190,24 @@ jobs:
         shell: pwsh
         run: |
           $gitRoot = Split-Path (Split-Path (Get-Command git.exe).Source)
-          $env:NYATERM_TEST_POSIX_SHELL = Join-Path $gitRoot 'bin/bash.exe'
-          if (!(Test-Path -LiteralPath $env:NYATERM_TEST_POSIX_SHELL)) {
+          $env:RIFTTERM_TEST_POSIX_SHELL = Join-Path $gitRoot 'bin/bash.exe'
+          if (!(Test-Path -LiteralPath $env:RIFTTERM_TEST_POSIX_SHELL)) {
             throw 'Git Bash is required for the ConPTY lifecycle regressions'
           }
-          cargo test -p nyaterm-transport --lib local_shell_integration::lifecycle_tests --locked -- --ignored --test-threads=1
+          cargo test -p riftterm-transport --lib local_shell_integration::lifecycle_tests --locked -- --ignored --test-threads=1
 
       # Cold PowerShell startup must not compete with thousands of parallel UI
       # and worker tests. Keep real ConPTY execution covered in its own step.
       - name: Test Windows command replacement and submission
         if: runner.os == 'Windows'
         run: >-
-          cargo test -p nyaterm-transport --lib windows_command_input_tests
+          cargo test -p riftterm-transport --lib windows_command_input_tests
           --locked -- --ignored --test-threads=1
 
       - name: Test Windows shared terminal execution
         if: runner.os == 'Windows'
         run: >-
-          cargo test -p nyaterm-desktop --lib
+          cargo test -p riftterm-desktop --lib
           shared_entry_routes_native_codex_claude_and_external_calls_on_a_hidden_terminal
           --locked -- --ignored --test-threads=1
 
@@ -270,18 +270,18 @@ jobs:
           ./configure --prefix="$RUNNER_TEMP/tmux-install"
           make -j2
           make install
-          echo "NYATERM_TEST_TMUX=$RUNNER_TEMP/tmux-install/bin/tmux" >> "$GITHUB_ENV"
+          echo "RIFTTERM_TEST_TMUX=$RUNNER_TEMP/tmux-install/bin/tmux" >> "$GITHUB_ENV"
       - name: Locate macOS tmux
         if: runner.os == 'macOS'
         shell: bash
         run: |
           command -v tmux || brew install tmux
-          echo "NYATERM_TEST_TMUX=$(command -v tmux)" >> "$GITHUB_ENV"
+          echo "RIFTTERM_TEST_TMUX=$(command -v tmux)" >> "$GITHUB_ENV"
       - name: Test real Control Mode over SSH
         shell: bash
         run: |
-          "$NYATERM_TEST_TMUX" -V
-          cargo test -p nyaterm-transport --lib real_tmux --locked -- --ignored
+          "$RIFTTERM_TEST_TMUX" -V
+          cargo test -p riftterm-transport --lib real_tmux --locked -- --ignored
 
   plugin-sdk:
     name: Plugin SDK
@@ -312,7 +312,7 @@ jobs:
         run: python scripts/plugins/build.py --fixtures --check
 
       - name: Verify packaged SDK
-        run: cargo package --locked -p nyaterm-plugin-api --allow-dirty
+        run: cargo package --locked -p riftterm-plugin-api --allow-dirty
 
   python:
     name: Release helpers

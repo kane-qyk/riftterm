@@ -13,7 +13,7 @@ use super::AiPanel;
 /// Product names of the agent runtimes; they are not translated.
 pub(super) fn agent_kind_display_name(kind: &AiAgentKind) -> &'static str {
     match kind {
-        AiAgentKind::Nyaterm => "RiftTerm",
+        AiAgentKind::RiftTerm => "RiftTerm",
         AiAgentKind::RiftTerm => "RiftTerm",
         AiAgentKind::Codex => "Codex",
         AiAgentKind::ClaudeCode => "Claude Code",

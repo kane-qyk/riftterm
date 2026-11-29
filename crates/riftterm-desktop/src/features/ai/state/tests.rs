@@ -1603,7 +1603,7 @@ fn terminal_scopes_keep_run_mode_and_agent_protocol_independent() {
     // Existing terminal drafts retain their mode; fresh drafts inherit the saved default.
     state.switch_scope("terminal:b");
     state.switch_scope("terminal:a");
-    state.set_chat_run_mode(AiMode::Agent, AiAgentKind::Nyaterm);
+    state.set_chat_run_mode(AiMode::Agent, AiAgentKind::RiftTerm);
     let first = state.begin_chat_request("inspect".to_string(), AiMode::Agent, None);
     assert!(state.apply_agent_protocol_fallback(first.job_id));
     state.switch_scope("terminal:b");
@@ -1611,7 +1611,7 @@ fn terminal_scopes_keep_run_mode_and_agent_protocol_independent() {
     assert!(!state.agent_uses_json_protocol());
     state.set_chat_run_mode(AiMode::Agent, AiAgentKind::Codex);
     state.switch_scope("terminal:a");
-    assert_eq!(state.chat_agent_kind(), AiAgentKind::Nyaterm);
+    assert_eq!(state.chat_agent_kind(), AiAgentKind::RiftTerm);
     assert!(state.agent_uses_json_protocol());
     state.cancel_chat_and_agent();
     assert!(!state.agent_uses_json_protocol());
@@ -1627,15 +1627,15 @@ fn switching_through_ask_remembers_the_agent_runtime_without_persisting_it() {
     state.settings.config.codex.enabled = true;
     assert!(state.set_chat_run_mode(AiMode::Agent, AiAgentKind::Codex));
     assert!(state.set_chat_run_mode(AiMode::Ask, AiAgentKind::Codex));
-    assert_eq!(state.chat_agent_kind(), AiAgentKind::Nyaterm);
+    assert_eq!(state.chat_agent_kind(), AiAgentKind::RiftTerm);
     assert_eq!(
         state.settings.config.default_agent_kind,
-        AiAgentKind::Nyaterm
+        AiAgentKind::RiftTerm
     );
     assert_eq!(state.last_agent_kind(), AiAgentKind::Codex);
 
     state.settings.config.codex.enabled = false;
-    assert_eq!(state.last_agent_kind(), AiAgentKind::Nyaterm);
+    assert_eq!(state.last_agent_kind(), AiAgentKind::RiftTerm);
     assert!(!state.set_chat_run_mode(AiMode::Agent, AiAgentKind::Codex));
     state.settings.config.codex.enabled = true;
     assert!(state.set_chat_run_mode(AiMode::Agent, state.last_agent_kind()));
@@ -2060,7 +2060,7 @@ fn selected_run_mode_survives_settings_round_trip_and_seeds_new_terminal_drafts(
     assert_eq!(state.settings_config().default_mode, AiMode::Ask);
     assert_eq!(
         state.settings_config().default_agent_kind,
-        AiAgentKind::Nyaterm
+        AiAgentKind::RiftTerm
     );
 }
 
@@ -2069,14 +2069,14 @@ fn disabled_external_agent_cannot_replace_the_current_mode_or_saved_default() {
     let cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
     let mut state = state(&cx);
-    assert!(state.set_chat_run_mode(AiMode::Agent, AiAgentKind::Nyaterm));
+    assert!(state.set_chat_run_mode(AiMode::Agent, AiAgentKind::RiftTerm));
     for kind in [AiAgentKind::Codex, AiAgentKind::ClaudeCode] {
         assert!(!state.set_chat_run_mode(AiMode::Agent, kind));
         assert_eq!(state.chat_run_mode(), AiMode::Agent);
-        assert_eq!(state.chat_agent_kind(), AiAgentKind::Nyaterm);
+        assert_eq!(state.chat_agent_kind(), AiAgentKind::RiftTerm);
         assert_eq!(
             state.settings_config().default_agent_kind,
-            AiAgentKind::Nyaterm
+            AiAgentKind::RiftTerm
         );
     }
 }
@@ -2090,7 +2090,7 @@ fn disabling_an_external_agent_falls_back_to_ask_for_its_existing_terminal_draft
     state.set_chat_run_mode(AiMode::Agent, AiAgentKind::Codex);
     state.toggle_settings_codex_enabled();
     assert_eq!(state.chat_run_mode(), AiMode::Ask);
-    assert_eq!(state.chat_agent_kind(), AiAgentKind::Nyaterm);
+    assert_eq!(state.chat_agent_kind(), AiAgentKind::RiftTerm);
 }
 
 #[test]

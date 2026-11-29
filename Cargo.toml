@@ -50,9 +50,9 @@ exclude = ["temp", "examples/plugins/guests"]
 [workspace.package]
 version = "2.0.5"
 edition = "2024"
-authors = ["Kang"]
+authors = ["kane-qyk"]
 license = "Apache-2.0"
-repository = "https://github.com/nyakang/nyaterm"
+repository = "https://github.com/kane-qyk/riftterm"
 
 [workspace.dependencies]
 riftterm-android = { path = "crates/riftterm-android" }

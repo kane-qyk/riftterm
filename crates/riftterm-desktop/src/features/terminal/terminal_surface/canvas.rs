@@ -26,7 +26,7 @@ use crate::models::{
     SessionLaunchConfig, TerminalPerformanceMode, TerminalPerformanceOverlay, TerminalSearchMode,
     terminal_action_link_matcher_key, terminal_expensive_interactions_enabled,
 };
-use crate::terminal::{NyaTerminalElement, TerminalGridSelection, TerminalLineDecorations};
+use crate::terminal::{RiftTerminalElement, TerminalGridSelection, TerminalLineDecorations};
 use crate::widgets::small_button;
 
 use super::decorations::terminal_action_links_for_paint_snapshot;
@@ -575,7 +575,7 @@ impl RiftTermApp {
                 )
         } else if let Some(gutter) = gutter {
             // Fallback empty session: keep a local element path.
-            let mut grid = NyaTerminalElement::new(
+            let mut grid = RiftTerminalElement::new(
                 snapshot,
                 keyword_rules,
                 line_decorations,
@@ -603,7 +603,7 @@ impl RiftTermApp {
                 .child(gutter)
                 .child(div().flex_1().min_h_0().child(grid.with_fill_height(true)))
         } else {
-            let mut grid = NyaTerminalElement::new(
+            let mut grid = RiftTerminalElement::new(
                 snapshot,
                 keyword_rules,
                 line_decorations,

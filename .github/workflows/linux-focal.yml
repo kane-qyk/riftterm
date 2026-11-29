@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 env:
-  NYATERM_GITHUB_GIST_CLIENT_ID: ${{ vars.NYATERM_GITHUB_GIST_CLIENT_ID }}
+  RIFTTERM_GITHUB_GIST_CLIENT_ID: ${{ vars.RIFTTERM_GITHUB_GIST_CLIENT_ID }}
 
 jobs:
   build:
@@ -50,20 +50,20 @@ jobs:
         run: >-
           docker build --build-arg BUILDER_UID="$(id -u)" --build-arg BUILDER_GID="$(id -g)"
           --build-arg RUST_VERSION="$RUST_VERSION"
-          -t nyaterm-focal scripts/compat/linux-focal
+          -t riftterm-focal scripts/compat/linux-focal
       - name: Build, audit and test all runtime executables
         env:
-          NYATERM_FOCAL_DEB: '1'
-          NYATERM_GITHUB_GIST_CLIENT_ID: ${{ vars.NYATERM_GITHUB_GIST_CLIENT_ID }}
+          RIFTTERM_FOCAL_DEB: '1'
+          RIFTTERM_GITHUB_GIST_CLIENT_ID: ${{ vars.RIFTTERM_GITHUB_GIST_CLIENT_ID }}
         run: >-
           docker run --rm --user "$(id -u):$(id -g)"
-          -e NYATERM_FOCAL_DEB
-          -e NYATERM_GITHUB_GIST_CLIENT_ID
-          -v "$PWD:/src" -w /src nyaterm-focal
+          -e RIFTTERM_FOCAL_DEB
+          -e RIFTTERM_GITHUB_GIST_CLIENT_ID
+          -v "$PWD:/src" -w /src riftterm-focal
       - name: Verify CPU fallback without Vulkan or NVIDIA
         run: >-
           docker run --rm --user "$(id -u):$(id -g)"
-          -v "$PWD:/src" -w /src nyaterm-focal
+          -v "$PWD:/src" -w /src riftterm-focal
           bash scripts/compat/linux-focal/smoke.sh
       - name: Record compatibility package provenance
         env:
@@ -85,7 +85,7 @@ jobs:
       - name: Upload offline package
         uses: actions/upload-artifact@v4
         with:
-          name: NyaTerm-linux-x64-glibc231
+          name: RiftTerm-linux-x64-glibc231
           path: |
             dist/*_glibc231.tar.gz
             dist/*_glibc231.tar.gz.sha256
@@ -97,6 +97,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: nyaterm-focal-smoke
+          name: riftterm-focal-smoke
           path: target/linux-focal/smoke/
           if-no-files-found: ignore

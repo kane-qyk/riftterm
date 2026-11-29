@@ -5,7 +5,7 @@ use crate::models::{NavItem, StartupCommandAction};
 use crate::shortcuts::{
     CloseTab, CopySelectedConnections, DuplicateSession, DuplicateSessionWithCommand, LockScreen,
     ManageSyncGroups, MultiplexSsh, MultiplexSshWithCommand, NewLocalTerminal, NewSession, NextTab,
-    NextTerminalGroup, OpenChat, OpenNewSessionMenu, OpenSettings, PreviousTab,
+    NextTerminalGroup, OpenNewSessionMenu, OpenSettings, PreviousTab,
     PreviousTerminalGroup, QuickSwitch, RenameFile, ResetZoom, ShortcutId, ShortcutInvocation,
     ShowAllCommands, ShowCommandSuggestions, SwitchToTab, TemporarySshLink, TerminalClear,
     TerminalClearAll, TerminalCommandNext, TerminalCommandPrevious, TerminalCommandSelect,
@@ -251,12 +251,6 @@ impl RiftTermApp {
             ShortcutId::OpenSettings => {
                 self.execute_title_menu_command(&TitleMenuCommand::OpenSettings, window, cx)
             }
-            ShortcutId::OpenChat => {
-                self.ensure_panel_open(NavItem::AiAssistant, cx);
-                window.focus(self.ai.chat_focus(), cx);
-                self.shell.set_status("AI panel focused".to_string());
-                cx.notify();
-            }
             ShortcutId::ShowAllCommands => {
                 self.toggle_quick_commands_panel(window, cx);
             }
@@ -365,7 +359,6 @@ impl RiftTermApp {
             .on_action(direct_handler!(ZoomOut, ZoomOut))
             .on_action(direct_handler!(ResetZoom, ResetZoom))
             .on_action(direct_handler!(OpenSettings, OpenSettings))
-            .on_action(direct_handler!(OpenChat, OpenChat))
             .on_action(direct_handler!(ShowAllCommands, ShowAllCommands))
             .on_action(direct_handler!(RenameFile, RenameFile))
             .on_action(direct_handler!(

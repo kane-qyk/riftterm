@@ -11,7 +11,7 @@ pub(super) fn parse_quick_commands_from_path(
     path: &std::path::Path,
 ) -> Result<ImportConfig, String> {
     let import_config = match kind {
-        QuickCommandImportPathPromptKind::NyatermJson => {
+        QuickCommandImportPathPromptKind::RiftTermJson => {
             let raw = read_quick_command_import_text(path)?;
             parse_riftterm_import(&raw)?
         }

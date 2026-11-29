@@ -207,7 +207,7 @@ fn run_protocol(
                     text = final_text;
                 }
                 if looks_like_command_plan(&text) {
-                    return Err("Codex returned a command plan instead of using NyaTerm MCP; no command was executed".to_string());
+                    return Err("Codex returned a command plan instead of using RiftTerm MCP; no command was executed".to_string());
                 }
                 return Ok(CodexRunResult {
                     text,
@@ -421,11 +421,11 @@ mod tests {
 
     fn fixture_mcp_environment() -> std::collections::HashMap<String, String> {
         std::collections::HashMap::from([
-            ("NYATERM_MCP_EPHEMERAL".into(), "1".into()),
-            ("NYATERM_MCP_HOST".into(), "127.0.0.1".into()),
-            ("NYATERM_MCP_PORT".into(), "1".into()),
-            ("NYATERM_MCP_TOKEN".into(), "fixture-token".into()),
-            ("NYATERM_MCP_GENERATION".into(), "fixture-generation".into()),
+            ("RIFTTERM_MCP_EPHEMERAL".into(), "1".into()),
+            ("RIFTTERM_MCP_HOST".into(), "127.0.0.1".into()),
+            ("RIFTTERM_MCP_PORT".into(), "1".into()),
+            ("RIFTTERM_MCP_TOKEN".into(), "fixture-token".into()),
+            ("RIFTTERM_MCP_GENERATION".into(), "fixture-generation".into()),
         ])
     }
 

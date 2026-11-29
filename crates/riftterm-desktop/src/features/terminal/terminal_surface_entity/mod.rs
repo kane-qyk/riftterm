@@ -35,7 +35,7 @@ use crate::models::{
     terminal_geometry_diagnostics_enabled,
 };
 use crate::terminal::{
-    NyaTerminalElement, NyaTerminalLayoutCache, TerminalGridSelection,
+    RiftTerminalElement, RiftTerminalLayoutCache, TerminalGridSelection,
     TerminalKeywordHighlightConfig, TerminalKeywordHighlightSnapshot, TerminalKeywordHighlighter,
     TerminalLineDecorations, compile_terminal_keyword_highlighter,
     precompute_terminal_keyword_highlights_for_rows_with_stats_and_cancel, terminal_font_features,
@@ -401,7 +401,7 @@ pub(in crate::features) struct TerminalSurface {
     /// half-period can flip the caret without re-running paint preparation.
     cursor_blink_basis: Option<TerminalCursorBlinkBasis>,
     cursor_style: String,
-    layout_cache: Arc<Mutex<NyaTerminalLayoutCache>>,
+    layout_cache: Arc<Mutex<RiftTerminalLayoutCache>>,
     show_line_numbers: bool,
     max_line_number_digits: usize,
     show_timestamps: bool,
@@ -489,7 +489,7 @@ impl TerminalSurface {
             show_cursor: false,
             cursor_blink_basis: None,
             cursor_style: "block".to_string(),
-            layout_cache: Arc::new(Mutex::new(NyaTerminalLayoutCache::default())),
+            layout_cache: Arc::new(Mutex::new(RiftTerminalLayoutCache::default())),
             show_line_numbers: false,
             max_line_number_digits: 1,
             show_timestamps: false,
@@ -1895,7 +1895,7 @@ impl TerminalSurface {
 
     pub(in crate::features) fn set_layout_cache(
         &mut self,
-        layout_cache: Arc<Mutex<NyaTerminalLayoutCache>>,
+        layout_cache: Arc<Mutex<RiftTerminalLayoutCache>>,
     ) -> bool {
         if Arc::ptr_eq(&self.layout_cache, &layout_cache) {
             return false;
@@ -3243,7 +3243,7 @@ impl Render for TerminalSurface {
             && !self.protocol_state.mouse_reporting;
         let target_line = self.target_line;
         let composition_exclusion = std::rc::Rc::default();
-        let mut grid = NyaTerminalElement::new(
+        let mut grid = RiftTerminalElement::new(
             snapshot.clone(),
             empty_terminal_keyword_rules(),
             self.decorations.clone(),

@@ -600,7 +600,7 @@ impl RiftTermApp {
         } else {
             self.shell_surface_color(palette.hover)
         };
-        // Match the Zed tab affordance through NyaTerm's theme projection:
+        // Match the Zed tab affordance through RiftTerm's theme projection:
         // the whole target uses the theme hover surface and the insertion
         // edge uses the focus/drag border color.
         let drag_target_bg = self.shell_surface_color(palette.hover);

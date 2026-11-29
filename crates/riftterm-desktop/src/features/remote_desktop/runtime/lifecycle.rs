@@ -896,7 +896,7 @@ impl RiftTermApp {
 /// Only a connection that was lost may be retried automatically.
 ///
 /// A session the server ended -- most often because another connection took it over --
-/// ends its replacement for the same reason, so two NyaTerm clients chasing each other
+/// ends its replacement for the same reason, so two RiftTerm clients chasing each other
 /// never settles and neither side gets a usable desktop. Those arrive as
 /// [`RdpErrorKind::Session`] and wait for the view's manual retry instead.
 pub(super) fn rdp_error_is_retryable(kind: RdpErrorKind) -> bool {

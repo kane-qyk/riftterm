@@ -295,7 +295,7 @@ mod tests {
 
         let transport = classify_update_failure(
             true,
-            "error sending request for url (https://downloads.nyaterm.app)",
+            "error sending request for url (https://downloads.riftterm.app)",
         );
         assert_eq!(transport.kind, UpdateFailureKind::Download);
     }

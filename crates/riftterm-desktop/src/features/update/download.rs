@@ -205,7 +205,7 @@ mod tests {
                 #[cfg(not(windows))]
                 let prepared = PreparedUpdate::Installed {
                     artifact: root.join("unused-installer"),
-                    target: root.join("nyaterm"),
+                    target: root.join("riftterm"),
                 };
                 update.download = DownloadState::Ready(prepared);
             });

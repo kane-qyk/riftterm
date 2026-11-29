@@ -397,13 +397,13 @@ async fn read_rpc_line<R: tokio::io::AsyncRead + Unpin>(
 
 pub fn endpoint_from_environment_or_discovery() -> Result<BridgeEndpoint, Box<dyn std::error::Error>>
 {
-    let ephemeral = std::env::var("NYATERM_MCP_EPHEMERAL").as_deref() == Ok("1");
-    let host = std::env::var("NYATERM_MCP_HOST").ok();
-    let port = std::env::var("NYATERM_MCP_PORT")
+    let ephemeral = std::env::var("RIFTTERM_MCP_EPHEMERAL").as_deref() == Ok("1");
+    let host = std::env::var("RIFTTERM_MCP_HOST").ok();
+    let port = std::env::var("RIFTTERM_MCP_PORT")
         .ok()
         .and_then(|value| value.parse().ok());
-    let token = std::env::var("NYATERM_MCP_TOKEN").ok();
-    let generation = std::env::var("NYATERM_MCP_GENERATION").ok();
+    let token = std::env::var("RIFTTERM_MCP_TOKEN").ok();
+    let generation = std::env::var("RIFTTERM_MCP_GENERATION").ok();
     if let (Some(host), Some(port), Some(token), Some(generation)) = (host, port, token, generation)
     {
         if host != "127.0.0.1" {
@@ -434,7 +434,7 @@ pub fn endpoint_from_environment_or_discovery() -> Result<BridgeEndpoint, Box<dy
 }
 
 fn discovery_path() -> Result<PathBuf, Box<dyn std::error::Error>> {
-    if let Some(path) = std::env::var_os("NYATERM_MCP_DISCOVERY") {
+    if let Some(path) = std::env::var_os("RIFTTERM_MCP_DISCOVERY") {
         return Ok(path.into());
     }
     discovery_path_from(

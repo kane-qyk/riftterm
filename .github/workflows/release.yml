@@ -53,7 +53,7 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: '0'
-  NYATERM_GITHUB_GIST_CLIENT_ID: ${{ vars.NYATERM_GITHUB_GIST_CLIENT_ID }}
+  RIFTTERM_GITHUB_GIST_CLIENT_ID: ${{ vars.RIFTTERM_GITHUB_GIST_CLIENT_ID }}
   DOWNLOAD_BASE_URL: ${{ vars.R2_PUBLIC_BASE_URL }}
 
 jobs:
@@ -205,11 +205,11 @@ jobs:
         if: inputs.source_run_id == ''
         shell: bash
         env:
-          NYATERM_GITHUB_GIST_CLIENT_ID: ${{ vars.NYATERM_GITHUB_GIST_CLIENT_ID }}
+          RIFTTERM_GITHUB_GIST_CLIENT_ID: ${{ vars.RIFTTERM_GITHUB_GIST_CLIENT_ID }}
         run: |
           set -euo pipefail
-          if [[ -z "${NYATERM_GITHUB_GIST_CLIENT_ID:-}" ]]; then
-            echo 'NYATERM_GITHUB_GIST_CLIENT_ID repository variable is required' >&2
+          if [[ -z "${RIFTTERM_GITHUB_GIST_CLIENT_ID:-}" ]]; then
+            echo 'RIFTTERM_GITHUB_GIST_CLIENT_ID repository variable is required' >&2
             exit 1
           fi
 
@@ -257,7 +257,7 @@ jobs:
       version: ${{ needs.preflight.outputs.version }}
       artifact_version: ${{ needs.preflight.outputs.version }}
       release_type: release
-      artifact_prefix: NyaTerm
+      artifact_prefix: RiftTerm
 
   focal:
     needs: preflight
@@ -306,7 +306,7 @@ jobs:
         if: inputs.source_run_id == ''
         uses: actions/download-artifact@v4
         with:
-          pattern: NyaTerm-*
+          pattern: RiftTerm-*
           path: dist-release
           merge-multiple: true
       - name: Download package provenance
@@ -366,7 +366,7 @@ jobs:
           elif [[ -f "scripts/release/notes/${VERSION}.md" ]]; then
             cp "scripts/release/notes/${VERSION}.md" release-notes.md
           else
-            printf 'NyaTerm %s\n\n' "${VERSION}" > release-notes.md
+            printf 'RiftTerm %s\n\n' "${VERSION}" > release-notes.md
             previous_tag="$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)"
             if [[ -n "${previous_tag}" ]]; then
               git log --no-merges --format='- %s' "${previous_tag}..HEAD" >> release-notes.md
@@ -392,21 +392,21 @@ jobs:
           # Keep the decoded key inside this shell; GITHUB_ENV is printed in later steps.
           TAURI_SIGNING_PRIVATE_KEY="$(printf '%s' "${TAURI_SIGNING_PRIVATE_KEY_B64}" | base64 --decode)"
           export TAURI_SIGNING_PRIVATE_KEY
-          cp scripts/release/updater-public-key.txt "${RUNNER_TEMP}/nyaterm-updater.pub"
+          cp scripts/release/updater-public-key.txt "${RUNNER_TEMP}/riftterm-updater.pub"
           files=(
-            "dist-release/NyaTerm_${VERSION}_macos_arm64.app.tar.gz"
-            "dist-release/NyaTerm_${VERSION}_macos_x64.app.tar.gz"
-            "dist-release/NyaTerm_${VERSION}_linux_arm64.AppImage"
-            "dist-release/NyaTerm_${VERSION}_linux_x64.AppImage"
-            "dist-release/NyaTerm_${VERSION}_windows_arm64-setup.exe"
-            "dist-release/NyaTerm_${VERSION}_windows_x64-setup.exe"
-            "dist-release/NyaTerm_${VERSION}_windows_arm64_portable.zip"
-            "dist-release/NyaTerm_${VERSION}_windows_x64_portable.zip"
+            "dist-release/RiftTerm_${VERSION}_macos_arm64.app.tar.gz"
+            "dist-release/RiftTerm_${VERSION}_macos_x64.app.tar.gz"
+            "dist-release/RiftTerm_${VERSION}_linux_arm64.AppImage"
+            "dist-release/RiftTerm_${VERSION}_linux_x64.AppImage"
+            "dist-release/RiftTerm_${VERSION}_windows_arm64-setup.exe"
+            "dist-release/RiftTerm_${VERSION}_windows_x64-setup.exe"
+            "dist-release/RiftTerm_${VERSION}_windows_arm64_portable.zip"
+            "dist-release/RiftTerm_${VERSION}_windows_x64_portable.zip"
           )
           if [[ "${PRERELEASE}" == 'false' ]]; then
             files+=(
-              "dist-release/NyaTerm_${VERSION}_windows_arm64.msi"
-              "dist-release/NyaTerm_${VERSION}_windows_x64.msi"
+              "dist-release/RiftTerm_${VERSION}_windows_arm64.msi"
+              "dist-release/RiftTerm_${VERSION}_windows_x64.msi"
             )
           fi
           for file in "${files[@]}"; do
@@ -415,7 +415,7 @@ jobs:
           unset TAURI_SIGNING_PRIVATE_KEY
           python3 scripts/release/verify_updater_signatures.py \
             --dist dist-release --version "${VERSION}" \
-            --public-key "${RUNNER_TEMP}/nyaterm-updater.pub"
+            --public-key "${RUNNER_TEMP}/riftterm-updater.pub"
       - name: Test signature rejection
         run: python3 -m unittest scripts.tests.test_verify_updater_signatures -v
       - name: Generate checksums and manifests
@@ -489,7 +489,7 @@ jobs:
       AWS_DEFAULT_REGION: us-east-1
       AWS_REQUEST_CHECKSUM_CALCULATION: when_required
       AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
-      R2_BUCKET: nyaterm
+      R2_BUCKET: riftterm
       R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
       VERSION: ${{ needs.preflight.outputs.version }}
     steps:
@@ -527,7 +527,7 @@ jobs:
       AWS_DEFAULT_REGION: us-east-1
       AWS_REQUEST_CHECKSUM_CALCULATION: when_required
       AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
-      R2_BUCKET: nyaterm
+      R2_BUCKET: riftterm
       R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
       VERSION: ${{ needs.preflight.outputs.version }}
       SOURCE_SHA: ${{ needs.preflight.outputs.source_sha }}

@@ -20,7 +20,7 @@
     }
   ],
   "default_mode": "ask",
-  "default_agent_kind": "nyaterm",
+  "default_agent_kind": "riftterm",
   "default_reasoning_effort": "auto",
   "default_model_id": "openai_compatible_custom:qwen2.5-coder",
   "models": [

@@ -1077,7 +1077,7 @@ impl NyaInputShell {
         self
     }
 
-    /// Opt into the NyaTerm popup menu. Labels are Cut, Copy, Paste, Select All,
+    /// Opt into the RiftTerm popup menu. Labels are Cut, Copy, Paste, Select All,
     /// localized by the caller. Other inputs keep the platform's default menu.
     pub fn gpui_context_menu(mut self, labels: [SharedString; 4]) -> Self {
         self.context_menu_labels = Some(labels);

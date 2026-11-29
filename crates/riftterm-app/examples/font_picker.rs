@@ -6,7 +6,7 @@ use gpui::{
     Styled as _, TitlebarOptions, Window, WindowBounds, WindowOptions, div, font, px, rgb, size,
     svg,
 };
-use nyaterm_app::assets::NyaTermAssets;
+use riftterm_app::assets::RiftTermAssets;
 use nyaterm_ui::{
     NyaSelect, NyaSelectOption, NyaSelectState, apply_component_theme, nya_root, theme_palette,
 };
@@ -61,7 +61,7 @@ impl Render for FontPicker {
 
 fn main() {
     gpui_platform::application()
-        .with_assets(NyaTermAssets)
+        .with_assets(RiftTermAssets)
         .run(|cx: &mut App| {
             apply_component_theme(
                 theme_palette("github-light"),

@@ -146,7 +146,7 @@ pub(crate) fn run_if_requested() -> Option<anyhow::Result<()>> {
         let schemes: &[&str] = if riftterm_core::app_identity::AppFlavor::current()
             == riftterm_core::app_identity::AppFlavor::Stable
         {
-            &["nyaterm", "ssh", "telnet"]
+            &["riftterm", "ssh", "telnet"]
         } else {
             &["riftterm-preview"]
         };
@@ -168,10 +168,10 @@ mod tests {
     use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RegDeleteTreeW};
     #[test]
     fn uninstall_removes_only_handlers_still_owned_by_this_executable() {
-        let path = format!("Software\\NyaTermProtocolTests\\{}", uuid::Uuid::new_v4());
+        let path = format!("Software\\RiftTermProtocolTests\\{}", uuid::Uuid::new_v4());
         {
             let root = create(HKEY_CURRENT_USER, &path).unwrap();
-            let executable = Path::new(r"C:\Program Files\NyaTerm\NyaTerm.exe");
+            let executable = Path::new(r"C:\Program Files\RiftTerm\RiftTerm.exe");
             register(root.0, "ssh", executable).unwrap();
             assert_eq!(
                 get(root.0, r"ssh\shell\open\command").unwrap().as_deref(),

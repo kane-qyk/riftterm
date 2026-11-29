@@ -1,7 +1,7 @@
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
-const MCP_HELPER_OVERRIDE: &str = "NYATERM_MCP_HELPER";
+const MCP_HELPER_OVERRIDE: &str = "RIFTTERM_MCP_HELPER";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::features) enum McpHelperStatus {
@@ -98,7 +98,7 @@ mod tests {
         let executable = root.join(if cfg!(windows) {
             "nyaterm.exe"
         } else {
-            "nyaterm"
+            "riftterm"
         });
         assert_eq!(
             resolve_mcp_helper_from(None, Some(&executable), None).unwrap(),

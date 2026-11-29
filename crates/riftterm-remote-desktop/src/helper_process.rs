@@ -614,7 +614,7 @@ mod tests {
 
     #[test]
     fn stderr_child_fixture() {
-        let Some(mode) = std::env::var_os("NYATERM_TEST_STDERR_MODE") else {
+        let Some(mode) = std::env::var_os("RIFTTERM_TEST_STDERR_MODE") else {
             return;
         };
         use std::io::Write as _;
@@ -643,7 +643,7 @@ mod tests {
                 "helper_process::tests::stderr_child_fixture",
                 "--nocapture",
             ])
-            .env("NYATERM_TEST_STDERR_MODE", mode);
+            .env("RIFTTERM_TEST_STDERR_MODE", mode);
         super::configure_child(&mut command);
         command
     }
@@ -692,7 +692,7 @@ mod tests {
 
     #[test]
     fn env_override_must_name_an_existing_file() {
-        let error = resolve_helper("riftterm-rdp-helper", "NYATERM_TEST_HELPER_OVERRIDE_MISSING")
+        let error = resolve_helper("riftterm-rdp-helper", "RIFTTERM_TEST_HELPER_OVERRIDE_MISSING")
             .expect_err("no helper sits beside the test binary");
         // The env var is unset, so the search falls through to the sibling lookup
         // and must name the package to build.
@@ -704,7 +704,7 @@ mod tests {
 
     #[test]
     fn env_override_pointing_at_a_directory_is_rejected() {
-        let variable = "NYATERM_TEST_HELPER_OVERRIDE_DIR";
+        let variable = "RIFTTERM_TEST_HELPER_OVERRIDE_DIR";
         // SAFETY-adjacent: this test owns a uniquely named variable, so it does
         // not race other tests in the same process.
         unsafe { std::env::set_var(variable, env!("CARGO_MANIFEST_DIR")) };

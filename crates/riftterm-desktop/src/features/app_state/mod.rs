@@ -35,18 +35,18 @@ mod types;
 
 pub(in crate::features) use types::SettingsDraftSnapshot;
 
-pub(crate) struct NyaTermStoreClients {
+pub(crate) struct RiftTermStoreClients {
     pub(crate) ui: StoreUiClient,
     pub(crate) blocking: StoreBlockingClient,
 }
 
-pub(crate) struct NyaTermProcessEntities {
+pub(crate) struct RiftTermProcessEntities {
     pub(crate) process_state: gpui::Entity<crate::app_shell::ProcessStateStore>,
     pub(crate) update: gpui::Entity<super::update::UpdateStore>,
     pub(crate) sync_operations: super::sync::operation::CloudSyncOperationRegistry,
 }
 
-impl NyaTermProcessEntities {
+impl RiftTermProcessEntities {
     pub(crate) fn new(
         process_state: gpui::Entity<crate::app_shell::ProcessStateStore>,
         update: gpui::Entity<super::update::UpdateStore>,
@@ -60,7 +60,7 @@ impl NyaTermProcessEntities {
     }
 }
 
-impl NyaTermStoreClients {
+impl RiftTermStoreClients {
     pub(crate) fn new(ui: StoreUiClient, blocking: StoreBlockingClient) -> Self {
         Self { ui, blocking }
     }

@@ -221,7 +221,7 @@ impl RiftTermApp {
 
     /// Platform whose command spelling applies to an action link.
     ///
-    /// This is about where the command executes, not where NyaTerm runs: a
+    /// This is about where the command executes, not where RiftTerm runs: a
     /// Current prompt evidence precedes launch hints: local WSL and nested SSH
     /// commands can execute on a different platform than the application.
     fn action_link_platform_for_session(&self, session_id: Option<&str>) -> ActionLinkPlatform {

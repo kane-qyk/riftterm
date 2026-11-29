@@ -1376,7 +1376,7 @@ impl RiftTermApp {
                         format!("AI file action ready: {action_name} ({action_id})"),
                         true,
                     );
-                    self.ensure_panel_open(NavItem::AiAssistant, cx);
+                    self.ensure_panel_open(NavItem::Connections, cx);
                     self.transfer.browser.status = format!("AI action ready for {remote_path}");
                     self.shell.set_status(format!(
                         "AI assistant opened for remote file: {remote_path}"

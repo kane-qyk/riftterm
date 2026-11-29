@@ -322,7 +322,7 @@ impl AiPanel {
                     })
                     .on_click(cx.listener(move |panel, _, window, cx| {
                         let kind = if mode == AiMode::Ask {
-                            AiAgentKind::Nyaterm
+                            AiAgentKind::RiftTerm
                         } else {
                             restore.clone()
                         };
@@ -368,7 +368,7 @@ impl AiPanel {
     ) -> AnyElement {
         let palette = snapshot.chrome.palette;
         let kinds = [
-            (AiAgentKind::Nyaterm, true),
+            (AiAgentKind::RiftTerm, true),
             (AiAgentKind::Codex, snapshot.codex_enabled),
             (AiAgentKind::ClaudeCode, snapshot.claude_code_enabled),
         ];

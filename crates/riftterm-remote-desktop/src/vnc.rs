@@ -23,7 +23,7 @@ const FRAME_QUEUE_BYTE_LIMIT: usize = FRAME_PAYLOAD_LIMIT;
 const CONTROL_QUEUE_LIMIT: usize = 256;
 const CONTROL_QUEUE_BYTE_LIMIT: usize = 4 * 1024 * 1024;
 const HELPER_PACKAGE: &str = "riftterm-vnc-helper";
-const HELPER_ENV_VAR: &str = "NYATERM_VNC_HELPER";
+const HELPER_ENV_VAR: &str = "RIFTTERM_VNC_HELPER";
 
 fn resolve_helper_path() -> Result<PathBuf, VncError> {
     helper_process::resolve_helper(HELPER_PACKAGE, HELPER_ENV_VAR)

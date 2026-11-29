@@ -16,12 +16,12 @@ impl SshHostKeyVerifier for Verify {
 #[test]
 #[ignore = "requires disposable OpenSSH/sudo fixture; use scripts/testing/sftp-sudo/run.py"]
 fn live_sudo_policy_and_editor_metadata() {
-    let case = std::env::var("NYATERM_SUDO_CASE").unwrap();
+    let case = std::env::var("RIFTTERM_SUDO_CASE").unwrap();
     let password =
-        nyaterm_core::SecretString::from(std::env::var("NYATERM_SUDO_PASSWORD").unwrap());
+        nyaterm_core::SecretString::from(std::env::var("RIFTTERM_SUDO_PASSWORD").unwrap());
     let mut config = SshSessionConfig {
         host: "127.0.0.1".into(),
-        port: std::env::var("NYATERM_SUDO_PORT").unwrap().parse().unwrap(),
+        port: std::env::var("RIFTTERM_SUDO_PORT").unwrap().parse().unwrap(),
         username: "fixture".into(),
         password: Some(password.clone()),
         host_key_verifier: Some(Arc::new(Verify)),

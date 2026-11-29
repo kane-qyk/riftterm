@@ -1013,10 +1013,10 @@ fn deleting_a_local_authentication_target_invalidates_an_outstanding_apply() {
 
 #[test]
 fn v4_crash_child() {
-    let Some(directory) = std::env::var_os("NYATERM_SYNC_CRASH_DB") else {
+    let Some(directory) = std::env::var_os("RIFTTERM_SYNC_CRASH_DB") else {
         return;
     };
-    let checkpoint: u8 = std::env::var("NYATERM_SYNC_CRASH_POINT")
+    let checkpoint: u8 = std::env::var("RIFTTERM_SYNC_CRASH_POINT")
         .unwrap()
         .parse()
         .unwrap();
@@ -1052,7 +1052,7 @@ fn v4_crash_child() {
 #[ignore = "creates a fresh isolated portable configuration for native UI verification"]
 fn create_isolated_native_ui_fixture() {
     let directory = std::path::PathBuf::from(
-        std::env::var_os("NYATERM_SYNC_UI_FIXTURE")
+        std::env::var_os("RIFTTERM_SYNC_UI_FIXTURE")
             .expect("set the isolated fixture configuration directory"),
     );
     assert!(
@@ -1094,8 +1094,8 @@ fn process_exit_at_each_apply_boundary_recovers_all_business_data_and_replica_or
                 "storage::cloud_sync_v4::tests::v4_crash_child",
                 "--test-threads=1",
             ])
-            .env("NYATERM_SYNC_CRASH_DB", dir.path())
-            .env("NYATERM_SYNC_CRASH_POINT", checkpoint.to_string())
+            .env("RIFTTERM_SYNC_CRASH_DB", dir.path())
+            .env("RIFTTERM_SYNC_CRASH_POINT", checkpoint.to_string())
             .output()
             .unwrap();
         assert_eq!(

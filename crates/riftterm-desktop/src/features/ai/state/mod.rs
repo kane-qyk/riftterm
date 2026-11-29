@@ -274,7 +274,7 @@ pub(in crate::features) enum AiSettingsMutation {
 struct AiPanelState {
     execution_menu_open: bool,
     /// Agent runtime restored when the composer switches from Ask back to
-    /// Agent. Ask persists `Nyaterm` as the default kind, so this choice is
+    /// Agent. Ask persists `RiftTerm` as the default kind, so this choice is
     /// remembered for the process lifetime only.
     last_agent_kind: AiAgentKind,
     status: String,
@@ -688,7 +688,7 @@ impl AiFeatureState {
     pub(in crate::features) fn chat_run_mode(&self) -> AiMode {
         if self.chat.run_mode == AiMode::Agent
             && match self.chat.agent_kind {
-                AiAgentKind::Nyaterm => false,
+                AiAgentKind::RiftTerm => false,
                 AiAgentKind::RiftTerm => false,
                 AiAgentKind::Codex => !self.settings.config.codex.enabled,
                 AiAgentKind::ClaudeCode => !self.settings.config.claude_code.enabled,
@@ -701,19 +701,19 @@ impl AiFeatureState {
 
     pub(in crate::features) fn chat_agent_kind(&self) -> AiAgentKind {
         if self.chat_run_mode() == AiMode::Ask {
-            AiAgentKind::Nyaterm
+            AiAgentKind::RiftTerm
         } else {
             self.chat.agent_kind.clone()
         }
     }
 
     /// The agent runtime to restore when switching from Ask to Agent, falling
-    /// back to NyaTerm when the remembered external runtime was disabled.
+    /// back to RiftTerm when the remembered external runtime was disabled.
     pub(in crate::features) fn last_agent_kind(&self) -> AiAgentKind {
         match self.panel.last_agent_kind {
-            AiAgentKind::Codex if !self.settings.config.codex.enabled => AiAgentKind::Nyaterm,
+            AiAgentKind::Codex if !self.settings.config.codex.enabled => AiAgentKind::RiftTerm,
             AiAgentKind::ClaudeCode if !self.settings.config.claude_code.enabled => {
-                AiAgentKind::Nyaterm
+                AiAgentKind::RiftTerm
             }
             ref kind => kind.clone(),
         }
@@ -726,7 +726,7 @@ impl AiFeatureState {
     ) -> bool {
         if mode == AiMode::Agent
             && match kind {
-                AiAgentKind::Nyaterm => false,
+                AiAgentKind::RiftTerm => false,
                 AiAgentKind::RiftTerm => false,
                 AiAgentKind::Codex => !self.settings.config.codex.enabled,
                 AiAgentKind::ClaudeCode => !self.settings.config.claude_code.enabled,
@@ -735,7 +735,7 @@ impl AiFeatureState {
             return false;
         }
         let kind = if mode == AiMode::Ask {
-            AiAgentKind::Nyaterm
+            AiAgentKind::RiftTerm
         } else {
             self.panel.last_agent_kind = kind.clone();
             kind

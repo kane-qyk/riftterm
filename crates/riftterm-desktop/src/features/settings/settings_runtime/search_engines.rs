@@ -173,7 +173,7 @@ impl RiftTermApp {
         }
         let url = engine
             .url_template
-            .replace("%s", &urlencoding_query("nyaterm"));
+            .replace("%s", &urlencoding_query("riftterm"));
         let name = engine.name.clone();
         self.open_external_url_for_ui(&url, cx);
         self.shell

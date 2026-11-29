@@ -29,14 +29,14 @@ impl AppFlavor {
 
     pub fn config_directory_name(self) -> &'static str {
         match self {
-            Self::Stable => ".nyaterm",
+            Self::Stable => ".riftterm",
             Self::Preview => ".riftterm-preview",
         }
     }
 
     pub fn desktop_id(self) -> &'static str {
         match self {
-            Self::Stable => "nyaterm",
+            Self::Stable => "riftterm",
             Self::Preview => "riftterm-preview",
         }
     }
@@ -50,8 +50,8 @@ impl AppFlavor {
 
     pub fn application_identifier(self) -> &'static str {
         match self {
-            Self::Stable => "com.kang.nyaterm",
-            Self::Preview => "com.kang.nyaterm.preview",
+            Self::Stable => "com.kang.riftterm",
+            Self::Preview => "com.kang.riftterm.preview",
         }
     }
 

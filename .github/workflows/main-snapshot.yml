@@ -13,7 +13,7 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: '0'
-  NYATERM_GITHUB_GIST_CLIENT_ID: ${{ vars.NYATERM_GITHUB_GIST_CLIENT_ID }}
+  RIFTTERM_GITHUB_GIST_CLIENT_ID: ${{ vars.RIFTTERM_GITHUB_GIST_CLIENT_ID }}
   SNAPSHOT_TAG: main-snapshot
 
 jobs:
@@ -55,11 +55,11 @@ jobs:
 
       - name: Verify build configuration
         env:
-          NYATERM_GITHUB_GIST_CLIENT_ID: ${{ vars.NYATERM_GITHUB_GIST_CLIENT_ID }}
+          RIFTTERM_GITHUB_GIST_CLIENT_ID: ${{ vars.RIFTTERM_GITHUB_GIST_CLIENT_ID }}
         shell: bash
         run: |
-          if [[ -z "${NYATERM_GITHUB_GIST_CLIENT_ID:-}" ]]; then
-            echo 'NYATERM_GITHUB_GIST_CLIENT_ID repository variable is required' >&2
+          if [[ -z "${RIFTTERM_GITHUB_GIST_CLIENT_ID:-}" ]]; then
+            echo 'RIFTTERM_GITHUB_GIST_CLIENT_ID repository variable is required' >&2
             exit 1
           fi
 

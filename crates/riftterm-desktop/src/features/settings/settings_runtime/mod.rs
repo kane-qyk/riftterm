@@ -34,7 +34,7 @@ impl RiftTermApp {
     }
 
     pub(in crate::features) fn open_documentation(&mut self, cx: &mut Context<Self>) {
-        const DOCS_URL: &str = "https://nyaterm.app/docs/";
+        const DOCS_URL: &str = "https://riftterm.app/docs/";
         self.open_external_url_for_ui(DOCS_URL, cx);
     }
 }

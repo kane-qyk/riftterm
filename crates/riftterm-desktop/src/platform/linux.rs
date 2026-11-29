@@ -186,7 +186,7 @@ mod tests {
             .check()
             .unwrap();
         for (instance, class) in [
-            ("nyaterm", "RiftTerm"),
+            ("riftterm", "RiftTerm"),
             ("riftterm-preview", "RiftTerm Preview"),
         ] {
             set_window_class(&window, instance, class);

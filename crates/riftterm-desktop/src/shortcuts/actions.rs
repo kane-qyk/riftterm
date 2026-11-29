@@ -1,4 +1,4 @@
-//! Semantic GPUI actions dispatched by the resolved NyaTerm keymap.
+//! Semantic GPUI actions dispatched by the resolved RiftTerm keymap.
 
 use gpui::actions;
 
@@ -40,7 +40,6 @@ actions!(
         ZoomOut,
         ResetZoom,
         OpenSettings,
-        OpenChat,
         ShowAllCommands,
         RenameFile,
         CopySelectedConnections,

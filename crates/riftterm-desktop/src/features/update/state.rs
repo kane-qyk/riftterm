@@ -396,7 +396,7 @@ mod tests {
         #[cfg(not(windows))]
         let prepared = PreparedUpdate::Installed {
             artifact: PathBuf::from("unused-installer"),
-            target: PathBuf::from("nyaterm"),
+            target: PathBuf::from("riftterm"),
         };
         for download in [
             DownloadState::Downloading {

@@ -100,13 +100,13 @@ impl RiftTermApp {
             .agent_management_view()
             .mcp_helper_path
             .as_ref()
-            .ok_or_else(|| "NyaTerm MCP helper is unavailable; refresh agent status".to_string())
+            .ok_or_else(|| "RiftTerm MCP helper is unavailable; refresh agent status".to_string())
             .and_then(|path| {
                 let server = serde_json::json!({ "command": path.to_string_lossy(), "args": [] });
                 let config = match client {
-                    "codex" => serde_json::json!({ "mcp_servers": { "nyaterm": server } }),
+                    "codex" => serde_json::json!({ "mcp_servers": { "riftterm": server } }),
                     "claude" | "cursor" => {
-                        serde_json::json!({ "mcpServers": { "nyaterm": server } })
+                        serde_json::json!({ "mcpServers": { "riftterm": server } })
                     }
                     _ => return Err("Unsupported MCP client".to_string()),
                 };

@@ -328,7 +328,7 @@ fn default_provider() -> String {
 }
 
 fn default_remote_root() -> String {
-    "nyaterm".to_string()
+    "riftterm".to_string()
 }
 
 fn default_gitee_api_endpoint() -> String {

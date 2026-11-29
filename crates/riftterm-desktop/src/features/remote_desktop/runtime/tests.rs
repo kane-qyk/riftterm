@@ -573,7 +573,7 @@ fn vnc_password_prompts_follow_the_security_policy() {
 
 /// A passwordless `auto` connection reaches the server without a prompt. When that
 /// server turns out to demand VNC authentication, the failure must ask for a
-/// password instead of parking a dead session (NyaTerm issue #1046).
+/// password instead of parking a dead session (RiftTerm issue #1046).
 #[test]
 fn vnc_authentication_failure_prompts_for_a_missing_password() {
     use gpui::{AppContext as _, Context, IntoElement, Render, TestAppContext, Window};

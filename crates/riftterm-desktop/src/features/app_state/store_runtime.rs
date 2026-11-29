@@ -222,7 +222,7 @@ impl RiftTermApp {
 
     pub(crate) fn report_shutdown_retry_required(&mut self, cx: &mut Context<Self>) {
         let message =
-            "storage is available again; retry the failed save, then close NyaTerm".to_string();
+            "storage is available again; retry the failed save, then close RiftTerm".to_string();
         self.settings.update_store_status(message.clone(), false);
         self.shell.set_status(message);
         cx.notify();
@@ -450,7 +450,7 @@ mod tests {
             for (scope, kind) in [
                 ("terminal:claude", AiAgentKind::ClaudeCode),
                 ("terminal:codex", AiAgentKind::Codex),
-                ("unbound:", AiAgentKind::Nyaterm),
+                ("unbound:", AiAgentKind::RiftTerm),
             ] {
                 app.ai.switch_visible_scope(scope);
                 app.ai.set_chat_run_mode(AiMode::Agent, kind);

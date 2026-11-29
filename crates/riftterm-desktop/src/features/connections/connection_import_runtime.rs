@@ -76,7 +76,7 @@ enum PreparedConnectionImport {
 impl ConnectionImportSource {
     fn prompt_label(self) -> Cow<'static, str> {
         match self {
-            Self::NyatermBackup => Cow::Borrowed("Import NyaTerm backup"),
+            Self::RiftTermBackup => Cow::Borrowed("Import RiftTerm backup"),
             Self::Xshell => Cow::Borrowed("Import Xshell .xts sessions"),
             Self::MobaXterm => Cow::Borrowed("Import MobaXterm .mxtsessions or .ini"),
             Self::WindTerm => Cow::Borrowed("Import WindTerm .sessions file"),
@@ -85,13 +85,13 @@ impl ConnectionImportSource {
             Self::Termius => Cow::Borrowed("Import Termius IndexedDB directory"),
             Self::SshConfig => t!("savedConnections.importSshConfigPrompt"),
             Self::Electerm => Cow::Borrowed("Import Electerm bookmarks JSON"),
-            Self::NyatermJson => Cow::Borrowed("Import NyaTerm sessions JSON"),
+            Self::RiftTermJson => Cow::Borrowed("Import RiftTerm sessions JSON"),
         }
     }
 
     fn selecting_status(self) -> Cow<'static, str> {
         match self {
-            Self::NyatermBackup => Cow::Borrowed("selecting NyaTerm backup"),
+            Self::RiftTermBackup => Cow::Borrowed("selecting RiftTerm backup"),
             Self::Xshell => Cow::Borrowed("selecting Xshell session import file"),
             Self::MobaXterm => Cow::Borrowed("selecting MobaXterm session import file"),
             Self::WindTerm => Cow::Borrowed("selecting WindTerm session import file"),
@@ -100,7 +100,7 @@ impl ConnectionImportSource {
             Self::Termius => Cow::Borrowed("selecting Termius IndexedDB directory"),
             Self::SshConfig => t!("savedConnections.importSshConfigSelecting"),
             Self::Electerm => Cow::Borrowed("selecting Electerm bookmarks JSON"),
-            Self::NyatermJson => Cow::Borrowed("selecting NyaTerm session JSON"),
+            Self::RiftTermJson => Cow::Borrowed("selecting RiftTerm session JSON"),
         }
     }
 
@@ -153,7 +153,7 @@ impl RiftTermApp {
             return;
         }
         window.close_nya_dialog(cx);
-        if source == ConnectionImportSource::NyatermBackup {
+        if source == ConnectionImportSource::RiftTermBackup {
             self.prompt_encrypted_portable_snapshot_import(window, cx);
             return;
         }

@@ -514,14 +514,14 @@ impl SettingsPanel {
             let default_agent = self.form_select_control(
                 "ai-default-agent",
                 vec![
-                    NyaSelectOption::new("nyaterm", "RiftTerm"),
+                    NyaSelectOption::new("riftterm", "RiftTerm"),
                     NyaSelectOption::new("codex", "Codex"),
                     NyaSelectOption::new("claude_code", "Claude Code"),
                 ],
                 Some(
                     match settings.default_agent_kind {
-                        riftterm_core::AiAgentKind::Nyaterm => "nyaterm",
-                        riftterm_core::AiAgentKind::RiftTerm => "nyaterm",
+                        riftterm_core::AiAgentKind::RiftTerm => "riftterm",
+                        riftterm_core::AiAgentKind::RiftTerm => "riftterm",
                         riftterm_core::AiAgentKind::Codex => "codex",
                         riftterm_core::AiAgentKind::ClaudeCode => "claude_code",
                     }

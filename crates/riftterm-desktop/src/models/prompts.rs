@@ -469,7 +469,7 @@ pub(crate) enum KeywordHighlightPathPromptResult {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ConnectionImportSource {
-    NyatermBackup,
+    RiftTermBackup,
     Xshell,
     MobaXterm,
     WindTerm,
@@ -478,12 +478,12 @@ pub(crate) enum ConnectionImportSource {
     Termius,
     SshConfig,
     Electerm,
-    NyatermJson,
+    RiftTermJson,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum QuickCommandImportPathPromptKind {
-    NyatermJson,
+    RiftTermJson,
     WindTermQuickbar,
     XshellXts,
 }

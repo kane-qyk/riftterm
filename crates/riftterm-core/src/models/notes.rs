@@ -5,7 +5,7 @@ use serde_json::Value;
 
 /// A folder in the Notes tree.
 ///
-/// The flattened map deliberately retains fields written by newer NyaTerm
+/// The flattened map deliberately retains fields written by newer RiftTerm
 /// versions. Notes are part of portable backups, so silently dropping an
 /// unknown field during an otherwise unrelated rename would be a compatibility
 /// regression.

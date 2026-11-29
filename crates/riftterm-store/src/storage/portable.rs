@@ -408,7 +408,7 @@ impl ConnectionStore {
             PortableSnapshotKind::Sync => RawPortableSnapshot::sync(device_id, app_version),
             PortableSnapshotKind::Backup => RawPortableSnapshot::backup(device_id, app_version),
         };
-        // Preserve entities introduced by newer NyaTerm versions even when this
+        // Preserve entities introduced by newer RiftTerm versions even when this
         // build has no domain model for them. Known entities below deliberately
         // overwrite same-named opaque values with current authoritative data.
         snapshot

@@ -4,7 +4,7 @@ use crate::text::{NyaTextState, NyaTextStyle};
 use gpui::{IntoElement, RenderOnce, SharedString};
 use gpui_base::text::TextView;
 
-/// Stable NyaTerm boundary for selectable Markdown rendered by gpui-kit.
+/// Stable RiftTerm boundary for selectable Markdown rendered by gpui-kit.
 #[derive(IntoElement)]
 pub struct NyaMarkdown {
     id: SharedString,

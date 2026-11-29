@@ -429,7 +429,7 @@ impl RiftTermApp {
                         format!("AI action started: {status_name}"),
                         false,
                     );
-                    this.ensure_panel_open(NavItem::AiAssistant, cx);
+                    this.ensure_panel_open(NavItem::Connections, cx);
                     window.focus(this.ai.chat_focus(), cx);
                     this.start_ai_ask(cx);
                 }))

@@ -18,7 +18,7 @@ use crate::features::terminal::terminal_surface_entity::{
     TerminalCursorBlinkBasis, TerminalSurface, TerminalSurfaceFrameSnapshot,
     TerminalSurfacePaintChrome, terminal_snapshot_covers_display_offset,
 };
-use crate::terminal::{NyaTerminalLayoutCache, TerminalBufferMatch, TerminalLineDecorations};
+use crate::terminal::{RiftTerminalLayoutCache, TerminalBufferMatch, TerminalLineDecorations};
 
 use super::{
     TERMINAL_INPUT_LATENCY_WINDOW, TERMINAL_USER_SCROLL_ACTIVE_WINDOW, TerminalScrollVisualState,
@@ -713,7 +713,7 @@ impl RiftTermApp {
             .get(session_id)
             .map(|view| view.render_cache.layout_cache.clone())
             .unwrap_or_else(|| {
-                std::sync::Arc::new(std::sync::Mutex::new(NyaTerminalLayoutCache::default()))
+                std::sync::Arc::new(std::sync::Mutex::new(RiftTerminalLayoutCache::default()))
             });
         let session_id_owned = session_id.to_string();
         let app = cx.entity();
@@ -1094,7 +1094,7 @@ impl RiftTermApp {
         let layout_cache = view
             .map(|v| v.render_cache.layout_cache.clone())
             .unwrap_or_else(|| {
-                std::sync::Arc::new(std::sync::Mutex::new(NyaTerminalLayoutCache::default()))
+                std::sync::Arc::new(std::sync::Mutex::new(RiftTerminalLayoutCache::default()))
             });
         let render_degraded_view = view.map(|v| v.render_degraded).unwrap_or(false);
         let burst = view.map(|v| v.output_burst_bytes).unwrap_or(0);

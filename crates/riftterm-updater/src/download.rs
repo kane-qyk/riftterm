@@ -82,7 +82,7 @@ pub fn download_signed_update(
         .timeout(std::time::Duration::from_secs(300))
         .build()
         .map_err(|error| error.to_string())?;
-    let manifest_url = format!("https://downloads.nyaterm.app/releases/v{version}/latest.json");
+    let manifest_url = format!("https://downloads.riftterm.app/releases/v{version}/latest.json");
     let mut manifest_body = String::new();
     client
         .get(&manifest_url)

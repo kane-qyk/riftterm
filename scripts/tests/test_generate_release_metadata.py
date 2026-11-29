@@ -36,7 +36,7 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
                 directory,
                 version="2.0.0",
                 tag="v2.0.0",
-                base_url="https://downloads.nyaterm.app/",
+                base_url="https://downloads.riftterm.app/",
                 notes="release notes",
                 pub_date="2026-08-31T00:00:00Z",
             )
@@ -51,7 +51,7 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
             self.assertIn("windows-x86_64-portable", updater["platforms"])
             self.assertEqual(
                 downloads["platforms"]["darwin-aarch64"]["url"],
-                "https://downloads.nyaterm.app/releases/v2.0.0/"
+                "https://downloads.riftterm.app/releases/v2.0.0/"
                 "NyaTerm_2.0.0_macos_arm64.dmg",
             )
             self.assertEqual(
@@ -100,7 +100,7 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
                     directory,
                     version="2.0.0",
                     tag="v2.0.1",
-                    base_url="https://downloads.nyaterm.app",
+                    base_url="https://downloads.riftterm.app",
                     notes="",
                     pub_date="2026-08-31T00:00:00Z",
                 )
@@ -110,7 +110,7 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
                     directory,
                     version="2.0.0",
                     tag="v2.0.0",
-                    base_url="https://downloads.nyaterm.app",
+                    base_url="https://downloads.riftterm.app",
                     notes="",
                     pub_date="2026-08-31T00:00:00Z",
                 )
@@ -127,7 +127,7 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
                     directory,
                     version=version,
                     tag=f"v{version}",
-                    base_url="https://downloads.nyaterm.app",
+                    base_url="https://downloads.riftterm.app",
                     notes="",
                     pub_date="2026-08-31T00:00:00Z",
                 )
@@ -137,7 +137,7 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
                 directory,
                 version=version,
                 tag=f"v{version}",
-                base_url="https://downloads.nyaterm.app",
+                base_url="https://downloads.riftterm.app",
                 notes="prerelease",
                 pub_date="2026-08-31T00:00:00Z",
             )
@@ -158,7 +158,7 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
                 with self.subTest(suffix=suffix), self.assertRaisesRegex(RuntimeError, message):
                     generate_release_metadata.generate(
                         directory, version="2.0.0", tag="v2.0.0",
-                        base_url="https://downloads.nyaterm.app", notes="", pub_date="2026-10-26T00:00:00Z",
+                        base_url="https://downloads.riftterm.app", notes="", pub_date="2026-10-26T00:00:00Z",
                     )
 
     def test_build_metadata_hyphens_do_not_select_preview(self) -> None:
@@ -172,10 +172,10 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
             directory = Path(temporary)
             self.make_release(directory)
             for base_url in (
-                "http://downloads.nyaterm.app",
-                "https://download.nyaterm.app",
-                "https://downloads.nyaterm.app/releases",
-                "https://downloads.nyaterm.app?source=release",
+                "http://downloads.riftterm.app",
+                "https://download.riftterm.app",
+                "https://downloads.riftterm.app/releases",
+                "https://downloads.riftterm.app?source=release",
             ):
                 with self.subTest(base_url=base_url), self.assertRaisesRegex(
                     ValueError, "canonical origin"
@@ -197,7 +197,7 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
                 directory,
                 version="2.0.0",
                 tag="v2.0.0",
-                base_url="https://downloads.nyaterm.app",
+                base_url="https://downloads.riftterm.app",
                 notes="",
                 pub_date="2026-09-22T00:00:00Z",
             )
@@ -205,7 +205,7 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
                 directory,
                 version="2.0.0",
                 tag="v2.0.0",
-                base_url="https://downloads.nyaterm.app",
+                base_url="https://downloads.riftterm.app",
                 check_assets=False,
             )
             expected_urls = {
@@ -220,7 +220,7 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
             latest_path = directory / "latest.json"
             latest = json.loads(latest_path.read_text(encoding="utf-8"))
             latest["platforms"]["windows-x86_64"]["url"] = (
-                "https://downloads.nyaterm.app/releases/releases/v2.0.0/"
+                "https://downloads.riftterm.app/releases/releases/v2.0.0/"
                 "NyaTerm_2.0.0_windows_x64-setup.exe"
             )
             latest_path.write_text(json.dumps(latest), encoding="utf-8")
@@ -229,7 +229,7 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
                     directory,
                     version="2.0.0",
                     tag="v2.0.0",
-                    base_url="https://downloads.nyaterm.app",
+                    base_url="https://downloads.riftterm.app",
                     check_assets=False,
                 )
 

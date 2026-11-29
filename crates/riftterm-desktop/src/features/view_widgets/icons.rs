@@ -78,7 +78,7 @@ pub(in crate::features) fn color_icon(path: &'static str, size_px: f32) -> Img {
     img(path).size(px(size_px)).flex_none()
 }
 
-/// Theme-colored NyaTerm application icon, matching the Tauri logo composition.
+/// Theme-colored RiftTerm application icon, matching the Tauri logo composition.
 pub(in crate::features) fn riftterm_app_icon(
     palette: ThemePalette,
     size_px: f32,
@@ -114,7 +114,7 @@ pub(in crate::features) fn activity_icon(
     mono_icon(path, color, size_px).into_any_element()
 }
 
-/// Faded NyaTerm logo used by empty workspace (Tauri EmptyWorkspaceState).
+/// Faded RiftTerm logo used by empty workspace (Tauri EmptyWorkspaceState).
 pub(in crate::features) fn riftterm_logo_mark(
     palette: ThemePalette,
     size_px: f32,

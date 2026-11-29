@@ -118,7 +118,7 @@ async fn main() {
     let provider_error = install_crypto_provider()
         .err()
         .map(|error| error.to_string());
-    match std::env::var("NYATERM_RDP_HELPER_TEST_MODE").as_deref() {
+    match std::env::var("RIFTTERM_RDP_HELPER_TEST_MODE").as_deref() {
         Ok("crash") => std::process::exit(91),
         Ok("hang") => loop {
             std::thread::sleep(Duration::from_secs(1));
@@ -1184,7 +1184,7 @@ async fn forward_output(
                 Ok(())
             }
             // Everything else IronRDP reports is either informational or for a feature
-            // NyaTerm does not drive: connection/logon milestones (the helper derives
+            // RiftTerm does not drive: connection/logon milestones (the helper derives
             // its own state from desktop updates and Terminated), monitor layout, RAIL and
             // RemoteApp, and the server-side redraw requests, whose effect arrives as
             // ordinary region updates.

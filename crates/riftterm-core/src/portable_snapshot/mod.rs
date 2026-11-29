@@ -37,7 +37,7 @@ pub enum PortableSnapshotError {
     #[error("cloud snapshot encryption failed: {0}")]
     Encrypt(String),
     #[error(
-        "cloud snapshot decryption failed: NyaTerm key prefix failed ({new_error}); legacy Dragonfly key prefix failed ({legacy_error})"
+        "cloud snapshot decryption failed: RiftTerm key prefix failed ({new_error}); legacy Dragonfly key prefix failed ({legacy_error})"
     )]
     Decrypt {
         new_error: String,

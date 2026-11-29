@@ -95,7 +95,7 @@ fn resolve_cell_bg(
 }
 
 pub use element::{
-    NyaTerminalElement, NyaTerminalLayoutCache, NyaTerminalLayoutCacheStats, TerminalBufferMatch,
+    RiftTerminalElement, RiftTerminalLayoutCache, RiftTerminalLayoutCacheStats, TerminalBufferMatch,
     TerminalGridSelection, TerminalLineDecorations, TerminalSearchFlags,
 };
 pub use input::{

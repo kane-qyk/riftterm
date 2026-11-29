@@ -268,7 +268,7 @@ impl Default for AiSettings {
             active_profile_id: default_active_profile_id(),
             provider_profiles: default_provider_profiles(),
             default_mode: default_mode(),
-            default_agent_kind: AiAgentKind::Nyaterm,
+            default_agent_kind: AiAgentKind::RiftTerm,
             external_agent_permission_mode: AiPermissionMode::Confirm,
             default_reasoning_effort: AiReasoningEffort::Auto,
             default_model_id,

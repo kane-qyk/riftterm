@@ -25,7 +25,7 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: '0'
-  NYATERM_GITHUB_GIST_CLIENT_ID: ${{ vars.NYATERM_GITHUB_GIST_CLIENT_ID }}
+  RIFTTERM_GITHUB_GIST_CLIENT_ID: ${{ vars.RIFTTERM_GITHUB_GIST_CLIENT_ID }}
 
 jobs:
   package:
@@ -71,7 +71,7 @@ jobs:
           kind = os.environ['RELEASE_TYPE']
           if kind not in ('release', 'snapshot') or version != os.environ['VERSION']:
               raise SystemExit('invalid package version or release type')
-          label, prefix = ('main-snapshot', 'main-snapshot') if kind == 'snapshot' else (version, 'NyaTerm')
+          label, prefix = ('main-snapshot', 'main-snapshot') if kind == 'snapshot' else (version, 'RiftTerm')
           if os.environ['ARTIFACT_VERSION'] != label or os.environ['ARTIFACT_PREFIX'] != prefix:
               raise SystemExit('package filename contract mismatch')
           PY
@@ -138,9 +138,9 @@ jobs:
         shell: bash
         env:
           APPIMAGE_EXTRACT_AND_RUN: ${{ runner.os == 'Linux' && '1' || '' }}
-          NYATERM_ARTIFACT_VERSION: ${{ inputs.artifact_version }}
-          NYATERM_GITHUB_GIST_CLIENT_ID: ${{ vars.NYATERM_GITHUB_GIST_CLIENT_ID }}
-          NYATERM_VERSION: ${{ inputs.version }}
+          RIFTTERM_ARTIFACT_VERSION: ${{ inputs.artifact_version }}
+          RIFTTERM_GITHUB_GIST_CLIENT_ID: ${{ vars.RIFTTERM_GITHUB_GIST_CLIENT_ID }}
+          RIFTTERM_VERSION: ${{ inputs.version }}
           TARGET: ${{ matrix.target }}
         run: python scripts/release/package_native.py "${TARGET}"
       - name: Prepare Android native dependencies (Windows MSYS2)
@@ -153,9 +153,9 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         env:
-          NYATERM_ARTIFACT_VERSION: ${{ inputs.artifact_version }}
-          NYATERM_GITHUB_GIST_CLIENT_ID: ${{ vars.NYATERM_GITHUB_GIST_CLIENT_ID }}
-          NYATERM_VERSION: ${{ inputs.version }}
+          RIFTTERM_ARTIFACT_VERSION: ${{ inputs.artifact_version }}
+          RIFTTERM_GITHUB_GIST_CLIENT_ID: ${{ vars.RIFTTERM_GITHUB_GIST_CLIENT_ID }}
+          RIFTTERM_VERSION: ${{ inputs.version }}
           TARGET: ${{ matrix.target }}
         run: |
           # Git Bash prepends Git's /usr/bin/link.exe, shadowing MSVC's linker.
@@ -206,9 +206,9 @@ jobs:
           ARTIFACT_VERSION: ${{ inputs.artifact_version }}
         run: |
           $arch = if ($env:TARGET -eq 'aarch64-pc-windows-msvc') { 'arm64' } else { 'x64' }
-          $env:NYATERM_TEST_PORTABLE_ARCH = if ($arch -eq 'arm64') { 'aarch64' } else { 'x86_64' }
-          $env:NYATERM_TEST_PORTABLE_ARCHIVE = (Resolve-Path "dist/NyaTerm_$($env:ARTIFACT_VERSION)_windows_${arch}_portable.zip").Path
-          cargo test -p nyaterm-updater --lib --locked portable_release_archive_round_trip -- --ignored
+          $env:RIFTTERM_TEST_PORTABLE_ARCH = if ($arch -eq 'arm64') { 'aarch64' } else { 'x86_64' }
+          $env:RIFTTERM_TEST_PORTABLE_ARCHIVE = (Resolve-Path "dist/RiftTerm_$($env:ARTIFACT_VERSION)_windows_${arch}_portable.zip").Path
+          cargo test -p riftterm-updater --lib --locked portable_release_archive_round_trip -- --ignored
       - name: Record package provenance
         shell: bash
         env:

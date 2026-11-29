@@ -456,7 +456,7 @@ mod tests {
             config_dir: dir.join("config"),
             portable_key_path: None,
             remote_dir: dir.join("cloud-sync-local"),
-            remote_root: "nyaterm".into(),
+            remote_root: "riftterm".into(),
             device_id: state.device_id.clone(),
             device_name: None,
             app_version: "test".into(),

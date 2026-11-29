@@ -566,7 +566,7 @@ mod tests {
         });
         let generation = credential
             .environment()
-            .remove("NYATERM_MCP_GENERATION")
+            .remove("RIFTTERM_MCP_GENERATION")
             .unwrap();
         for (index, owner, mode, source, expected) in [
             (0, "owner-a", Some("reuse_or_create"), "saved", true),

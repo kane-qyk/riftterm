@@ -46,7 +46,7 @@ mod view_widgets;
 
 pub(crate) fn init(cx: &mut gpui::App) {
     // gpui-kit has already installed its bindings. Capture that immutable
-    // baseline before adding NyaTerm's rebuildable bindings and protections.
+    // baseline before adding RiftTerm's rebuildable bindings and protections.
     crate::shortcuts::init(cx);
     init_protection_key_bindings(cx);
 }
@@ -59,8 +59,8 @@ pub(crate) fn init_protection_key_bindings(cx: &mut gpui::App) {
 
 pub(crate) use app_state::AppLifecycleEvent;
 pub use app_state::RiftTermApp;
-pub(crate) use app_state::NyaTermProcessEntities;
-pub(crate) use app_state::NyaTermStoreClients;
+pub(crate) use app_state::RiftTermProcessEntities;
+pub(crate) use app_state::RiftTermStoreClients;
 pub(crate) use app_state::WorkspaceCloseSnapshot;
 pub(in crate::features) use font_catalog::{
     FontAvailability, FontAvailabilityReason, FontCatalogEntry, FontCatalogKind,

@@ -15,12 +15,12 @@ use rmcp::{ErrorData as McpError, RoleServer, ServerHandler, ServiceExt};
 use serde_json::{Map, Value, json};
 
 #[derive(Clone)]
-struct NyaTermMcp {
+struct RiftTermMcp {
     bridge: BridgeClient,
     tools: Arc<Vec<Tool>>,
 }
 
-impl NyaTermMcp {
+impl RiftTermMcp {
     fn new(endpoint: BridgeEndpoint) -> Self {
         Self {
             bridge: BridgeClient::new(endpoint),
@@ -29,7 +29,7 @@ impl NyaTermMcp {
     }
 }
 
-impl ServerHandler for NyaTermMcp {
+impl ServerHandler for RiftTermMcp {
     fn get_info(&self) -> ServerInfo {
         ServerInfo::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new(
@@ -189,7 +189,7 @@ fn build_tools() -> Vec<Tool> {
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let endpoint = endpoint_from_environment_or_discovery()?;
-    let server = NyaTermMcp::new(endpoint)
+    let server = RiftTermMcp::new(endpoint)
         .serve(rmcp::transport::stdio())
         .await?;
     server.waiting().await?;
@@ -206,12 +206,12 @@ mod tests {
         net::TcpListener,
     };
 
-    use super::{BridgeEndpoint, NyaTermMcp, build_tools, structured_content};
+    use super::{BridgeEndpoint, RiftTermMcp, build_tools, structured_content};
 
     #[test]
     fn old_host_omits_new_tools_and_parameters_from_individual_tool_schemas() {
         use rmcp::ServerHandler as _;
-        let server = NyaTermMcp::new(BridgeEndpoint::for_test(1));
+        let server = RiftTermMcp::new(BridgeEndpoint::for_test(1));
         assert!(server.get_tool(tool::TERMINAL_START).is_none());
         assert!(server.get_tool(tool::TERMINAL_POLL).is_none());
         assert!(server.get_tool(tool::TERMINAL_STOP).is_none());
@@ -416,7 +416,7 @@ mod tests {
 
         let (server_transport, client_transport) = tokio::io::duplex(64 * 1024);
         let server_task = tokio::spawn(async move {
-            let service = NyaTermMcp::new(BridgeEndpoint::for_test(port))
+            let service = RiftTermMcp::new(BridgeEndpoint::for_test(port))
                 .serve(server_transport)
                 .await
                 .unwrap();

@@ -244,7 +244,7 @@ pub fn parse_deep_link(text: &str) -> Result<ActivationAction, ActivationParseEr
     match url.scheme() {
         "ssh" => parse_ssh_url(text, &url),
         "telnet" => parse_telnet_url(text, &url),
-        "nyaterm" => parse_riftterm_url(&url),
+        "riftterm" => parse_riftterm_url(&url),
         "riftterm-preview" => parse_riftterm_url(&url),
         _ => Err(ActivationParseError::UnsupportedScheme),
     }
@@ -736,8 +736,8 @@ mod tests {
             "ssh://host?proxy=x",
             "ssh://host?private_key=x",
             "ssh://host?forward=x",
-            "nyaterm://connect/local?cwd=",
-            "nyaterm://connect/local?command=id",
+            "riftterm://connect/local?cwd=",
+            "riftterm://connect/local?command=id",
         ] {
             assert!(parse_deep_link(link).is_err());
         }
@@ -781,7 +781,7 @@ mod tests {
             ))
         );
         assert_eq!(
-            parse_deep_link("nyaterm://connect/ssh?host=example.com&port=22&username=deploy"),
+            parse_deep_link("riftterm://connect/ssh?host=example.com&port=22&username=deploy"),
             Ok(ActivationAction::Connect(ExternalConnectionRequest::Ssh {
                 host: "example.com".to_string(),
                 port: 22,
@@ -791,7 +791,7 @@ mod tests {
             }))
         );
         assert_eq!(
-            parse_deep_link("nyaterm://connect/telnet?host=example.com"),
+            parse_deep_link("riftterm://connect/telnet?host=example.com"),
             Ok(ActivationAction::Connect(
                 ExternalConnectionRequest::Telnet {
                     host: "example.com".to_string(),
@@ -809,7 +809,7 @@ mod tests {
         ] {
             assert_eq!(
                 parse_deep_link(&format!("riftterm-preview://{suffix}")),
-                parse_deep_link(&format!("nyaterm://{suffix}"))
+                parse_deep_link(&format!("riftterm://{suffix}"))
             );
             assert!(parse_deep_link(&format!("riftterm-preview://{suffix}")).is_ok());
         }
@@ -827,7 +827,7 @@ mod tests {
             "connect/telnet?host=a&username=user",
             "connect/ssh?host=a#fragment",
         ] {
-            let stable = parse_deep_link(&format!("nyaterm://{suffix}"));
+            let stable = parse_deep_link(&format!("riftterm://{suffix}"));
             assert!(stable.is_err());
             assert_eq!(
                 parse_deep_link(&format!("riftterm-preview://{suffix}")),
@@ -872,7 +872,7 @@ mod tests {
             "telnet://example.com:0",
             "telnet://example.com#fragment",
             "https://example.com",
-            "nyaterm://user@connect/ssh?host=example.com",
+            "riftterm://user@connect/ssh?host=example.com",
         ] {
             assert!(parse_deep_link(link).is_err(), "accepted {link}");
         }
@@ -881,17 +881,17 @@ mod tests {
     #[test]
     fn rejects_unknown_duplicate_and_unsafe_query_values() {
         assert_eq!(
-            parse_deep_link("nyaterm://connect/ssh?host=a&host=b"),
+            parse_deep_link("riftterm://connect/ssh?host=a&host=b"),
             Err(ActivationParseError::DuplicateParameter)
         );
         for link in [
-            "nyaterm://connect/ssh?host=a&password=secret",
-            "nyaterm://connect/ssh?host=a&command=id",
-            "nyaterm://connect/ssh?host=%00example.com",
-            "nyaterm://connect/ssh?host=%GG",
-            "nyaterm://connect/ssh?host=example.com%2Fother",
-            "nyaterm://connect/rdp?host=example.com",
-            "nyaterm://connect/telnet?host=a&username=user",
+            "riftterm://connect/ssh?host=a&password=secret",
+            "riftterm://connect/ssh?host=a&command=id",
+            "riftterm://connect/ssh?host=%00example.com",
+            "riftterm://connect/ssh?host=%GG",
+            "riftterm://connect/ssh?host=example.com%2Fother",
+            "riftterm://connect/rdp?host=example.com",
+            "riftterm://connect/telnet?host=a&username=user",
         ] {
             assert!(parse_deep_link(link).is_err(), "accepted {link}");
         }

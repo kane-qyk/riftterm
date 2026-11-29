@@ -382,13 +382,13 @@ fn every_session_scoped_message_with_a_foreign_id_fails_closed() {
 #[test]
 fn helper_crash_and_hang_processes_can_always_be_reaped() {
     let crash = helper_command()
-        .env("NYATERM_RDP_HELPER_TEST_MODE", "crash")
+        .env("RIFTTERM_RDP_HELPER_TEST_MODE", "crash")
         .status()
         .unwrap();
     assert_eq!(crash.code(), Some(91));
 
     let mut hung = helper_command()
-        .env("NYATERM_RDP_HELPER_TEST_MODE", "hang")
+        .env("RIFTTERM_RDP_HELPER_TEST_MODE", "hang")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -439,7 +439,7 @@ fn session_start_rolls_back_each_worker_creation_failure() {
     // The override only selects the same binary used by the other fixtures.
     unsafe {
         std::env::set_var(
-            "NYATERM_RDP_HELPER",
+            "RIFTTERM_RDP_HELPER",
             env!("CARGO_BIN_EXE_nyaterm-rdp-helper"),
         );
     }

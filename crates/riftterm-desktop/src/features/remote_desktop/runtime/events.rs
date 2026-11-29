@@ -471,7 +471,7 @@ impl RiftTermApp {
                 // is what keeps an `auto` connection working when the server actually
                 // demands VNC authentication. The helper checks the effective credentials,
                 // including inherited passwords; generic authentication errors never
-                // prompt (NyaTerm issue #1046).
+                // prompt (RiftTerm issue #1046).
                 let prompt = fatal
                     && !retry
                     && error.kind == riftterm_remote_desktop::VncErrorKind::Authentication

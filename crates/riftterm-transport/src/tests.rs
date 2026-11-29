@@ -563,7 +563,7 @@ fn telnet_session_negotiates_and_strips_iac() {
 fn serial_invalid_port_reports_open_error() {
     let manager = SessionManager::new();
     let port_name = if cfg!(target_os = "windows") {
-        r"\\.\NyaTermMissingPort".to_string()
+        r"\\.\RiftTermMissingPort".to_string()
     } else {
         "/dev/riftterm-missing-port".to_string()
     };
@@ -1072,8 +1072,8 @@ fn ssh_shell_integration_script_emits_osc7_and_ready_marker() {
     .expect("bash script");
 
     assert!(script.contains("printf '\\033]7;file://%s%s\\007'"));
-    assert!(script.contains("NyaTermCommand"));
-    assert!(script.contains("NyaTermReady:session-1"));
+    assert!(script.contains("RiftTermCommand"));
+    assert!(script.contains("RiftTermReady:session-1"));
 }
 
 #[test]
@@ -1092,7 +1092,7 @@ fn ssh_shell_scripts_emit_complete_standard_osc133_lifecycle() {
         let inline =
             super::ssh_shell_injection_script(shell, &ready, super::ShellIntegrationMode::Full)
                 .expect("inline script");
-        assert!(inline.contains("NyaTermReady:session-lifecycle"));
+        assert!(inline.contains("RiftTermReady:session-lifecycle"));
     }
 
     let bash = super::persistent_script(crate::ssh_shell_integration::ShellKind::Bash)
@@ -1121,8 +1121,8 @@ fn cwd_only_shell_scripts_omit_semantic_markers_and_bash_debug_trap() {
             !script.contains("133;"),
             "unexpected semantic marker for {shell:?}"
         );
-        assert!(script.contains("NyaTermCommand"));
-        assert!(script.contains("NyaTermReady:session-cwd-only"));
+        assert!(script.contains("RiftTermCommand"));
+        assert!(script.contains("RiftTermReady:session-cwd-only"));
         if shell == crate::ssh_shell_integration::ShellKind::Bash {
             assert!(!script.contains("DEBUG"));
         }
@@ -1730,7 +1730,7 @@ fn run_shell_history_probe(
             "NYATERM_INJ",
             "__riftterm_",
             ".riftterm_inj_",
-            "NyaTermReady:",
+            "RiftTermReady:",
         ] {
             assert!(
                 !history.contains(leaked),
@@ -1789,7 +1789,7 @@ fn assert_uploaded_integration_is_private(
         "NYATERM_INJ",
         "__riftterm_",
         "__nya_bp_",
-        "NyaTermReady:",
+        "RiftTermReady:",
     ] {
         assert!(
             !history.contains(leaked),
@@ -1995,7 +1995,7 @@ fn ssh_activation_and_persistent_scripts_match_rc_file_mode_contract() {
         .expect("managed block");
 
     assert!(activation.contains("shell-integration.bash"));
-    assert!(activation.contains("NyaTermReady:session-1"));
+    assert!(activation.contains("RiftTermReady:session-1"));
     assert!(activation.contains("__riftterm_install_prompt full"));
     let cwd_activation = super::activation_script(
         crate::ssh_shell_integration::ShellKind::Bash,
@@ -2005,7 +2005,7 @@ fn ssh_activation_and_persistent_scripts_match_rc_file_mode_contract() {
     .expect("cwd-only activation script");
     assert!(cwd_activation.contains("__riftterm_install_prompt cwd"));
     assert!(persistent.contains("__riftterm_install_prompt"));
-    assert!(persistent.contains("NyaTermCommand:%s"));
+    assert!(persistent.contains("RiftTermCommand:%s"));
     assert!(block.contains("# >>> riftterm shell integration >>>"));
     assert!(block.contains("shell-integration.bash"));
 }
@@ -2040,7 +2040,7 @@ fn ssh_osc_stripper_ignores_ready_marker_for_other_sessions() {
     let ready = crate::ssh_shell_integration::build_ssh_ready_marker("session-1");
     let mut stripper = super::OscStripper::new(&ready, None);
 
-    let result = stripper.push(b"a\x1b]7777;NyaTermReady:session-2\x07b");
+    let result = stripper.push(b"a\x1b]7777;RiftTermReady:session-2\x07b");
 
     assert_eq!(result.visible, b"ab");
     assert!(!result.ready);
@@ -2051,7 +2051,7 @@ fn ssh_osc_stripper_ignores_ready_marker_for_other_sessions() {
 fn ssh_ready_marker_helpers_strip_current_and_legacy_markers() {
     let ready = crate::ssh_shell_integration::build_ssh_ready_marker("session-1").into_bytes();
     let legacy = crate::ssh_shell_integration::build_legacy_ssh_ready_marker(
-        "\x1b]7777;NyaTermReady:session-1\x07",
+        "\x1b]7777;RiftTermReady:session-1\x07",
     )
     .expect("legacy marker")
     .into_bytes();
@@ -2082,7 +2082,7 @@ fn local_reader_thread_preserves_startup_output_and_routes_cwd_events() {
     .expect("wsl.exe receives the prompt script");
 
     let mut payload = b"startup noise".to_vec();
-    payload.extend_from_slice(b"\x1b]7777;NyaTermReady:session-1\x07prompt> ");
+    payload.extend_from_slice(b"\x1b]7777;RiftTermReady:session-1\x07prompt> ");
     payload.extend_from_slice(b"\x1b]7;file://host/mnt/d/Codes\x07");
 
     let queue = SessionEventQueue::new();

@@ -241,7 +241,7 @@ fn write_endpoint(
     file.sync_all()?;
     std::fs::rename(&temporary_path, endpoint_path).with_context(|| {
         format!(
-            "publish NyaTerm activation endpoint '{}'",
+            "publish RiftTerm activation endpoint '{}'",
             endpoint_path.display()
         )
     })
@@ -251,7 +251,7 @@ fn read_endpoint(endpoint_path: &Path) -> anyhow::Result<Option<ActivationEndpoi
     let content = match std::fs::read_to_string(endpoint_path) {
         Ok(content) => content,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(error).context("read NyaTerm activation endpoint"),
+        Err(error) => return Err(error).context("read RiftTerm activation endpoint"),
     };
     let mut lines = content.lines();
     if lines.next() != Some("NTSI1") {

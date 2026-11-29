@@ -511,7 +511,7 @@ pub enum RdpErrorKind {
     ///
     /// Deliberately not auto-reconnectable. A server that ended a session for a reason --
     /// most often a takeover by another connection -- ends the replacement the same way,
-    /// so two NyaTerm clients chasing each other leaves neither usable.
+    /// so two RiftTerm clients chasing each other leaves neither usable.
     Session,
     Clipboard,
     Negotiation,

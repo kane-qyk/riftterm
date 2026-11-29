@@ -22,7 +22,7 @@ const CANONICAL_LOCALES: &[&str] = &["en", "zh-CN", "zh-TW", "ja", "ko", "fr"];
 /// Map a stored UI language onto a catalog id rust-i18n can resolve.
 ///
 /// rust-i18n only de-specialises by stripping subtags, so `zh-Hans` would walk to
-/// `zh` and then to English because no `zh` catalog exists. NyaTerm has persisted
+/// `zh` and then to English because no `zh` catalog exists. RiftTerm has persisted
 /// `zh`, `zh_CN`, and `zh-Hans` since the Tauri builds, and now ships several more
 /// languages, so region and script aliases have to be folded onto their canonical
 /// catalog here or existing installs silently switch to English.
@@ -78,7 +78,7 @@ pub(crate) fn configure_input_labels(cx: &mut gpui::App) {
     );
 }
 
-/// The locales NyaTerm ships a catalog for, in a stable, authoritative order.
+/// The locales RiftTerm ships a catalog for, in a stable, authoritative order.
 ///
 /// Order is fixed by [`CANONICAL_LOCALES`] rather than by
 /// `rust_i18n::available_locales!()`, whose ordering is unspecified. Only ids
@@ -341,7 +341,7 @@ mod tests {
 
     /// Entries whose `{{..}}` is literal text rather than an i18n slot.
     ///
-    /// `quickCommands.commandPlaceholder` documents NyaTerm's own quick-command
+    /// `quickCommands.commandPlaceholder` documents RiftTerm's own quick-command
     /// variable syntax, which is handlebars-shaped and parsed by
     /// `parse_quick_command_variables`. It is never interpolated by `t!`.
     const HANDLEBARS_IS_LITERAL: &[&str] = &["quickCommands.commandPlaceholder"];

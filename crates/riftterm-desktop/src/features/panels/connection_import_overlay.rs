@@ -332,7 +332,7 @@ impl RiftTermApp {
                         ".json",
                         cx.listener(|this, _, window, cx| {
                             this.select_connection_import_source(
-                                ConnectionImportSource::NyatermJson,
+                                ConnectionImportSource::RiftTermJson,
                                 window,
                                 cx,
                             );
@@ -412,7 +412,7 @@ impl RiftTermApp {
                             })
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.select_connection_import_source(
-                                    ConnectionImportSource::NyatermBackup,
+                                    ConnectionImportSource::RiftTermBackup,
                                     window,
                                     cx,
                                 );

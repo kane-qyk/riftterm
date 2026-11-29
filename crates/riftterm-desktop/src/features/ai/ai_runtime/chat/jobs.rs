@@ -77,7 +77,7 @@ impl RiftTermApp {
         let agent_kind = if mode == AiMode::Agent {
             self.ai.chat_agent_kind()
         } else {
-            AiAgentKind::Nyaterm
+            AiAgentKind::RiftTerm
         };
         let model_id = if agent_kind == AiAgentKind::RiftTerm {
             let Some(model_id) = self.ai_selected_model_id() else {
@@ -157,7 +157,7 @@ impl RiftTermApp {
             AiAgentKind::Codex | AiAgentKind::ClaudeCode
         );
         let tool_integration_enabled = match request.agent_kind {
-            AiAgentKind::Nyaterm => true,
+            AiAgentKind::RiftTerm => true,
             AiAgentKind::RiftTerm => true,
             AiAgentKind::Codex => {
                 settings.codex.tool_integration_mode.as_deref() == Some("riftterm_mcp")

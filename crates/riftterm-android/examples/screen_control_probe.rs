@@ -124,7 +124,7 @@ fn main() -> Result<()> {
     let restored = next_frame(&screen, rotated.generation + 1)?;
     screen.acknowledge(restored.sequence);
     screen.send(Control::Paste {
-        text: "NyaTerm 中文粘贴验证".into(),
+        text: "RiftTerm 中文粘贴验证".into(),
         sequence: 17,
     })?;
     let deadline = Instant::now() + Duration::from_secs(5);

@@ -540,11 +540,11 @@ impl std::fmt::Debug for TerminalEffects {
 }
 
 #[derive(Clone, Default)]
-pub struct NyaTermEventProxy {
+pub struct RiftTermEventProxy {
     events: Arc<Mutex<Vec<Event>>>,
 }
 
-impl NyaTermEventProxy {
+impl RiftTermEventProxy {
     fn drain(&self) -> Vec<Event> {
         self.events
             .lock()
@@ -553,7 +553,7 @@ impl NyaTermEventProxy {
     }
 }
 
-impl EventListener for NyaTermEventProxy {
+impl EventListener for RiftTermEventProxy {
     fn send_event(&self, event: Event) {
         if let Ok(mut events) = self.events.lock() {
             events.push(event);
@@ -787,10 +787,10 @@ pub struct TerminalCore {
     benchmark_counts: (u64, u64),
     parser: ansi::Processor,
     scroll_region_tracker: scroll_region::ScrollRegionTracker,
-    term: Term<NyaTermEventProxy>,
+    term: Term<RiftTermEventProxy>,
     term_config: Config,
-    proxy: NyaTermEventProxy,
-    sidecar: NyaTermSidecar,
+    proxy: RiftTermEventProxy,
+    sidecar: RiftTermSidecar,
     pending_effects: TerminalEffects,
     primary_lines: ScreenLineState,
     alternate_lines: ScreenLineState,
@@ -954,7 +954,7 @@ impl TerminalCore {
     fn new_with_config(cols: u16, rows: u16, config: Config) -> Self {
         let cols = usize::from(cols).max(1);
         let rows = usize::from(rows).max(1);
-        let proxy = NyaTermEventProxy::default();
+        let proxy = RiftTermEventProxy::default();
         let size = TermSize { cols, rows };
         let scrollback_limit = config.scrolling_history;
         let mut term = Term::new(config.clone(), &size, proxy.clone());
@@ -980,7 +980,7 @@ impl TerminalCore {
             term,
             term_config: config,
             proxy,
-            sidecar: NyaTermSidecar::default(),
+            sidecar: RiftTermSidecar::default(),
             pending_effects: TerminalEffects::default(),
             primary_lines,
             alternate_lines,
@@ -2832,7 +2832,7 @@ impl TerminalCore {
 }
 
 fn snapshot_from_term(
-    term: &Term<NyaTermEventProxy>,
+    term: &Term<RiftTermEventProxy>,
     requested_offset: usize,
     line_state: &ScreenLineState,
     shell_integration: bool,
@@ -2852,7 +2852,7 @@ fn snapshot_from_term(
 }
 
 fn active_input_soft_wrap_end(
-    term: &Term<NyaTermEventProxy>,
+    term: &Term<RiftTermEventProxy>,
     line_state: &ScreenLineState,
 ) -> Option<i64> {
     let anchor = line_state.input_anchor?;
@@ -2889,7 +2889,7 @@ struct TerminalSnapshotWindow {
 }
 
 fn snapshot_window_from_term(
-    term: &Term<NyaTermEventProxy>,
+    term: &Term<RiftTermEventProxy>,
     window: TerminalSnapshotWindow,
     line_state: &ScreenLineState,
     shell_integration: bool,
@@ -3117,7 +3117,7 @@ fn snapshot_window_from_term(
 }
 
 fn history_state_from_term(
-    term: &Term<NyaTermEventProxy>,
+    term: &Term<RiftTermEventProxy>,
     line_state: &ScreenLineState,
 ) -> TerminalHistoryState {
     let alternate_screen = term.mode().contains(TermMode::ALT_SCREEN);
@@ -3156,7 +3156,7 @@ struct SnapshotRowMetadata {
 }
 
 fn snapshot_row_from_term(
-    term: &Term<NyaTermEventProxy>,
+    term: &Term<RiftTermEventProxy>,
     line: Option<Line>,
     cols: usize,
     metadata: SnapshotRowMetadata,
@@ -3229,7 +3229,7 @@ fn snapshot_row_from_term(
     }
 }
 
-fn line_signature(term: &Term<NyaTermEventProxy>, line: Line, cols: usize) -> u64 {
+fn line_signature(term: &Term<RiftTermEventProxy>, line: Line, cols: usize) -> u64 {
     grid_line_signature(term.grid(), line, cols)
 }
 
@@ -3292,7 +3292,7 @@ fn terminal_search_regex_pattern(key: &TerminalSearchCacheKey) -> String {
 }
 
 fn push_terminal_grid_match_segments(
-    term: &Term<NyaTermEventProxy>,
+    term: &Term<RiftTermEventProxy>,
     found: alacritty_terminal::term::search::Match,
     limit: usize,
     direction: TerminalSearchDirection,
@@ -3348,7 +3348,7 @@ fn terminal_ordered_match_points(found: alacritty_terminal::term::search::Match)
 }
 
 fn terminal_grid_match_is_whole_word(
-    term: &Term<NyaTermEventProxy>,
+    term: &Term<RiftTermEventProxy>,
     found: &alacritty_terminal::term::search::Match,
 ) -> bool {
     let (start, end) = terminal_ordered_match_points(found.clone());
@@ -3364,7 +3364,7 @@ fn terminal_grid_match_is_whole_word(
         && !after.is_some_and(terminal_search_is_word_char)
 }
 
-fn terminal_word_char_at(term: &Term<NyaTermEventProxy>, point: Point) -> Option<char> {
+fn terminal_word_char_at(term: &Term<RiftTermEventProxy>, point: Point) -> Option<char> {
     if point.line < term.topmost_line() || point.line > term.bottommost_line() {
         return None;
     }
@@ -3696,7 +3696,7 @@ struct ShellBoundary {
 }
 
 #[derive(Default)]
-struct NyaTermSidecar {
+struct RiftTermSidecar {
     osc: Option<Vec<u8>>,
     window_title: Option<String>,
     cwd: Option<String>,
@@ -3707,7 +3707,7 @@ struct NyaTermSidecar {
     pending_command_finished: bool,
 }
 
-impl NyaTermSidecar {
+impl RiftTermSidecar {
     fn advance(&mut self, bytes: &[u8]) -> Vec<ShellBoundary> {
         let mut boundaries = Vec::new();
         let mut i = 0;

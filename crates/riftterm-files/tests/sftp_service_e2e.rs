@@ -41,13 +41,13 @@ fn test_config() -> SshSessionConfig {
         attempt: Default::default(),
         post_login: None,
         name: "SFTP E2E".to_string(),
-        host: required_env("NYATERM_TEST_SFTP_HOST"),
-        port: required_env("NYATERM_TEST_SFTP_PORT")
+        host: required_env("RIFTTERM_TEST_SFTP_HOST"),
+        port: required_env("RIFTTERM_TEST_SFTP_PORT")
             .parse()
-            .expect("NYATERM_TEST_SFTP_PORT must be a valid port"),
+            .expect("RIFTTERM_TEST_SFTP_PORT must be a valid port"),
         host_key_alias: None,
-        username: required_env("NYATERM_TEST_SFTP_USERNAME"),
-        password: Some(required_env("NYATERM_TEST_SFTP_PASSWORD").into()),
+        username: required_env("RIFTTERM_TEST_SFTP_USERNAME"),
+        password: Some(required_env("RIFTTERM_TEST_SFTP_PASSWORD").into()),
         key_auth: None,
         agent_auth: false,
         agent_endpoint: Default::default(),
@@ -84,10 +84,10 @@ fn test_config() -> SshSessionConfig {
 }
 
 #[test]
-#[ignore = "requires NYATERM_TEST_SFTP_* variables and a disposable SFTP directory"]
+#[ignore = "requires RIFTTERM_TEST_SFTP_* variables and a disposable SFTP directory"]
 fn sftp_service_round_trips_file_manager_operations() -> anyhow::Result<()> {
     let service = SftpService::new(test_config());
-    let root = required_env("NYATERM_TEST_SFTP_ROOT")
+    let root = required_env("RIFTTERM_TEST_SFTP_ROOT")
         .trim_end_matches('/')
         .to_string();
     let unique = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
@@ -108,11 +108,11 @@ fn sftp_service_round_trips_file_manager_operations() -> anyhow::Result<()> {
         service.create_file_path(&remote_file, Some(0o640))?;
 
         let saved =
-            service.write_text_file(&remote_file, "hello from NyaTerm\n", None, None, true)?;
+            service.write_text_file(&remote_file, "hello from RiftTerm\n", None, None, true)?;
         anyhow::ensure!(matches!(saved, SftpWriteTextResult::Saved { .. }));
 
         let text = service.read_text_file(&remote_file, 1024)?;
-        anyhow::ensure!(text.content == "hello from NyaTerm\n");
+        anyhow::ensure!(text.content == "hello from RiftTerm\n");
 
         let properties = service.file_properties(&remote_file)?;
         anyhow::ensure!(properties.name == "file2.txt");
@@ -171,7 +171,7 @@ fn sftp_service_round_trips_file_manager_operations() -> anyhow::Result<()> {
     Ok(())
 }
 #[test]
-#[ignore = "requires NYATERM_TEST_SFTP_* variables and a disposable SFTP directory"]
+#[ignore = "requires RIFTTERM_TEST_SFTP_* variables and a disposable SFTP directory"]
 fn shared_copy_engine_preserves_raw_targets_across_source_combinations() -> anyhow::Result<()> {
     use nyaterm_files::file_browser::FileBrowserService;
     use nyaterm_files::remote_file::{FileCopyRequest, RemoteFileService};
@@ -179,7 +179,7 @@ fn shared_copy_engine_preserves_raw_targets_across_source_combinations() -> anyh
     let config = test_config();
     let origin = FileBrowserService::remote(RemoteFileService::new(config.clone()));
     let other_session = FileBrowserService::remote(RemoteFileService::new(config));
-    let root = required_env("NYATERM_TEST_SFTP_ROOT")
+    let root = required_env("RIFTTERM_TEST_SFTP_ROOT")
         .trim_end_matches('/')
         .to_string();
     let remote_root = RemoteFilePath::new(format!(
@@ -260,15 +260,15 @@ fn shared_copy_engine_preserves_raw_targets_across_source_combinations() -> anyh
 
 /// Read-only remote fixtures; every sample downloads into a fresh local directory.
 #[test]
-#[ignore = "requires SFTP credentials, NYATERM_BENCH_LOCAL_ROOT and three prepared remote fixtures"]
+#[ignore = "requires SFTP credentials, RIFTTERM_BENCH_LOCAL_ROOT and three prepared remote fixtures"]
 fn sftp_download_release_benchmark_five_samples() -> anyhow::Result<()> {
     use std::time::Instant;
     let service = SftpService::new(test_config());
-    let local_root = required_env("NYATERM_BENCH_LOCAL_ROOT");
+    let local_root = required_env("RIFTTERM_BENCH_LOCAL_ROOT");
     let fixtures = [
-        required_env("NYATERM_BENCH_FILE"),
-        required_env("NYATERM_BENCH_SMALL_DIR"),
-        required_env("NYATERM_BENCH_MIXED_DIR"),
+        required_env("RIFTTERM_BENCH_FILE"),
+        required_env("RIFTTERM_BENCH_SMALL_DIR"),
+        required_env("RIFTTERM_BENCH_MIXED_DIR"),
     ];
     for (index, fixture) in fixtures.iter().enumerate() {
         let mut samples = Vec::new();

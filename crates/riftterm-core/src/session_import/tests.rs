@@ -1,7 +1,7 @@
 use super::{
     ConnectionType, SessionImportNoticeKind,
     mobaxterm::parse_mobaxterm_content_with_passwords,
-    nyaterm_json::parse_riftterm_json_content,
+    riftterm_json::parse_riftterm_json_content,
     prepare_session_import, read_file_limited,
     windterm::{parse_windterm_content, parse_windterm_target},
     xshell::parse_xsh_content,

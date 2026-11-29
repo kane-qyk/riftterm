@@ -19,7 +19,7 @@ use gpui::{
 use riftterm_core::{AppRuntime, RuntimeMode, uuid};
 use riftterm_terminal::{TerminalScreen, TerminalSnapshot};
 use riftterm_terminal_gpui::{
-    NyaTerminalLayoutCache, precompute_terminal_keyword_highlights, terminal_keyword_rules_key,
+    RiftTerminalLayoutCache, precompute_terminal_keyword_highlights, terminal_keyword_rules_key,
 };
 
 use super::{
@@ -688,7 +688,7 @@ fn enriched_snapshot_keeps_existing_rows_at_the_same_pixel_height() {
 fn real_window_draw_renders_visible_inactive_but_skips_unmounted_surface() {
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let layout_cache = Arc::new(Mutex::new(NyaTerminalLayoutCache::default()));
+    let layout_cache = Arc::new(Mutex::new(RiftTerminalLayoutCache::default()));
     let mut screen = TerminalScreen::default();
     screen.advance_decoded_text(&terminal_test_output_lines(32));
     let snapshot = Arc::new(screen.viewport_snapshot(0));

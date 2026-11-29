@@ -64,7 +64,7 @@ pub(super) fn default_config_dir() -> anyhow::Result<PathBuf> {
 fn default_config_dir_from(executable: &Path, home: Option<&Path>) -> anyhow::Result<PathBuf> {
     let directory = executable
         .parent()
-        .ok_or_else(|| anyhow::anyhow!("cannot resolve NyaTerm executable directory"))?;
+        .ok_or_else(|| anyhow::anyhow!("cannot resolve RiftTerm executable directory"))?;
     if ["riftterm-portable", "portable.flag"]
         .into_iter()
         .any(|marker| directory.join(marker).is_file())
@@ -86,7 +86,7 @@ mod tests {
     #[test]
     fn installed_discovery_uses_the_current_application_flavor() {
         let home = std::path::Path::new("test-home");
-        let executable = std::path::Path::new("test-bin/nyaterm");
+        let executable = std::path::Path::new("test-bin/riftterm");
         assert_eq!(
             default_config_dir_from(executable, Some(home)).unwrap(),
             riftterm_core::runtime::AppRuntime::installed_config_dir(
@@ -116,7 +116,7 @@ mod tests {
             let executable = root.join(if cfg!(windows) {
                 "nyaterm.exe"
             } else {
-                "nyaterm"
+                "riftterm"
             });
             assert_eq!(
                 default_config_dir_from(&executable, None).unwrap(),

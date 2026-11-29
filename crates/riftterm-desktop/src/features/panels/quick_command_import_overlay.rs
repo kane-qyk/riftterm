@@ -73,11 +73,11 @@ impl RiftTermApp {
                         palette,
                         "quick-command-import-json-card",
                         "icons/file/data-object.svg",
-                        t!("quickCommands.importNyaTermJson"),
-                        t!("quickCommands.importNyaTermJsonHint"),
+                        t!("quickCommands.importRiftTermJson"),
+                        t!("quickCommands.importRiftTermJsonHint"),
                         cx.listener(|this, _, window, cx| {
                             this.select_quick_command_import_source(
-                                QuickCommandImportPathPromptKind::NyatermJson,
+                                QuickCommandImportPathPromptKind::RiftTermJson,
                                 window,
                                 cx,
                             );

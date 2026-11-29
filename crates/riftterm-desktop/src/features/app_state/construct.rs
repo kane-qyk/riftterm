@@ -1,4 +1,4 @@
-use super::{RiftTermApp, NyaTermProcessEntities, NyaTermStoreClients};
+use super::{RiftTermApp, RiftTermProcessEntities, RiftTermStoreClients};
 use crate::app_shell::session_hub::SessionHub;
 use crate::features::ai::{
     AiFeatureFocus, AiFeatureInit, AiFeatureState, AiPanel, ai_active_profile_drafts,
@@ -54,13 +54,13 @@ impl RiftTermApp {
     pub(crate) fn from_bootstrap(
         runtime: AppRuntime,
         stores: crate::entities::UiStoreHandles,
-        process_entities: NyaTermProcessEntities,
+        process_entities: RiftTermProcessEntities,
         workspace_init: crate::app_shell::WorkspaceInitSnapshot,
-        store_clients: NyaTermStoreClients,
+        store_clients: RiftTermStoreClients,
         session_hub: SessionHub,
         cx: &mut Context<Self>,
     ) -> Self {
-        let NyaTermProcessEntities {
+        let RiftTermProcessEntities {
             process_state,
             update,
             sync_operations,
@@ -69,7 +69,7 @@ impl RiftTermApp {
         let android_devices = session_hub.android_devices();
         let ssh_connections = session_hub.ssh_connections();
         riftterm_core::warm_terminal_input_tracker();
-        let NyaTermStoreClients {
+        let RiftTermStoreClients {
             ui: store_ui,
             blocking: store_blocking,
         } = store_clients;
@@ -519,14 +519,14 @@ impl RiftTermApp {
         let mut app = Self::from_bootstrap(
             runtime,
             stores,
-            NyaTermProcessEntities::new(
+            RiftTermProcessEntities::new(
                 process_state,
                 update,
                 cx.new(|_| crate::features::plugins::PluginProcess::empty()),
                 Default::default(),
             ),
             workspace_init,
-            NyaTermStoreClients::new(store_ui, store_blocking),
+            RiftTermStoreClients::new(store_ui, store_blocking),
             SessionHub::new(),
             cx,
         );

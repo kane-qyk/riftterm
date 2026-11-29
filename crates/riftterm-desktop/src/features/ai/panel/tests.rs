@@ -364,10 +364,10 @@ fn ai_header_running_transition_notifies_root() {
         );
         assert_eq!(model_after.model_label, "Model B");
 
-        app.ai.set_chat_run_mode(AiMode::Ask, AiAgentKind::Nyaterm);
+        app.ai.set_chat_run_mode(AiMode::Ask, AiAgentKind::RiftTerm);
         let ask = app.ai_header_presentation();
         app.ai
-            .set_chat_run_mode(AiMode::Agent, AiAgentKind::Nyaterm);
+            .set_chat_run_mode(AiMode::Agent, AiAgentKind::RiftTerm);
         let agent = app.ai_header_presentation();
         assert_ne!(ask.mode_label, agent.mode_label);
         assert!(agent.mode_label.contains("RiftTerm"));
@@ -682,7 +682,7 @@ fn narrowest_ai_panel_keeps_context_and_composer_controls_inside() {
     let (app, vcx) = sized_host(&mut cx, root.path(), 309.);
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
-            app.set_ai_run_mode(AiMode::Agent, AiAgentKind::Nyaterm, cx);
+            app.set_ai_run_mode(AiMode::Agent, AiAgentKind::RiftTerm, cx);
         });
     });
     compact_draw(&app, vcx);
@@ -714,7 +714,7 @@ fn execution_mode_menu_opens_from_the_composer_inside_the_panel() {
     let (app, vcx) = sized_host(&mut cx, root.path(), 309.);
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
-            app.set_ai_run_mode(AiMode::Agent, AiAgentKind::Nyaterm, cx);
+            app.set_ai_run_mode(AiMode::Agent, AiAgentKind::RiftTerm, cx);
         });
     });
     compact_draw(&app, vcx);
