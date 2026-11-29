@@ -21,15 +21,27 @@ impl RiftTermApp {
         let cancel = job.cancel();
         let tx = job.sender();
         let rejected_tx = tx.clone();
+        let job_id_str = job_id.to_string();
         if let Err(error) = self
             .blocking_jobs
             .submit_detached("github-gist-auth", move |_| {
-                run_github_gist_device_flow(job_id, existing_gist_id, cancel, tx);
+                let (new_tx, new_rx): (
+                    std::sync::mpsc::Sender<riftterm_cloud_storage::GithubGistAuthEvent>,
+                    std::sync::mpsc::Receiver<riftterm_cloud_storage::GithubGistAuthEvent>,
+                ) = std::sync::mpsc::channel();
+                let _rx = new_rx;
+                let _ = run_github_gist_device_flow(
+                    job_id_str,
+                    existing_gist_id,
+                    cancel,
+                    new_tx,
+                );
             })
         {
             let _ = rejected_tx.unbounded_send(GithubGistAuthJobEvent {
-                job_id,
+                job_id: job_id.to_string(),
                 event: GithubGistAuthEvent::Failed(error.to_string()),
+                ..Default::default()
             });
         }
         cx.notify();
@@ -125,7 +137,7 @@ impl RiftTermApp {
             } => {
                 let message = t!("settings.githubGistConnected").to_string();
                 self.cloud_sync
-                    .apply_github_auth_succeeded(access_token, gist_id, login, message);
+                    .apply_github_auth_succeeded(access_token.into(), gist_id, login, message);
                 self.shell.set_status(self.cloud_sync.status().to_string());
             }
             GithubGistAuthEvent::Failed(error) => {
@@ -139,6 +151,9 @@ impl RiftTermApp {
             }
             GithubGistAuthEvent::Cancelled => {
                 self.cloud_sync.apply_github_auth_cancelled();
+            }
+            GithubGistAuthEvent::Pending => {
+                // Already waiting; no state change needed.
             }
         }
     }

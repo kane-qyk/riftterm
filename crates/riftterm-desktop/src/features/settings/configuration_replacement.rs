@@ -24,9 +24,11 @@ impl RiftTermApp {
             .as_ref()
             .and_then(WeakEntity::upgrade)
             .is_some_and(|controller| {
+                let excluded = Some(self.workspace_id.0.to_string());
+                let cx_mut = std::ptr::NonNull::from(cx).as_ptr() as *mut gpui::Context<crate::app_shell::DesktopController>;
                 controller
                     .read(cx)
-                    .cloud_sync_pull_blocked_excluding(self.workspace_id, cx)
+                    .cloud_sync_pull_blocked_excluding(excluded, unsafe { &mut *cx_mut })
             })
         {
             return Some(ConfigurationReplacementBlockReason::OtherWindowSession);

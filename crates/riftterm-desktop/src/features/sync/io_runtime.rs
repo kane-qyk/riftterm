@@ -61,7 +61,7 @@ impl CloudSyncIoRuntime {
             encoded.as_slice(),
             options
                 .map(|o| o.master_password.expose_secret())
-                .or_else(|| saved_password.as_ref().map(|p| p.expose_secret()))
+                .or_else(|| Some(saved_password.expose_secret()))
                 .unwrap_or_default()
                 .as_bytes(),
         ] {
@@ -103,7 +103,7 @@ impl CloudSyncIoRuntime {
 pub(crate) struct IoScope {
     pub(super) stats: Arc<Mutex<CloudSyncIoStats>>,
     trigger: &'static str,
-    root: bool,
+    root: String,
     outcome: &'static str,
 }
 
@@ -130,7 +130,7 @@ impl IoScope {
 
 impl Drop for IoScope {
     fn drop(&mut self) {
-        if !self.root {
+        if self.root.is_empty() {
             return;
         }
         crate::http::cloud_sync::metrics::end_scope();

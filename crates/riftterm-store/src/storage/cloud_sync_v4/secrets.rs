@@ -7,7 +7,7 @@ use riftterm_core::sync_schema::secrets::{
     EncryptedSecretValue, SecretReference, SecretValueCodec, payload_fields, secret_fields,
 };
 use riftterm_core::sync_schema::{
-    SyncFieldId, SyncProjection, SyncResourceId, SyncValue, SyncValues,
+    SyncFieldId, SyncProjection, SyncResourceId, SyncValue, SyncValueExt, SyncValues,
 };
 use riftterm_core::{CredentialCrypto, SecretString};
 use redb::{ReadableTable, TableDefinition};
@@ -224,7 +224,7 @@ fn attach_source(
             let id = source["id"].as_str().ok_or_else(invalid)?;
             let resource = SyncResourceId::new(*kind, id);
             let payload = plaintext(kind, &source, &crypto, original_token.as_deref())?;
-            let value = SyncValue::new(&payload.0);
+            let value = SyncValue::new_value(&payload.0);
             let reference = codec.reference(&resource, &value)?;
             if !objects.contains_key(&reference.version) {
                 objects.insert(reference.version.clone(), codec.seal(&resource, &value)?);
@@ -270,7 +270,7 @@ fn attach_source(
         if version != &object.reference.version {
             return Err(invalid());
         }
-        let payload = SecretJson(codec.open(&object.reference, object)?.decode()?);
+        let payload = SecretJson(codec.open(&object.reference, object)?.decode(object)?);
         // Keep existing local ciphertext byte for byte. A reference matches a
         // local value only after deriving its keyed version from decrypted data.
         if materializations.get(version).is_some() {
@@ -411,14 +411,14 @@ pub(super) fn persist(
 
 pub(super) fn journal_field(key: &str) -> Option<SyncFieldId> {
     if let Some(id) = key.strip_prefix(CONNECTION_PASSWORD_PREFIX) {
-        return Some(SyncFieldId::new(
+        return Some(SyncFieldId::new_with(
             SyncResourceId::new("inline_secret", format!("connection/{id}")),
             "value",
         ));
     }
     VAULTS.iter().find_map(|(kind, _, prefix)| {
         key.strip_prefix(prefix)
-            .map(|id| SyncFieldId::new(SyncResourceId::new(*kind, id), "value"))
+            .map(|id| SyncFieldId::new_with(SyncResourceId::new(*kind, id), "value"))
     })
 }
 
@@ -440,7 +440,7 @@ pub(super) fn bound_edits(
     let mut edits = Vec::new();
     if let Some(id) = key.strip_prefix(crate::storage::PROXY_PREFIX) {
         if before.0.get("password") != after.0.get("password") {
-            edits.push(SyncFieldId::new(
+            edits.push(SyncFieldId::new_with(
                 SyncResourceId::new("inline_secret", format!("proxy/{id}")),
                 "value",
             ));
@@ -464,7 +464,7 @@ pub(super) fn bound_edits(
                     records.iter().find(|record| record["id"] == id).map(|record| json!({"api_key":record.get("api_key"),"extra_headers":record.get("extra_headers")}))
                 };
                 if find(&old) != find(&next) {
-                    edits.push(SyncFieldId::new(
+                    edits.push(SyncFieldId::new_with(
                         SyncResourceId::new("ai_secret", format!("{collection}/{id}")),
                         "value",
                     ));

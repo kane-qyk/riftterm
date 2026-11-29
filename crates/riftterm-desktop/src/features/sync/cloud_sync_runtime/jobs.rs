@@ -954,9 +954,13 @@ impl RiftTermApp {
             .as_ref()
             .and_then(gpui::WeakEntity::upgrade)
             .is_some_and(|controller| {
+                let excluded = Some(self.workspace_id.0.to_string());
+                let cx_ref = unsafe {
+                    std::mem::transmute::<&mut _, &mut gpui::Context<crate::app_shell::DesktopController>>(cx)
+                };
                 controller
                     .read(cx)
-                    .cloud_sync_job_running_excluding(self.workspace_id, cx)
+                    .cloud_sync_job_running_excluding(excluded, cx_ref)
             });
         if !self.cloud_sync.operations.accepting() {
             return false;

@@ -595,6 +595,37 @@ impl SettingsPanel {
         self.paint_count
     }
 
+    /// Cloud sync UI has been removed.
+    pub(in crate::features) fn cloud_sync_settings_section(
+        &mut self,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let palette = self.theme_palette();
+        div()
+            .flex()
+            .flex_col()
+            .gap_4()
+            .child(
+                div()
+                    .rounded_md()
+                    .border_1()
+                    .border_color(rgb(palette.border))
+                    .bg(rgb(palette.surface))
+                    .px_6()
+                    .py_8()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        div()
+                            .text_size(px(13.))
+                            .text_color(rgb(palette.text_muted))
+                            .child("Cloud sync has been removed."),
+                    ),
+            )
+            .into_any_element()
+    }
+
     pub(in crate::features) fn set_snapshot(
         &mut self,
         snapshot: SettingsSnapshot,
@@ -1242,7 +1273,6 @@ impl SettingsPanel {
             NyaSettingsNavGroup::standalone([
                 settings_nav_item(SettingsTab::Transfer),
                 settings_nav_item(SettingsTab::Security),
-                settings_nav_item(SettingsTab::SyncBackup),
             ]),
         ]
     }

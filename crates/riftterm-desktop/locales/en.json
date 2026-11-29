@@ -3486,6 +3486,8 @@
     "syncProvider": "Provider",
     "syncProviderConfig": "Provider Configuration",
     "syncProviderConfigDesc": "Configure the remote storage used by cloud sync.",
+    "cloudSyncDisabled": "Cloud sync has been disabled.",
+    "cloudSyncConfigRetained": "Configuration is retained and can be re-enabled at any time.",
     "syncProviderDesc": "Choose a cloud sync storage service.",
     "syncProviderPullFailed": "Cloud sync pull failed: %{detail}.",
     "syncProviderPullStarted": "Provider cloud sync pull started.",

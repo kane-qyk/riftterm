@@ -475,7 +475,8 @@ impl RiftTermApp {
                     store.load_translation_settings()?
                 };
                 let saved_cloud_sync_settings = if cloud_changed {
-                    store.save_cloud_sync_settings(cloud_sync_settings)?
+                    store.save_cloud_sync_settings(cloud_sync_settings)?;
+                    store.load_cloud_sync_settings()?
                 } else {
                     store.load_cloud_sync_settings()?
                 };

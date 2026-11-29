@@ -7,6 +7,30 @@ use riftterm_core::{
 };
 use riftterm_store::{StoreBlockingClient, StoreDomain};
 
+/// Thin adapter for CloudTokenSink that uses the store directly.
+struct CloudTokenSinkAdapter {
+    token_store: StoreBlockingClient,
+}
+
+impl crate::http::cloud_sync::CloudTokenSink for CloudTokenSinkAdapter {
+    fn save_token(&mut self, token: &str) {
+        let token = token.to_string();
+        let store = self.token_store.clone();
+        let _ = store.request_fn(StoreDomain::CloudSync, move |store| {
+            let update = riftterm_core::cloud_sync::credentials::CloudCredentialUpdate {
+                provider: Default::default(),
+                client_id: None,
+                client_secret: None,
+                expected_access_token: None,
+                expected_refresh_token: None,
+                access_token: riftterm_core::SecretString::from(token),
+                refresh_token: None,
+            };
+            store.update_cloud_credentials(&update)
+        });
+    }
+}
+
 macro_rules! with_provider_remote {
     ($store:expr, $settings:ident, $options:expr, $label:expr, $remote:ident, $caches:ident, $body:block) => {{
         let fresh = $store
@@ -30,21 +54,9 @@ macro_rules! with_provider_remote {
         let $caches = io.caches($store, $settings, $options)?;
 
         let token_store = $store.clone();
-        let token_sink: crate::http::cloud_sync::CloudTokenSink =
-            std::sync::Arc::new(move |update| {
-                let result = token_store
-                    .request_fn(StoreDomain::CloudSync, move |store| {
-                        store.update_cloud_credentials(&update)
-                    })
-                    .map_err(|_| CloudSyncError::CredentialPersistence)?;
-                match result {
-                    riftterm_core::cloud_sync::credentials::CredentialUpdateResult::Applied => {
-                        Ok(())
-                    }
-                    riftterm_core::cloud_sync::credentials::CredentialUpdateResult::Superseded => {
-                        Err(CloudSyncError::CredentialsChanged)
-                    }
-                }
+        let token_sink: std::sync::Arc<dyn crate::http::cloud_sync::CloudTokenSink> =
+            std::sync::Arc::new(CloudTokenSinkAdapter {
+                token_store: token_store,
             });
         let result = (|| {
             let backend: Box<dyn CloudSyncRemote> = match $settings.provider.as_str() {

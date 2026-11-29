@@ -12,7 +12,11 @@ const LEGACY_PANELS: [(&str, &str, bool); 6] = [
 ];
 
 pub fn default_hidden_items() -> Vec<String> {
-    vec!["gpuMonitor".into(), "ascendNpuMonitor".into()]
+    vec![
+        "gpuMonitor".into(),
+        "ascendNpuMonitor".into(),
+        "syncBackupHistory".into(),
+    ]
 }
 
 /// Validate before changing the document. The marker travels with the layout so

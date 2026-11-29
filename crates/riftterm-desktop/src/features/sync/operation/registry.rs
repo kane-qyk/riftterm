@@ -41,6 +41,12 @@ struct Registration {
     stopping: Arc<AtomicBool>,
 }
 
+impl std::fmt::Debug for CloudSyncOperationRegistry {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CloudSyncOperationRegistry").finish()
+    }
+}
+
 impl CloudSyncOperationRegistry {
     pub(crate) fn replacement_gate(
         &self,

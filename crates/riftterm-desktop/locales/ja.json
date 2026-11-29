@@ -3474,6 +3474,8 @@
     "syncProvider": "プロバイダー",
     "syncProviderConfig": "プロバイダー構成",
     "syncProviderConfigDesc": "クラウド同期で使用するリモートストレージを設定します。",
+    "cloudSyncDisabled": "クラウド同期が無効になっています。",
+    "cloudSyncConfigRetained": "設定は保持されており、いつでも有効にできます。",
     "syncProviderDesc": "クラウド同期用のストレージサービスを選択します。",
     "syncPullNow": "今すぐプル",
     "syncPullSuccess": "スナップショットをダウンロードしました。",

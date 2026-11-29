@@ -505,8 +505,8 @@ fn decrypt_cause(
     master_password: &str,
 ) -> SnapshotUnreadableCause {
     match local_store.verify_master_password(master_password) {
-        Ok(Some(true)) => SnapshotUnreadableCause::PayloadNotAuthentic,
-        Ok(Some(false)) => SnapshotUnreadableCause::MasterPasswordMismatch,
+        Ok(true) => SnapshotUnreadableCause::PayloadNotAuthentic,
+        Ok(false) => SnapshotUnreadableCause::MasterPasswordMismatch,
         _ => SnapshotUnreadableCause::Unknown,
     }
 }

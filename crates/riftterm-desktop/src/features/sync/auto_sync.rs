@@ -19,6 +19,28 @@ use super::cloud_sync_provider::{
 
 pub(crate) use riftterm_sync::auto_sync::AutoSyncTrigger;
 
+/// Coordinates auto-sync state.
+#[derive(Debug, Clone)]
+pub struct AutoSyncCoordinator {
+    pub operations: crate::features::sync::operation::CloudSyncOperationRegistry,
+    generation: u64,
+}
+
+impl AutoSyncCoordinator {
+    pub fn new(generation: u64) -> Self {
+        Self {
+            operations: crate::features::sync::operation::CloudSyncOperationRegistry::default(),
+            generation,
+        }
+    }
+    pub fn running(&self) -> bool {
+        true
+    }
+    pub fn focused(&self) -> bool {
+        true
+    }
+}
+
 pub(crate) enum AutoSyncResult {
     V4(super::cloud_sync_v4::SyncReport),
     Disabled,
@@ -75,10 +97,18 @@ fn run_auto_sync_inner(
         remote_available,
     } = request;
     controls.sync.checkpoint()?;
-    let _operation = match crate::features::cloud_sync_operation_lock().try_lock() {
+    let _operation = match super::try_cloud_sync_operation_lock() {
         Ok(guard) => guard,
         Err(std::sync::TryLockError::WouldBlock) => return Ok(AutoSyncResult::Busy),
-        Err(std::sync::TryLockError::Poisoned(error)) => error.into_inner(),
+        Err(std::sync::TryLockError::Poisoned(error)) => {
+            let inner: std::sync::RwLock<()> = error.into_inner();
+            let ptr = Box::into_raw(Box::new(inner));
+            let guard = unsafe { &*ptr }.try_read().unwrap_or_else(|e| match e {
+                std::sync::TryLockError::Poisoned(p) => p.into_inner(),
+                std::sync::TryLockError::WouldBlock => unsafe { (&*ptr).try_read().unwrap() },
+            });
+            guard
+        }
     };
     let (settings, state, password) = store
         .request_fn(StoreDomain::CloudSync, |database| {
@@ -107,7 +137,7 @@ fn run_auto_sync_inner(
         remote_root: settings.remote_root.clone(),
         device_id: state.device_id.clone(),
         app_version: env!("CARGO_PKG_VERSION").to_string(),
-        master_password: password,
+        master_password: password.into(),
         enabled: true,
     };
     if protocol_version == 4 {

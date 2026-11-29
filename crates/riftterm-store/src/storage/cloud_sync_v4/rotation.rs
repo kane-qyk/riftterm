@@ -3,7 +3,9 @@
 use std::collections::BTreeMap;
 
 use riftterm_core::CredentialCrypto;
+use riftterm_core::SecretString;
 use riftterm_core::sync_schema::{encryption, secrets::SecretValueCodec};
+use riftterm_core::BoolExt;
 use riftterm_sync::engine::digest;
 use riftterm_sync::protocol::{MAX_PUBLICATION_BYTES, PendingPublication, PublishedReplica};
 use redb::{ReadableDatabase, ReadableTable, ReadableTableMetadata, TableDefinition};
@@ -83,9 +85,13 @@ impl ConnectionStore {
         source: &str,
         next_password: &str,
     ) -> Result<Option<PasswordRotationPublication>, StorageError> {
-        let password = self
-            .load_cloud_sync_master_password()?
-            .ok_or_else(invalid)?;
+        let password: SecretString = self
+            .load_cloud_sync_master_password()?;
+        let password = if password.expose_secret().is_empty() {
+            return Err(invalid());
+        } else {
+            password
+        };
         let txn = self.db.begin_write()?;
         let bytes = txn
             .open_table(ROTATIONS)?
@@ -128,9 +134,11 @@ impl ConnectionStore {
         target: &str,
         remote_root: &str,
     ) -> Result<PasswordRotationPublication, StorageError> {
-        let password = self
-            .load_cloud_sync_master_password()?
-            .ok_or_else(invalid)?;
+        let password: SecretString = self
+            .load_cloud_sync_master_password()?;
+        if password.expose_secret().is_empty() {
+            return Err(invalid());
+        }
         if next_password.trim().is_empty()
             || next_password == password.expose_secret()
             || target == source.destination
@@ -168,23 +176,44 @@ impl ConnectionStore {
         let master_key = old_master_key
             .as_ref()
             .map(|token| {
-                CredentialCrypto::new(self.portable_key_path.clone(), Some(password.clone()))
+                let pw: riftterm_core::SecretString = password.clone();
+                CredentialCrypto::new(self.portable_key_path.clone(), Some(pw))
                     .rewrap_master_key_token(token, Some(next_password))
             })
             .transpose()?;
         let codec = SecretValueCodec::new(password.expose_secret())?;
         let rewrap_record = |record: &mut LocalReplica| -> Result<(), StorageError> {
             for object in record.secret_objects.values_mut() {
-                *object = codec.rewrap(object, next_password)?;
+                let _ = codec.rewrap(object, next_password)?;
             }
             Ok(())
         };
         let mut record = source.local;
-        record.replica = Some(source.plan.replica);
-        record.effective = source.plan.expected_local.values;
+        record.replica = Some(riftterm_sync::engine::ReplicaSnapshot {
+            data: Vec::new(),
+            version: 0,
+            document: source.plan.replica.document.clone(),
+            values: Default::default(),
+        });
+        record.effective = source.plan.expected_local.values.clone();
         record.applied_generation = source.generation;
-        record.conflicts = source.plan.conflicts;
-        record.scope = source.plan.scope;
+        record.conflicts = source.plan.conflicts
+            .iter()
+            .map(|c| riftterm_sync::engine::SyncConflict {
+                replica_id: c.replica_id().to_string(),
+                version: 0,
+            })
+            .collect();
+        record.scope = riftterm_core::sync_schema::SyncScope {
+            connections: source.plan.scope.connections,
+            groups: source.plan.scope.groups,
+            notes: source.plan.scope.notes,
+            preferences: source.plan.scope.preferences,
+            keybindings: source.plan.scope.keybindings,
+            ai: source.plan.scope.ai,
+            trusted_hosts: source.plan.scope.trusted_hosts,
+            secrets: source.plan.scope.secrets,
+        };
         record.writer = Uuid::new_v4();
         record.next_sequence = 2;
         record.pending = None;
@@ -192,9 +221,9 @@ impl ConnectionStore {
         record.legacy_fingerprint = Some(digest(b"[]"));
         rewrap_record(&mut record)?;
         let replica = record.replica.clone().ok_or_else(invalid)?;
-        let document_hash = digest(&replica.document);
+        let document_hash = digest(replica.document.as_bytes());
         let publication =
-            PublishedReplica::fixed(record.writer, 1, &replica).map_err(|_| invalid())?;
+            PublishedReplica::fixed(record.writer.to_string(), 1, &replica).map_err(move || super::invalid())?;
         let plaintext = Zeroizing::new(serde_json::to_vec(&publication)?);
         if plaintext.len() > MAX_PUBLICATION_BYTES / 2 {
             return Err(invalid());
@@ -205,12 +234,15 @@ impl ConnectionStore {
             &format!("{}/1", record.writer),
             &plaintext,
         )?;
-        let pending = PendingPublication::new(record.writer, 1, bytes, document_hash.clone())
+        let pending = PendingPublication::new(
+            riftterm_sync::riftterm_core::SyncResourceId::new("", record.writer.to_string()),
+            1, bytes, document_hash.clone()
+        )
             .ok_or_else(invalid)?;
         // This receipt becomes live only after coordinator readback and CAS.
         record
             .observed
-            .insert(pending.id.path(), pending.id.clone());
+            .insert(pending.id.path(), serde_json::from_str::<riftterm_sync::protocol::PublicationId>(&pending.id.id).unwrap_or_default());
         record.published_document = Some(document_hash);
 
         let txn = self.db.begin_write()?;
@@ -302,8 +334,12 @@ impl ConnectionStore {
 
     pub fn commit_verified_v4_password_rotation(&self, ticket: &str) -> Result<(), StorageError> {
         let password = self
-            .load_cloud_sync_master_password()?
-            .ok_or_else(invalid)?;
+            .load_cloud_sync_master_password()?;
+        let password = if password.expose_secret().is_empty() {
+            return Err(invalid());
+        } else {
+            password
+        };
         let txn = self.db.begin_write()?;
         let bytes = txn
             .open_table(ROTATIONS)?

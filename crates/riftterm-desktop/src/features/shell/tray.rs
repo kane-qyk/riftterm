@@ -269,9 +269,9 @@ impl RiftTermApp {
                 self.persist_ui_layout();
             }
             TrayAction::SyncHistory => {
-                self.ensure_panel_open(NavItem::SyncBackupHistory, cx);
+                // Cloud sync panel is retired; still open the side panel if requested.
+                self.ensure_panel_open(NavItem::ActiveSessions, cx);
                 self.persist_ui_layout();
-                self.queue_cloud_sync_history_refresh(None, cx);
             }
             TrayAction::Settings => self.open_page(NavItem::Settings, cx),
             TrayAction::MinimizeMode => self.toggle_minimize_to_tray_from_tray(cx),
@@ -534,7 +534,7 @@ mod tests {
         cx.update_entity(&app, |app, cx| {
             for multi_open in [false, true] {
                 app.shell.panels.multi_open = multi_open;
-                for item in [NavItem::ActiveSessions, NavItem::SyncBackupHistory] {
+                for item in [NavItem::ActiveSessions, NavItem::CommandHistory] {
                     app.ensure_panel_open(item, cx);
                     app.ensure_panel_open(item, cx);
                     assert!(
@@ -544,7 +544,7 @@ mod tests {
                 }
             }
             app.shell.panels.set_open_mode(PanelOpenMode::Floating);
-            for item in [NavItem::ActiveSessions, NavItem::SyncBackupHistory] {
+            for item in [NavItem::ActiveSessions, NavItem::CommandHistory] {
                 let side = app.panel_side_for_item(item).unwrap_or(PanelSide::Right);
                 app.ensure_panel_open(item, cx);
                 app.ensure_panel_open(item, cx);

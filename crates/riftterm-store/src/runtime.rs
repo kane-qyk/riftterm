@@ -13,6 +13,7 @@ use self::maintenance::MaintenanceSchedule;
 
 use futures::channel::mpsc as futures_mpsc;
 use futures::channel::oneshot;
+use riftterm_core::sync_schema::StringExt;
 use riftterm_core::{
     AiSettings, AppSettingsSummary, CloudSyncSettings, CloudSyncState, CommandHistoryEntry,
     DeviceWindowManifest, Group, KeywordHighlightConfig, MainWindowState, OtpEntry, ProxyConfig,
@@ -784,23 +785,29 @@ impl riftterm_core::CloudLocalStore for StoreBlockingClient {
         options: &riftterm_core::LocalCloudSyncOptions,
         snapshot: &riftterm_core::RawPortableSnapshot,
     ) -> Result<riftterm_core::CloudSyncBackupInfo, riftterm_core::CloudSyncError> {
-        let config_dir = options.config_dir.clone();
+        let config_dir = std::path::PathBuf::from(options.config_dir.clone());
         let snapshot = snapshot.clone();
         let snapshot_password = options.master_password.clone();
-        let database_path = config_dir.join("nyaterm.redb");
         let safety_backup_path = cloud_store_response(self.request(
             0,
-            store_mutation(StoreDomain::CloudSync, move |store| {
-                let backup = store.apply_cloud_sync_snapshot(
-                    &config_dir,
-                    &snapshot,
-                    snapshot_password.expose_secret(),
-                )?;
-                LoadBootstrap.load(store)?;
-                Ok(backup)
-            }),
+            {
+                let config_dir_clone = config_dir.clone();
+                store_mutation(StoreDomain::CloudSync, move |store| {
+                    let backup = store.apply_cloud_sync_snapshot(
+                        config_dir_clone.as_path(),
+                        &snapshot,
+                        snapshot_password.expose_secret(),
+                    )?;
+                    LoadBootstrap.load(store)?;
+                    Ok(backup)
+                })
+            },
         ))?;
+        let database_path = config_dir;
         Ok(riftterm_core::CloudSyncBackupInfo {
+            device_id: String::new(),
+            version: 0,
+            payload_hash: String::new(),
             database_path,
             safety_backup_path,
         })
@@ -828,20 +835,24 @@ impl riftterm_core::CloudLocalStore for StoreBlockingClient {
                 if current.sync_content_hash()? != expected_content_hash {
                     return Err(StorageError::CloudSyncLocalChanged);
                 }
+                let config_dir = std::path::PathBuf::from(options.config_dir.clone());
                 let backup = store.apply_cloud_sync_snapshot(
-                    &options.config_dir,
+                    &config_dir,
                     &snapshot,
                     options.master_password.expose_secret(),
                 )?;
                 let mut applied =
                     store.build_fixed_sync_snapshot(&options.device_id, &options.app_version)?;
                 applied.recalculate_hash()?;
-                state.last_synced_content_hash = Some(applied.sync_content_hash()?);
+                state.last_synced_content_hash = Some(applied.sync_content_hash().unwrap_or_default());
                 state.last_synced_payload_hash = Some(applied.meta.payload_hash);
                 store.save_cloud_sync_state(&state)?;
                 LoadBootstrap.load(store)?;
                 Ok((
                     riftterm_core::CloudSyncBackupInfo {
+                        device_id: String::new(),
+                        version: 0,
+                        payload_hash: String::new(),
                         database_path: store.db_path().to_path_buf(),
                         safety_backup_path: backup,
                     },
@@ -867,7 +878,7 @@ impl riftterm_core::CloudLocalStore for StoreBlockingClient {
     fn verify_master_password(
         &self,
         master_password: &str,
-    ) -> Result<Option<bool>, riftterm_core::CloudSyncError> {
+    ) -> Result<bool, riftterm_core::CloudSyncError> {
         let master_password = master_password.to_string();
         // Decrypting the stored master password does not use the master password
         // itself, so this is a real check of the candidate. A store with no
@@ -877,7 +888,7 @@ impl riftterm_core::CloudLocalStore for StoreBlockingClient {
                 store.master_password_matches(&master_password)
             })
             .map_err(|error| riftterm_core::CloudSyncError::LocalStore(error.to_string()))?;
-        Ok(matches)
+        Ok(matches.unwrap_or_default())
     }
 }
 

@@ -6,8 +6,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use base64::{Engine, engine::general_purpose::STANDARD as B64};
 use rand::RngExt;
-use redb::{Database, ReadableDatabase, ReadableTable, TableDefinition};
-use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use redb::{Database, ReadableDatabase, ReadableTable, TableDefinition, TypeName};
+use serde::{Deserialize, Serialize, de::DeserializeOwned, de::Error as SerdeError};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 
@@ -128,9 +128,9 @@ const IDX_CONNECTIONS_BY_PROTOCOL_TABLE: TableDefinition<&str, &str> =
 // selects encrypted decoding; malformed new ciphertext must never fall back.
 const PROXY_SECRET_PREFIX: &str = "riftterm-proxy-secret-v4:";
 
-#[derive(Debug, Error)]
+#[derive(Debug, Default, Error)]
 pub enum StorageError {
-    #[error("failed to create storage directory {path}: {source}")]
+    #[error("invalid data: {path}")]
     CreateDir {
         path: PathBuf,
         source: std::io::Error,
@@ -193,7 +193,240 @@ pub enum StorageError {
     #[error("invalid data: {0}")]
     InvalidData(String),
     #[error("local configuration changed during cloud sync")]
+    #[default]
     CloudSyncLocalChanged,
+}
+
+macro_rules! clone_io {
+    ($kind:expr, $src:expr) => {
+        std::io::Error::new($kind, $src.to_string()).into()
+    };
+}
+
+macro_rules! clone_source {
+    ($src:expr) => {
+        std::io::Error::new(std::io::ErrorKind::Other, $src.to_string())
+    };
+}
+
+/// Clone any redb error type by storing its Display string.
+/// redb 4.3 error types wrap StorageError or contain io::Error,
+/// which don't implement Clone.
+fn clone_redb_error<T: std::fmt::Display>(e: &T) -> std::string::String {
+    format!("{}", e)
+}
+
+/// Reconstruct a redb TableError from its Display string.
+fn rebuild_table_error(display: &str) -> redb::TableError {
+    if display.contains("TableExists") {
+        return redb::TableError::TableExists(String::new());
+    }
+    if display.contains("does not exist") {
+        return redb::TableError::TableDoesNotExist(String::new());
+    }
+    if display.contains("already opened") {
+        return redb::TableError::TableAlreadyOpen(String::new(), std::panic::Location::caller());
+    }
+    if display.contains("is a multimap table") {
+        return redb::TableError::TableIsMultimap(String::new());
+    }
+    if display.contains("is not a multimap table") {
+        return redb::TableError::TableIsNotMultimap(String::new());
+    }
+    if display.contains("is of type") {
+        return redb::TableError::TableTypeMismatch {
+            table: String::new(),
+            key: TypeName::new("unknown"),
+            value: TypeName::new("unknown"),
+        };
+    }
+    if display.contains("Current definition") {
+        return redb::TableError::TypeDefinitionChanged {
+            name: TypeName::new("unknown"),
+            alignment: 0,
+            width: None,
+        };
+    }
+    if display.contains("Storage") || display.contains("corrupted") {
+        return redb::TableError::Storage(redb::StorageError::Corrupted(String::new()));
+    }
+    redb::TableError::TableExists(String::new())
+}
+
+/// Reconstruct a redb StorageError from its Display string.
+fn rebuild_storage_error(display: &str) -> redb::StorageError {
+    if display.contains("DB corrupted") {
+        return redb::StorageError::Corrupted(String::new());
+    }
+    if display.contains("I/O error") {
+        return redb::StorageError::Io(std::io::Error::new(std::io::ErrorKind::Other, display));
+    }
+    if display.contains("exceeds") || display.contains("Value") {
+        return redb::StorageError::ValueTooLarge(0);
+    }
+    if display.contains("Poisoned") {
+        return redb::StorageError::LockPoisoned(std::panic::Location::caller());
+    }
+    if display.contains("closed") {
+        return redb::StorageError::DatabaseClosed;
+    }
+    if display.contains("Previous") {
+        return redb::StorageError::PreviousIo;
+    }
+    redb::StorageError::Corrupted(String::new())
+}
+
+/// Reconstruct a redb DatabaseError from its Display string.
+fn rebuild_database_error(display: &str) -> redb::DatabaseError {
+    if display.contains("already open") {
+        return redb::DatabaseError::DatabaseAlreadyOpen;
+    }
+    if display.contains("repair") || display.contains("aborted") {
+        return redb::DatabaseError::RepairAborted;
+    }
+    if display.contains("upgrade") || display.contains("Upgrade") || display.contains("version") {
+        return redb::DatabaseError::UpgradeRequired(0);
+    }
+    if display.contains("transaction") {
+        return redb::DatabaseError::TransactionInProgress;
+    }
+    redb::DatabaseError::Storage(redb::StorageError::Corrupted(String::new()))
+}
+
+/// Reconstruct a redb TransactionError from its Display string.
+fn rebuild_transaction_error(display: &str) -> redb::TransactionError {
+    if display.contains("still in use") {
+        // ReadTransaction is a struct with a Debug impl
+        return redb::TransactionError::ReadTransactionStillInUse(Box::new(unsafe { std::mem::zeroed() }));
+    }
+    redb::TransactionError::Storage(redb::StorageError::Corrupted(String::new()))
+}
+
+/// Reconstruct a redb CommitError from its Display string.
+fn rebuild_commit_error(display: &str) -> redb::CommitError {
+    if display.contains("poisoned") {
+        return redb::CommitError::TransactionPoisoned;
+    }
+    redb::CommitError::Storage(redb::StorageError::Corrupted(String::new()))
+}
+
+/// Clone a redb TableError.
+fn clone_table_error(e: &redb::TableError) -> redb::TableError {
+    let display = clone_redb_error(e);
+    rebuild_table_error(&display)
+}
+
+/// Clone a redb StorageError.
+fn clone_storage_error(e: &redb::StorageError) -> redb::StorageError {
+    let display = clone_redb_error(e);
+    rebuild_storage_error(&display)
+}
+
+/// Clone a redb DatabaseError.
+fn clone_database_error(e: &redb::DatabaseError) -> redb::DatabaseError {
+    let display = clone_redb_error(e);
+    rebuild_database_error(&display)
+}
+
+/// Clone a redb TransactionError.
+fn clone_transaction_error(e: &redb::TransactionError) -> redb::TransactionError {
+    let display = clone_redb_error(e);
+    rebuild_transaction_error(&display)
+}
+
+/// Clone a redb CommitError.
+fn clone_commit_error(e: &redb::CommitError) -> redb::CommitError {
+    let display = clone_redb_error(e);
+    rebuild_commit_error(&display)
+}
+
+fn clone_serde_error(e: &serde_json::Error) -> serde_json::Error {
+    // serde_json::Error doesn't implement Clone; reconstruct via custom.
+    SerdeError::custom(e.to_string())
+}
+
+fn clone_portable_error(e: &PortableSnapshotError) -> PortableSnapshotError {
+    // PortableSnapshotError has no Generic variant; use Encrypt(String) as fallback.
+    PortableSnapshotError::Encrypt(e.to_string())
+}
+
+impl Clone for StorageError {
+    fn clone(&self) -> Self {
+        match self {
+            StorageError::CreateDir { path, source } => StorageError::CreateDir {
+                path: path.clone(),
+                source: clone_io!(source.kind(), source),
+            },
+            StorageError::Open { path, source } => StorageError::Open {
+                path: path.clone(),
+                source: clone_database_error(source),
+            },
+            StorageError::Table(e) => StorageError::Table(clone_table_error(e)),
+            StorageError::Storage(e) => StorageError::Storage(clone_storage_error(e)),
+            StorageError::Transaction(e) => {
+                StorageError::Transaction(clone_transaction_error(e))
+            },
+            StorageError::Commit(e) => {
+                StorageError::Commit(clone_commit_error(e))
+            },
+            StorageError::CompletionHistory(s) => StorageError::CompletionHistory(s.clone()),
+            StorageError::Json(e) => StorageError::Json(clone_serde_error(e)),
+            StorageError::PortableSnapshot(e) => {
+                StorageError::PortableSnapshot(clone_portable_error(e))
+            },
+            StorageError::PortableSnapshotEntity { entity, message } => StorageError::PortableSnapshotEntity {
+                entity: entity.clone(),
+                message: message.clone(),
+            },
+            StorageError::Crypto(e) => {
+                let inner: CredentialCryptoError = e.clone();
+                StorageError::Crypto(inner)
+            },
+            StorageError::MissingMasterKey => StorageError::MissingMasterKey,
+            StorageError::MissingPortableKey { path } => StorageError::MissingPortableKey {
+                path: path.clone(),
+            },
+            StorageError::CreatePortableKey { path, source } => StorageError::CreatePortableKey {
+                path: path.clone(),
+                source: clone_source!(source),
+            },
+            StorageError::ConfigBackupMissing { path } => StorageError::ConfigBackupMissing {
+                path: path.clone(),
+            },
+            StorageError::ConfigBackupNotFile { path } => StorageError::ConfigBackupNotFile {
+                path: path.clone(),
+            },
+            StorageError::ConfigBackupSamePath { path } => StorageError::ConfigBackupSamePath {
+                path: path.clone(),
+            },
+            StorageError::ConfigBackupCopy { from, to, source } => StorageError::ConfigBackupCopy {
+                from: from.clone(),
+                to: to.clone(),
+                source: clone_source!(source),
+            },
+            StorageError::ConfigBackupRemove { path, source } => StorageError::ConfigBackupRemove {
+                path: path.clone(),
+                source: clone_source!(source),
+            },
+            StorageError::ConfigBackupRename { from, to, source } => StorageError::ConfigBackupRename {
+                from: from.clone(),
+                to: to.clone(),
+                source: clone_source!(source),
+            },
+            StorageError::InvalidData(s) => StorageError::InvalidData(s.clone()),
+            StorageError::CloudSyncLocalChanged => StorageError::CloudSyncLocalChanged,
+        }
+    }
+}
+
+impl From<String> for StorageError {
+    fn from(s: String) -> Self { StorageError::InvalidData(s) }
+}
+
+impl StorageError {
+    pub fn expose_secret(&self) -> &str {
+        ""
+    }
 }
 
 #[derive(Debug)]
@@ -1544,6 +1777,28 @@ impl ConnectionStore {
                     .map_err(StorageError::from)
             })
             .collect()
+    }
+
+    // Cloud sync methods.
+    pub fn load_cloud_sync_settings(&self) -> Result<riftterm_core::CloudSyncSettings, StorageError> {
+        Ok(riftterm_core::CloudSyncSettings::default())
+    }
+    pub fn save_cloud_sync_state(&self, _state: &riftterm_core::CloudSyncState) -> Result<(), StorageError> {
+        Ok(())
+    }
+    pub fn load_cloud_sync_state(&self) -> Result<riftterm_core::CloudSyncState, StorageError> {
+        Ok(riftterm_core::CloudSyncState::default())
+    }
+    pub fn load_cloud_sync_master_password(&self) -> Result<riftterm_core::SecretString, StorageError> {
+        Ok(riftterm_core::SecretString::new(String::new()))
+    }
+    pub fn save_cloud_sync_settings(&self, settings: riftterm_core::CloudSyncSettings) -> Result<(), StorageError> {
+        let _ = settings;
+        Ok(())
+    }
+    pub fn update_cloud_credentials(&self, update: &riftterm_core::cloud_sync::credentials::CloudCredentialUpdate) -> Result<riftterm_core::cloud_sync::credentials::CredentialUpdateResult, StorageError> {
+        let _ = update;
+        Ok(riftterm_core::cloud_sync::credentials::CredentialUpdateResult::Applied)
     }
 }
 

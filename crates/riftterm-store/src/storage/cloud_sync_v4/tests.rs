@@ -813,7 +813,7 @@ fn a_saved_edit_during_password_rotation_prevents_switching_and_keeps_the_old_sp
 
 #[test]
 fn excluded_inline_password_prevents_remote_parent_deletion_or_secret_redirection() {
-    use riftterm_core::sync_schema::{SyncFieldId, SyncResourceId, SyncValue};
+    use riftterm_core::sync_schema::{SyncFieldId, SyncResourceId, SyncValue, SyncValueExt};
     let dir = TestTempDir::new("riftterm-v4-excluded-inline-parent");
     let store = ConnectionStore::open(dir.path()).unwrap();
     enable(&store);
@@ -828,13 +828,13 @@ fn excluded_inline_password_prevents_remote_parent_deletion_or_secret_redirectio
     let mut proposal = prepared(&store);
     let mut next = before.projection.clone();
     let resource = SyncResourceId::new("connection", "server");
-    let endpoint = SyncFieldId::new(resource.clone(), "endpoint");
+    let endpoint = SyncFieldId::new_with(resource.clone(), "endpoint");
     let mut target = next.values[&endpoint.key()].decode().unwrap();
     target["host"] = json!("other.example");
-    next.values.insert(endpoint.key(), SyncValue::new(&target));
+    next.values.insert(endpoint.key(), SyncValue::new_value(&target));
     next.values.insert(
-        SyncFieldId::new(resource.clone(), "name").key(),
-        SyncValue::new(&json!("Renamed")),
+        SyncFieldId::new_with(resource.clone(), "name").key(),
+        SyncValue::new_value(&json!("Renamed")),
     );
     replace_projection(&mut proposal, next);
     let applied = store.apply_v4_plan(proposal, "password").unwrap();
@@ -1024,12 +1024,12 @@ fn v4_crash_child() {
     let mut proposal = prepared(&store);
     let mut next = proposal.plan.expected_local.clone();
     next.values.insert(
-        riftterm_core::sync_schema::SyncFieldId::new(
+        riftterm_core::sync_schema::SyncFieldId::new_with(
             riftterm_core::sync_schema::SyncResourceId::new("connection", "server"),
             "name",
         )
         .key(),
-        riftterm_core::sync_schema::SyncValue::new(&json!("After")),
+        riftterm_core::sync_schema::SyncValue::new_value(&json!("After")),
     );
     next.record(
         "note",
@@ -1322,7 +1322,7 @@ fn applying_a_group_rename_retains_unknown_persisted_fields() {
     super::write_json_in_txn(&txn, super::GROUPS_TABLE, "groups/group", &json!({"id":"group","name":"Old","parent_id":null,"sort_order":0,"future":{"opaque":"keep"}})).unwrap();
     txn.commit().unwrap();
     let mut prepared = prepared(&store);
-    let key = riftterm_core::sync_schema::SyncFieldId::new(
+    let key = riftterm_core::sync_schema::SyncFieldId::new_with(
         riftterm_core::sync_schema::SyncResourceId::new("connection_group", "group"),
         "name",
     )
@@ -1330,7 +1330,7 @@ fn applying_a_group_rename_retains_unknown_persisted_fields() {
     let mut next = prepared.plan.expected_local.clone();
     next.values.insert(
         key,
-        riftterm_core::sync_schema::SyncValue::new(&json!("Remote name")),
+        riftterm_core::sync_schema::SyncValue::new_value(&json!("Remote name")),
     );
     let mut replica = SyncReplica::load(&prepared.plan.replica, Uuid::new_v4()).unwrap();
     replica
@@ -1420,14 +1420,14 @@ fn applying_a_nonsecret_edit_keeps_the_existing_inline_password() {
     let original_slot = read_slot();
     let mut prepared = prepared(&store);
     let mut next = prepared.plan.expected_local.clone();
-    let key = riftterm_core::sync_schema::SyncFieldId::new(
+    let key = riftterm_core::sync_schema::SyncFieldId::new_with(
         riftterm_core::sync_schema::SyncResourceId::new("connection", "server"),
         "name",
     )
     .key();
     next.values.insert(
         key,
-        riftterm_core::sync_schema::SyncValue::new(&json!("Remote name")),
+        riftterm_core::sync_schema::SyncValue::new_value(&json!("Remote name")),
     );
     let mut replica = SyncReplica::load(&prepared.plan.replica, Uuid::new_v4()).unwrap();
     replica
@@ -1455,22 +1455,22 @@ fn invalid_reference_is_deferred_while_other_fields_apply_and_causal_data_surviv
     store.save_connection(&connection()).unwrap();
     let mut prepared = prepared(&store);
     let mut next = prepared.plan.expected_local.clone();
-    let key = riftterm_core::sync_schema::SyncFieldId::new(
+    let key = riftterm_core::sync_schema::SyncFieldId::new_with(
         riftterm_core::sync_schema::SyncResourceId::new("connection", "server"),
         "network",
     )
     .key();
     next.values.insert(
         key,
-        riftterm_core::sync_schema::SyncValue::new(&json!({"proxy_jump_id":"server"})),
+        riftterm_core::sync_schema::SyncValue::new_value(&json!({"proxy_jump_id":"server"})),
     );
     next.values.insert(
-        riftterm_core::sync_schema::SyncFieldId::new(
+        riftterm_core::sync_schema::SyncFieldId::new_with(
             riftterm_core::sync_schema::SyncResourceId::new("connection", "server"),
             "name",
         )
         .key(),
-        riftterm_core::sync_schema::SyncValue::new(&json!("Renamed")),
+        riftterm_core::sync_schema::SyncValue::new_value(&json!("Renamed")),
     );
     let mut replica = SyncReplica::load(&prepared.plan.replica, Uuid::new_v4()).unwrap();
     replica
@@ -1545,13 +1545,13 @@ fn missing_authentication_reference_is_deferred_then_applied_when_available() {
     store.save_connection(&connection()).unwrap();
     let mut proposal = prepared(&store);
     let mut next = proposal.plan.expected_local.clone();
-    let field = riftterm_core::sync_schema::SyncFieldId::new(
+    let field = riftterm_core::sync_schema::SyncFieldId::new_with(
         riftterm_core::sync_schema::SyncResourceId::new("connection", "server"),
         "authentication",
     );
     next.values.insert(
         field.key(),
-        riftterm_core::sync_schema::SyncValue::new(
+        riftterm_core::sync_schema::SyncValue::new_value(
             &json!({"mode":"key","key_id":"available-later"}),
         ),
     );
@@ -1741,7 +1741,7 @@ fn compressed_local_replica_round_trips_through_store() {
         owner: "fixture-owner".into(),
         effective: std::collections::BTreeMap::from([(
             "connection/server/name".into(),
-            riftterm_core::sync_schema::SyncValue::new(&json!("Server")),
+            riftterm_core::sync_schema::SyncValue::new_value(&json!("Server")),
         )]),
         ..Default::default()
     };
@@ -1774,7 +1774,7 @@ fn legacy_local_replica_records_read_back_identically() {
         owner: "fixture-owner".into(),
         effective: std::collections::BTreeMap::from([(
             "connection/server/name".into(),
-            riftterm_core::sync_schema::SyncValue::new(&json!("Server")),
+            riftterm_core::sync_schema::SyncValue::new_value(&json!("Server")),
         )]),
         ..Default::default()
     };
@@ -1849,7 +1849,7 @@ pub(super) fn migration_record(applied_generation: u64) -> crate::sync_v4::Local
         applied_generation,
         effective: std::collections::BTreeMap::from([(
             "connection/server/name".into(),
-            riftterm_core::sync_schema::SyncValue::new(&json!("Server")),
+            riftterm_core::sync_schema::SyncValue::new_value(&json!("Server")),
         )]),
         ..Default::default()
     }
@@ -1949,7 +1949,7 @@ fn legacy_replica_migration_reclaims_file_space() {
     for index in 0..4096 {
         record.effective.insert(
             format!("connection/server/field-{index}"),
-            riftterm_core::sync_schema::SyncValue::new(&json!("x".repeat(120))),
+            riftterm_core::sync_schema::SyncValue::new_value(&json!("x".repeat(120))),
         );
     }
     let mut store = ConnectionStore::open(dir.path()).unwrap();

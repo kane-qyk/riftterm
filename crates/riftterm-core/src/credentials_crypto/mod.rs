@@ -260,3 +260,21 @@ fn encrypt_bytes(plaintext: &[u8], key: &Key<Aes256Gcm>) -> Result<String, Crede
 
 #[cfg(test)]
 mod tests;
+
+impl Clone for CredentialCryptoError {
+    fn clone(&self) -> Self {
+        match self {
+            CredentialCryptoError::MissingHomeDir => CredentialCryptoError::MissingHomeDir,
+            CredentialCryptoError::ReadPortableKey { path, source } => CredentialCryptoError::ReadPortableKey {
+                path: path.clone(),
+                source: std::io::Error::new(source.kind(), source.to_string()),
+            },
+            CredentialCryptoError::EmptyPortableKey(path) => CredentialCryptoError::EmptyPortableKey(path.clone()),
+            CredentialCryptoError::Base64(e) => CredentialCryptoError::Base64(e.clone()),
+            CredentialCryptoError::CiphertextTooShort => CredentialCryptoError::CiphertextTooShort,
+            CredentialCryptoError::MasterKeyLength => CredentialCryptoError::MasterKeyLength,
+            CredentialCryptoError::Decrypt(s) => CredentialCryptoError::Decrypt(s.clone()),
+            CredentialCryptoError::Utf8(e) => CredentialCryptoError::Utf8(e.clone()),
+        }
+    }
+}

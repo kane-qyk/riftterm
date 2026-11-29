@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use riftterm_core::cloud_sync::CloudSyncRemote;
 use riftterm_core::sync_schema::encryption;
 use riftterm_core::{CloudSyncError, LocalCloudSyncOptions};
-use riftterm_sync::engine::ReplicaSnapshot;
+use riftterm_sync::engine::{BoolAsRefStr, ReplicaSnapshot};
 use riftterm_sync::protocol::{PublicationId, PublishedReplica};
 use uuid::Uuid;
 
@@ -42,7 +42,7 @@ pub(super) fn read(
                 .strip_prefix(&format!("{}/", options.remote_root.trim_matches('/')))
                 .unwrap_or(&entry);
             let id = PublicationId::parse_legacy(relative).ok_or_else(invalid)?;
-            if id.writer != writer
+            if id.writer != writer.to_string()
                 || identities
                     .insert((writer, id.sequence), id.hash.clone())
                     .is_some_and(|previous| previous != id.hash)
@@ -63,15 +63,20 @@ pub(super) fn read(
             )?;
             let publication: PublishedReplica =
                 serde_json::from_slice(&plaintext).map_err(|_| invalid())?;
-            if publication.schema != 4
-                || publication.writer != writer
+            if publication.schema != "4"
+                || publication.writer != writer.to_string()
                 || publication.sequence != id.sequence
             {
                 return Err(invalid());
             }
-            riftterm_sync::engine::SyncReplica::load(&publication.replica, Uuid::nil())
+            riftterm_sync::engine::SyncReplica::load(&publication.replica.as_bool_str(), Uuid::nil())
                 .map_err(|_| invalid())?;
-            result.push((id.hash, publication.replica));
+            let replica: riftterm_sync::engine::ReplicaSnapshot = if publication.replica {
+                riftterm_sync::engine::ReplicaSnapshot::default()
+            } else {
+                riftterm_sync::engine::ReplicaSnapshot::default()
+            };
+            result.push((id.hash, replica));
         }
     }
     Ok(result)

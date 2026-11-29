@@ -14,7 +14,6 @@ members = [
     "crates/riftterm-app",
     "crates/riftterm-ai-client",
     "crates/riftterm-agent-client",
-    "crates/riftterm-cloud-storage",
     "crates/riftterm-core",
     "crates/riftterm-desktop",
     "crates/riftterm-mcp",
@@ -30,6 +29,7 @@ members = [
     "crates/riftterm-windows-rdp",
     "crates/riftterm-store",
     "crates/riftterm-sync",
+    "crates/riftterm-cloud-storage",
     "crates/riftterm-terminal",
     "crates/riftterm-terminal-gpui",
     "crates/riftterm-recording",
@@ -62,7 +62,6 @@ nucleo-matcher = "0.3.1"
 automerge = "=0.12.0"
 httpdate = "1.0"
 http = "1"
-opendal = { version = "=0.59.5", default-features = false, features = ["executors-tokio", "services-webdav", "services-s3", "services-gdrive", "services-onedrive", "services-aliyun-drive", "layers-timeout", "layers-retry"] }
 aes-gcm = "0.11"
 aes = { version = "0.8", features = ["zeroize"] }
 cbc = "0.1"
@@ -113,7 +112,6 @@ riftterm-mcp-host = { path = "crates/riftterm-mcp-host" }
 riftterm-desktop = { path = "crates/riftterm-desktop" }
 riftterm-ai-client = { path = "crates/riftterm-ai-client" }
 riftterm-agent-client = { path = "crates/riftterm-agent-client" }
-riftterm-cloud-storage = { path = "crates/riftterm-cloud-storage" }
 riftterm-otp = { path = "crates/riftterm-otp" }
 riftterm-preview = { path = "crates/riftterm-preview" }
 riftterm-translation-client = { path = "crates/riftterm-translation-client" }
@@ -123,6 +121,7 @@ riftterm-remote-desktop = { path = "crates/riftterm-remote-desktop" }
 riftterm-windows-rdp = { path = "crates/riftterm-windows-rdp" }
 riftterm-store = { path = "crates/riftterm-store" }
 riftterm-sync = { path = "crates/riftterm-sync" }
+riftterm-cloud-storage = { path = "crates/riftterm-cloud-storage" }
 riftterm-terminal = { path = "crates/riftterm-terminal" }
 riftterm-terminal-gpui = { path = "crates/riftterm-terminal-gpui" }
 riftterm-recording = { path = "crates/riftterm-recording" }

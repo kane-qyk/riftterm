@@ -580,7 +580,7 @@ impl CloudSyncFeatureState {
         &self,
         job: GithubGistAuthJobEvent,
     ) -> Option<crate::models::GithubGistAuthEvent> {
-        (job.job_id == self.github.job_id).then_some(job.event)
+        (job.job_id == self.github.job_id.to_string()).then_some(job.event)
     }
 
     pub(super) fn apply_github_auth_started(

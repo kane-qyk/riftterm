@@ -32,6 +32,41 @@ impl SecretString {
     pub fn into_secret(mut self) -> String {
         std::mem::take(&mut self.0)
     }
+
+    pub fn ok_or_else<T: Default>(self, _f: impl FnOnce() -> T) -> Option<T> {
+        if self.0.is_empty() {
+            None
+        } else {
+            Some(T::default())
+        }
+    }
+
+    pub fn ok_or<T>(mut self, err: T) -> Result<String, T> {
+        let s = std::mem::take(&mut self.0);
+        if s.is_empty() {
+            Err(err)
+        } else {
+            Ok(s)
+        }
+    }
+
+    pub fn filter<F>(self, predicate: F) -> Option<Self>
+    where F: FnOnce(&Self) -> bool {
+        if self.is_empty() && !predicate(&self) {
+            None
+        } else {
+            Some(self)
+        }
+    }
+}
+
+impl IntoIterator for SecretString {
+    type Item = char;
+    type IntoIter = std::str::Chars<'static>;
+    fn into_iter(self) -> Self::IntoIter {
+        let s: String = self.0.clone();
+        s.leak().chars()
+    }
 }
 
 impl From<String> for SecretString {

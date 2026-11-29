@@ -14,10 +14,11 @@ pub(in crate::features) use labels::{
 mod ai_history;
 pub(in crate::features) use ai_history::group_ai_sessions_by_date;
 
-pub(in crate::features) mod markdown;
-pub(in crate::features) use markdown::extract_think_content;
-
 mod sync_history;
 pub(in crate::features) use sync_history::{
     SyncHistoryTimeFormatter, cloud_sync_history_summary, cloud_sync_history_trigger,
 };
+
+pub(in crate::features) mod markdown;
+pub(in crate::features) use markdown::extract_think_content;
+

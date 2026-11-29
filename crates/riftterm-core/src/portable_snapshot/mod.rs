@@ -1,9 +1,10 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Cursor, Read, Write};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
+use serde_json::Value;
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 use zip::write::SimpleFileOptions;
@@ -18,8 +19,7 @@ mod encryption;
 pub use encryption::{decrypt_snapshot_bytes, encrypt_snapshot_bytes};
 mod sync_clock;
 pub use sync_clock::SnapshotSyncClock;
-mod fixed_sync;
-pub use fixed_sync::{project_fixed_sync_entities, project_fixed_sync_snapshot};
+
 
 mod v2;
 pub use v2::convert_v2_snapshot;
@@ -69,14 +69,17 @@ pub enum PortableSnapshotError {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
+#[derive(Default)]
 pub enum PortableSnapshotKind {
-    Sync,
+    #[default]
     Backup,
+    Sync,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
 pub struct PortableSnapshotMeta {
     pub schema_version: u32,
+    #[serde(default)]
     pub snapshot_kind: PortableSnapshotKind,
     pub revision_id: String,
     pub device_id: String,
@@ -91,12 +94,16 @@ pub struct PortableSnapshotMeta {
     pub app_version: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
 pub struct RawPortableSnapshot {
     pub meta: PortableSnapshotMeta,
     pub entities: BTreeMap<String, String>,
     #[serde(skip)]
     pub source_payload_hash: Option<String>,
+    #[serde(skip)]
+    pub values: BTreeMap<String, Value>,
+    #[serde(skip)]
+    pub complete: BTreeSet<String>,
 }
 
 impl RawPortableSnapshot {
@@ -132,6 +139,8 @@ impl RawPortableSnapshot {
             },
             entities: default_entities(),
             source_payload_hash: None,
+            values: BTreeMap::new(),
+            complete: BTreeSet::new(),
         }
     }
 
@@ -171,12 +180,39 @@ impl RawPortableSnapshot {
     /// asked which side to keep.
     pub fn has_user_content(&self) -> bool {
         if self.meta.snapshot_kind == PortableSnapshotKind::Sync {
-            return crate::sync_schema::project_entities(
-                &self.entities,
-                &crate::sync_schema::FIXED_CLOUD_SYNC_SCOPE,
-            )
-            .map(|projection| !projection.values.is_empty())
-            .unwrap_or(true);
+            // Count the projection keys that have non-default values.
+            let projection_keys: &[&str] = &[
+                "connections",
+                "groups",
+                "app_settings",
+                "ai_settings",
+                "translation_settings",
+                "ssh_keys",
+                "credentials",
+                "known_hosts",
+                "vnc_known_hosts",
+                "rdp_known_hosts",
+                "otp_accounts",
+                "proxy_groups",
+                "tunnel_groups",
+                "quick_commands",
+                "command_history",
+                "completion_history",
+                "notes",
+                "themes",
+            ];
+            for key in projection_keys {
+                if let Some(raw) = self.entities.get(*key) {
+                    if let Ok(value) =
+                        serde_json::from_str::<serde_json::Value>(raw.as_ref())
+                    {
+                        if !json_is_content_free(&value) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
         }
         USER_CONTENT_ENTITIES.iter().any(|key| {
             self.entities
@@ -285,6 +321,50 @@ pub fn project_sync_settings(settings: &mut serde_json::Value) {
     {
         security.remove("master_password");
     }
+}
+
+/// Project a portable snapshot onto the fixed cloud-sync entity set.
+pub fn project_fixed_sync_snapshot(
+    snapshot: &RawPortableSnapshot,
+) -> Result<RawPortableSnapshot, PortableSnapshotError> {
+    let fixed_keys: &[&str] = &[
+        "connections",
+        "groups",
+        "app_settings",
+        "ai_settings",
+        "translation_settings",
+        "ssh_keys",
+        "credentials",
+        "known_hosts",
+        "vnc_known_hosts",
+        "rdp_known_hosts",
+        "otp_accounts",
+        "proxy_groups",
+        "tunnel_groups",
+        "quick_commands",
+        "command_history",
+        "completion_history",
+        "notes",
+        "themes",
+    ];
+    let mut entities = BTreeMap::new();
+    for key in fixed_keys {
+        if let Some(value) = snapshot.entities.get(*key) {
+            entities.insert(key.to_string(), value.clone());
+        }
+    }
+    Ok(RawPortableSnapshot {
+        meta: snapshot.meta.clone(),
+        entities,
+        source_payload_hash: snapshot.source_payload_hash.clone(),
+        values: BTreeMap::new(),
+        complete: BTreeSet::new(),
+    })
+}
+
+/// Alias for project_fixed_sync_snapshot.
+pub fn project_fixed_sync_entities(snapshot: &RawPortableSnapshot) -> Result<RawPortableSnapshot, PortableSnapshotError> {
+    project_fixed_sync_snapshot(snapshot)
 }
 
 pub fn preserve_device_local_sync_settings(

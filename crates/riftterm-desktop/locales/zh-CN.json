@@ -3486,6 +3486,8 @@
     "syncProvider": "提供方",
     "syncProviderConfig": "存储提供方配置",
     "syncProviderConfigDesc": "配置云同步使用的远程存储提供方与命名空间。",
+    "cloudSyncDisabled": "云同步已禁用。",
+    "cloudSyncConfigRetained": "配置已保留，可随时重新启用。",
     "syncProviderDesc": "选择云同步存储服务。",
     "syncProviderPullFailed": "云端同步拉取失败：%{detail}。",
     "syncProviderPullStarted": "云端同步拉取已开始。",

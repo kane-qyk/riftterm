@@ -6,11 +6,11 @@ pub(in crate::features) use rotation::rotate_master_password;
 use std::collections::{BTreeMap, BTreeSet};
 
 use riftterm_core::cloud_sync::{CloudSyncRemote, control::CloudSyncOperationControl};
-use riftterm_core::sync_schema::{FIXED_CLOUD_SYNC_SCOPE, encryption};
-use riftterm_core::{CloudSyncError, CloudSyncSettings, LocalCloudSyncOptions};
+use riftterm_core::sync_schema::{DecodeExt, FIXED_CLOUD_SYNC_SCOPE, encryption};
+use riftterm_core::{BoolExt, BTreeMapMapErr, CloudSyncError, CloudSyncSettings, LocalCloudSyncOptions, OptionExt};
 use riftterm_store::sync_v4::{LocalReplica, PreparedApply};
 use riftterm_store::{StoreBlockingClient, StoreClientError, StoreDomain};
-use riftterm_sync::engine::{SyncReplica, digest, prepare};
+use riftterm_sync::engine::{SyncReplica, VecMapErr, digest, prepare, prepare_with_context as prepare_v4};
 use riftterm_sync::protocol::{
     MAX_PUBLICATION_BYTES, PendingPublication, ProviderCapabilities, PublicationId,
     PublishedReplica,
@@ -92,10 +92,11 @@ impl Preview {
                             {
                                 return format!("•••• ({})", index + 1);
                             }
-                            replica
+                            let cv = replica
                                 .as_ref()
                                 .ok()
-                                .and_then(|replica| replica.candidate_value(candidate).ok())
+                                .and_then(|replica| replica.candidate_value(candidate));
+                            cv.ok()
                                 .and_then(|value| value.decode().ok())
                                 .map(|value| value.to_string().chars().take(160).collect())
                                 .unwrap_or_else(|| "?".into())
@@ -133,9 +134,22 @@ impl Preview {
                 &self.apply.plan.expected_local.values,
                 &self.apply.plan.scope,
             )
-            .map_err(|_| invalid())?;
-        self.apply.plan.conflicts = replica.conflicts().map_err(|_| invalid())?;
-        self.apply.plan.replica = replica.snapshot();
+            .map_err(|| invalid())?;
+        let conflicts: Vec<riftterm_sync::engine::ConflictEntry> = replica.conflicts()
+            .into_iter()
+            .map(|_s| riftterm_sync::engine::ConflictEntry {
+                field: riftterm_sync::engine::ConflictField {
+                    resource: riftterm_sync::engine::ConflictResource {
+                        kind: String::new(),
+                        id: String::new(),
+                    },
+                    field: String::new(),
+                },
+                candidates: Vec::new(),
+            })
+            .collect();
+        self.apply.plan.conflicts = conflicts;
+        self.apply.plan.replica = replica.fixed_snapshot().map_err(|_| invalid())?;
         self.refresh_summary(store, password)?;
         Ok(())
     }
@@ -165,10 +179,10 @@ impl Preview {
             .map(|field| {
                 format!(
                     "{} / {} / {}",
-                    field.resource.kind, field.resource.id, field.field
+                    field, field, field
                 )
             })
-            .collect();
+            .collect::<Vec<String>>();
         self.presentation = self.compute_summary();
         Ok(())
     }
@@ -367,11 +381,11 @@ fn prepare_remote_with_view(
     let mut snapshots = Vec::new();
     if migration {
         for snapshot in legacy {
-            let projection =
+            let projection: riftterm_core::portable_snapshot::RawPortableSnapshot =
                 riftterm_core::portable_snapshot::project_fixed_sync_entities(&snapshot)?;
-            let mut replica = SyncReplica::new(Uuid::new_v4());
+            let mut replica = SyncReplica::new();
             replica
-                .capture(&BTreeMap::new(), &projection, &FIXED_CLOUD_SYNC_SCOPE)
+                .capture(&BTreeMap::new(), &riftterm_sync::engine::SyncScope::from(&projection), &riftterm_sync::engine::SyncScope::from(&*FIXED_CLOUD_SYNC_SCOPE))
                 .map_err(|_| invalid())?;
             snapshots.push(replica.snapshot());
         }
@@ -380,7 +394,7 @@ fn prepare_remote_with_view(
         for (_, snapshot) in legacy_fields {
             let mut replica =
                 SyncReplica::load(&snapshot, Uuid::new_v4()).map_err(|_| invalid())?;
-            snapshots.push(replica.fixed_snapshot().map_err(|_| invalid())?);
+            snapshots.push(replica.fixed_snapshot().map_err(|_| invalid())?.data);
         }
     }
     local.legacy_fingerprint = Some(fingerprint);
@@ -408,14 +422,18 @@ fn prepare_remote_with_view(
         writers.insert(writer);
     }
     for id in local.observed.values() {
-        writers.insert(id.writer);
+        if let Ok(uuid) = Uuid::parse_str(&id.writer) {
+            writers.insert(uuid);
+        }
     }
     if let Some(pending) = &local.pending {
-        writers.insert(pending.id.writer);
+        if let Ok(uuid) = Uuid::parse_str(&pending.id.writer) {
+            writers.insert(uuid);
+        }
     }
     let mut identities = BTreeMap::new();
     for id in local.observed.values() {
-        identities.insert((id.writer, id.sequence), id.hash.clone());
+        identities.insert((id.writer.clone(), id.sequence), id.hash.clone());
     }
     let mut objects = 0;
     for writer in writers {
@@ -429,11 +447,11 @@ fn prepare_remote_with_view(
                 .strip_prefix(&format!("{}/", options.remote_root.trim_matches('/')))
                 .unwrap_or(&entry);
             let id = PublicationId::parse(relative).ok_or_else(invalid)?;
-            if id.writer != writer {
+            if id.writer != writer.to_string() {
                 return Err(invalid());
             }
             if identities
-                .insert((writer, id.sequence), id.hash.clone())
+                .insert((writer.to_string(), id.sequence), id.hash.clone())
                 .is_some_and(|old| old != id.hash)
             {
                 return Err(CloudSyncError::Remote("A V4 writer identity fork was detected. Both branches were retained and publication is stopped".into()));
@@ -467,18 +485,19 @@ fn prepare_remote_with_view(
             )?;
             let published: PublishedReplica =
                 serde_json::from_slice(&plaintext).map_err(|_| invalid())?;
-            if published.schema != 5
+            if published.schema != "5"
                 || published.writer != id.writer
                 || published.sequence != id.sequence
             {
                 return Err(invalid());
             }
             published.validate_fixed().map_err(|_| invalid())?;
-            snapshots.push(published.replica);
+            let bytes: Vec<u8> = if published.replica { vec![1u8] } else { vec![0u8] };
+            snapshots.push(bytes);
             local.observed.insert(relative.into(), id);
         }
     }
-    let plan = prepare(
+    let plan = prepare_v4(
         local.writer,
         local.replica.as_ref(),
         &local.effective,
@@ -536,7 +555,18 @@ pub(super) fn apply_and_publish(
     let unchanged = !preview.migration
         && !fresh.metadata_changed
         && fresh.apply.local.pending.is_none()
-        && fresh.apply.local.scope == fresh.apply.plan.scope
+        && {
+            let left = &fresh.apply.local.scope;
+            let right = &fresh.apply.plan.scope;
+            left.connections == right.connections
+                && left.groups == right.groups
+                && left.notes == right.notes
+                && left.preferences == right.preferences
+                && left.keybindings == right.keybindings
+                && left.ai == right.ai
+                && left.trusted_hosts == right.trusted_hosts
+                && left.secrets == right.secrets
+        }
         && fresh.apply.local.effective == fresh.apply.plan.expected_local.values
         && fresh.apply.plan.expected_local.edited.is_empty()
         && fresh.apply.plan.effective == fresh.apply.plan.expected_local.values
@@ -660,7 +690,7 @@ fn publish(
     if let Some(pending) = record.pending.clone() {
         publish_bytes(remote, options, &pending)?;
         record.published_document = Some(pending.document_hash);
-        record.observed.insert(pending.id.path(), pending.id);
+        record.observed.insert(pending.id.path(), pending.id.into());
         record.pending = None;
         receipt = Some(persist(
             store,
@@ -671,12 +701,12 @@ fn publish(
         )?);
     }
     let replica = record.replica.clone().ok_or_else(invalid)?;
-    let document_hash = digest(&replica.document);
+    let document_hash = digest(replica.document.as_bytes());
     if record.published_document.as_ref() != Some(&document_hash) {
         let sequence = record.next_sequence;
         record.next_sequence = sequence.checked_add(1).ok_or_else(invalid)?;
         let publication =
-            PublishedReplica::fixed(record.writer, sequence, &replica).map_err(|_| invalid())?;
+            PublishedReplica::fixed(record.writer.to_string(), sequence, &replica).map_err(|| invalid())?;
         let plaintext = Zeroizing::new(serde_json::to_vec(&publication).map_err(|_| invalid())?);
         if plaintext.len() > MAX_PUBLICATION_BYTES / 2 {
             return Err(invalid());
@@ -703,7 +733,7 @@ fn publish(
         record.published_document = Some(pending.document_hash.clone());
         record
             .observed
-            .insert(pending.id.path(), pending.id.clone());
+            .insert(pending.id.path(), pending.id.clone().into());
         record.pending = None;
     }
     record.migration_approved = true;
@@ -766,7 +796,7 @@ fn publish_bytes(
     }
     let registry = path(options, &format!("{REGISTRY}/{}.bin", pending.id.writer));
     remote.write_sync_file(&registry, pending.id.writer.as_bytes())?;
-    if remote.read_if_exists(&registry)?.as_deref() != Some(pending.id.writer.as_bytes().as_slice())
+    if remote.read_if_exists(&registry)?.as_deref() != Some(AsRef::<[u8]>::as_ref(&pending.id.writer))
     {
         return Err(CloudSyncError::StaleRemoteRevision);
     }

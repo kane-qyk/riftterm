@@ -68,7 +68,6 @@ pub(crate) enum NavItem {
     ActiveSessions,
     CommandHistory,
     SecurityAuth,
-    SyncBackupHistory,
     Recording,
 }
 
@@ -92,7 +91,6 @@ impl NavItem {
             NavItem::ActiveSessions => "panel.activeSessions",
             NavItem::CommandHistory => "panel.commandHistory",
             NavItem::SecurityAuth => "securityAuth.title",
-            NavItem::SyncBackupHistory => "panel.syncBackupHistory",
             NavItem::Recording => "recording.panelTitle",
             NavItem::Workspace => return None,
         })
@@ -118,7 +116,6 @@ impl NavItem {
             NavItem::ActiveSessions => "Active Sessions",
             NavItem::CommandHistory => "Command History",
             NavItem::SecurityAuth => "Security / Auth",
-            NavItem::SyncBackupHistory => "Sync / Backup",
             NavItem::Recording => "Recording",
         }
     }
@@ -140,7 +137,6 @@ impl NavItem {
             NavItem::Docker => "Docker",
             NavItem::Ports => "Ports",
             NavItem::Services => "Services",
-            NavItem::SyncBackupHistory => "Cloud Sync",
             NavItem::SecurityAuth => "Security",
             NavItem::Recording => "Recording",
             NavItem::Settings => "Settings",
@@ -157,7 +153,6 @@ impl NavItem {
             NavItem::Notes => "icons/notes.svg",
             NavItem::Tunnels => "icons/network.svg",
             NavItem::SecurityAuth => "icons/auth.svg",
-            NavItem::SyncBackupHistory => "icons/sync.svg",
             NavItem::Settings => "icons/settings.svg",
             NavItem::Plugins => "icons/extensions.svg",
             NavItem::Connections => "icons/connections.svg",
@@ -183,7 +178,6 @@ impl NavItem {
                 | NavItem::Notes
                 | NavItem::Tunnels
                 | NavItem::SecurityAuth
-                | NavItem::SyncBackupHistory
                 | NavItem::Plugins
         )
     }
@@ -232,7 +226,6 @@ impl NavItem {
             NavItem::ActiveSessions => "activeSessions",
             NavItem::CommandHistory => "commandHistory",
             NavItem::SecurityAuth => "securityAuth",
-            NavItem::SyncBackupHistory => "syncBackupHistory",
             NavItem::Recording => "recording",
         }
     }
@@ -257,7 +250,6 @@ impl NavItem {
             "activeSessions" => Some(NavItem::ActiveSessions),
             "commandHistory" => Some(NavItem::CommandHistory),
             "securityAuth" | "security" => Some(NavItem::SecurityAuth),
-            "syncBackupHistory" | "syncBackup" => Some(NavItem::SyncBackupHistory),
             "recording" => Some(NavItem::Recording),
             _ => None,
         }
@@ -394,7 +386,6 @@ impl Default for ActivityBarLayoutState {
                 "securityAuth".to_string(),
             ],
             left_bottom: vec![
-                "syncBackupHistory".to_string(),
                 "plugins".to_string(),
                 "settings".to_string(),
             ],

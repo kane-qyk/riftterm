@@ -7,7 +7,9 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::{SecretString, cloud_sync::MASKED_SECRET_VALUE};
+use crate::SecretString;
+
+const MASKED_SECRET_VALUE: &str = "<masked>";
 
 mod agent;
 mod claude_code;

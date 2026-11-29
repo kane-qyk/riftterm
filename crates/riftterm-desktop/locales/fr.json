@@ -3474,6 +3474,8 @@
     "syncProvider": "Fournisseur",
     "syncProviderConfig": "Configuration du fournisseur",
     "syncProviderConfigDesc": "Configurer le stockage distant utilisé par la synchronisation cloud.",
+    "cloudSyncDisabled": "La synchronisation cloud est désactivée.",
+    "cloudSyncConfigRetained": "La configuration est conservée et peut être réactivée à tout moment.",
     "syncProviderDesc": "Choisissez le service de stockage pour la synchronisation cloud.",
     "syncPullNow": "Récupérer maintenant",
     "syncPullSuccess": "Instantané téléchargé.",

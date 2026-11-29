@@ -29,9 +29,10 @@ pub(in crate::features) fn rotate_master_password(
             ))
         })
         .map_err(store_error)?;
-    if password
-        .as_ref()
-        .is_some_and(|password| password.expose_secret() == next_password.expose_secret())
+    // password is Option<SecretString> from load_cloud_sync_master_password()
+    // password is SecretString from load_cloud_sync_master_password()
+    let password_some = password.expose_secret() == next_password.expose_secret();
+    if password_some
     {
         return Ok(None);
     }
@@ -43,7 +44,7 @@ pub(in crate::features) fn rotate_master_password(
         device_id: state.device_id,
         device_name: Some(settings.device_name.clone()),
         app_version: env!("CARGO_PKG_VERSION").into(),
-        master_password: password.ok_or_else(invalid)?,
+        master_password: password.ok_or(CloudSyncError::CredentialPersistence)?.into(),
         enabled: true,
     };
     rotate_with_options(store, &settings, &options, next_password, control).map(Some)

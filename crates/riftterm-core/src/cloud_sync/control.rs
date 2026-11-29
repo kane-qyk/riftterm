@@ -201,7 +201,7 @@ impl CloudLocalStore for ControlledStore<'_> {
         self.store
             .apply_sync_snapshot_checked(options, snapshot, expected_content_hash, state)
     }
-    fn verify_master_password(&self, password: &str) -> Result<Option<bool>, CloudSyncError> {
+    fn verify_master_password(&self, password: &str) -> Result<bool, CloudSyncError> {
         self.store.verify_master_password(password)
     }
 }

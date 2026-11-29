@@ -3486,6 +3486,8 @@
     "syncProvider": "提供方",
     "syncProviderConfig": "儲存提供方設定",
     "syncProviderConfigDesc": "設定雲端同步使用的遠端儲存提供方與名稱空間。",
+    "cloudSyncDisabled": "雲端同步已停用。",
+    "cloudSyncConfigRetained": "設定已保留，可随时重新啟用。",
     "syncProviderDesc": "選擇雲端同步儲存服務。",
     "syncProviderPullFailed": "雲端同步拉取失敗：%{detail}。",
     "syncProviderPullStarted": "雲端同步拉取已開始。",

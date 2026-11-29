@@ -1,30 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <path fill-rule="evenodd" fill="currentColor" d="
-    M512 826
-    C662 826 786 724 808 590
-    C816 541 809 491 788 448
-    C773 417 765 385 765 350
-    C765 307 767 267 753 226
-    C745 202 727 187 704 183
-    C676 178 649 193 620 220
-    L560 278
-    C546 292 529 299 512 299
-    C495 299 478 292 464 278
-    L404 220
-    C375 193 348 178 320 183
-    C297 187 279 202 271 226
-    C257 267 259 307 259 350
-    C259 385 251 417 236 448
-    C215 491 208 541 216 590
-    C238 724 362 826 512 826
-    Z
-    M420 514
-    A44 44 0 1 0 420 602
-    A44 44 0 1 0 420 514
-    Z
-    M604 514
-    A44 44 0 1 0 604 602
-    A44 44 0 1 0 604 514
-    Z
-  "/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1254 1254" width="1254" height="1254">
+  <title>RiftTerm monochrome mark</title>
+  <desc>Black stylized R ribbon with transparent terminal prompt cutout on a fully transparent canvas.</desc>
+  <g fill="#000000" fill-rule="evenodd">
+    <!-- Upper bowl and shoulder of the R. The inner counter remains transparent. -->
+    <path d="
+      M 290,287
+      L 815,287
+      C 939,287 1015,359 1015,470
+      C 1015,603 930,698 798,698
+      L 700,698
+      C 673,698 653,710 635,732
+      L 490,908
+      C 466,936 443,947 405,947
+      L 357,947
+      L 622,634
+      C 650,601 674,574 715,574
+      L 778,574
+      C 830,574 862,540 862,490
+      C 862,444 832,413 780,413
+      L 202,413
+      Z"/>
+    <!-- Diagonal leg: the original long, forward-slanting R leg. -->
+    <path d="
+      M 650,690
+      L 833,690
+      L 1071,947
+      L 842,947
+      Z"/>
+    <!-- The terminal prompt area is intentionally left transparent inside the counter. -->
+  </g>
 </svg>

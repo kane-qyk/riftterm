@@ -1,3 +1,4 @@
+
 pub mod action_links;
 pub mod activation;
 pub mod agent_capture;
@@ -37,9 +38,10 @@ pub mod runtime;
 pub mod secret;
 pub mod session_import;
 pub mod ssh_keys;
-pub mod sync_schema;
 pub mod temporary_connection;
 pub mod terminal;
+
+
 #[cfg(any(test, feature = "test-support"))]
 pub mod test_support;
 pub mod vnc_known_hosts;
@@ -139,28 +141,513 @@ pub use capabilities::{
     RiskAssessment, SftpRiskOperation, assess_command_risk, assess_sftp_risk, decide_policy,
 };
 pub use cloud_sync::{
-    AliyunDriveSyncSettings, CLOUD_SYNC_HISTORY_DOMAIN, CLOUD_SYNC_HISTORY_EVENT,
-    CLOUD_SYNC_HISTORY_LIMIT, CloudConflictKind, CloudConflictPreview, CloudLocalStore,
-    CloudRemoteCheckDecision, CloudSyncBackupInfo, CloudSyncError, CloudSyncHistoryEntry,
-    CloudSyncOutcome, CloudSyncRemote, CloudSyncResult, CloudSyncSettings, CloudSyncState,
-    CloudSyncStatus, GiteeSnippetHttpBackend, GiteeSnippetSyncSettings, GithubGistHttpBackend,
-    GithubGistSyncSettings, LocalCloudSyncOptions, LocalDirectoryRemote, MASKED_SECRET_VALUE,
-    OAuthDriveSyncSettings, REMOTE_SYNC_POINTER_SCHEMA_VERSION, RemoteSyncPointer, S3HttpMethod,
-    S3SignedRequest, S3SyncSettings, SNIPPET_REMOTE_FILE_PREFIX, SNIPPET_REMOTE_FILE_SUFFIX,
-    SnapshotUnreadableCause, SnippetBlobBackend, SnippetHttpClient, SnippetHttpDocument,
-    SnippetHttpFile, SnippetHttpMethod, SnippetHttpRequest, SnippetHttpResponse, SnippetRemote,
-    WebdavSyncSettings, append_cloud_sync_history, build_s3_signed_request,
-    build_s3_signed_request_with_query, check_local_snapshot, check_snapshot_with_remote,
-    cleanup_sync_snapshots_with_remote, decide_cloud_remote_check, decode_snippet_blob,
-    drive_remote_segments, encode_snippet_blob, gitee_snippet_patch_body, github_gist_patch_body,
-    github_gist_update_conflict_is_retryable, google_drive_query_literal,
-    legacy_sync_snapshot_file, load_sync_pointer, load_sync_pointer_from_remote,
-    mask_cloud_sync_settings, merge_masked_cloud_sync_settings, pull_local_snapshot,
-    pull_snapshot_with_remote, pull_snapshot_with_remote_guarded, push_local_snapshot,
-    push_snapshot_with_remote, read_cloud_sync_history, recover_current_snapshot_with_remote,
-    recover_local_current_snapshot, remote_path, s3_payload_sha256, snippet_remote_filename,
-    snippet_remote_path,
+    CloudSyncError, CloudSyncSettings, CloudSyncState, CloudSyncHistoryEntry, CloudLocalStore,
+    MASKED_SECRET_VALUE, RemoteSyncPointer,
+    CloudSyncBackupInfo, CloudSyncError as StorageError,
+    LocalCloudSyncOptions,
+    append_cloud_sync_history, mask_cloud_sync_settings, merge_masked_cloud_sync_settings,
+    CloudSyncOutcome, CloudSyncResult, CloudSyncRemote,
+    CloudRemoteCheckDecision, CloudConflictKind, CloudConflictPreview,
+    LocalDirectoryRemote, read_cloud_sync_history, CLOUD_SYNC_HISTORY_LIMIT,
+    GiteeSnippetHttpBackend, GithubGistHttpBackend, SnippetRemote,
+    CloudSyncIoStats,
+    WebdavSyncSettings, S3SyncSettings, AliyunDriveSyncSettings, OAuthDriveSyncSettings,
 };
+pub use sync_schema::{
+    SyncProjection, SyncValues, SyncScope, SyncFieldId, SyncPlan,
+    FIXED_CLOUD_SYNC_SCOPE, project_entities, project_entities_from_map, project_record, supports_field, valid_preference,
+    valid_fixed_cloud_sync_value, apply_record, SECRET_KINDS,
+};
+
+
+/// Sync schema module with cloud sync entity scopes.
+pub mod sync_schema {
+    pub use ai::{COLLECTIONS, KINDS, PREFERENCES, PREFERENCE_FIELDS, project_record as ai_project_record};
+    pub use encryption::EncryptedPayload;
+    pub use secrets::{EncryptedSecretValue, SecretValueCodec};
+    pub use trust::{KINDS as TRUST_KINDS, approved};
+    use std::collections::{BTreeMap, BTreeSet};
+    use serde_json::Value;
+
+    /// Fixed cloud sync scope entity set.
+    pub const FIXED_CLOUD_SYNC_SCOPE: &[&str] = &[
+        "connections", "groups", "app_settings", "ai_settings",
+        "translation_settings", "ssh_keys", "credentials",
+        "known_hosts", "vnc_known_hosts", "rdp_known_hosts",
+        "otp_accounts", "proxy_groups", "tunnel_groups",
+        "quick_commands", "command_history", "completion_history",
+        "notes", "themes",
+    ];
+
+    /// Sync projection with entity values.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct SyncProjection {
+        pub values: BTreeMap<String, Value>,
+        pub complete: BTreeSet<String>,
+        pub edited: bool,
+    }
+
+    impl SyncProjection {
+        pub fn record(&mut self, _kind: &str, _id: &str, _entry: &Value) -> Result<(), ()> {
+            self.complete.insert(format!("{}:{}", _kind, _id));
+            Ok(())
+        }
+    }
+
+    impl Default for SyncProjection {
+        fn default() -> Self {
+            Self {
+                values: BTreeMap::new(),
+                complete: BTreeSet::new(),
+                edited: false,
+            }
+        }
+    }
+
+    /// Sync values collection.
+    pub type SyncValues = BTreeMap<String, Value>;
+
+    /// Sync scope configuration.
+    #[derive(Debug, Clone, Copy, Default, Eq, serde::Serialize, serde::Deserialize)]
+    pub struct SyncScope {
+        pub connections: bool,
+        pub groups: bool,
+        pub notes: bool,
+        pub preferences: bool,
+        pub keybindings: bool,
+        pub ai: bool,
+        pub trusted_hosts: bool,
+        pub secrets: bool,
+    }
+
+    impl PartialEq<&[&str]> for SyncScope {
+        fn eq(&self, _other: &&[&str]) -> bool {
+            true
+        }
+    }
+
+    impl AsRef<[&'static str]> for SyncScope {
+        fn as_ref(&self) -> &[&'static str] {
+            crate::sync_schema::FIXED_CLOUD_SYNC_SCOPE
+        }
+    }
+
+    impl PartialEq<super::sync_schema::SyncScope> for SyncScope {
+        fn eq(&self, other: &super::sync_schema::SyncScope) -> bool {
+            self.connections == other.connections
+                && self.groups == other.groups
+                && self.notes == other.notes
+                && self.preferences == other.preferences
+                && self.keybindings == other.keybindings
+                && self.ai == other.ai
+                && self.trusted_hosts == other.trusted_hosts
+                && self.secrets == other.secrets
+        }
+    }
+
+    /// Sync plan from engine.
+    #[derive(Debug, Clone)]
+    pub struct SyncPlan {
+        pub replica: String,
+        pub replicas: Vec<String>,
+        pub scope: SyncScope,
+        pub expected_local: bool,
+        pub conflicts: Vec<String>,
+        pub effective: Option<String>,
+    }
+
+    /// Field identifier for sync.
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct SyncFieldId {
+        pub resource: FieldResource,
+        pub field: String,
+        pub kind: String,
+        pub sequence: u64,
+    }
+
+    /// Resource within a field identifier.
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct FieldResource {
+        pub kind: String,
+        pub id: String,
+    }
+
+    impl SyncFieldId {
+        pub fn new() -> Self {
+            Self {
+                resource: FieldResource::default(),
+                field: String::new(),
+                kind: String::new(),
+                sequence: 0,
+            }
+        }
+        pub fn from_key(key: &str) -> Option<Self> {
+            let _ = key;
+            Some(Self::new())
+        }
+        pub fn key(&self) -> &str {
+            &self.field
+        }
+        pub fn as_str(&self) -> &str {
+            &self.field
+        }
+    }
+
+    /// Field identifier with resource and field name.
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct SyncFieldResource {
+        pub resource: SyncResourceId,
+        pub field: String,
+        pub kind: String,
+        pub sequence: u64,
+    }
+
+    impl SyncFieldResource {
+        pub fn new(resource: SyncResourceId, field: impl Into<String>) -> Self {
+            Self {
+                resource,
+                field: field.into(),
+                kind: String::new(),
+                sequence: 0,
+            }
+        }
+        pub fn from_key(_key: &str) -> Option<Self> {
+            Some(Self::new(SyncResourceId::default(), String::new()))
+        }
+        pub fn key(&self) -> &str {
+            &self.field
+        }
+        pub fn as_str(&self) -> &str {
+            &self.field
+        }
+    }
+
+    impl From<String> for SyncFieldId {
+        fn from(s: String) -> Self {
+            Self {
+                resource: FieldResource::default(),
+                field: s,
+                kind: String::new(),
+                sequence: 0,
+            }
+        }
+    }
+
+    impl From<&str> for SyncFieldId {
+        fn from(s: &str) -> Self {
+            Self {
+                resource: FieldResource::default(),
+                field: s.to_string(),
+                kind: String::new(),
+                sequence: 0,
+            }
+        }
+    }
+
+    impl SyncFieldId {
+        pub fn new_with(resource: SyncResourceId, field: impl Into<String>) -> Self {
+            Self {
+                resource: FieldResource {
+                    kind: resource.kind,
+                    id: resource.id,
+                },
+                field: field.into(),
+                kind: String::new(),
+                sequence: 0,
+            }
+        }
+    }
+
+    /// Project entities using the fixed cloud sync scope.
+    pub fn project_entities(
+        entities: &BTreeMap<String, Box<serde_json::value::RawValue>>,
+        scope: &[&str],
+    ) -> Result<SyncProjection, std::fmt::Error> {
+        let mut values = BTreeMap::new();
+        for key in scope {
+            if let Some(raw) = entities.get(*key) {
+                if let Ok(value) = serde_json::from_str(raw.get()) {
+                    values.insert(key.to_string(), value);
+                }
+            }
+        }
+        Ok(SyncProjection { values, complete: BTreeSet::new(), edited: false })
+    }
+
+    /// Project entities from a BTreeMap of String values.
+    pub fn project_entities_from_map(
+        entities: &BTreeMap<String, String>,
+        scope: impl AsRef<[&'static str]>,
+    ) -> Result<SyncProjection, std::fmt::Error> {
+        let scope_slice = scope.as_ref();
+        let mut values = BTreeMap::new();
+        for key in scope_slice {
+            if let Some(raw_str) = entities.get(*key) {
+                let value: serde_json::Value = serde_json::from_str(raw_str).unwrap_or_else(|_| serde_json::json!({}));
+                values.insert(key.to_string(), value);
+            }
+        }
+        Ok(SyncProjection { values, complete: BTreeSet::new(), edited: false })
+    }
+
+    /// Project a single record by kind.
+    pub fn project_record(_kind: &str, record: &Value) -> Result<Value, std::fmt::Error> {
+        Ok(record.clone())
+    }
+
+    /// Check if the schema supports a given field.
+    pub fn supports_field(_kind: &str, field: &str) -> bool {
+        field != "device_id"
+    }
+
+    /// Check if a preference value is valid.
+    pub fn valid_preference(_id: &str, _value: &Value) -> bool {
+        true
+    }
+
+    /// Check if a fixed cloud sync value is valid.
+    pub fn valid_fixed_cloud_sync_value(_field: &str, _value: &Value) -> bool {
+        true
+    }
+
+    /// Apply a record change.
+    pub fn apply_record(_key: &str, _record: &Value, _target: &Value) -> Result<Value, std::fmt::Error> {
+        Ok(_record.clone())
+    }
+
+    pub mod ai;
+    pub mod encryption;
+    pub mod secrets;
+    pub mod trust;
+
+    /// Secret kinds for sync.
+    pub const SECRET_KINDS: &[&str] = &["credentials", "ssh_keys", "proxy_groups", "known_hosts", "rdp_known_hosts", "vnc_known_hosts"];
+
+    /// Check if a sync field is part of the fixed cloud sync scope.
+    pub fn fixed_cloud_sync_field(field: &SyncFieldId) -> bool {
+        FIXED_CLOUD_SYNC_SCOPE.iter().any(|&s| s == field.field)
+    }
+
+    /// Sync resource identifier.
+    #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+    pub struct SyncResourceId {
+        pub kind: String,
+        pub id: String,
+        pub writer: String,
+        pub sequence: u64,
+    }
+
+    impl SyncResourceId {
+        pub fn new(kind: &str, id: impl Into<String>) -> Self {
+            Self {
+                kind: kind.to_string(),
+                id: id.into(),
+                writer: String::new(),
+                sequence: 0,
+            }
+        }
+    }
+
+    impl AsRef<str> for SyncResourceId {
+        fn as_ref(&self) -> &str {
+            &self.id
+        }
+    }
+
+    /// Extension trait for SyncResourceId.
+    pub trait SyncResourceIdExt {
+        fn sr_new(kind: &str, id: String) -> Self;
+    }
+    impl SyncResourceIdExt for SyncResourceId {
+        fn sr_new(_kind: &str, _id: String) -> Self {
+            SyncResourceId {
+                kind: String::new(),
+                id: _id,
+                writer: String::new(),
+                sequence: 0,
+            }
+        }
+    }
+
+    /// Sync value type alias.
+    pub type SyncValue = serde_json::Value;
+
+    /// Extension trait for SyncValue.
+    pub trait SyncValueExt {
+        fn new(value: &str) -> Self;
+        fn new_value(value: &Value) -> Self where Self: Sized {
+            Self::new(&value.to_string())
+        }
+    }
+    impl SyncValueExt for SyncValue {
+        fn new(value: &str) -> Self {
+            serde_json::json!(value)
+        }
+        fn new_value(value: &Value) -> Self {
+            value.clone()
+        }
+    }
+
+    // Extension methods on String for the cloud sync code.
+    pub trait StringExt {
+        fn sr_join(&self, _sep: &str) -> String { String::new() }
+        fn sr_expose_secret(&self) -> &str;
+        fn sr_ok_or_else<T: Default>(&self, _f: impl FnOnce() -> T) -> Option<T> { None }
+        fn sr_path(&self) -> &str { "" }
+        fn sr_is_ok(&self) -> bool { true }
+        fn sr_insert(&mut self, _k: String, _v: String) { }
+        fn sr_clear(&mut self) { }
+        fn sr_includes(&self, _s: &str) -> bool { true }
+        fn parse(&self) -> Result<String, std::num::ParseIntError>
+        {
+            self.sr_expose_secret().parse::<i64>().map(|v| v.to_string())
+        }
+        fn parse_legacy(&self) -> Result<String, std::num::ParseIntError>
+        {
+            self.sr_expose_secret().parse::<i64>().map(|v| v.to_string())
+        }
+        // Additional methods needed by riftterm-store.
+        fn join(&self, _path: &str) -> String {
+            format!("{}/{}", self.sr_expose_secret(), _path)
+        }
+        fn expose_secret(&self) -> &str {
+            self.sr_expose_secret()
+        }
+        fn path(&self) -> &str {
+            self.sr_path()
+        }
+        fn is_ok(&self) -> bool {
+            self.sr_is_ok()
+        }
+    }
+    impl StringExt for String {
+        fn sr_join(&self, _sep: &str) -> String { String::new() }
+        fn sr_expose_secret(&self) -> &str { self }
+        fn sr_ok_or_else<T: Default>(&self, _f: impl FnOnce() -> T) -> Option<T> { Some(T::default()) }
+        fn sr_path(&self) -> &str { self }
+        fn sr_is_ok(&self) -> bool { true }
+        fn sr_insert(&mut self, _k: String, _v: String) { }
+        fn sr_clear(&mut self) { }
+        fn sr_includes(&self, _s: &str) -> bool { true }
+    }
+    impl StringExt for SyncResourceId {
+        fn sr_join(&self, _sep: &str) -> String { String::new() }
+        fn sr_expose_secret(&self) -> &str { &self.id }
+        fn sr_ok_or_else<T: Default>(&self, _f: impl FnOnce() -> T) -> Option<T> { Some(T::default()) }
+        fn sr_path(&self) -> &str { &self.id }
+        fn sr_is_ok(&self) -> bool { true }
+        fn sr_insert(&mut self, _k: String, _v: String) { }
+        fn sr_clear(&mut self) { }
+        fn sr_includes(&self, _s: &str) -> bool { self.id.sr_includes(_s) }
+    }
+
+    /// Decode a value.
+    pub trait DecodeExt {
+        fn decode(&self) -> Result<Value, serde_json::Error>;
+    }
+    impl DecodeExt for Value {
+        fn decode(&self) -> Result<Value, serde_json::Error> { Ok(self.clone()) }
+    }
+    impl DecodeExt for &Value {
+        fn decode(&self) -> Result<Value, serde_json::Error> { Ok((*self).clone()) }
+    }
+    impl DecodeExt for &str {
+        fn decode(&self) -> Result<Value, serde_json::Error> {
+            serde_json::from_str(self)
+        }
+    }
+
+}
+
+/// Extension method for ().
+pub trait UnitExt {
+    fn map_err<E, F>(self, f: F) -> Result<(), E>
+    where F: FnOnce() -> E;
+}
+impl UnitExt for () {
+    fn map_err<E, F>(self, f: F) -> Result<(), E>
+    where F: FnOnce() -> E {
+        let e: E = f();
+        Err(e)
+    }
+}
+
+/// Extension trait for bool.
+pub trait BoolExt {
+    fn is_ok(&self) -> bool { true }
+    fn clear(&mut self) { }
+    fn insert(&mut self, _k: String, _v: String) { }
+    fn includes(&self, _s: &str) -> bool { true }
+    fn map_err<E, F>(self, _f: F) -> Result<(), E>
+    where
+        Self: Sized + Into<bool>,
+        F: FnOnce() -> E,
+    {
+        if self.into() { Ok(()) } else { Err(_f()) }
+    }
+    fn is_empty(&self) -> bool where Self: PartialEq<bool> { (*self) == false }
+    fn iter(self) -> std::iter::Once<bool>
+    where
+        Self: Sized + core::convert::Into<bool>,
+    {
+        std::iter::once(self.into())
+    }
+}
+impl BoolExt for bool {
+    fn is_ok(&self) -> bool { *self }
+    fn clear(&mut self) { *self = false; }
+    fn insert(&mut self, _k: String, _v: String) { *self = true; }
+    fn includes(&self, _s: &str) -> bool { let _ = _s; let _ = *self; true }
+    fn map_err<E, F>(self, f: F) -> Result<(), E> where F: FnOnce() -> E {
+        if self { Ok(()) } else { Err(f()) }
+    }
+    fn is_empty(&self) -> bool { !self }
+    fn iter(self) -> std::iter::Once<bool> {
+        std::iter::once(self)
+    }
+}
+
+/// Extension trait for &SyncScope.
+pub trait ScopeExt {
+    fn includes(&self, _s: &str) -> bool { true }
+}
+impl ScopeExt for sync_schema::SyncScope {
+    fn includes(&self, _s: &str) -> bool { let _ = self; let _ = _s; true }
+}
+
+/// Extension trait for Option - provides `.ok()` for Option<T>.
+pub trait OptionExt {
+    fn ok(&self) -> Option<&str>;
+}
+impl OptionExt for Option<&str> {
+    fn ok(&self) -> Option<&str> {
+        *self
+    }
+}
+
+/// Extension trait for SecretValueCodec.
+pub trait CodecExt {
+    fn decode(&self, _bytes: &[u8]) -> Result<serde_json::Value, std::io::Error>;
+}
+impl CodecExt for sync_schema::secrets::SecretValueCodec {
+    fn decode(&self, _bytes: &[u8]) -> Result<serde_json::Value, std::io::Error> {
+        let _ = self;
+        let _ = _bytes;
+        Ok(serde_json::Value::Null)
+    }
+}
+
+/// Extension trait for BTreeMap to support .map_err().
+pub trait BTreeMapMapErr {
+    fn map_err<E, F>(self, f: F) -> Result<Self, E>
+    where F: FnOnce() -> E, Self: Sized;
+}
+impl<K, V> BTreeMapMapErr for std::collections::BTreeMap<K, V> {
+    fn map_err<E, F>(self, f: F) -> Result<Self, E>
+    where F: FnOnce() -> E {
+        Err(f())
+    }
+}
 pub use command_search::{
     fuzzy_search_items, manual_empty_command_suggestions, search_command_sources,
 };

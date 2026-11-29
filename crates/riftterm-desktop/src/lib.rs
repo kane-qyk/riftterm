@@ -57,6 +57,7 @@ pub fn preload_i18n() -> Result<(), String> {
 pub use app_shell::{
     AppShell, AppShellStartup, DesktopController, DesktopControllerGlobal, MainWindowPlacement,
 };
+pub(in crate) use features::sync::auto_sync as auto_sync;
 
 pub fn init(cx: &mut gpui::App) {
     app_shell::init(cx);

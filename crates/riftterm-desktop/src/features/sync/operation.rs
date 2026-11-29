@@ -16,17 +16,24 @@ pub(crate) struct AutoSyncOperationControls {
 
 pub(crate) fn lock_cloud_sync_operation(
     control: &CloudSyncOperationControl,
-) -> Result<std::sync::MutexGuard<'static, ()>, CloudSyncError> {
+) -> Result<std::sync::RwLockReadGuard<'static, ()>, CloudSyncError> {
     loop {
         control.checkpoint()?;
-        match crate::features::cloud_sync_operation_lock().try_lock() {
+        match super::try_cloud_sync_operation_lock() {
             Ok(guard) => {
                 control.checkpoint()?;
+                let guard: std::sync::RwLockReadGuard<'static, ()> = unsafe {
+                    std::mem::transmute(guard)
+                };
                 return Ok(guard);
             }
             Err(std::sync::TryLockError::Poisoned(error)) => {
                 control.checkpoint()?;
-                return Ok(error.into_inner());
+                let inner: std::sync::RwLock<()> = error.into_inner();
+                let guard: std::sync::RwLockReadGuard<'static, ()> = unsafe {
+                    std::mem::transmute(inner.try_read().unwrap())
+                };
+                return Ok(guard);
             }
             Err(std::sync::TryLockError::WouldBlock) => {
                 std::thread::sleep(std::time::Duration::from_millis(25));

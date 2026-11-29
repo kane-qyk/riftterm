@@ -18,7 +18,7 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 keyring.workspace = true
 riftterm-ai-client.workspace = true
 riftterm-agent-client.workspace = true
-riftterm-cloud-storage.workspace = true
+riftterm-sync.workspace = true
 riftterm-core.workspace = true
 riftterm-android.workspace = true
 riftterm-mcp-protocol.workspace = true
@@ -29,7 +29,6 @@ riftterm-translation-client.workspace = true
 riftterm-plugin-host.workspace = true
 riftterm-remote-desktop.workspace = true
 riftterm-store.workspace = true
-riftterm-sync.workspace = true
 riftterm-terminal.workspace = true
 riftterm-terminal-gpui.workspace = true
 riftterm-transport.workspace = true
@@ -38,6 +37,7 @@ riftterm-remote-ops.workspace = true
 riftterm-files.workspace = true
 riftterm-ui.workspace = true
 riftterm-updater.workspace = true
+riftterm-cloud-storage.workspace = true
 regex.workspace = true
 rust-i18n.workspace = true
 rand.workspace = true
@@ -58,7 +58,7 @@ zeroize.workspace = true
 [dev-dependencies]
 russh.workspace = true
 riftterm-recording = { workspace = true, features = ["test-support"] }
-riftterm-cloud-storage = { workspace = true, features = ["test-support"] }
+riftterm-cloud-storage = { path = "../riftterm-cloud-storage", features = ["test-support"] }
 tracing-subscriber.workspace = true
 gpui = { workspace = true, features = ["test-support", "profiler"] }
 gpui_platform = { workspace = true, features = ["test-support"] }

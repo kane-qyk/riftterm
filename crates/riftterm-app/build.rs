@@ -4,7 +4,7 @@ fn main() {
     // removing an asset leaves a stale `EmbeddedAssets` and the new icon 404s at
     // runtime until something else forces `assets.rs` to recompile.
     println!("cargo:rerun-if-changed=assets");
-    println!("cargo:rerun-if-changed=resources/icons/riftterm.png");
+    println!("cargo:rerun-if-changed=resources/icons/32x32.ico");
 
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         compile_windows_resources();
@@ -15,7 +15,7 @@ fn compile_windows_resources() {
     let manifest_dir = std::path::PathBuf::from(
         std::env::var("CARGO_MANIFEST_DIR").expect("Cargo manifest directory"),
     );
-    let icon = manifest_dir.join("resources/icons/riftterm.png");
+    let icon = manifest_dir.join("resources/icons/32x32.ico");
     let icon = icon.to_string_lossy().replace('\\', "\\\\");
     let out_dir = std::path::PathBuf::from(std::env::var("OUT_DIR").expect("Cargo OUT_DIR"));
     let resource = out_dir.join("nyaterm.rc");
@@ -57,7 +57,7 @@ fn compile_windows_resources() {
         format!(
             r#"#include <winver.h>
 LANGUAGE 0x09, 0x01
-1 RCDATA "{icon}"
+1 ICON "{icon}"
 1 VERSIONINFO
 FILEVERSION {comma}
 PRODUCTVERSION {comma}

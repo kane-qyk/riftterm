@@ -10,6 +10,10 @@ pub enum DriveProvider {
     Aliyun,
 }
 
+impl Default for DriveProvider {
+    fn default() -> Self { Self::Google }
+}
+
 #[derive(Debug, Clone)]
 pub struct CloudCredentialUpdate {
     pub provider: DriveProvider,

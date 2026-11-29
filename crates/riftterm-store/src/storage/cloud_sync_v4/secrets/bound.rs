@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use riftterm_core::sync_schema::secrets::{EncryptedSecretValue, SecretValueCodec};
 use riftterm_core::sync_schema::{
-    SyncProjection, SyncResourceId, SyncValue, SyncValues, project_record,
+    SyncProjection, SyncResourceId, SyncValue, SyncValueExt, SyncValues, project_record,
 };
 use riftterm_core::{CredentialCrypto, SavedConnection};
 use redb::ReadableTable;
@@ -64,13 +64,13 @@ fn observe(
     resource: SyncResourceId,
     payload: SecretJson,
     encrypted: Value,
-    codec: &SecretValueCodec<'_>,
+    codec: &SecretValueCodec,
     projection: &mut SyncProjection,
     objects: &mut BTreeMap<String, EncryptedSecretValue>,
     catalog: &mut Value,
     materializations: &mut Value,
 ) -> Result<(), StorageError> {
-    let value = SyncValue::new(&payload.0);
+    let value = SyncValue::new_value(&payload.0);
     let reference = codec.reference(&resource, &value)?;
     if !objects.contains_key(&reference.version) {
         objects.insert(reference.version.clone(), codec.seal(&resource, &value)?);
@@ -91,7 +91,7 @@ pub(super) fn attach(
     crypto: &CredentialCrypto,
     original_token: Option<&str>,
     token: &str,
-    codec: &SecretValueCodec<'_>,
+    codec: &SecretValueCodec,
     projection: &mut SyncProjection,
     objects: &mut BTreeMap<String, EncryptedSecretValue>,
     materializations: &mut Value,

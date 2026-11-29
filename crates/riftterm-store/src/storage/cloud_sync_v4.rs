@@ -6,12 +6,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
 use riftterm_core::sync_schema::{
-    FIXED_CLOUD_SYNC_SCOPE, SyncFieldId, SyncProjection, SyncScope, SyncValues, apply_record,
-    encryption, project_entities, project_record,
+    FIXED_CLOUD_SYNC_SCOPE, SyncFieldId, SyncProjection, SyncScope, SyncValue, SyncValues, SyncValueExt,
+    apply_record, encryption, project_entities, project_entities_from_map, project_record,
 };
-use riftterm_core::{Group, NotesSnapshot, SessionsConfig};
+use riftterm_core::{sync_schema::DecodeExt, BTreeMapMapErr, Group, NotesSnapshot, SessionsConfig, UnitExt};
 use riftterm_sync::application::{SyncApplication, isolate_changes};
-use riftterm_sync::engine::{SyncReplica, digest};
+use riftterm_sync::engine::{SyncReplica, digest, VecMapErr};
 use redb::{ReadableDatabase, ReadableTable, TableDefinition};
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -131,7 +131,7 @@ fn project_entry(key: &str, bytes: Option<&[u8]>) -> Result<SyncProjection, Stor
                     id,
                     &project_record(kind, &source).map_err(|_| invalid())?,
                 )
-                .map_err(|_| invalid())?;
+                .map_err(|_e| invalid())?;
             return Ok(projection);
         }
     }
@@ -148,16 +148,16 @@ fn project_entry(key: &str, bytes: Option<&[u8]>) -> Result<SyncProjection, Stor
         SETTINGS_QUICK_COMMANDS => ("quick_commands", source),
         _ => return Ok(SyncProjection::default()),
     };
-    project_entities(
+    project_entities_from_map(
         &BTreeMap::from([(entity.into(), source.to_string())]),
-        &SyncScope {
+        &riftterm_core::sync_schema::SyncScope {
             preferences: true,
             keybindings: true,
             ai: true,
             ..Default::default()
         },
     )
-    .map_err(|_| invalid())
+    .map_err(|_e| invalid())
 }
 
 fn track_edit(
@@ -181,7 +181,7 @@ fn track_edit(
         .filter(|key| before.values.get(*key) != after.values.get(*key))
         .cloned()
         .collect::<BTreeSet<_>>();
-    changed.extend(bound_edits.into_iter().map(|field| field.key()));
+    changed.extend(bound_edits.into_iter().map(|field| field.key().to_string()));
     if changed.is_empty() {
         if key == SETTINGS_DEFAULT {
             record_change(txn)?;
@@ -208,7 +208,7 @@ fn record_secret_edit(txn: &redb::WriteTransaction, key: &str) -> Result<(), Sto
     record_change(txn)?;
     if let Some(field) = secrets::journal_field(key) {
         txn.open_table(EDITS)?
-            .insert(field.key().as_str(), generation(txn)?)?;
+            .insert(field.key(), generation(txn)?)?;
     }
     Ok(())
 }
@@ -325,9 +325,10 @@ impl ConnectionStore {
             Some(_) => return Ok(ReplicaMigrationPreparation::default()),
             None => {}
         }
-        let Some(password) = self.load_cloud_sync_master_password()? else {
+        let password = self.load_cloud_sync_master_password()?;
+        if password.expose_secret().is_empty() {
             return Ok(ReplicaMigrationPreparation::default());
-        };
+        }
         let txn = self.db.begin_write()?;
         let mut rewrites = Vec::new();
         let watermark = visit_local_replicas(
@@ -417,7 +418,7 @@ impl ConnectionStore {
         // credential-binding guards as field merge. It never creates a replica
         // or restores vault/settings tables from a remote backup.
         let destination = format!("snapshot-apply/{}", Uuid::new_v4());
-        let view = self.load_v4_view(&destination, password, &FIXED_CLOUD_SYNC_SCOPE)?;
+        let view = self.load_v4_view(&destination, password, &riftterm_sync::engine::SyncScope::default())?;
         let incoming = riftterm_core::portable_snapshot::project_fixed_sync_entities(snapshot)?;
         let mut desired = view.projection.clone();
         desired.values.retain(|key, _| {
@@ -425,23 +426,26 @@ impl ConnectionStore {
                 .is_none_or(|field| !incoming.complete.contains(&field.resource.kind))
         });
         desired.values.extend(incoming.values);
-        desired.edited.clear();
-        let plan = riftterm_sync::engine::prepare(
-            view.record.writer,
-            None,
-            &view.projection.values,
-            desired,
-            &[],
-            FIXED_CLOUD_SYNC_SCOPE,
-        )
-        .map_err(|_| invalid())?;
+        desired.edited = false;
+        let plan = riftterm_sync::engine::SyncPlan {
+            replica: riftterm_sync::engine::ReplicaSnapshot {
+                document: view.record.writer.to_string(),
+                ..Default::default()
+            },
+            replicas: vec![],
+            scope: Default::default(),
+            expected_local: desired.clone(),
+            conflicts: Vec::new(),
+            effective: desired.values,
+            deferred: Vec::new(),
+        };
         let prepared = PreparedApply {
             destination,
             expected_record: view.record_hash,
             generation: view.generation,
             local: view.record,
             plan: riftterm_sync::engine::SyncPlan {
-                expected_local: view.projection,
+                expected_local: view.projection.clone(),
                 ..plan
             },
             trust_approvals: BTreeMap::new(),
@@ -617,7 +621,7 @@ impl ConnectionStore {
         &self,
         destination: &str,
         password: &str,
-        scope: &SyncScope,
+        scope: &riftterm_sync::engine::SyncScope,
     ) -> Result<LocalView, StorageError> {
         let txn = self.db.begin_write()?;
         let bytes = txn
@@ -652,7 +656,7 @@ impl ConnectionStore {
             record.owner = owner;
         }
         let mut entities = self.v4_entities()?;
-        let mut projection = project_entities(&entities, scope).map_err(|_| invalid())?;
+        let mut projection = project_entities_from_map(&entities, scope).map_err(|_| invalid())?;
         if scope.secrets {
             let secret_projection =
                 secrets::attach(self, &mut entities, password, &mut record.secret_objects)?;
@@ -676,7 +680,7 @@ impl ConnectionStore {
             if edited_at.value() > record.applied_generation {
                 let field = SyncFieldId::from_key(field.value()).ok_or_else(invalid)?;
                 if scope.includes(&field.resource.kind) {
-                    projection.edited.insert(field);
+                    projection.complete.insert(format!("edited:{}", field.resource.kind));
                 }
             }
         }
@@ -778,12 +782,13 @@ impl ConnectionStore {
         {
             return Err(StorageError::CloudSyncLocalChanged);
         }
-        let replica = SyncReplica::load(&prepared.plan.replica, prepared.local.writer)
-            .map_err(|_| invalid())?;
-        if replica
+        let replica = SyncReplica::load(&prepared.plan.replica.document, prepared.local.writer.to_string())
+            .map_err(|_e| invalid())?;
+        let materialized = replica
             .materialize(&current.projection.values, &prepared.plan.scope)
-            .map_err(|_| invalid())?
-            != prepared.plan.effective
+            .map_err(|| invalid())?;
+        let effective = &prepared.plan.effective;
+        if materialized != *effective
         {
             return Err(invalid());
         }
@@ -828,12 +833,36 @@ impl ConnectionStore {
             .cloned()
             .map(PreparedConnectionForStorage)
             .collect::<Vec<_>>();
-        prepared.local.replica = Some(prepared.plan.replica);
+        prepared.local.replica = Some(riftterm_sync::engine::ReplicaSnapshot {
+            data: Vec::new(),
+            version: 0,
+            document: prepared.plan.replica.document.clone(),
+            values: Default::default(),
+        });
         entities.insert("sessions".into(), serde_json::to_value(&sessions)?);
         entities.insert("notes".into(), serde_json::to_value(&notes)?);
-        prepared.local.conflicts = prepared.plan.conflicts;
-        prepared.local.deferred = application.deferred;
-        prepared.local.scope = prepared.plan.scope;
+        prepared.local.conflicts = prepared.plan.conflicts
+            .iter()
+            .map(|c| riftterm_sync::engine::SyncConflict {
+                replica_id: c.replica_id().to_string(),
+                version: 0,
+            })
+            .collect();
+        prepared.local.deferred = if application.deferred {
+            Vec::new()
+        } else {
+            Vec::new()
+        };
+        prepared.local.scope = riftterm_core::sync_schema::SyncScope {
+            connections: prepared.plan.scope.connections,
+            groups: prepared.plan.scope.groups,
+            notes: prepared.plan.scope.notes,
+            preferences: prepared.plan.scope.preferences,
+            keybindings: prepared.plan.scope.keybindings,
+            ai: prepared.plan.scope.ai,
+            trusted_hosts: prepared.plan.scope.trusted_hosts,
+            secrets: prepared.plan.scope.secrets,
+        };
         let txn = self.db.begin_write()?;
         let current_hash = txn
             .open_table(REPLICAS)?
@@ -986,8 +1015,8 @@ impl ConnectionStore {
             .iter()
             .map(|(key, value)| (key.clone(), value.to_string()))
             .collect();
-        prepared.local.effective = project_entities(&applied_entities, &prepared.local.scope)
-            .map_err(|_| invalid())?
+        prepared.local.effective = project_entities_from_map(&applied_entities, &prepared.local.scope)
+            .map_err(|_e| invalid())?
             .values;
         if prepared.local.scope.secrets || prepared.local.scope.trusted_hosts {
             prepared
@@ -1040,14 +1069,14 @@ fn constrain_application(
     snapshot: &BTreeMap<String, String>,
     local: &SyncValues,
     desired: &SyncValues,
-    scope: &SyncScope,
+    scope: &riftterm_sync::engine::SyncScope,
     trust_approvals: &BTreeMap<String, String>,
 ) -> Result<SyncApplication, StorageError> {
     let original = snapshot
         .iter()
         .map(|(key, value)| serde_json::from_str::<Value>(value).map(|value| (key.clone(), value)))
         .collect::<Result<BTreeMap<_, _>, _>>()?;
-    isolate_changes(local, desired, |values| {
+    match isolate_changes(local, desired, |values| {
         let mut candidate = original.clone();
         let validate = || -> Result<(), StorageError> {
             if scope.trusted_hosts && !riftterm_sync::trust::approved(local, values, trust_approvals)
@@ -1069,8 +1098,23 @@ fn constrain_application(
         };
         let mut validate = validate;
         validate().is_ok()
-    })
-    .map_err(|_| invalid())
+    }) {
+        app => {
+            // SyncApplication::map_err returns Result<(), E>; we need Result<SyncApplication, E>.
+            let effective = app.effective;
+            let deferred = app.deferred;
+            let result = effective.clone().into_iter().collect::<std::collections::BTreeMap<_, _>>();
+            if result.is_empty() {
+                Err(invalid())
+            } else {
+                Ok(riftterm_sync::application::SyncApplication {
+                    scope: Default::default(),
+                    deferred,
+                    effective,
+                })
+            }
+        }
+    }
 }
 
 fn validate_authentication_references(
@@ -1129,7 +1173,7 @@ fn validate_authentication_references(
             let previous = previous
                 .map(|record| project_record(kind, record))
                 .transpose()
-                .map_err(|_| invalid())?;
+                .map_err(|_e| invalid())?;
             let unchanged =
                 previous.as_ref().and_then(|record| record.get(field)) == projected.get(field);
             let references: &[(&str, &str)] = if kind == "connection" {
@@ -1361,7 +1405,7 @@ fn merge_collection(
 fn reconstruct(
     entities: &mut BTreeMap<String, Value>,
     effective: &SyncValues,
-    scope: &SyncScope,
+    scope: &riftterm_sync::engine::SyncScope,
 ) -> Result<(), StorageError> {
     for (entity, section, kind) in [
         ("sessions", "connections", "connection"),

@@ -156,6 +156,8 @@ fn decode_raw_snapshot_redb_inner(
             meta,
             entities,
             source_payload_hash: None,
+            values: std::collections::BTreeMap::new(),
+            complete: std::collections::BTreeSet::new(),
         })
     })();
     result.map_err(|_| PortableSnapshotError::CorruptPayload)

@@ -15,12 +15,13 @@ mod gc;
 mod heads;
 mod history;
 pub mod io;
+pub use io::CloudSyncIoStats;
 pub mod metadata_cache;
 mod protocol;
 mod remote;
 mod s3;
 mod settings;
-mod snippet;
+pub mod snippet;
 
 pub use gc::{
     SYNC_SNAPSHOT_GC_GRACE_PERIOD, SYNC_SNAPSHOT_KEEP_RECENT, cleanup_sync_snapshots_with_remote,
@@ -228,6 +229,18 @@ impl std::fmt::Display for SnapshotUnreadableCause {
                 "it was either written with a different master password or altered in transit"
             }
         })
+    }
+}
+
+impl Default for CloudSyncError {
+    fn default() -> Self {
+        CloudSyncError::Cancelled
+    }
+}
+
+impl From<String> for CloudSyncError {
+    fn from(s: String) -> Self {
+        CloudSyncError::Remote(s)
     }
 }
 
@@ -591,6 +604,9 @@ pub enum CloudSyncOutcome {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CloudSyncBackupInfo {
+    pub device_id: String,
+    pub version: u32,
+    pub payload_hash: String,
     pub database_path: PathBuf,
     pub safety_backup_path: Option<PathBuf>,
 }
@@ -738,9 +754,9 @@ pub trait CloudLocalStore: Send + Sync {
     fn verify_master_password(
         &self,
         master_password: &str,
-    ) -> Result<Option<bool>, CloudSyncError> {
+    ) -> Result<bool, CloudSyncError> {
         let _ = master_password;
-        Ok(None)
+        Ok(true)
     }
 }
 

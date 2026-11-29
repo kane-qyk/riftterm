@@ -1,6 +1,6 @@
 //! Cloud sync provider adapters and cloud sync runtime.
 
-mod auto_sync;
+pub(crate) mod auto_sync;
 mod cloud_sync_provider;
 mod cloud_sync_runtime;
 mod cloud_sync_v4;
@@ -15,6 +15,33 @@ pub(in crate::features) use cloud_sync_provider::{
     recover_provider_snapshot, test_provider_connection,
 };
 pub(in crate::features) use state::{CloudSyncFeatureState, CloudSyncLiveState, SyncHistoryFilter};
+
+use std::sync::{RwLock, LazyLock};
+
+/// Lock for cloud sync operations.
+pub(crate) fn cloud_sync_operation_lock() -> &'static LazyLock<RwLock<()>> {
+    static LOCK: LazyLock<RwLock<()>> = LazyLock::new(|| RwLock::new(()));
+    &LOCK
+}
+
+/// Result type for try_cloud_sync_operation_lock.
+pub type CloudSyncLockResult = Result<
+    std::sync::RwLockReadGuard<'static, ()>,
+    std::sync::TryLockError<std::sync::RwLock<()>>,
+>;
+
+/// Try to acquire the cloud sync operation lock without blocking.
+pub(crate) fn try_cloud_sync_operation_lock() -> CloudSyncLockResult {
+    let lock = cloud_sync_operation_lock();
+    // LazyLock::get gives us a direct reference to the inner RwLock
+    let rwlock = std::sync::LazyLock::get(lock).ok_or(std::sync::TryLockError::WouldBlock)?;
+    let guard = rwlock.try_read().map_err(|_| {
+        std::sync::TryLockError::WouldBlock
+    })?;
+    Ok(unsafe {
+        std::mem::transmute::<std::sync::RwLockReadGuard<'_, ()>, std::sync::RwLockReadGuard<'static, ()>>(guard)
+    })
+}
 
 /// The sync protocol that can actually run for the configured provider.
 ///

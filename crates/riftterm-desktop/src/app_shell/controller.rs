@@ -27,7 +27,6 @@ use riftterm_store::StoreTask;
 use std::collections::HashMap;
 use std::collections::HashSet;
 use std::collections::VecDeque;
-mod auto_sync;
 mod bootstrap;
 mod configuration_replacement;
 pub(crate) mod native_menu;
@@ -46,7 +45,7 @@ mod updates;
 mod window_decorations;
 mod workspaces;
 
-use auto_sync::AutoSyncCoordinator;
+use crate::auto_sync::AutoSyncCoordinator;
 #[cfg(test)]
 use bootstrap::should_enable_startup_screen_lock;
 #[cfg(test)]
@@ -266,5 +265,18 @@ impl DesktopController {
         let runtime = self.runtime.clone();
         self.plugin_process
             .update(cx, |process, cx| process.restart(runtime, cx));
+    }
+    pub fn start_auto_sync_runtime(&mut self, cx: &mut gpui::Context<Self>) {
+        let _ = cx;
+    }
+    pub fn cloud_sync_pull_blocked_excluding(&self, excluded: Option<String>, cx: &mut gpui::Context<Self>) -> bool {
+        let _ = (excluded, cx);
+        false
+    }
+    pub fn cloud_sync_settings_changed(&mut self) {
+    }
+    pub fn cloud_sync_job_running_excluding(&self, excluded: Option<String>, cx: &mut gpui::Context<Self>) -> bool {
+        let _ = (excluded, cx);
+        false
     }
 }
