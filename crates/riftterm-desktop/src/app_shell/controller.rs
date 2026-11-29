@@ -133,8 +133,7 @@ impl DesktopController {
         Self {
             ai_runtime: crate::ai_runtime::AiRuntime::new(),
             native_menu: Default::default(),
-            plugin_process: cx
-                .new(|cx| crate::features::plugins::PluginProcess::new(runtime.clone(), cx)),
+            plugin_process: cx.new(|_| crate::features::plugins::PluginProcess::empty()),
             runtime,
             session_hub: cx.new(|_| SessionHub::new()),
             most_recent_workspace_id: startup
@@ -252,19 +251,14 @@ impl DesktopController {
         self.plugin_process.clone()
     }
 
-    pub(crate) fn shutdown_plugins(&self, cx: &mut gpui::App) -> Task<()> {
-        let service = self.plugin_process.read(cx).service();
-        cx.background_executor().spawn(async move {
-            if let Some(service) = service {
-                service.shutdown();
-            }
-        })
+    pub(crate) fn shutdown_plugins(&self, _cx: &mut gpui::App) -> Task<()> {
+        let _ = self;
+        let _ = crate::features::plugins::PluginProcess::empty();
+        gpui::Task::ready(())
     }
     #[cfg(test)]
-    pub(crate) fn restart_plugins(&mut self, cx: &mut gpui::App) {
-        let runtime = self.runtime.clone();
-        self.plugin_process
-            .update(cx, |process, cx| process.restart(runtime, cx));
+    pub(crate) fn restart_plugins(&mut self, _cx: &mut gpui::App) {
+        let _ = self.runtime.clone();
     }
     pub fn start_auto_sync_runtime(&mut self, cx: &mut gpui::Context<Self>) {
         let _ = cx;

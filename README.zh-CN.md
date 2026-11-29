@@ -27,12 +27,12 @@
     <img src="https://img.shields.io/badge/LINUX%20DO-论坛-F0B003?style=for-the-badge&logo=discourse&logoColor=white" alt="LINUX DO" />
   </a>
   <br/>
-  <a href="https://riftterm.app"><img alt="Version" src="https://img.shields.io/github/v/release/nyakang/riftterm.svg?style=flat-square&logo=github&color=0EA5E9&labelColor=334155&label=%E7%89%88%E6%9C%AC&cacheSeconds=300"></a>
+  <a href="https://riftterm.app"><img alt="Version" src="https://img.shields.io/github/v/release/kane-qyk/riftterm.svg?style=flat-square&logo=github&color=0EA5E9&labelColor=334155&label=%E7%89%88%E6%9C%AC&cacheSeconds=300"></a>
   &nbsp;
-  <a href="https://github.com/nyakang/riftterm/releases">
+  <a href="https://github.com/kane-qyk/riftterm/releases">
     <img
       alt="GitHub downloads"
-      src="https://img.shields.io/github/downloads/nyakang/riftterm/total.svg?style=flat-square&logo=github&color=0EA5E9&label=%E4%B8%8B%E8%BD%BD%E9%87%8F&labelColor=334155&v=2"
+      src="https://img.shields.io/github/downloads/kane-qyk/riftterm/total.svg?style=flat-square&logo=github&color=0EA5E9&label=%E4%B8%8B%E8%BD%BD%E9%87%8F&labelColor=334155&v=2"
     >
   </a>
   &nbsp;
@@ -265,7 +265,7 @@ riftterm 适合每天在服务器、本地命令、设备调试和配置文件�
 更新的发行版上编译，可能要求更高版本的 glibc。兼容包包含全部辅助程序及 ABI
 报告，默认优先系统 GPU 驱动，并保留显式的独立 OpenGL CPU 回退入口；目标机需可用的 X11 会话。
 
-可从 [riftterm.app](https://riftterm.app) 或 [Releases](https://github.com/nyakang/riftterm/releases) 页面下载安装包。
+可从 [riftterm.app](https://riftterm.app) 或 [Releases](https://github.com/kane-qyk/riftterm/releases) 页面下载安装包。
 
 ---
 
@@ -286,7 +286,7 @@ riftterm 适合每天在服务器、本地命令、设备调试和配置文件�
 
 ## 下载
 
-从 [riftterm.app](https://riftterm.app) 或 [Releases](https://github.com/nyakang/riftterm/releases) 下载适合你平台的最新版。
+从 [riftterm.app](https://riftterm.app) 或 [Releases](https://github.com/kane-qyk/riftterm/releases) 下载适合你平台的最新版。
 
 | 平台 | 格式 |
 |------|------|
@@ -303,10 +303,10 @@ Windows 便携版解压后运行 `riftterm.exe`，数据保存在旁边的 `data
 macOS 用户可以通过 Homebrew 安装 riftterm：
 
 ```bash
-brew install nyakang/riftterm/riftterm
+brew install kane-qyk/riftterm/riftterm
 ```
 
-该命令会使用 [`nyakang/homebrew-riftterm`](https://github.com/nyakang/homebrew-riftterm) tap，并安装 `riftterm` cask。也可以从 [riftterm.app](https://riftterm.app) 或 [Releases](https://github.com/nyakang/riftterm/releases) 下载 `.dmg` 安装包，然后将 riftterm 拖入 `/Applications`。
+该命令会使用 [`kane-qyk/homebrew-riftterm`](https://github.com/kane-qyk/homebrew-riftterm) tap，并安装 `riftterm` cask。也可以从 [riftterm.app](https://riftterm.app) 或 [Releases](https://github.com/kane-qyk/riftterm/releases) 下载 `.dmg` 安装包，然后将 riftterm 拖入 `/Applications`。
 
 riftterm 目前还没有使用 Apple Developer 证书签名。安装后如果 macOS 提示应用已损坏或无法打开，可以移除 quarantine 属性后再打开：
 
@@ -338,7 +338,7 @@ makepkg -si
 
 AUR 软件包：[`riftterm-bin`](https://aur.archlinux.org/packages/riftterm-bin)
 
-> `riftterm-bin` 为社区维护的 AUR 二进制包。如果 AUR 版本暂未同步到最新发布版，可以从 [Releases](https://github.com/nyakang/riftterm/releases) 下载官方安装包。
+> `riftterm-bin` 为社区维护的 AUR 二进制包。如果 AUR 版本暂未同步到最新发布版，可以从 [Releases](https://github.com/kane-qyk/riftterm/releases) 下载官方安装包。
 
 
 ## 开发环境要求
@@ -349,7 +349,7 @@ AUR 软件包：[`riftterm-bin`](https://aur.archlinux.org/packages/riftterm-bin
 ## 本地开发
 
 ```bash
-git clone https://github.com/nyakang/riftterm.git
+git clone https://github.com/kane-qyk/riftterm.git
 cd riftterm
 cargo run -p riftterm-app --bin riftterm
 ```
@@ -397,7 +397,7 @@ cargo run -p riftterm-app --bin riftterm
 <a name="contributors"></a>
 # 贡献者
 
-<a href="https://github.com/nyakang/riftterm/graphs/contributors">
+<a href="https://github.com/kane-qyk/riftterm/graphs/contributors">
   <img src="https://contrib-wall.coderkang.workers.dev/image?snapshot=tQPH3XaVAWIw41hXZ4V9Xd97&amp;sealed_token=eyJ2IjoxLCJ0eXBlIjoic25hcHNob3QiLCJzbmFwc2hvdCI6InRRUEgzWGFWQVdJdzQxaFhaNFY5WGQ5NyIsImV4cCI6MTgxNTAzNjI5Nn0.9-dqi08YYwadlKeNUEeoBnTyAPhF5hs83OOFgeT8cPs&amp;sealed_github_token=TKIdMnw6IIsp1TI-.ip9G3OywnI_nGDAKhFJUFCSnFyWfWL_HK9JlihiBedCkEXKCKNLt007stBH5MJKbCGQALquRAi8xxG1o3EfewtTTcs3zV12YEBCBLuWJTf4o3IgaIpA2oVTGROrO7vZh79sJEhJMM2NSRU6E6DpXk73JtHT0HDSFfY4Yyot3lBSaFNQ_VKmeo6hfP8c-oMMXn4vvUs1usWS4XHtp3AddeKHr1RjYl1rzOLGhUasRj60" alt="贡献者们" />
 </a>
 
@@ -405,11 +405,11 @@ cargo run -p riftterm-app --bin riftterm
 
 ## 星标历史
 
-<a href="https://www.star-history.com/?repos=nyakang%2Friftterm&type=date&legend=top-left">
+<a href="https://www.star-history.com/?repos=kane-qyk%2Friftterm&type=date&legend=top-left">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=nyakang/riftterm&type=date&theme=dark&legend=top-left&sealed_token=B9FcRzP_4KoFVgTzgY_L9J4F1huRnhx9N962VMQBHjFsF-VtiApJNnKYWg5IaJDZtDm7iCd3epIU3uEZTSG2XVoU8jVssH-ge-gPjPGq5cRz9xtF2N_piA" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=nyakang/riftterm&type=date&legend=top-left&sealed_token=B9FcRzP_4KoFVgTzgY_L9J4F1huRnhx9N962VMQBHjFsF-VtiApJNnKYWg5IaJDZtDm7iCd3epIU3uEZTSG2XVoU8jVssH-ge-gPjPGq5cRz9xtF2N_piA" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=nyakang/riftterm&type=date&legend=top-left&sealed_token=B9FcRzP_4KoFVgTzgY_L9J4F1huRnhx9N962VMQBHjFsF-VtiApJNnKYWg5IaJDZtDm7iCd3epIU3uEZTSG2XVoU8jVssH-ge-gPjPGq5cRz9xtF2N_piA" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=kane-qyk/riftterm&type=date&theme=dark&legend=top-left&sealed_token=B9FcRzP_4KoFVgTzgY_L9J4F1huRnhx9N962VMQBHjFsF-VtiApJNnKYWg5IaJDZtDm7iCd3epIU3uEZTSG2XVoU8jVssH-ge-gPjPGq5cRz9xtF2N_piA" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=kane-qyk/riftterm&type=date&legend=top-left&sealed_token=B9FcRzP_4KoFVgTzgY_L9J4F1huRnhx9N962VMQBHjFsF-VtiApJNnKYWg5IaJDZtDm7iCd3epIU3uEZTSG2XVoU8jVssH-ge-gPjPGq5cRz9xtF2N_piA" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=kane-qyk/riftterm&type=date&legend=top-left&sealed_token=B9FcRzP_4KoFVgTzgY_L9J4F1huRnhx9N962VMQBHjFsF-VtiApJNnKYWg5IaJDZtDm7iCd3epIU3uEZTSG2XVoU8jVssH-ge-gPjPGq5cRz9xtF2N_piA" />
  </picture>
 </a>
 

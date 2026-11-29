@@ -22,8 +22,6 @@ members = [
     "crates/riftterm-otp",
     "crates/riftterm-preview",
     "crates/riftterm-translation-client",
-    "crates/riftterm-plugin-api",
-    "crates/riftterm-plugin-host",
     "crates/riftterm-rdp-helper",
     "crates/riftterm-remote-desktop",
     "crates/riftterm-windows-rdp",
@@ -115,8 +113,7 @@ riftterm-agent-client = { path = "crates/riftterm-agent-client" }
 riftterm-otp = { path = "crates/riftterm-otp" }
 riftterm-preview = { path = "crates/riftterm-preview" }
 riftterm-translation-client = { path = "crates/riftterm-translation-client" }
-riftterm-plugin-api = { path = "crates/riftterm-plugin-api" }
-riftterm-plugin-host = { path = "crates/riftterm-plugin-host" }
+
 riftterm-remote-desktop = { path = "crates/riftterm-remote-desktop" }
 riftterm-windows-rdp = { path = "crates/riftterm-windows-rdp" }
 riftterm-store = { path = "crates/riftterm-store" }

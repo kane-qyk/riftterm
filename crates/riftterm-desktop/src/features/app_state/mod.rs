@@ -43,7 +43,6 @@ pub(crate) struct NyaTermStoreClients {
 pub(crate) struct NyaTermProcessEntities {
     pub(crate) process_state: gpui::Entity<crate::app_shell::ProcessStateStore>,
     pub(crate) update: gpui::Entity<super::update::UpdateStore>,
-    pub(crate) plugins: gpui::Entity<super::plugins::PluginProcess>,
     pub(crate) sync_operations: super::sync::operation::CloudSyncOperationRegistry,
 }
 
@@ -51,13 +50,11 @@ impl NyaTermProcessEntities {
     pub(crate) fn new(
         process_state: gpui::Entity<crate::app_shell::ProcessStateStore>,
         update: gpui::Entity<super::update::UpdateStore>,
-        plugins: gpui::Entity<super::plugins::PluginProcess>,
         sync_operations: super::sync::operation::CloudSyncOperationRegistry,
     ) -> Self {
         Self {
             process_state,
             update,
-            plugins,
             sync_operations,
         }
     }
@@ -94,6 +91,7 @@ pub struct RiftTermApp {
     pub(in crate::features) selects: SelectRegistry,
     pub(in crate::features) commands: CommandFeatureState,
     pub(in crate::features) plugins: super::plugins::PluginFeatureState,
+    pub(in crate::features) plugin_process: gpui::Entity<super::plugins::PluginProcess>,
     pub(in crate::features) remote_ops: RemoteOpsFeatureState,
     /// The five polling panels. They own their refresh schedules; `remote_ops` stays
     /// the authoritative owner of the data those schedules fetch.

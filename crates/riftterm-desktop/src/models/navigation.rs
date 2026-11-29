@@ -63,7 +63,6 @@ pub(crate) enum NavItem {
     Transfers,
     Notes,
     Settings,
-    Plugins,
     AiAssistant,
     ActiveSessions,
     CommandHistory,
@@ -86,7 +85,6 @@ impl NavItem {
             NavItem::Transfers => "panel.fileExplorer",
             NavItem::Notes => "panel.notes",
             NavItem::Settings => "settings.title",
-            NavItem::Plugins => "plugins.title",
             NavItem::AiAssistant => "ai.title",
             NavItem::ActiveSessions => "panel.activeSessions",
             NavItem::CommandHistory => "panel.commandHistory",
@@ -111,7 +109,6 @@ impl NavItem {
             NavItem::Transfers => "File Explorer",
             NavItem::Notes => "Notes",
             NavItem::Settings => "Settings",
-            NavItem::Plugins => "Plugins",
             NavItem::AiAssistant => "AI Assistant",
             NavItem::ActiveSessions => "Active Sessions",
             NavItem::CommandHistory => "Command History",
@@ -140,7 +137,6 @@ impl NavItem {
             NavItem::SecurityAuth => "Security",
             NavItem::Recording => "Recording",
             NavItem::Settings => "Settings",
-            NavItem::Plugins => "Plugins",
             NavItem::Workspace => "Workspace",
         }
     }
@@ -154,7 +150,6 @@ impl NavItem {
             NavItem::Tunnels => "icons/network.svg",
             NavItem::SecurityAuth => "icons/auth.svg",
             NavItem::Settings => "icons/settings.svg",
-            NavItem::Plugins => "icons/extensions.svg",
             NavItem::Connections => "icons/connections.svg",
             NavItem::AiAssistant => "icons/ai.svg",
             NavItem::ActiveSessions => "icons/sessions.svg",
@@ -178,7 +173,6 @@ impl NavItem {
                 | NavItem::Notes
                 | NavItem::Tunnels
                 | NavItem::SecurityAuth
-                | NavItem::Plugins
         )
     }
 
@@ -221,7 +215,6 @@ impl NavItem {
             NavItem::Transfers => "fileExplorer",
             NavItem::Notes => "notes",
             NavItem::Settings => "settings",
-            NavItem::Plugins => "plugins",
             NavItem::AiAssistant => "aiAssistant",
             NavItem::ActiveSessions => "activeSessions",
             NavItem::CommandHistory => "commandHistory",
@@ -245,7 +238,6 @@ impl NavItem {
             "fileExplorer" | "fileTransfer" | "transfers" => Some(NavItem::Transfers),
             "notes" => Some(NavItem::Notes),
             "settings" => Some(NavItem::Settings),
-            "plugins" => Some(NavItem::Plugins),
             "aiAssistant" | "ai" => Some(NavItem::AiAssistant),
             "activeSessions" => Some(NavItem::ActiveSessions),
             "commandHistory" => Some(NavItem::CommandHistory),
@@ -386,7 +378,6 @@ impl Default for ActivityBarLayoutState {
                 "securityAuth".to_string(),
             ],
             left_bottom: vec![
-                "plugins".to_string(),
                 "settings".to_string(),
             ],
             right_top: vec![
@@ -510,9 +501,9 @@ impl ActivityBarLayoutState {
         }
     }
 
-    /// Add the new entry before restoring panels, without changing saved placement.
+    /// Add the settings entry before restoring panels, without changing saved placement.
     pub(crate) fn ensure_plugin_entry(&mut self) {
-        if self.find_entry("plugins").is_some() {
+        if self.find_entry("settings").is_some() {
             return;
         }
         let insert_at = self
@@ -520,7 +511,7 @@ impl ActivityBarLayoutState {
             .iter()
             .position(|id| id == "settings")
             .unwrap_or(self.left_bottom.len());
-        self.left_bottom.insert(insert_at, "plugins".to_string());
+        self.left_bottom.insert(insert_at, "settings".to_string());
     }
 
     pub(crate) fn zone_mut(&mut self, zone: ActivityBarZone) -> &mut Vec<String> {
@@ -750,29 +741,29 @@ mod tests {
     };
 
     #[test]
-    fn plugins_use_a_stable_panel_id_and_default_left_bottom_entry() {
-        assert_eq!(NavItem::Plugins.persistence_id(), "plugins");
+    fn settings_use_a_stable_panel_id_and_default_left_bottom_entry() {
+        assert_eq!(NavItem::Settings.persistence_id(), "settings");
         assert_eq!(
-            NavItem::from_persistence_id("plugins"),
-            Some(NavItem::Plugins)
+            NavItem::from_persistence_id("settings"),
+            Some(NavItem::Settings)
         );
         assert_eq!(
-            ActivityBarEntry::from_persistence_id("plugins"),
-            Some(ActivityBarEntry::Panel(NavItem::Plugins)),
+            ActivityBarEntry::from_persistence_id("settings"),
+            Some(ActivityBarEntry::Panel(NavItem::Settings)),
         );
-        assert!(NavItem::Plugins.is_left_panel());
-        assert!(!NavItem::Plugins.opens_settings());
-        assert_eq!(NavItem::Plugins.i18n_key(), Some("plugins.title"));
-        assert_eq!(NavItem::Plugins.icon_path(), "icons/extensions.svg");
+        assert!(NavItem::Settings.is_left_panel());
+        assert!(NavItem::Settings.opens_settings());
+        assert_eq!(NavItem::Settings.i18n_key(), Some("settings.title"));
+        assert_eq!(NavItem::Settings.icon_path(), "icons/settings.svg");
         let layout = ActivityBarLayoutState::default();
         assert_eq!(
             layout.left_bottom,
-            ["syncBackupHistory", "plugins", "settings"]
+            ["settings"]
         );
     }
 
     #[test]
-    fn legacy_layout_adds_plugins_once_without_reordering_unknown_entries() {
+    fn legacy_layout_adds_settings_once_without_reordering_unknown_entries() {
         let mut layout = ActivityBarLayoutState {
             left_bottom: vec![
                 "futureEntry".into(),
@@ -786,7 +777,7 @@ mod tests {
         layout.ensure_plugin_entry();
         assert_eq!(
             layout.left_bottom,
-            ["futureEntry", "plugins", "settings", "syncBackupHistory"]
+            ["futureEntry", "settings", "settings", "syncBackupHistory"]
         );
         let once = layout.clone();
         layout.ensure_plugin_entry();
@@ -795,16 +786,16 @@ mod tests {
 
         layout.left_bottom = vec!["futureEntry".into()];
         layout.ensure_plugin_entry();
-        assert_eq!(layout.left_bottom, ["futureEntry", "plugins"]);
+        assert_eq!(layout.left_bottom, ["futureEntry", "settings"]);
     }
 
     #[test]
     fn saved_plugin_placement_and_hidden_state_survive_layout_completion() {
         for zone in ActivityBarZone::all() {
             let mut layout = ActivityBarLayoutState::default();
-            layout.left_bottom.retain(|id| id != "plugins");
-            layout.zone_mut(zone).insert(0, "plugins".into());
-            layout.hidden_items.push("plugins".into());
+            layout.left_bottom.retain(|id| id != "settings");
+            layout.zone_mut(zone).insert(0, "settings".into());
+            layout.hidden_items.push("settings".into());
             let saved = layout.clone();
             layout.ensure_plugin_entry();
             assert_eq!(layout, saved);

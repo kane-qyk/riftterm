@@ -509,7 +509,7 @@ impl RiftTermApp {
                     self.sync_host_tools(cx);
                     cx.notify();
                 }
-                if item == NavItem::Plugins && !self.panel_entry_selected(item) {
+                if item == NavItem::Settings && !self.panel_entry_selected(item) {
                     self.focus_active_workspace_surface(window, cx);
                 }
             }
@@ -698,15 +698,15 @@ mod tests {
         let app = test_app(&mut cx, test_dir.path());
         cx.update_entity(&app, |app, cx| {
             let panel = app.plugins.panel.entity_id();
-            app.open_panel(NavItem::Plugins, cx);
-            assert_eq!(app.current_left_panel(), Some(NavItem::Plugins));
-            assert!(app.panel_entry_selected(NavItem::Plugins));
-            app.open_panel(NavItem::Plugins, cx);
+            app.open_panel(NavItem::Settings, cx);
+            assert_eq!(app.current_left_panel(), Some(NavItem::Settings));
+            assert!(app.panel_entry_selected(NavItem::Settings));
+            app.open_panel(NavItem::Settings, cx);
             assert_eq!(app.current_left_panel(), None);
 
             app.move_activity_entry("plugins".into(), ActivityBarZone::RightBottom, None, cx);
-            app.open_panel(NavItem::Plugins, cx);
-            assert_eq!(app.current_right_panel(), Some(NavItem::Plugins));
+            app.open_panel(NavItem::Settings, cx);
+            assert_eq!(app.current_right_panel(), Some(NavItem::Settings));
             assert_eq!(app.plugins.panel.entity_id(), panel);
             app.hide_activity_entry("plugins".into(), cx);
             assert_eq!(app.current_right_panel(), None);
@@ -719,8 +719,8 @@ mod tests {
                 (ActivityBarZone::LeftBottom, PanelSide::Left),
             ] {
                 app.move_activity_entry("plugins".into(), zone, None, cx);
-                app.open_panel(NavItem::Plugins, cx);
-                assert_eq!(app.shell.floating_panel(side), Some(NavItem::Plugins));
+                app.open_panel(NavItem::Settings, cx);
+                assert_eq!(app.shell.floating_panel(side), Some(NavItem::Settings));
                 app.close_floating_panel(side, cx);
                 assert_eq!(app.shell.floating_panel(side), None);
             }
@@ -728,19 +728,19 @@ mod tests {
             app.set_panel_open_mode(PanelOpenMode::Docked, cx);
             app.toggle_panel_multi_open(cx);
             app.open_panel(NavItem::Notes, cx);
-            app.open_panel(NavItem::Plugins, cx);
+            app.open_panel(NavItem::Settings, cx);
             assert!(
                 app.side_open_panel_ids(PanelSide::Left)
-                    .contains(&"plugins".to_string())
+                    .contains(&"settings".to_string())
             );
             assert!(
                 app.side_open_panel_ids(PanelSide::Left)
                     .contains(&"notes".to_string())
             );
-            app.open_panel(NavItem::Plugins, cx);
+            app.open_panel(NavItem::Settings, cx);
             assert!(
                 !app.side_open_panel_ids(PanelSide::Left)
-                    .contains(&"plugins".to_string())
+                    .contains(&"settings".to_string())
             );
             assert!(
                 app.side_open_panel_ids(PanelSide::Left)

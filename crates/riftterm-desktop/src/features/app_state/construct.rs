@@ -63,7 +63,6 @@ impl RiftTermApp {
         let NyaTermProcessEntities {
             process_state,
             update,
-            plugins,
             sync_operations,
         } = process_entities;
         let session_manager = session_hub.manager();
@@ -270,12 +269,15 @@ impl RiftTermApp {
         let send_command = SendCommandFeatureState::new(cx);
         cx.observe(&send_command.presentation(cx).hex, |_, _, cx| cx.notify())
             .detach();
+        let plugin_process = cx.new(|_| crate::features::plugins::PluginProcess::empty());
+        let plugins = crate::features::plugins::PluginFeatureState::new(
+            app_entity.downgrade(),
+            plugin_process.clone(),
+            cx,
+        );
         let mut app = Self {
-            plugins: crate::features::plugins::PluginFeatureState::new(
-                app_entity.downgrade(),
-                plugins,
-                cx,
-            ),
+            plugins,
+            plugin_process,
             workspace_id,
             workspace_revision: 0,
             desktop_controller: None,
