@@ -438,7 +438,7 @@ impl RiftTermApp {
                 .icon("icons/menu/article.svg")
                 .command(TitleMenuCommand::ViewLogs),
             TitleMenuDefinition::separator(),
-            TitleMenuDefinition::action(format!("{} NyaTerm", t!("menu.about")))
+            TitleMenuDefinition::action(format!("{} RiftTerm", t!("menu.about")))
                 .icon("icons/menu/info.svg")
                 .command(TitleMenuCommand::About),
         ]);

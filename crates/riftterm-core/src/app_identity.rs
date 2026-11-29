@@ -22,8 +22,8 @@ impl AppFlavor {
 
     pub fn display_name(self) -> &'static str {
         match self {
-            Self::Stable => "NyaTerm",
-            Self::Preview => "NyaTerm Preview",
+            Self::Stable => "RiftTerm",
+            Self::Preview => "RiftTerm Preview",
         }
     }
 
