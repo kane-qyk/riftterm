@@ -186,8 +186,8 @@ mod tests {
             .check()
             .unwrap();
         for (instance, class) in [
-            ("nyaterm", "NyaTerm"),
-            ("riftterm-preview", "NyaTerm Preview"),
+            ("nyaterm", "RiftTerm"),
+            ("riftterm-preview", "RiftTerm Preview"),
         ] {
             set_window_class(&window, instance, class);
             let property = connection

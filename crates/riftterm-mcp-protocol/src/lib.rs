@@ -76,7 +76,7 @@ pub const MCP_TOOL_REGISTRY: &[McpToolDefinition] = &[
     McpToolDefinition {
         tool: tool::GET_ENVIRONMENT,
         capability: capability::ENVIRONMENT,
-        description: "Return scoped NyaTerm sessions and the optional active and default sessions.",
+        description: "Return scoped RiftTerm sessions and the optional active and default sessions.",
         access: CapabilityAccess::Read,
         requires_session: false,
         read_only_hint: true,
@@ -116,7 +116,7 @@ pub const MCP_TOOL_REGISTRY: &[McpToolDefinition] = &[
     McpToolDefinition {
         tool: tool::TERMINAL_EXECUTE,
         capability: capability::TERMINAL_EXECUTE,
-        description: "Execute a command in an existing scoped NyaTerm terminal session.",
+        description: "Execute a command in an existing scoped RiftTerm terminal session.",
         access: CapabilityAccess::Write,
         requires_session: true,
         read_only_hint: false,
@@ -236,7 +236,7 @@ pub const MCP_TOOL_REGISTRY: &[McpToolDefinition] = &[
     McpToolDefinition {
         tool: tool::SFTP_DELETE,
         capability: capability::SFTP_DELETE,
-        description: "Delete a remote path using NyaTerm's existing delete semantics.",
+        description: "Delete a remote path using RiftTerm's existing delete semantics.",
         access: CapabilityAccess::DestructiveWrite,
         requires_session: true,
         read_only_hint: false,
@@ -1048,7 +1048,7 @@ pub fn validate_tool_arguments(name: &str, value: &Value) -> Result<(), ToolCont
                 return contract_error(name, "maxBytes must be between 1 and 65536");
             }
         }
-        _ => return contract_error(name, "unknown NyaTerm MCP tool"),
+        _ => return contract_error(name, "unknown RiftTerm MCP tool"),
     }
     Ok(())
 }
@@ -1076,7 +1076,7 @@ pub fn tool_input_schema(name: &str) -> Result<Value, ToolContractError> {
         tool::SFTP_RENAME => schema::<SftpRenameArgs>(),
         tool::SFTP_CHMOD => schema::<SftpChmodArgs>(),
         tool::OUTPUT_READ => schema::<OutputReadArgs>(),
-        _ => return contract_error(name, "unknown NyaTerm MCP tool"),
+        _ => return contract_error(name, "unknown RiftTerm MCP tool"),
     };
     if supports_connection_target(name) {
         result["not"] = serde_json::json!({"required": ["target", "sessionId"]});
@@ -1239,7 +1239,7 @@ pub fn validate_tool_result(name: &str, value: &Value) -> Result<(), ToolContrac
         tool::SFTP_DELETE => validate_mutation(name, value, "deleted"),
         tool::SFTP_CHMOD => validate_mutation(name, value, "changed"),
         tool::OUTPUT_READ => parse_contract::<OutputChunkResult>(name, value).map(drop),
-        _ => contract_error(name, "unknown NyaTerm MCP tool"),
+        _ => contract_error(name, "unknown RiftTerm MCP tool"),
     }
 }
 

@@ -199,7 +199,7 @@ mod tests {
                 let prepared = PreparedUpdate::WindowsInstalled {
                     helper: root.join("unused-helper.exe"),
                     installer: root.join("unused-installer.exe"),
-                    target: root.join("NyaTerm.exe"),
+                    target: root.join("RiftTerm.exe"),
                     work_dir: root.join("update-work"),
                 };
                 #[cfg(not(windows))]
@@ -322,7 +322,7 @@ mod tests {
                 update.download = DownloadState::Ready(PreparedUpdate::WindowsInstalled {
                     helper: root.join("missing-helper.exe"),
                     installer: root.join("missing-installer.exe"),
-                    target: root.join("NyaTerm.exe"),
+                    target: root.join("RiftTerm.exe"),
                     work_dir: root.join("update-work"),
                 });
             });
@@ -444,7 +444,7 @@ mod tests {
                 update.download = DownloadState::Ready(PreparedUpdate::WindowsInstalled {
                     helper: root.join("unused-helper.exe"),
                     installer: root.join("unused-installer.exe"),
-                    target: root.join("NyaTerm.exe"),
+                    target: root.join("RiftTerm.exe"),
                     work_dir: root.join("update-work"),
                 });
             });

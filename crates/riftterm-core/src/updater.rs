@@ -249,7 +249,7 @@ impl UpdateTarget {
                 format!("linux_{architecture}.AppImage")
             }
         };
-        Ok(format!("NyaTerm_{version}_{suffix}"))
+        Ok(format!("RiftTerm_{version}_{suffix}"))
     }
 }
 
@@ -395,7 +395,7 @@ mod tests {
     fn artifact_selection_rejects_wrong_target_url_and_missing_signature() {
         let version = Version::parse("2.1.0-preview.1").unwrap();
         let version_text = version.to_string();
-        let expected_url = "https://downloads.nyaterm.app/releases/v2.1.0-preview.1/NyaTerm_2.1.0-preview.1_windows_x64-setup.exe";
+        let expected_url = "https://downloads.nyaterm.app/releases/v2.1.0-preview.1/RiftTerm_2.1.0-preview.1_windows_x64-setup.exe";
         let target = UpdateTarget::from_rust_target("windows", "x86_64").unwrap();
         let valid = UpdateManifest::parse(&manifest(
             &version_text,
@@ -458,7 +458,7 @@ mod tests {
             Err(UpdaterError::MissingSignature)
         ));
 
-        let portable_url = "https://downloads.nyaterm.app/releases/v2.1.0-preview.1/NyaTerm_2.1.0-preview.1_windows_x64_portable.zip";
+        let portable_url = "https://downloads.nyaterm.app/releases/v2.1.0-preview.1/RiftTerm_2.1.0-preview.1_windows_x64_portable.zip";
         let portable = UpdateManifest::parse(&manifest(
             &version_text,
             "windows-x86_64-portable",
@@ -473,7 +473,7 @@ mod tests {
         assert_eq!(
             selected.fallback_url.as_deref(),
             Some(
-                "https://github.com/nyakang/nyaterm/releases/download/v2.1.0-preview.1/NyaTerm_2.1.0-preview.1_windows_x64_portable.zip"
+                "https://github.com/nyakang/nyaterm/releases/download/v2.1.0-preview.1/RiftTerm_2.1.0-preview.1_windows_x64_portable.zip"
             )
         );
     }
@@ -483,9 +483,9 @@ mod tests {
         let version = Version::parse("2.1.0-preview.1").unwrap();
         let target = UpdateTarget::from_rust_target("windows", "x86_64").unwrap();
         for url in [
-            "https://download.nyaterm.app/releases/v2.1.0-preview.1/NyaTerm_2.1.0-preview.1_windows_x64-setup.exe",
-            "https://downloads.nyaterm.app/releases/releases/v2.1.0-preview.1/NyaTerm_2.1.0-preview.1_windows_x64-setup.exe",
-            "https://downloads.nyaterm.app/releases/v2.1.0-preview.1/NyaTerm_2.1.0-preview.1_windows_x64-setup.exe?mirror=1",
+            "https://download.nyaterm.app/releases/v2.1.0-preview.1/RiftTerm_2.1.0-preview.1_windows_x64-setup.exe",
+            "https://downloads.nyaterm.app/releases/releases/v2.1.0-preview.1/RiftTerm_2.1.0-preview.1_windows_x64-setup.exe",
+            "https://downloads.nyaterm.app/releases/v2.1.0-preview.1/RiftTerm_2.1.0-preview.1_windows_x64-setup.exe?mirror=1",
         ] {
             let manifest = UpdateManifest::parse(&manifest(
                 version.to_string().as_str(),

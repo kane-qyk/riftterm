@@ -123,8 +123,6 @@ impl RiftTermApp {
         let compact_layout = !cfg!(target_os = "macos");
         let narrow_left = compact_layout && self.shell.viewport_size().0 < 1024.;
         let narrow_right = compact_layout && self.shell.viewport_size().0 < 768.;
-        let header_status_visible = self.settings.summary().ui_header_status_visible;
-        let header_status = self.header_status_content();
         // Match Tauri Header: h-10.
         div()
             .h(px(40.))
@@ -219,9 +217,6 @@ impl RiftTermApp {
                             on_event,
                         )
                     })
-                    .when(header_status_visible, |this| {
-                        this.child(self.header_status_control(header_status, window, cx))
-                    }),
             )
             .child(
                 div()

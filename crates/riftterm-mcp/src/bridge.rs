@@ -206,7 +206,7 @@ async fn connection_rpc(
         Ok(result) => result,
         Err(_) => Err(ConnectionRpcError::Disconnected(bridge_error(
             "bridge_timeout",
-            "NyaTerm MCP bridge request timed out.",
+            "RiftTerm MCP bridge request timed out.",
         ))),
     }
 }
@@ -352,7 +352,7 @@ async fn read_response(connection: &mut Connection) -> std::io::Result<RpcRespon
         .ok_or_else(|| {
             std::io::Error::new(
                 std::io::ErrorKind::UnexpectedEof,
-                "NyaTerm MCP bridge disconnected",
+                "RiftTerm MCP bridge disconnected",
             )
         })?;
     serde_json::from_slice(&line).map_err(std::io::Error::other)
@@ -407,7 +407,7 @@ pub fn endpoint_from_environment_or_discovery() -> Result<BridgeEndpoint, Box<dy
     if let (Some(host), Some(port), Some(token), Some(generation)) = (host, port, token, generation)
     {
         if host != "127.0.0.1" {
-            return Err("NyaTerm MCP bridge host must be 127.0.0.1".into());
+            return Err("RiftTerm MCP bridge host must be 127.0.0.1".into());
         }
         return Ok(BridgeEndpoint {
             host,
@@ -418,11 +418,11 @@ pub fn endpoint_from_environment_or_discovery() -> Result<BridgeEndpoint, Box<dy
         });
     }
     if ephemeral {
-        return Err("NyaTerm ephemeral MCP credential is incomplete or unavailable".into());
+        return Err("RiftTerm ephemeral MCP credential is incomplete or unavailable".into());
     }
     let document: DiscoveryDocument = serde_json::from_slice(&std::fs::read(discovery_path()?)?)?;
     if document.version != PROTOCOL_VERSION || document.host != "127.0.0.1" {
-        return Err("Unsupported or unsafe NyaTerm MCP discovery document".into());
+        return Err("Unsupported or unsafe RiftTerm MCP discovery document".into());
     }
     Ok(BridgeEndpoint {
         host: document.host,

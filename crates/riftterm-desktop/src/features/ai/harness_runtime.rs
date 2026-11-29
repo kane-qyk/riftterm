@@ -347,7 +347,7 @@ impl RiftTermApp {
                         connection_id: format!("native:{run_id}"),
                         request_id: format!("native:{run_id}:{}", call.id),
                         generation: String::new(),
-                        client: "NyaTerm Native Agent".into(),
+                        client: "RiftTerm Native Agent".into(),
                         permission_mode: riftterm_core::AiPermissionMode::Confirm,
                         scope,
                         tool: call.tool.name().into(),

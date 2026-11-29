@@ -77,7 +77,7 @@ fn main() {
                         cx,
                     ))),
                     titlebar: Some(TitlebarOptions {
-                        title: Some("NyaTerm Font Picker QA".into()),
+                        title: Some("RiftTerm Font Picker QA".into()),
                         ..Default::default()
                     }),
                     ..Default::default()

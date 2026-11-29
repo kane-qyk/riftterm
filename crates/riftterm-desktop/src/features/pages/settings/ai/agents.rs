@@ -514,7 +514,7 @@ impl SettingsPanel {
             let default_agent = self.form_select_control(
                 "ai-default-agent",
                 vec![
-                    NyaSelectOption::new("nyaterm", "NyaTerm"),
+                    NyaSelectOption::new("nyaterm", "RiftTerm"),
                     NyaSelectOption::new("codex", "Codex"),
                     NyaSelectOption::new("claude_code", "Claude Code"),
                 ],

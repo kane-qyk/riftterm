@@ -168,7 +168,7 @@ impl RiftTermApp {
         };
         if external_agent && !tool_integration_enabled {
             self.ai.reject_chat_start(
-                "External agents require strict NyaTerm MCP tool integration",
+                "External agents require strict RiftTerm MCP tool integration",
                 true,
             );
             self.defer_ai_panel_snapshot_flush(cx);

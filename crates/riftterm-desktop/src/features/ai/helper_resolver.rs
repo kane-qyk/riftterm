@@ -77,7 +77,7 @@ fn resolve_mcp_helper_from(
 }
 
 fn helper_missing_error() -> String {
-    "NyaTerm MCP helper is missing; reinstall NyaTerm or build riftterm-mcp beside the application"
+    "RiftTerm MCP helper is missing; reinstall RiftTerm or build riftterm-mcp beside the application"
         .to_string()
 }
 

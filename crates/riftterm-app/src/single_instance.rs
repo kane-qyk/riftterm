@@ -85,7 +85,7 @@ pub(crate) fn acquire(
             }
             Err(std::fs::TryLockError::WouldBlock) => {}
             Err(std::fs::TryLockError::Error(error)) => {
-                return Err(error).context("acquire NyaTerm single-instance lock");
+                return Err(error).context("acquire RiftTerm single-instance lock");
             }
         }
 
@@ -96,7 +96,7 @@ pub(crate) fn acquire(
         }
         if started.elapsed() >= CONNECT_DEADLINE {
             bail!(
-                "another NyaTerm instance owns this data directory but did not accept activation"
+                "another RiftTerm instance owns this data directory but did not accept activation"
             );
         }
         thread::sleep(RETRY_DELAY);
@@ -106,10 +106,10 @@ pub(crate) fn acquire(
 fn start_owner(lock_file: File, endpoint_path: PathBuf) -> anyhow::Result<SingleInstanceOwner> {
     let _ = std::fs::remove_file(&endpoint_path);
     let listener = TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0))
-        .context("bind NyaTerm activation listener")?;
+        .context("bind RiftTerm activation listener")?;
     listener
         .set_nonblocking(true)
-        .context("configure NyaTerm activation listener")?;
+        .context("configure RiftTerm activation listener")?;
     let address = listener.local_addr()?;
     let auth_token = *uuid::Uuid::new_v4().as_bytes();
     write_endpoint(&endpoint_path, address, auth_token)?;
@@ -121,7 +121,7 @@ fn start_owner(lock_file: File, endpoint_path: PathBuf) -> anyhow::Result<Single
     let listener_thread = thread::Builder::new()
         .name("riftterm-activation-listener".to_string())
         .spawn(move || run_listener(listener, auth_token, listener_activation_tx, listener_stop))
-        .context("spawn NyaTerm activation listener")?;
+        .context("spawn RiftTerm activation listener")?;
 
     Ok(SingleInstanceOwner {
         lock_file,
@@ -201,7 +201,7 @@ fn forward_activation(
 ) -> anyhow::Result<()> {
     let frame = encode_activation_request(endpoint.auth_token, request)?;
     let mut stream = TcpStream::connect_timeout(&endpoint.address, IO_TIMEOUT)
-        .context("connect to primary NyaTerm instance")?;
+        .context("connect to primary RiftTerm instance")?;
     stream.set_read_timeout(Some(IO_TIMEOUT))?;
     stream.set_write_timeout(Some(IO_TIMEOUT))?;
     stream.write_all(&frame)?;
@@ -212,14 +212,14 @@ fn forward_activation(
         .read_to_end(&mut ack)?;
     let ack = decode_activation_ack(&ack)?;
     if ack.request_id != request.request_id {
-        bail!("primary NyaTerm instance returned an unrelated activation ACK");
+        bail!("primary RiftTerm instance returned an unrelated activation ACK");
     }
     match ack.status {
         ActivationAckStatus::Accepted => Ok(()),
-        ActivationAckStatus::QueueFull => bail!("primary NyaTerm activation queue is full"),
-        ActivationAckStatus::ShuttingDown => bail!("primary NyaTerm instance is shutting down"),
+        ActivationAckStatus::QueueFull => bail!("primary RiftTerm activation queue is full"),
+        ActivationAckStatus::ShuttingDown => bail!("primary RiftTerm instance is shutting down"),
         ActivationAckStatus::InvalidRequest => {
-            bail!("primary NyaTerm instance rejected the activation request")
+            bail!("primary RiftTerm instance rejected the activation request")
         }
     }
 }

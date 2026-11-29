@@ -1924,7 +1924,7 @@ impl gpui::Render for AiPanel {
 
 fn agent_kind_label(kind: &AiAgentKind) -> &'static str {
     match kind {
-        AiAgentKind::Nyaterm => "NyaTerm",
+        AiAgentKind::Nyaterm => "RiftTerm",
         AiAgentKind::RiftTerm => "RiftTerm",
         AiAgentKind::Codex => "Codex",
         AiAgentKind::ClaudeCode => "Claude",

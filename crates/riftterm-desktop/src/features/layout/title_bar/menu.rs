@@ -304,9 +304,6 @@ impl RiftTermApp {
             .terminal_theme
             .as_deref()
             .unwrap_or("");
-        let current_header_status =
-            HeaderStatusMode::from_setting(&self.settings.summary().ui_header_status_mode);
-        let header_status_visible = self.settings.summary().ui_header_status_visible;
         vec![
             TitleMenuDefinition::submenu(t!("menu.theme"), self.title_theme_menu_items(cx))
                 .icon("icons/menu/palette.svg"),
@@ -317,15 +314,6 @@ impl RiftTermApp {
             .icon("icons/conn/terminal.svg"),
             TitleMenuDefinition::submenu(t!("menu.language"), self.title_language_menu_items(cx))
                 .icon("icons/translation.svg"),
-            TitleMenuDefinition::submenu(
-                t!("menu.headerStatus"),
-                self.title_header_status_menu_items(
-                    current_header_status,
-                    header_status_visible,
-                    cx,
-                ),
-            )
-            .icon("icons/menu/info.svg"),
             TitleMenuDefinition::submenu(t!("menu.panels"), self.title_panels_menu_items(cx))
                 .icon("icons/menu/sidebar.svg"),
             TitleMenuDefinition::separator(),

@@ -2124,7 +2124,7 @@ fn short_session_id(session_id: &str) -> String {
 
 fn format_session_header(context: &RecordingContext) -> String {
     let mut lines = vec![
-        "========== NyaTerm Session ==========".to_string(),
+        "========== RiftTerm Session ==========".to_string(),
         format!("Session: {}", context.session_name),
         format!("Protocol: {}", context.protocol),
     ];
@@ -2162,7 +2162,7 @@ fn format_session_footer(context: &RecordingContext, reason: &str) -> String {
     let stopped_at = local_now();
     let duration = stopped_at - context.started_at;
     format!(
-        "\n========== NyaTerm Session End ==========\nStopped: {}\nReason: {reason}\nDuration: {}s\n=========================================\n",
+        "\n========== RiftTerm Session End ==========\nStopped: {}\nReason: {reason}\nDuration: {}s\n=========================================\n",
         stopped_at
             .format(time::macros::format_description!(
                 "[year]-[month]-[day] [hour]:[minute]:[second]"

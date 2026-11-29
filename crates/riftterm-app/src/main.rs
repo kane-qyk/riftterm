@@ -92,7 +92,7 @@ fn main() -> anyhow::Result<()> {
             .update(cx, |controller, cx| {
                 controller.launch(initial_activation, activation_rx, cx)
             })
-            .expect("failed to open NyaTerm windows");
+            .expect("failed to open RiftTerm windows");
 
         cx.activate(true);
     });

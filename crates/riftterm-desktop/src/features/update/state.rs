@@ -259,7 +259,7 @@ impl UpdateStore {
                                 info.current_version, info.latest_version
                             )
                         } else {
-                            format!("NyaTerm is up to date ({})", info.current_version)
+                            format!("RiftTerm is up to date ({})", info.current_version)
                         };
                         self.assign_phase(if info.available {
                             UpdatePhase::Available
@@ -390,7 +390,7 @@ mod tests {
         let prepared = PreparedUpdate::WindowsInstalled {
             helper: PathBuf::from("unused-helper.exe"),
             installer: PathBuf::from("unused-installer.exe"),
-            target: PathBuf::from("NyaTerm.exe"),
+            target: PathBuf::from("RiftTerm.exe"),
             work_dir: PathBuf::from("unused-work"),
         };
         #[cfg(not(windows))]

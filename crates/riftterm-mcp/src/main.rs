@@ -36,7 +36,7 @@ impl ServerHandler for NyaTermMcp {
                 "riftterm-mcp",
                 env!("CARGO_PKG_VERSION"),
             ))
-            .with_instructions("Use connection_list to discover saved hosts. When target parameters are advertised, prefer terminal_start with a connection target for noninteractive SSH commands and SFTP tools with the same target for file operations. Open a session only for an interactive terminal. NyaTerm enforces permissions and approvals.")
+            .with_instructions("Use connection_list to discover saved hosts. When target parameters are advertised, prefer terminal_start with a connection target for noninteractive SSH commands and SFTP tools with the same target for file operations. Open a session only for an interactive terminal. RiftTerm enforces permissions and approvals.")
     }
 
     async fn call_tool(
@@ -45,18 +45,18 @@ impl ServerHandler for NyaTermMcp {
         context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, McpError> {
         if !self.tools.iter().any(|item| item.name == request.name) {
-            return Err(McpError::invalid_params("Unknown NyaTerm tool", None));
+            return Err(McpError::invalid_params("Unknown RiftTerm tool", None));
         }
         if matches!(
             request.name.as_ref(),
             tool::TERMINAL_START | tool::TERMINAL_POLL | tool::TERMINAL_STOP
         ) && !self.bridge.supports_lifecycle()
         {
-            return Ok(CallToolResult::structured_error(json!({"code":"unsupported_capability","message":"The connected NyaTerm Host does not support terminal jobs."})).into());
+            return Ok(CallToolResult::structured_error(json!({"code":"unsupported_capability","message":"The connected RiftTerm Host does not support terminal jobs."})).into());
         }
         let arguments = Value::Object(request.arguments.unwrap_or_default());
         if arguments.get("target").is_some() && !self.bridge.supports_connection_targets() {
-            return Ok(CallToolResult::structured_error(json!({"code":"unsupported_capability","message":"The connected NyaTerm Host does not support execution targets."})).into());
+            return Ok(CallToolResult::structured_error(json!({"code":"unsupported_capability","message":"The connected RiftTerm Host does not support execution targets."})).into());
         }
         validate_tool_arguments(&request.name, &arguments)
             .map_err(|error| McpError::invalid_params(error.to_string(), None))?;
@@ -127,7 +127,7 @@ impl ServerHandler for NyaTermMcp {
                         properties.remove("mode");
                         properties.remove("idempotencyKey");
                         item.description = Some(
-                            "Open a saved terminal connection as a new NyaTerm session.".into(),
+                            "Open a saved terminal connection as a new RiftTerm session.".into(),
                         );
                     }
                     tool::TERMINAL_EXECUTE => {

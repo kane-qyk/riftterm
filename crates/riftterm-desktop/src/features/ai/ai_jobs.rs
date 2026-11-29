@@ -112,7 +112,7 @@ pub(in crate::features) fn run_ai_ask_job(
 
     if request.agent_kind == AiAgentKind::Codex {
         if settings.codex.tool_integration_mode.as_deref() != Some("riftterm_mcp") {
-            return Err("Codex requires strict NyaTerm MCP tool integration".to_string());
+            return Err("Codex requires strict RiftTerm MCP tool integration".to_string());
         }
         let persistent = settings.codex.thread_mode == riftterm_core::CodexThreadMode::Persistent;
         let existing_thread_id = persistent
@@ -148,7 +148,7 @@ pub(in crate::features) fn run_ai_ask_job(
             })
             .flatten();
         let credential = mcp_credential
-            .ok_or_else(|| "Codex requires a request-scoped NyaTerm MCP credential".to_string())?;
+            .ok_or_else(|| "Codex requires a request-scoped RiftTerm MCP credential".to_string())?;
         let resumed = existing_thread_id.is_some();
         record_external_agent_audit(
             &store,
@@ -246,7 +246,7 @@ pub(in crate::features) fn run_ai_ask_job(
 
     if request.agent_kind == AiAgentKind::ClaudeCode {
         if settings.claude_code.tool_integration_mode.as_deref() != Some("riftterm_mcp") {
-            return Err("Claude Code requires strict NyaTerm MCP tool integration".to_string());
+            return Err("Claude Code requires strict RiftTerm MCP tool integration".to_string());
         }
         let existing_session_id = request
             .existing_external_session_id
@@ -274,7 +274,7 @@ pub(in crate::features) fn run_ai_ask_job(
             });
         request.existing_external_session_id = existing_session_id;
         let credential = mcp_credential.ok_or_else(|| {
-            "Claude Code requires a request-scoped NyaTerm MCP credential".to_string()
+            "Claude Code requires a request-scoped RiftTerm MCP credential".to_string()
         })?;
         let metadata_store = store.clone();
         let metadata_session_id = session_id.clone();

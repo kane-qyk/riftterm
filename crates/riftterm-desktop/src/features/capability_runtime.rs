@@ -339,7 +339,7 @@ impl RiftTermApp {
                 executed: success,
                 blocked: !success,
                 source: Some("native".into()),
-                client: Some("NyaTerm Native Agent".into()),
+                client: Some("RiftTerm Native Agent".into()),
                 capability: Some(capability.into()),
                 session_id: None,
                 permission_mode: Some(permission_mode),
@@ -530,7 +530,7 @@ impl RiftTermApp {
             return;
         }
         let Some(definition) = definition_for_tool(&request.tool) else {
-            self.reject_capability(request, "invalid_argument", "Unknown NyaTerm MCP tool.", cx);
+            self.reject_capability(request, "invalid_argument", "Unknown RiftTerm MCP tool.", cx);
             return;
         };
         if validate_tool_arguments(&request.tool, &request.arguments).is_err() {

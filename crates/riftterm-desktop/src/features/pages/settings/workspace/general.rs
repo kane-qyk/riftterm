@@ -4,7 +4,6 @@ use gpui::{Context, IntoElement, SharedString, div, prelude::*, rgb};
 use riftterm_ui::NyaSelectOption;
 
 use crate::features::pages::settings::panel::SettingsPanel;
-use crate::models::HeaderStatusMode;
 use crate::widgets::small_button;
 
 use super::super::{settings_form_row, settings_form_section, settings_switch};
@@ -39,15 +38,6 @@ impl SettingsPanel {
                 )
             })
             .collect();
-        let header_status_mode =
-            HeaderStatusMode::from_setting(&self.settings.summary().ui_header_status_mode);
-        let header_status_visible = self.settings.summary().ui_header_status_visible;
-        let header_status_value = if header_status_visible {
-            header_status_mode.persistence_id()
-        } else {
-            "hidden"
-        };
-
         div()
             .flex()
             .flex_col()
@@ -78,25 +68,6 @@ impl SettingsPanel {
                             cx,
                         ),
                     ))
-                    .child(settings_form_row(
-                        palette,
-                        t!("settings.headerStatus"),
-                        Some(SharedString::from(t!("settings.headerStatusDesc"))),
-                        self.settings_select_control(
-                            "settings.general.header-status",
-                            std::iter::once(NyaSelectOption::new(
-                                "hidden",
-                                t!("headerStatus.hidden"),
-                            ))
-                            .chain(HeaderStatusMode::ALL.into_iter().map(|mode| {
-                                NyaSelectOption::new(mode.persistence_id(), t!(mode.i18n_key()))
-                            }))
-                            .collect(),
-                            header_status_value,
-                            false,
-                            cx,
-                        ),
-                    )),
             ))
             .child(settings_form_section(
                 palette,
