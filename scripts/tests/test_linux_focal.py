@@ -29,7 +29,7 @@ class FocalAbiTests(unittest.TestCase):
             root = Path(directory)
             stage = root / "stage"
             stage.mkdir()
-            for name in (*focal.BINARIES, "nyaterm-portable", "start-nyaterm.sh"):
+            for name in (*focal.BINARIES, "riftterm-portable", "start-riftterm.sh"):
                 (stage / name).touch()
             output = root / "dist"
             output.mkdir()
@@ -41,16 +41,16 @@ class FocalAbiTests(unittest.TestCase):
             self.assertIn("bash", depends)
             extracted = root / "extracted"
             subprocess.run(["dpkg-deb", "--extract", str(deb), str(extracted)], check=True)
-            self.assertFalse((extracted / "opt/nyaterm-compat/nyaterm-portable").exists())
-            self.assertIn("/opt/nyaterm-compat/start-nyaterm.sh", (extracted / "usr/bin/nyaterm-compat").read_text())
-            desktop = (extracted / "usr/share/applications/nyaterm-compat.desktop").read_text()
-            self.assertIn("StartupWMClass=NyaTerm\n", desktop)
-            self.assertIn("Exec=/usr/bin/nyaterm-compat %U\n", desktop)
+            self.assertFalse((extracted / "opt/riftterm-compat/riftterm-portable").exists())
+            self.assertIn("/opt/riftterm-compat/start-riftterm.sh", (extracted / "usr/bin/riftterm-compat").read_text())
+            desktop = (extracted / "usr/share/applications/riftterm-compat.desktop").read_text()
+            self.assertIn("StartupWMClass=RiftTerm\n", desktop)
+            self.assertIn("Exec=/usr/bin/riftterm-compat %U\n", desktop)
             self.assertIn("Actions=SoftwareRendering;\n", desktop)
             self.assertIn("[Desktop Action SoftwareRendering]\n", desktop)
-            self.assertIn("Exec=/usr/bin/nyaterm-compat --software %U\n", desktop)
+            self.assertIn("Exec=/usr/bin/riftterm-compat --software %U\n", desktop)
             for size in focal.linux_icons.ICON_SIZES:
-                icon = extracted / "usr/share/icons/hicolor" / size / "apps/nyaterm-compat.png"
+                icon = extracted / "usr/share/icons/hicolor" / size / "apps/riftterm-compat.png"
                 self.assertEqual(icon.stat().st_mode & 0o777, 0o644)
                 self.assertEqual(struct.unpack(">II", icon.read_bytes()[16:24]), tuple(map(int, size.split("x"))))
             self.assertTrue(deb.with_name(deb.name + ".sha256").is_file())
@@ -78,7 +78,7 @@ class FocalAbiTests(unittest.TestCase):
             root = Path(directory)
             source = root / "helper.cc"
             source.write_text('#include <iostream>\nint main() { std::cout << "helper"; }\n')
-            binary = root / "nyaterm-rdp-helper"
+            binary = root / "riftterm-rdp-helper"
             subprocess.run(["g++", str(source), "-o", str(binary)], check=True)
             depends = focal.deb_dependencies([Path("/bin/true"), binary])
             self.assertIn("libstdc++6", depends)
@@ -97,7 +97,7 @@ unsigned int eglChooseConfig(void *display, const int *attrs, void **configs, in
 }
 ''')
             subprocess.run(["cc", "-shared", "-fPIC", str(fake), "-o",
-                            str(root / "libEGL_nyaterm.so.1")], check=True)
+                            str(root / "libEGL_riftterm.so.1")], check=True)
             wrapper = root / "adapter.so"
             subprocess.run(["cc", "-shared", "-fPIC", str(SCRIPT.with_name("egl_desktop.c")),
                             "-ldl", "-lpthread", "-o", str(wrapper)], check=True)
@@ -136,7 +136,7 @@ print(count.value)
 
     def test_gate_rejects_new_sonames_build_rpaths_and_unresolved_glib_symbols(self):
         with tempfile.TemporaryDirectory() as directory:
-            binary = Path(directory) / "nyaterm"
+            binary = Path(directory) / "riftterm"
             header = bytearray(20)
             header[:6] = b"\x7fELF\x02\x01"
             struct.pack_into("<H", header, 18, 62)
@@ -156,7 +156,7 @@ print(count.value)
 
     def test_gate_rejects_non_x64_elf(self):
         with tempfile.TemporaryDirectory() as directory:
-            binary = Path(directory) / "nyaterm"
+            binary = Path(directory) / "riftterm"
             binary.write_bytes(b"MZ" + bytes(18))
             with self.assertRaisesRegex(ValueError, "ELF64 x86-64"):
                 focal.audit(binary)
@@ -195,17 +195,17 @@ print(count.value)
                 finally:
                     os.umask(previous_umask)
             with tarfile.open(archive) as handle:
-                prefix = "NyaTerm_2.0.0_linux_x64_glibc231/"
+                prefix = "RiftTerm_2.0.0_linux_x64_glibc231/"
                 for member in handle.getmembers():
                     self.assertEqual((member.uid, member.gid, member.uname, member.gname),
                                      (0, 0, "root", "root"))
                     if member.isdir():
                         self.assertEqual(member.mode, 0o755)
                     elif member.isfile():
-                        executable = Path(member.name).name in (*focal.BINARIES, "adb", "start-nyaterm.sh", "diagnose.sh")
+                        executable = Path(member.name).name in (*focal.BINARIES, "adb", "start-riftterm.sh", "diagnose.sh")
                         self.assertEqual(member.mode, 0o755 if executable else 0o644)
-                for name in (*focal.BINARIES, "nyaterm-portable", "diagnose.sh", "LICENSE",
-                             "OFFLINE-README.zh-CN.md", "abi-report.json", "start-nyaterm.sh",
+                for name in (*focal.BINARIES, "riftterm-portable", "diagnose.sh", "LICENSE",
+                             "OFFLINE-README.zh-CN.md", "abi-report.json", "start-riftterm.sh",
                              "opengl/opengl-lock.txt", "opengl/egl_desktop.c", "adb/adb",
                              "android-resources.json", "android-libs/libavcodec.so.62"):
                     self.assertIn(prefix + name, handle.getnames())
@@ -264,7 +264,7 @@ class FocalOpenGLCacheTests(unittest.TestCase):
         self.log = self.root / "creates.log"
         self.env = dict(os.environ, PATH=str(fake_bin) + os.pathsep + os.environ["PATH"],
                         CREATE_LOG=str(self.log))
-        for key in ("NYATERM_OPENGL_RUNTIME", "NYATERM_PATCHELF"):
+        for key in ("RIFTTERM_OPENGL_RUNTIME", "RIFTTERM_PATCHELF"):
             self.env.pop(key, None)
 
     def prepare(self, **settings):
@@ -286,7 +286,7 @@ class FocalOpenGLCacheTests(unittest.TestCase):
         (external / "conda-meta").mkdir(parents=True)
         sentinel = external / "keep"
         sentinel.write_text("untouched")
-        result = self.prepare(NYATERM_OPENGL_RUNTIME=str(external))
+        result = self.prepare(RIFTTERM_OPENGL_RUNTIME=str(external))
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("mismatched OpenGL cache", result.stderr)
         self.assertEqual(sentinel.read_text(), "untouched")

@@ -37,10 +37,10 @@ class ReleaseWorkflowTests(unittest.TestCase):
             package, re.S,
         ).group(1)
         self.assertIn("if: runner.os == 'Windows'", validation)
-        self.assertIn("NYATERM_TEST_PORTABLE_ARCHIVE = (Resolve-Path", validation)
-        self.assertIn("NYATERM_TEST_PORTABLE_ARCH =", validation)
+        self.assertIn("RIFTTERM_TEST_PORTABLE_ARCHIVE = (Resolve-Path", validation)
+        self.assertIn("RIFTTERM_TEST_PORTABLE_ARCH =", validation)
         self.assertIn(
-            "cargo test -p nyaterm-updater --lib --locked portable_release_archive_round_trip -- --ignored",
+            "cargo test -p riftterm-updater --lib --locked portable_release_archive_round_trip -- --ignored",
             validation,
         )
 
@@ -83,7 +83,7 @@ class ReleaseWorkflowTests(unittest.TestCase):
         preparation = jobs()["prepare_release"]
         self.assertIn('if [[ "${PRERELEASE}" == \'false\' ]]; then', preparation)
         for architecture in ("x64", "arm64"):
-            self.assertIn(f'"dist-release/NyaTerm_${{VERSION}}_windows_{architecture}.msi"', preparation)
+            self.assertIn(f'"dist-release/RiftTerm_${{VERSION}}_windows_{architecture}.msi"', preparation)
         self.assertIn('".msi": "application/x-msi"', (WORKFLOW.parents[2] / "scripts/release/release_io.py").read_text(encoding="utf-8"))
         installer = WORKFLOW.parents[2] / "scripts/ci/install-wix.ps1"
         self.assertIn("$version = '6.0.2'", installer.read_text(encoding="utf-8"))

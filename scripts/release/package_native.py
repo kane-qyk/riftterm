@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build and package the native NyaTerm application for one Rust target."""
+"""Build and package the native RiftTerm application for one Rust target."""
 
 from __future__ import annotations
 
@@ -103,7 +103,7 @@ class PackageIdentity:
 
 STABLE_IDENTITY = PackageIdentity("RiftTerm", "com.kang.riftterm", "RiftTerm", "riftterm")
 PREVIEW_IDENTITY = PackageIdentity(
-    "NyaTerm Preview", "com.kang.riftterm.preview", "NyaTermPreview", "riftterm-preview"
+    "RiftTerm Preview", "com.kang.riftterm.preview", "RiftTermPreview", "riftterm-preview"
 )
 
 # SemVer 2.0: prerelease numeric identifiers cannot have leading zeroes.
@@ -706,7 +706,7 @@ def linux_deb_dependencies(binaries: list[Path]) -> str:
     debian = scratch / "debian"
     debian.mkdir(parents=True)
     (debian / "control").write_text(
-        "Source: riftterm\nPackage: riftterm\nArchitecture: any\nDescription: NyaTerm\n",
+        "Source: riftterm\nPackage: riftterm\nArchitecture: any\nDescription: RiftTerm\n",
         encoding="utf-8",
     )
     # Helpers can pull shared libraries the application itself does not need.
@@ -721,7 +721,7 @@ def create_linux_appimage(
     binary: Path, info: TargetInfo, version: str, artifact_version: str
 ) -> None:
     identity = release_identity(version)
-    appdir = WORK_DIR / "NyaTerm.AppDir"
+    appdir = WORK_DIR / "RiftTerm.AppDir"
     usr_bin = appdir / "usr" / "bin"
     usr_bin.mkdir(parents=True)
     app_binary = usr_bin / APP_BIN
@@ -788,7 +788,7 @@ def create_linux_deb(
             Maintainer: Kang <noreply@ riftterm.app>
             Depends: {dependencies}
             Recommends: libvulkan1 | mesa-vulkan-drivers
-            Description: NyaTerm native GPUI terminal and SSH client
+            Description: RiftTerm native GPUI terminal and SSH client
              Native terminal workspace with SSH, SFTP and remote operations.
             """
         ).lstrip(),
@@ -830,7 +830,7 @@ def create_linux_rpm(
         Name: {identity.desktop_id}
         Version: {rpm_version}
         Release: {rpm_release}
-        Summary: NyaTerm native GPUI terminal and SSH client
+        Summary: RiftTerm native GPUI terminal and SSH client
         License: Apache-2.0
         URL: https:// riftterm.app
         BuildArch: {linux_rpm_arch(info.target)}

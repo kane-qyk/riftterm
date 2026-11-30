@@ -35,26 +35,26 @@ class PathSelectionTests(unittest.TestCase):
             ("AGENTS.md", {"run_docs"}),
             ("LICENSE", set()),
             (".github/ISSUE_TEMPLATE/bug_report.yml", set()),
-            ("crates/nyaterm-desktop/locales/ja.json", {"run_rust"}),
-            ("crates/nyaterm-desktop/src/features/settings.rs", {"run_rust"}),
-            ("crates/nyaterm-desktop/src/features/tmux.rs", {"run_rust"}),
-            ("crates/nyaterm-files/src/sftp/mod.rs", {"run_rust"}),
-            ("crates/nyaterm-recording/src/recording.rs", {"run_rust"}),
-            ("crates/nyaterm-updater/src/download.rs", {"run_rust"}),
-            ("crates/nyaterm-remote-ops/src/docker.rs", {"run_rust"}),
-            ("crates/nyaterm-transport/src/tmux/control.rs", {"run_rust", "run_tmux"}),
-            ("crates/nyaterm-transport/src/ssh/worker.rs", {"run_rust", "run_tmux"}),
-            ("crates/nyaterm-terminal/src/lib.rs", {"run_rust", "run_tmux"}),
-            ("crates/nyaterm-core/src/lib.rs", {"run_rust", "run_tmux", "run_plugin_sdk"}),
-            ("crates/nyaterm-plugin-api/wit/plugin.wit", {"run_rust", "run_tmux", "run_plugin_sdk"}),
-            ("crates/nyaterm-mcp-protocol/src/lib.rs", {"run_rust", "run_tmux", "run_plugin_sdk"}),
-            ("crates/nyaterm-store/src/lib.rs", {"run_rust", "run_plugin_sdk"}),
-            ("crates/nyaterm-sync/src/lib.rs", {"run_rust", "run_plugin_sdk"}),
-            ("crates/nyaterm-plugin-host/tests/fixtures/text-tools.wasm", {"run_rust", "run_plugin_sdk"}),
-            ("crates/nyaterm-core/tests/fixtures/README.md", {"run_rust", "run_tmux", "run_plugin_sdk"}),
-            ("crates/nyaterm-app/assets/icons/terminal.svg", {"run_rust"}),
-            ("crates/nyaterm-app/build.rs", {"run_rust", "run_python"}),
-            ("crates/nyaterm-app/resources/icons/icon.ico", {"run_rust", "run_python"}),
+            ("crates/riftterm-desktop/locales/ja.json", {"run_rust"}),
+            ("crates/riftterm-desktop/src/features/settings.rs", {"run_rust"}),
+            ("crates/riftterm-desktop/src/features/tmux.rs", {"run_rust"}),
+            ("crates/riftterm-files/src/sftp/mod.rs", {"run_rust"}),
+            ("crates/riftterm-recording/src/recording.rs", {"run_rust"}),
+            ("crates/riftterm-updater/src/download.rs", {"run_rust"}),
+            ("crates/riftterm-remote-ops/src/docker.rs", {"run_rust"}),
+            ("crates/riftterm-transport/src/tmux/control.rs", {"run_rust", "run_tmux"}),
+            ("crates/riftterm-transport/src/ssh/worker.rs", {"run_rust", "run_tmux"}),
+            ("crates/riftterm-terminal/src/lib.rs", {"run_rust", "run_tmux"}),
+            ("crates/riftterm-core/src/lib.rs", {"run_rust", "run_tmux", "run_plugin_sdk"}),
+            ("crates/riftterm-plugin-api/wit/plugin.wit", {"run_rust", "run_tmux", "run_plugin_sdk"}),
+            ("crates/riftterm-mcp-protocol/src/lib.rs", {"run_rust", "run_tmux", "run_plugin_sdk"}),
+            ("crates/riftterm-store/src/lib.rs", {"run_rust", "run_plugin_sdk"}),
+            ("crates/riftterm-sync/src/lib.rs", {"run_rust", "run_plugin_sdk"}),
+            ("crates/riftterm-plugin-host/tests/fixtures/text-tools.wasm", {"run_rust", "run_plugin_sdk"}),
+            ("crates/riftterm-core/tests/fixtures/README.md", {"run_rust", "run_tmux", "run_plugin_sdk"}),
+            ("crates/riftterm-app/assets/icons/terminal.svg", {"run_rust"}),
+            ("crates/riftterm-app/build.rs", {"run_rust", "run_python"}),
+            ("crates/riftterm-app/resources/icons/icon.ico", {"run_rust", "run_python"}),
             ("scripts/release/package_native.py", {"run_python"}),
             ("scripts/tests/test_release_workflow.py", {"run_python"}),
             ("scripts/tests/test_windows_resources.py", {"run_rust", "run_python"}),
@@ -73,7 +73,7 @@ class PathSelectionTests(unittest.TestCase):
 
     def test_shared_configuration_enables_every_job(self):
         paths = (
-            "Cargo.toml", "Cargo.lock", "crates/nyaterm-desktop/Cargo.toml",
+            "Cargo.toml", "Cargo.lock", "crates/riftterm-desktop/Cargo.toml",
             "examples/plugins/guests/Cargo.lock", ".cargo/config.toml",
             "examples/plugins/guests/.cargo/config.toml", "rust-toolchain",
             "rust-toolchain.toml", "rustfmt.toml", ".rustfmt.toml",
@@ -87,13 +87,13 @@ class PathSelectionTests(unittest.TestCase):
                 self.assertEqual(selector.select_paths([path]).enabled, ALL)
 
     def test_unknown_paths_and_new_crates_enable_every_job(self):
-        for path in ("crates/nyaterm-new/src/lib.rs", "fixtures/example.md", ".gitattributes", "new-script.sh"):
+        for path in ("crates/riftterm-new/src/lib.rs", "fixtures/example.md", ".gitattributes", "new-script.sh"):
             with self.subTest(path=path):
                 self.assertEqual(selector.select_paths([path]).enabled, ALL)
 
     def test_mixed_changes_union_all_jobs_and_preserve_reasons(self):
         selection = selector.select_paths([
-            "README.md", "crates/nyaterm-transport/src/lib.rs",
+            "README.md", "crates/riftterm-transport/src/lib.rs",
             "scripts/plugins/verify.py", ".github/actionlint.yaml",
         ])
         self.assertEqual(selection.enabled, ALL)
@@ -164,14 +164,14 @@ class GitSelectionTests(unittest.TestCase):
         }
 
     def test_deleted_transport_file_still_runs_tmux(self):
-        base = self.commit({"crates/nyaterm-transport/src/ssh.rs": b"before"})
+        base = self.commit({"crates/riftterm-transport/src/ssh.rs": b"before"})
         head = self.commit({}, base)
-        self.assertEqual(selector.changed_paths(self.root, base, head), ["crates/nyaterm-transport/src/ssh.rs"])
+        self.assertEqual(selector.changed_paths(self.root, base, head), ["crates/riftterm-transport/src/ssh.rs"])
         selection = selector.select_event("pull_request", self.event(base), head, self.root)
         self.assertEqual(selection.enabled, {"run_rust", "run_tmux"})
 
     def test_cross_rule_rename_checks_both_old_and_new_paths(self):
-        old = "crates/nyaterm-transport/src/ssh.rs"
+        old = "crates/riftterm-transport/src/ssh.rs"
         new = "docs-site/docs/ssh.md"
         base = self.commit({old: b"identical content"})
         head = self.commit({new: b"identical content"}, base)
@@ -192,7 +192,7 @@ class GitSelectionTests(unittest.TestCase):
 
     def test_diff_compares_event_base_with_tested_merge_revision(self):
         base = self.commit({"README.md": b"base"})
-        head = self.commit({"README.md": b"base", "crates/nyaterm-terminal/src/lib.rs": b"change"}, base)
+        head = self.commit({"README.md": b"base", "crates/riftterm-terminal/src/lib.rs": b"change"}, base)
         event = self.event(base)
         event["pull_request"]["head"] = {"sha": base}
         self.assertIn("run_tmux", selector.select_event("pull_request", event, head, self.root).enabled)
@@ -218,7 +218,7 @@ class GitSelectionTests(unittest.TestCase):
 
     def test_run_tmux_label_applies_on_label_event_and_later_updates(self):
         base = self.commit({})
-        head = self.commit({"crates/nyaterm-desktop/locales/fr.json": b"{}"}, base)
+        head = self.commit({"crates/riftterm-desktop/locales/fr.json": b"{}"}, base)
         for action in ("labeled", "synchronize"):
             with self.subTest(action=action):
                 event = self.event(base, action=action, labels=("run-tmux",))
@@ -230,7 +230,7 @@ class GitSelectionTests(unittest.TestCase):
 
     def test_unrelated_label_keeps_all_path_selected_jobs(self):
         base = self.commit({})
-        head = self.commit({"crates/nyaterm-core/src/lib.rs": b"change"}, base)
+        head = self.commit({"crates/riftterm-core/src/lib.rs": b"change"}, base)
         event = self.event(base, action="labeled", labels=("bug",))
         self.assertEqual(
             selector.select_event("pull_request", event, head, self.root).enabled,
@@ -244,7 +244,7 @@ class GitSelectionTests(unittest.TestCase):
 
     def test_push_and_merge_queue_compare_actual_tested_revisions(self):
         base = self.commit({"README.md": b"base"})
-        head = self.commit({"README.md": b"base", "crates/nyaterm-ai-client/src/lib.rs": b"change"}, base)
+        head = self.commit({"README.md": b"base", "crates/riftterm-ai-client/src/lib.rs": b"change"}, base)
         for name, event in (("push", {"before": base, "after": head}),
                             ("merge_group", {"merge_group": {"base_sha": base, "head_sha": head}})):
             with self.subTest(event=name):
@@ -325,14 +325,14 @@ def dependency_closure(graph: dict[str, set[str]], roots: set[str]) -> set[str]:
 class ManifestCoverageTests(unittest.TestCase):
     def test_transport_split_preserves_independent_dependency_closures(self):
         graph = manifest_graph(ROOT)
-        business = {"nyaterm-files", "nyaterm-recording", "nyaterm-remote-ops"}
-        self.assertTrue(business.isdisjoint(dependency_closure(graph, {"nyaterm-transport"})))
+        business = {"riftterm-files", "riftterm-recording", "riftterm-remote-ops"}
+        self.assertTrue(business.isdisjoint(dependency_closure(graph, {"riftterm-transport"})))
         for crate in business:
             with self.subTest(crate=crate):
                 closure = dependency_closure(graph, {crate})
                 self.assertEqual(closure & business, {crate})
-                self.assertTrue({"nyaterm-desktop", "nyaterm-ui", "nyaterm-terminal-gpui"}.isdisjoint(closure))
-        self.assertNotIn("nyaterm-transport", dependency_closure(graph, {"nyaterm-recording"}))
+                self.assertTrue({"riftterm-desktop", "riftterm-ui", "riftterm-terminal-gpui"}.isdisjoint(closure))
+        self.assertNotIn("riftterm-transport", dependency_closure(graph, {"riftterm-recording"}))
 
     def test_every_workspace_crate_is_registered(self):
         self.assertEqual(set(manifest_graph(ROOT)), selector.KNOWN_CRATES, "Register workspace crates in select_rust_jobs.py")
@@ -340,8 +340,8 @@ class ManifestCoverageTests(unittest.TestCase):
     def test_heavy_job_sets_cover_transitive_workspace_dependencies(self):
         graph = manifest_graph(ROOT)
         cases = (
-            ({"nyaterm-transport"}, selector.TMUX_CRATES),
-            ({"nyaterm-plugin-api", "nyaterm-plugin-host", "nyaterm-core", "nyaterm-store"}, selector.PLUGIN_SDK_CRATES),
+            ({"riftterm-transport"}, selector.TMUX_CRATES),
+            ({"riftterm-plugin-api", "riftterm-plugin-host", "riftterm-core", "riftterm-store"}, selector.PLUGIN_SDK_CRATES),
         )
         for roots, registered in cases:
             with self.subTest(roots=roots):
@@ -442,7 +442,7 @@ class WorkflowWiringTests(unittest.TestCase):
         jobs = workflow_jobs("rust.yml")
         self.assertIn("cargo clippy --workspace --all-targets --locked -- -D warnings", jobs["lint"])
         self.assertIn("cargo test --workspace --locked --no-fail-fast", jobs["test"])
-        self.assertIn("cargo test -p nyaterm-transport --lib real_tmux --locked -- --ignored", jobs["tmux-compatibility"])
+        self.assertIn("cargo test -p riftterm-transport --lib real_tmux --locked -- --ignored", jobs["tmux-compatibility"])
         self.assertEqual(re.findall(r"^            tmux: (.+)$", jobs["tmux-compatibility"], flags=re.M), ["3.2a", "'3.4'", "'3.8'", "system"])
 
 

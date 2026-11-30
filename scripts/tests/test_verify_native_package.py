@@ -98,11 +98,11 @@ def write_portable(
     application_resources: tuple[int, ...] = (3, 14, 16, 24),
 ) -> None:
     """Build a portable zip whose layout matches package_native's output."""
-    root = "NyaTerm-portable"
+    root = "RiftTerm-portable"
     with zipfile.ZipFile(path, "w") as archive:
         for name, data in android_fixture(target).items(): archive.writestr(f"{root}/{name}", data)
         archive.writestr(
-            f"{root}/NyaTerm.exe",
+            f"{root}/RiftTerm.exe",
             fake_pe(machine, subsystem=2, resource_ids=application_resources),
         )
         if helper_machine is not None:
@@ -110,7 +110,7 @@ def write_portable(
                 "x86_64-pc-windows-msvc"
             ):
                 archive.writestr(f"{root}/{name}", fake_pe(helper_machine))
-        archive.writestr(f"{root}/nyaterm-portable", b"")
+        archive.writestr(f"{root}/riftterm-portable", b"")
         archive.writestr(f"{root}/LICENSE", b"license")
         archive.writestr(f"{root}/VERSION", b"2.0.0\n")
         archive.writestr(f"{root}/data/.keep", b"")
@@ -136,12 +136,12 @@ def verify_installer_fixture(
         root = Path(directory)
         installer = root / "setup.exe"
         installer.write_bytes(fake_pe(0x8664))
-        (root / "nyaterm-installer.nsi").write_text("", encoding="utf-8")
+        (root / "riftterm-installer.nsi").write_text("", encoding="utf-8")
 
         def extract(command, **kwargs):
             output = Path(command[3][2:])
             entries = {
-                "NyaTerm.exe": fake_pe(0x8664, subsystem=2, resource_ids=application_resources),
+                "RiftTerm.exe": fake_pe(0x8664, subsystem=2, resource_ids=application_resources),
                 "Uninstall.exe": fake_pe(0x8664),
                 "LICENSE": b"license",
                 "VERSION": b"2.0.0\n",
@@ -198,7 +198,7 @@ class VerifyNativePackageTests(unittest.TestCase):
     @staticmethod
     def application_metadata(version: str) -> dict[str, object]:
         metadata: dict[str, object] = {
-            "FileDescription": "NyaTerm", "ProductName": "NyaTerm",
+            "FileDescription": "RiftTerm", "ProductName": "RiftTerm",
             "FileVersion": package_native.windows_numeric_version(version),
             "ProductVersion": version,
         }
@@ -212,7 +212,7 @@ class VerifyNativePackageTests(unittest.TestCase):
         for path in ("../secret", "dir/../../secret", "/absolute/file"):
             with self.subTest(path=path), self.assertRaises(RuntimeError):
                 verify_native_package.require_safe_archive_path(path)
-        verify_native_package.require_safe_archive_path("NyaTerm/dir/file")
+        verify_native_package.require_safe_archive_path("RiftTerm/dir/file")
 
     def test_windows_portable_has_required_entries(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -223,12 +223,12 @@ class VerifyNativePackageTests(unittest.TestCase):
             )
 
     def test_windows_portable_rejects_unknown_duplicate_and_symlink_entries(self) -> None:
-        for name in ("unknown.exe", "NYATERM.EXE", "conpty/unknown.dll", "unknown/", "link"):
+        for name in ("unknown.exe", "RIFTTERM.EXE", "conpty/unknown.dll", "unknown/", "link"):
             with self.subTest(name=name), tempfile.TemporaryDirectory() as directory:
                 path = Path(directory) / "portable.zip"
                 write_portable(path, 0x8664, helper_machine=0x8664)
                 with zipfile.ZipFile(path, "a") as archive:
-                    info = zipfile.ZipInfo(f"NyaTerm-portable/{name}")
+                    info = zipfile.ZipInfo(f"RiftTerm-portable/{name}")
                     if name == "link":
                         info.create_system = 3
                         info.external_attr = 0o120777 << 16
@@ -278,7 +278,7 @@ class VerifyNativePackageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "portable.zip"
             write_portable(path, 0x8664)
-            with self.assertRaisesRegex(RuntimeError, "nyaterm-rdp-helper.exe"):
+            with self.assertRaisesRegex(RuntimeError, "riftterm-rdp-helper.exe"):
                 verify_native_package.verify_windows_portable(
                     path, "x86_64-pc-windows-msvc", "2.0.0"
                 )
@@ -331,7 +331,7 @@ class VerifyNativePackageTests(unittest.TestCase):
             path = Path(directory) / "portable.zip"
             write_portable(path, 0x8664, helper_machine=0xAA64)
             with self.assertRaisesRegex(
-                RuntimeError, "PE machine 0xaa64 for nyaterm-rdp-helper.exe"
+                RuntimeError, "PE machine 0xaa64 for riftterm-rdp-helper.exe"
             ):
                 verify_native_package.verify_windows_portable(
                     path, "x86_64-pc-windows-msvc", "2.0.0"
@@ -378,19 +378,19 @@ class VerifyNativePackageTests(unittest.TestCase):
             identity = verify_native_package.package_native.release_identity(version)
             bundle = identity.macos_bundle_name
             with self.subTest(version=version), tempfile.TemporaryDirectory() as directory:
-                path = Path(directory) / "NyaTerm.app.tar.gz"
+                path = Path(directory) / "RiftTerm.app.tar.gz"
                 plist = {
                     "CFBundleIdentifier": identity.macos_identifier,
                     "CFBundleDisplayName": identity.display_name,
                     "CFBundleName": identity.display_name,
-                    "CFBundleExecutable": "NyaTerm",
+                    "CFBundleExecutable": "RiftTerm",
                     "CFBundleShortVersionString": version,
                     "CFBundleVersion": version,
                     "CFBundleURLTypes": [{"CFBundleURLSchemes": list(identity.url_schemes)}],
                 }
                 entries = {
                     **{f"{bundle}/Contents/MacOS/{name}": data for name, data in android_fixture("aarch64-apple-darwin").items()},
-                    f"{bundle}/Contents/MacOS/NyaTerm": fake_macho(0x0100000C),
+                    f"{bundle}/Contents/MacOS/RiftTerm": fake_macho(0x0100000C),
                     **{f"{bundle}/Contents/MacOS/{name}": fake_macho(0x0100000C)
                        for name in verify_native_package.helper_filenames("aarch64-apple-darwin")},
                     f"{bundle}/Contents/Info.plist": plistlib.dumps(plist),
@@ -426,71 +426,71 @@ class VerifyNativePackageTests(unittest.TestCase):
             verify_native_package.verify_macos_url_scheme(
                 {
                     "CFBundleURLTypes": [
-                        {"CFBundleURLSchemes": ["nyaterm", "ssh", "telnet", "unexpected"]}
+                        {"CFBundleURLSchemes": ["riftterm", "ssh", "telnet", "unexpected"]}
                     ]
                 },
                 "Info.plist",
             )
 
-    def test_linux_desktop_validation_requires_nyaterm_scheme_and_percent_u(
+    def test_linux_desktop_validation_requires_riftterm_scheme_and_percent_u(
         self,
     ) -> None:
         desktop = "\n".join(
             (
                 "[Desktop Entry]",
                 "Type=Application",
-                "Name=NyaTerm",
-                "Icon=nyaterm",
-                "StartupWMClass=NyaTerm",
-                "Exec=/opt/nyaterm/nyaterm %U",
-                "MimeType=x-scheme-handler/nyaterm;x-scheme-handler/ssh;x-scheme-handler/telnet;",
+                "Name=RiftTerm",
+                "Icon=riftterm",
+                "StartupWMClass=RiftTerm",
+                "Exec=/opt/riftterm/riftterm %U",
+                "MimeType=x-scheme-handler/riftterm;x-scheme-handler/ssh;x-scheme-handler/telnet;",
             )
         )
         verify_native_package.verify_linux_desktop(
-            desktop, "/opt/nyaterm/nyaterm", "nyaterm.desktop"
+            desktop, "/opt/riftterm/riftterm", "riftterm.desktop"
         )
         with self.assertRaisesRegex(RuntimeError, "MimeType"):
             verify_native_package.verify_linux_desktop(
                 desktop.replace(
-                    "x-scheme-handler/nyaterm;",
+                    "x-scheme-handler/riftterm;",
                     "x-scheme-handler/unexpected;",
                 ),
-                "/opt/nyaterm/nyaterm",
-                "nyaterm.desktop",
+                "/opt/riftterm/riftterm",
+                "riftterm.desktop",
             )
         with self.assertRaisesRegex(RuntimeError, "Exec"):
             verify_native_package.verify_linux_desktop(
                 desktop.replace(" %U", ""),
-                "/opt/nyaterm/nyaterm",
-                "nyaterm.desktop",
+                "/opt/riftterm/riftterm",
+                "riftterm.desktop",
             )
 
     def test_preview_desktop_requires_preview_name_icon_wmclass_and_scheme(self) -> None:
         identity = verify_native_package.package_native.PREVIEW_IDENTITY
-        desktop = "\n".join(("[Desktop Entry]", "Type=Application", "Name=NyaTerm Preview",
-                             "Icon=nyaterm-preview", "StartupWMClass=NyaTerm Preview",
-                             "Exec=/opt/nyaterm-preview/nyaterm %U", "MimeType=x-scheme-handler/nyaterm-preview;"))
-        verify_native_package.verify_linux_desktop(desktop, "/opt/nyaterm-preview/nyaterm", "preview.desktop", identity)
+        desktop = "\n".join(("[Desktop Entry]", "Type=Application", "Name=RiftTerm Preview",
+                             "Icon=riftterm-preview", "StartupWMClass=RiftTerm Preview",
+                             "Exec=/opt/riftterm-preview/riftterm %U", "MimeType=x-scheme-handler/riftterm-preview;"))
+        verify_native_package.verify_linux_desktop(desktop, "/opt/riftterm-preview/riftterm", "preview.desktop", identity)
         for field in ("Name", "Icon", "StartupWMClass", "MimeType"):
             broken = "\n".join(line if not line.startswith(f"{field}=") else f"{field}=stable" for line in desktop.splitlines())
             with self.subTest(field=field), self.assertRaisesRegex(RuntimeError, field):
-                verify_native_package.verify_linux_desktop(broken, "/opt/nyaterm-preview/nyaterm", "preview.desktop", identity)
+                verify_native_package.verify_linux_desktop(broken, "/opt/riftterm-preview/riftterm", "preview.desktop", identity)
 
     def test_deb_name_matching_is_exact_not_a_prefix(self) -> None:
         with mock.patch.object(verify_native_package.subprocess, "check_output", return_value=
-                               "Package: nyaterm-preview\nVersion: 2.0.0\nArchitecture: amd64\n"):
+                               "Package: riftterm-preview\nVersion: 2.0.0\nArchitecture: amd64\n"):
             with self.assertRaisesRegex(RuntimeError, "wrong Debian package name"):
                 verify_native_package.verify_deb(Path("test.deb"), "x86_64-unknown-linux-gnu", "2.0.0")
 
     def test_rpm_rejects_the_other_flavor_package_metadata(self) -> None:
-        with mock.patch.object(verify_native_package.subprocess, "check_output", return_value="nyaterm|2.0.0|0.preview.1|x86_64"):
+        with mock.patch.object(verify_native_package.subprocess, "check_output", return_value="riftterm|2.0.0|0.preview.1|x86_64"):
             with self.assertRaisesRegex(RuntimeError, "RPM metadata"):
                 verify_native_package.verify_rpm(Path("test.rpm"), "x86_64-unknown-linux-gnu", "2.0.0-preview.1")
 
     def test_rpm_member_reader_extracts_desktop_from_newc_payload(self) -> None:
-        desktop = b"MimeType=x-scheme-handler/nyaterm;\n"
+        desktop = b"MimeType=x-scheme-handler/riftterm;\n"
         payload = newc_entry(
-            "./usr/share/applications/nyaterm.desktop", desktop
+            "./usr/share/applications/riftterm.desktop", desktop
         ) + newc_entry("TRAILER!!!", b"")
         with (
             mock.patch.object(
@@ -503,7 +503,7 @@ class VerifyNativePackageTests(unittest.TestCase):
             ),
         ):
             actual = verify_native_package.read_rpm_member(
-                Path("nyaterm.rpm"), "/usr/share/applications/nyaterm.desktop"
+                Path("riftterm.rpm"), "/usr/share/applications/riftterm.desktop"
             )
         self.assertEqual(actual, desktop)
 
@@ -517,9 +517,9 @@ class VerifyNativePackageTests(unittest.TestCase):
     def test_stable_windows_verification_requires_msi_before_running_tools(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            for name in ("NyaTerm_2.0.0_windows_x64-setup.exe", "NyaTerm_2.0.0_windows_x64_portable.zip"):
+            for name in ("RiftTerm_2.0.0_windows_x64-setup.exe", "RiftTerm_2.0.0_windows_x64_portable.zip"):
                 (root / name).write_bytes(b"fixture")
-            with self.assertRaisesRegex(RuntimeError, "missing release artifacts: NyaTerm_2.0.0_windows_x64.msi"):
+            with self.assertRaisesRegex(RuntimeError, "missing release artifacts: RiftTerm_2.0.0_windows_x64.msi"):
                 verify_native_package.verify_release(root, "x86_64-pc-windows-msvc", "2.0.0")
 
     def test_binary_header_helpers_reject_invalid_formats(self) -> None:

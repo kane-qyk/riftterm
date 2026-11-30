@@ -167,11 +167,11 @@ def create_deb(stage, output, version):
         launcher.chmod(0o755)
         desktop = root / "usr/share/applications" / (desktop_id + ".desktop")
         desktop.parent.mkdir(parents=True)
-        wm_class = "NyaTerm Preview" if "-" in version.split("+", 1)[0] else "NyaTerm"
+        wm_class = "RiftTerm Preview" if "-" in version.split("+", 1)[0] else "RiftTerm"
         desktop.write_text(textwrap.dedent("""\
             [Desktop Entry]
             Type=Application
-            Name=NyaTerm (Compatibility)
+            Name=RiftTerm (Compatibility)
             Comment=Ubuntu 20.04 terminal with GPU rendering and a CPU fallback
             Exec=/usr/bin/riftterm-compat %U
             Icon=riftterm-compat
@@ -199,15 +199,15 @@ def create_deb(stage, output, version):
             Section: net
             Priority: optional
             Architecture: amd64
-            Maintainer: NyaTerm compatibility packaging <noreply@github.com>
+            Maintainer: RiftTerm compatibility packaging <noreply@github.com>
             Depends: bash, {}
             Recommends: libvulkan1 | mesa-vulkan-drivers
-            Description: NyaTerm Ubuntu 20.04 compatibility build with GPU rendering and a CPU fallback
+            Description: RiftTerm Ubuntu 20.04 compatibility build with GPU rendering and a CPU fallback
              Includes MCP/RDP/VNC/Android helpers, ADB, FFmpeg and a checksum-pinned Mesa runtime.
              Requires X11. Does not replace libc or system graphics drivers.
             """).format(version.replace("-", "~"), dependencies), encoding="utf-8")
         linux_icons.normalize_permissions(root)
-        artifact = output / ("NyaTerm_{}_linux_x64_glibc231.deb".format(version))
+        artifact = output / ("RiftTerm_{}_linux_x64_glibc231.deb".format(version))
         subprocess.run(["dpkg-deb", "--build", "--root-owner-group", str(root), str(artifact)],
                        check=True)
     artifact.with_name(artifact.name + ".sha256").write_text(
@@ -228,7 +228,7 @@ def deb_dependencies(binaries):
         (scratch / "debian").mkdir()
         (scratch / "debian/control").write_text(
             "Source: riftterm-compat\nPackage: riftterm-compat\nArchitecture: any\n"
-            "Description: NyaTerm compatibility build\n", encoding="utf-8")
+            "Description: RiftTerm compatibility build\n", encoding="utf-8")
         args = ["dpkg-shlibdeps", "-O"]
         private_libraries = binaries[0].parent / "android-libs"
         if private_libraries.is_dir():
@@ -259,7 +259,7 @@ def create_package(binary_dir, output, version, opengl, deb=False):
         raise ValueError("invalid artifact version")
     graphics = audit_opengl(opengl)
     output.mkdir(parents=True, exist_ok=True)
-    label = "NyaTerm_{}_linux_x64_glibc231".format(version)
+    label = "RiftTerm_{}_linux_x64_glibc231".format(version)
     with tempfile.TemporaryDirectory() as directory:
         stage = Path(directory) / label
         stage.mkdir()
@@ -269,7 +269,7 @@ def create_package(binary_dir, output, version, opengl, deb=False):
         android_reports = stage_android(binary_dir, stage)
         reports = [audit(stage / name, android=name == "riftterm-android-helper") for name in BINARIES]
         # Portable mode keeps all data beside the application, without touching
-        # installed NyaTerm data or depending on a fixed installation prefix.
+        # installed RiftTerm data or depending on a fixed installation prefix.
         (stage / "riftterm-portable").touch()
         for source in (ROOT / "LICENSE", Path(__file__).with_name("diagnose.sh"),
                        Path(__file__).with_name("start-riftterm.sh"),

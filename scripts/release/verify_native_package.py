@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify native NyaTerm release artifacts before they are published."""
+"""Verify native RiftTerm release artifacts before they are published."""
 
 from __future__ import annotations
 
@@ -162,8 +162,8 @@ def verify_windows_application_version(path: Path, version: str) -> None:
     metadata = windows_version_info(path)
     numeric = package_native.windows_numeric_version(version)
     expected: dict[str, object] = {
-        "FileDescription": "NyaTerm",
-        "ProductName": "NyaTerm",
+        "FileDescription": "RiftTerm",
+        "ProductName": "RiftTerm",
         "FileVersion": numeric,
         "ProductVersion": version,
     }
@@ -328,7 +328,7 @@ def verify_android_resources(read, target: str) -> None:
 
 def verify_windows_portable(path: Path, target: str, version: str) -> None:
     root = windows_portable.LAYOUT["root"]
-    executables = ["NyaTerm.exe", *helper_filenames(target)]
+    executables = ["RiftTerm.exe", *helper_filenames(target)]
     conpty_files = package_native.conpty_files(target)
     required = windows_portable.archive_files(target)
     with zipfile.ZipFile(path) as archive:
@@ -359,11 +359,11 @@ def verify_windows_portable(path: Path, target: str, version: str) -> None:
             relative: pe_machine(archive.read(f"{root}/conpty/{relative.as_posix()}"))
             for relative in conpty_files
         }
-        verify_windows_application_binary(binaries["NyaTerm.exe"], path.name)
+        verify_windows_application_binary(binaries["RiftTerm.exe"], path.name)
         if sys.platform == "win32":
             with tempfile.TemporaryDirectory() as directory:
-                application = Path(directory) / "NyaTerm.exe"
-                application.write_bytes(binaries["NyaTerm.exe"])
+                application = Path(directory) / "RiftTerm.exe"
+                application.write_bytes(binaries["RiftTerm.exe"])
                 verify_windows_application_version(application, version)
     expected_machine = {
         "x86_64-pc-windows-msvc": 0x8664,
@@ -408,14 +408,14 @@ def verify_windows_installer_script(content: str, version: str) -> None:
         f'VIAddVersionKey "ProductVersion" "{version}"',
         f'VIAddVersionKey "FileVersion" "{version}"',
         f'VIAddVersionKey "FileDescription" "{identity.display_name} native GPUI terminal"',
-        r'!define MUI_FINISHPAGE_RUN "$INSTDIR\NyaTerm.exe"',
+        r'!define MUI_FINISHPAGE_RUN "$INSTDIR\RiftTerm.exe"',
         f'!define MUI_FINISHPAGE_RUN_TEXT "Launch {identity.display_name}"',
         f'WriteRegStr HKCU "{identity.windows_registry_key}" "InstallDir" "$INSTDIR"',
         f'WriteRegStr HKCU "{identity.windows_uninstall_key}" "DisplayName" "{identity.display_name}"',
         rf'WriteRegStr HKCU "Software\Classes\{identity.desktop_id}" "URL Protocol" ""',
         rf'CreateDirectory "$SMPROGRAMS\{identity.display_name}"',
-        rf'CreateShortcut "$SMPROGRAMS\{identity.display_name}\{identity.display_name}.lnk" "$INSTDIR\NyaTerm.exe" "" "$INSTDIR\icon.ico"',
-        rf'CreateShortcut "$DESKTOP\{identity.display_name}.lnk" "$INSTDIR\NyaTerm.exe" "" "$INSTDIR\icon.ico"',
+        rf'CreateShortcut "$SMPROGRAMS\{identity.display_name}\{identity.display_name}.lnk" "$INSTDIR\RiftTerm.exe" "" "$INSTDIR\icon.ico"',
+        rf'CreateShortcut "$DESKTOP\{identity.display_name}.lnk" "$INSTDIR\RiftTerm.exe" "" "$INSTDIR\icon.ico"',
         f'DeleteRegKey HKCU "{identity.windows_registry_key}"',
         f'DeleteRegKey HKCU "{identity.windows_uninstall_key}"',
         rf'DeleteRegKey HKCU "Software\Classes\{identity.desktop_id}"',
@@ -426,7 +426,7 @@ def verify_windows_installer_script(content: str, version: str) -> None:
         required.extend([
             rf'WriteRegStr HKCU "Software\Classes\{scheme}" "URL Protocol" ""',
             rf'ReadRegStr $0 HKCU "Software\Classes\{scheme}\shell\open\command" ""',
-            rf'StrCmp $0 "$\"$INSTDIR\NyaTerm.exe$\" $\"%1$\"" 0 protocol_skip_{scheme}',
+            rf'StrCmp $0 "$\"$INSTDIR\RiftTerm.exe$\" $\"%1$\"" 0 protocol_skip_{scheme}',
         ])
     directives = {line.strip() for line in content.splitlines()}
     for line in required:
@@ -487,14 +487,14 @@ def verify_windows_installer(path: Path, target: str, version: str) -> None:
         version_files = list(output.rglob("VERSION"))
         if len(version_files) != 1 or version_files[0].read_text(encoding="utf-8").strip() != version:
             raise RuntimeError(f"{path.name} contains the wrong installed version")
-        required = {"NyaTerm.exe", "LICENSE", "VERSION", "Uninstall.exe"}
+        required = {"RiftTerm.exe", "LICENSE", "VERSION", "Uninstall.exe"}
         required.update(helper_filenames(target))
         missing = required - names
         if missing:
             raise RuntimeError(f"{path.name} is missing installed files: {', '.join(sorted(missing))}")
-        applications = [candidate for candidate in files.values() if candidate.name == "NyaTerm.exe"]
+        applications = [candidate for candidate in files.values() if candidate.name == "RiftTerm.exe"]
         if len(applications) != 1:
-            raise RuntimeError(f"{path.name} must contain exactly one NyaTerm.exe")
+            raise RuntimeError(f"{path.name} must contain exactly one RiftTerm.exe")
         verify_android_resources(lambda name: files[name].read_bytes(), target)
         verify_windows_application_binary(applications[0].read_bytes(), path.name)
         verify_windows_application_version(applications[0], version)
@@ -536,8 +536,8 @@ def verify_windows_msi_database(metadata: dict, target: str, version: str) -> di
     expected = {
         "UpgradeCode": "{" + windows_msi.UPGRADE_CODE + "}",
         "ProductCode": "{" + windows_msi.product_code(numeric, architecture) + "}",
-        "ProductName": "NyaTerm", "Manufacturer": "kang", "ProductVersion": numeric,
-        "ALLUSERS": "1", "ARPNOMODIFY": "1", "ARPPRODUCTICON": "NyaTermIcon",
+        "ProductName": "RiftTerm", "Manufacturer": "kang", "ProductVersion": numeric,
+        "ALLUSERS": "1", "ARPNOMODIFY": "1", "ARPPRODUCTICON": "RiftTermIcon",
     }
     for key, value in expected.items():
         if properties.get(key) != value:
@@ -549,7 +549,7 @@ def verify_windows_msi_database(metadata: dict, target: str, version: str) -> di
     for directory, parent in (("INSTALLDIR", "ProgramFiles64Folder"),
                               ("ApplicationProgramsFolder", "ProgramMenuFolder")):
         row = directories.get(directory, {})
-        if row.get("Directory_Parent") != parent or row.get("DefaultDir", "").split("|")[-1] != "NyaTerm":
+        if row.get("Directory_Parent") != parent or row.get("DefaultDir", "").split("|")[-1] != "RiftTerm":
             raise RuntimeError(f"MSI contains the wrong {directory} directory")
 
     def installed_directory(directory: str, visited: frozenset[str] = frozenset()) -> str:
@@ -579,7 +579,7 @@ def verify_windows_msi_database(metadata: dict, target: str, version: str) -> di
         if relative in files:
             raise RuntimeError(f"MSI contains a duplicate installed path: {relative}")
         files[relative] = row["File"]
-    required = {"NyaTerm.exe", "LICENSE", "VERSION", "icon.ico", *helper_filenames(target),
+    required = {"RiftTerm.exe", "LICENSE", "VERSION", "icon.ico", *helper_filenames(target),
                 *(name for name in windows_portable.LAYOUT["support_files"] if not name.startswith("conpty/")),
                 "conpty/LICENSE.txt", *(f"conpty/{p.as_posix()}" for p in package_native.conpty_files(target))}
     if set(files) != required or len(components) != len(files):
@@ -610,7 +610,7 @@ def verify_windows_msi_database(metadata: dict, target: str, version: str) -> di
             sequence["RemoveExistingProducts"] != sequence["InstallInitialize"] + 1):
         raise RuntimeError("MSI must remove old products immediately after InstallInitialize")
     actions = {(row["Action"], row["Type"], row["Source"], row["Target"]) for row in tables["CustomAction"]}
-    expected_actions = {(name, "3090", files["NyaTerm.exe"], argument) for name, argument in (
+    expected_actions = {(name, "3090", files["RiftTerm.exe"], argument) for name, argument in (
         ("RegisterUrlProtocols", "--register-url-protocols"), ("UnregisterUrlProtocols", "--unregister-url-protocols"))}
     if actions != expected_actions:
         raise RuntimeError("MSI contains unexpected protocol helper custom actions")
@@ -621,11 +621,11 @@ def verify_windows_msi_database(metadata: dict, target: str, version: str) -> di
         rows["UnregisterUrlProtocols"]["Condition"] != 'REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE'):
         raise RuntimeError("MSI protocol helpers have unsafe sequencing")
     application_component = next(row["Component_"] for row in tables["File"]
-                                 if row["File"] == files["NyaTerm.exe"])
+                                 if row["File"] == files["RiftTerm.exe"])
     verify_windows_msi_cleanup(tables["RemoveFile"], application_component)
     shortcuts = {(row["Directory_"], row["Name"].split("|")[-1], row["Target"])
                  for row in tables["Shortcut"]}
-    if shortcuts != {(directory, "NyaTerm", f"[#{files['NyaTerm.exe']}]")
+    if shortcuts != {(directory, "RiftTerm", f"[#{files['RiftTerm.exe']}]")
                      for directory in ("DesktopFolder", "ApplicationProgramsFolder")}:
         raise RuntimeError("MSI contains invalid shortcuts")
     if tables["Registry"]:
@@ -645,12 +645,12 @@ def verify_windows_msi(path: Path, target: str, version: str) -> None:
         if payload["VERSION"].read_text(encoding="utf-8").strip() != version:
             raise RuntimeError("MSI contains the wrong installed version")
         machine = {"x64": 0x8664, "arm64": 0xAA64}[package_native.target_info(target).arch]
-        for name in ("NyaTerm.exe", *helper_filenames(target)):
+        for name in ("RiftTerm.exe", *helper_filenames(target)):
             if pe_machine(payload[name].read_bytes()) != machine:
                 raise RuntimeError(f"MSI contains the wrong PE machine for {name}")
         verify_android_resources(lambda name: payload[name].read_bytes(), target)
-        verify_windows_application_binary(payload["NyaTerm.exe"].read_bytes(), path.name)
-        verify_windows_application_version(payload["NyaTerm.exe"], version)
+        verify_windows_application_binary(payload["RiftTerm.exe"].read_bytes(), path.name)
+        verify_windows_application_version(payload["RiftTerm.exe"], version)
         verify_conpty_machines(
             {relative: pe_machine(payload[f"conpty/{relative.as_posix()}"].read_bytes())
              for relative in package_native.conpty_files(target)}, path.name,
@@ -660,7 +660,7 @@ def verify_windows_msi(path: Path, target: str, version: str) -> None:
 def verify_macos_archive(path: Path, target: str, version: str) -> None:
     identity = package_native.release_identity(version)
     bundle = identity.macos_bundle_name
-    executable = f"{bundle}/Contents/MacOS/NyaTerm"
+    executable = f"{bundle}/Contents/MacOS/RiftTerm"
     helpers = [f"{bundle}/Contents/MacOS/{name}" for name in helper_filenames(target)]
     info_plist = f"{bundle}/Contents/Info.plist"
     version_file = f"{bundle}/Contents/Resources/VERSION"
@@ -692,7 +692,7 @@ def verify_macos_archive(path: Path, target: str, version: str) -> None:
     for field in ("CFBundleDisplayName", "CFBundleName"):
         if plist.get(field) != identity.display_name:
             raise RuntimeError(f"{path.name} contains the wrong {field}")
-    if plist.get("CFBundleExecutable") != "NyaTerm" or plist.get("CFBundleVersion") != version:
+    if plist.get("CFBundleExecutable") != "RiftTerm" or plist.get("CFBundleVersion") != version:
         raise RuntimeError(f"{path.name} contains inconsistent bundle metadata")
     verify_macos_url_scheme(plist, path.name, identity)
     expected_cpu = {
@@ -728,7 +728,7 @@ def verify_dmg(path: Path, version: str) -> None:
     try:
         if not mount_point:
             raise RuntimeError(f"{path.name} did not expose a mounted volume")
-        executable = Path(mount_point) / identity.macos_bundle_name / "Contents" / "MacOS" / "NyaTerm"
+        executable = Path(mount_point) / identity.macos_bundle_name / "Contents" / "MacOS" / "RiftTerm"
         bundle = Path(mount_point) / identity.macos_bundle_name
         plist = plistlib.loads((bundle / "Contents" / "Info.plist").read_bytes())
         if plist.get("CFBundleIdentifier") != identity.macos_identifier or plist.get("CFBundleDisplayName") != identity.display_name:
@@ -742,7 +742,7 @@ def verify_dmg(path: Path, version: str) -> None:
         if (bundle / "Contents" / "Resources" / "VERSION").read_text().strip() != version:
             raise RuntimeError(f"{path.name} contains the wrong version")
         if not executable.is_file():
-            raise RuntimeError(f"{path.name} does not contain the NyaTerm application")
+            raise RuntimeError(f"{path.name} does not contain the RiftTerm application")
     finally:
         if device:
             subprocess.run(["hdiutil", "detach", device], check=True)

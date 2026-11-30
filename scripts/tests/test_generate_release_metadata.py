@@ -52,7 +52,7 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
             self.assertEqual(
                 downloads["platforms"]["darwin-aarch64"]["url"],
                 "https://downloads.riftterm.app/releases/v2.0.0/"
-                "NyaTerm_2.0.0_macos_arm64.dmg",
+                "RiftTerm_2.0.0_macos_arm64.dmg",
             )
             self.assertEqual(
                 updater["platforms"]["windows-x86_64"],
@@ -64,7 +64,7 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
 
             checksum_lines = (directory / "SHA256SUMS").read_text().splitlines()
             self.assertEqual(checksum_lines, sorted(checksum_lines, key=lambda line: line[66:]))
-            portable = directory / "NyaTerm_2.0.0_windows_x64_portable.zip"
+            portable = directory / "RiftTerm_2.0.0_windows_x64_portable.zip"
             self.assertIn(
                 f"{hashlib.sha256(portable.read_bytes()).hexdigest()}  {portable.name}",
                 checksum_lines,
@@ -154,7 +154,7 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as temporary:
                 directory = Path(temporary)
                 self.make_release(directory)
-                (directory / f"NyaTerm_2.0.0_windows_arm64{suffix}").unlink()
+                (directory / f"RiftTerm_2.0.0_windows_arm64{suffix}").unlink()
                 with self.subTest(suffix=suffix), self.assertRaisesRegex(RuntimeError, message):
                     generate_release_metadata.generate(
                         directory, version="2.0.0", tag="v2.0.0",
@@ -221,7 +221,7 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
             latest = json.loads(latest_path.read_text(encoding="utf-8"))
             latest["platforms"]["windows-x86_64"]["url"] = (
                 "https://downloads.riftterm.app/releases/releases/v2.0.0/"
-                "NyaTerm_2.0.0_windows_x64-setup.exe"
+                "RiftTerm_2.0.0_windows_x64-setup.exe"
             )
             latest_path.write_text(json.dumps(latest), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "noncanonical"):

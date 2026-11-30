@@ -27,7 +27,7 @@ import verify_native_package  # noqa: E402
 def staged_package(target: str):
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
-        binary = root / "build" / "nyaterm"
+        binary = root / "build" / "riftterm"
         binary.parent.mkdir()
         binary.write_bytes(b"application")
         suffix = ".exe" if "windows" in target else ""
@@ -121,7 +121,7 @@ class PackageNativeTests(unittest.TestCase):
                     with (mock.patch.dict(package_native.os.environ, existing, clear=True),
                           mock.patch.object(package_native, "release_binary_path", return_value=binary),
                           mock.patch.object(package_native, "run") as run):
-                        self.assertEqual(package_native.build_binary("nyaterm-app", "nyaterm", target), binary)
+                        self.assertEqual(package_native.build_binary("riftterm-app", "riftterm", target), binary)
                     environment = run.call_args.kwargs["env"]
                     if target.endswith("-windows-msvc"):
                         self.assertEqual(environment["CARGO_ENCODED_RUSTFLAGS"],
@@ -133,7 +133,7 @@ class PackageNativeTests(unittest.TestCase):
         for target in ("x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc"):
             with self.subTest(target=target), staged_package(target) as (root, binary, info):
                 package_native.create_windows_packages(binary, info, "2.0.1", "2.0.1")
-                path = root / f"dist/NyaTerm_2.0.1_{info.label}_portable.zip"
+                path = root / f"dist/RiftTerm_2.0.1_{info.label}_portable.zip"
                 with zipfile.ZipFile(path) as archive:
                     actual = {entry.filename for entry in archive.infolist()
                               if not entry.is_dir()}
@@ -155,7 +155,7 @@ class PackageNativeTests(unittest.TestCase):
             ):
                 package_native.create_windows_packages(binary, info, "2.0.0", "2.0.0")
             self.assertGreater(
-                (root / "dist/NyaTerm_2.0.0_windows_x64-setup.exe").stat().st_size,
+                (root / "dist/RiftTerm_2.0.0_windows_x64-setup.exe").stat().st_size,
                 1024,
             )
 
@@ -173,7 +173,7 @@ class PackageNativeTests(unittest.TestCase):
             with self.subTest(version=version), staged_package("x86_64-pc-windows-msvc") as (root, binary, info):
                 identity = package_native.release_identity(version)
                 package_native.create_windows_packages(binary, info, version, version)
-                script = (root / "work" / "nyaterm-installer.nsi").read_text()
+                script = (root / "work" / "riftterm-installer.nsi").read_text()
                 verify_native_package.verify_windows_installer_script(script, version)
                 numeric_version = package_native.windows_numeric_version(version)
                 self.assertIn(f'VIProductVersion "{numeric_version}"', script)
@@ -181,7 +181,7 @@ class PackageNativeTests(unittest.TestCase):
                 self.assertIn(f'VIAddVersionKey "ProductVersion" "{version}"', script)
                 self.assertIn(f'VIAddVersionKey "FileVersion" "{version}"', script)
                 self.assertIn(f'InstallDir "$LOCALAPPDATA\\Programs\\{identity.display_name}"', script)
-                self.assertIn(r'!define MUI_FINISHPAGE_RUN "$INSTDIR\NyaTerm.exe"', script)
+                self.assertIn(r'!define MUI_FINISHPAGE_RUN "$INSTDIR\RiftTerm.exe"', script)
                 self.assertIn(
                     f'!define MUI_FINISHPAGE_RUN_TEXT "Launch {identity.display_name}"',
                     script,
@@ -211,7 +211,7 @@ class PackageNativeTests(unittest.TestCase):
                 self.assertEqual((root / "work" / "dmg" / "Applications").readlink().as_posix(), "/Applications")
                 archive = next((root / "dist").glob("*.tar.gz"))
                 with tarfile.open(archive) as handle:
-                    self.assertIn(f"{identity.macos_bundle_name}/Contents/MacOS/NyaTerm", handle.getnames())
+                    self.assertIn(f"{identity.macos_bundle_name}/Contents/MacOS/RiftTerm", handle.getnames())
 
     def test_run_with_retry_retries_transient_command_failures(self) -> None:
         failure = subprocess.CalledProcessError(1, ["hdiutil", "create"])
@@ -232,20 +232,20 @@ class PackageNativeTests(unittest.TestCase):
                 package_native.create_linux_packages(binary, info, version, version)
                 control = (root / "work" / "deb" / "DEBIAN" / "control").read_text()
                 self.assertIn(f"Package: {identity.desktop_id}\n", control)
-                spec = (root / "work" / "rpm" / "rpmbuild" / "SPECS" / "nyaterm.spec").read_text()
+                spec = (root / "work" / "rpm" / "rpmbuild" / "SPECS" / "riftterm.spec").read_text()
                 self.assertIn(f"Name: {identity.desktop_id}\n", spec)
                 self.assertIn(f"/opt/{identity.desktop_id}\n", spec)
-                for payload in (root / "work" / "deb", root / "work" / "rpm" / "payload", root / "work" / "NyaTerm.AppDir"):
+                for payload in (root / "work" / "deb", root / "work" / "rpm" / "payload", root / "work" / "RiftTerm.AppDir"):
                     desktop = payload / "usr" / "share" / "applications" / identity.linux_desktop_file
-                    executable = "nyaterm" if payload.name == "NyaTerm.AppDir" else f"/opt/{identity.desktop_id}/nyaterm"
+                    executable = "riftterm" if payload.name == "RiftTerm.AppDir" else f"/opt/{identity.desktop_id}/riftterm"
                     verify_native_package.verify_linux_desktop(desktop.read_text(), executable, str(desktop), identity)
                     for size in package_native.linux_icons.ICON_SIZES:
                         icon = payload / "usr/share/icons/hicolor" / size / "apps" / f"{identity.desktop_id}.png"
                         self.assertTrue(icon.is_file())
                         if os.name == "posix":
                             self.assertEqual(icon.stat().st_mode & 0o777, 0o644)
-                    app_root = payload / "usr" / "bin" if payload.name == "NyaTerm.AppDir" else payload / "opt" / identity.desktop_id
-                    for name in ("nyaterm", *package_native.helper_bins("x86_64-unknown-linux-gnu")):
+                    app_root = payload / "usr" / "bin" if payload.name == "RiftTerm.AppDir" else payload / "opt" / identity.desktop_id
+                    for name in ("riftterm", *package_native.helper_bins("x86_64-unknown-linux-gnu")):
                         self.assertTrue((app_root / name).is_file())
 
     def test_release_tag_is_normalized(self) -> None:
@@ -275,40 +275,40 @@ class PackageNativeTests(unittest.TestCase):
                 "x86_64-pc-windows-msvc", "main-snapshot"
             ),
             {
-                "NyaTerm_main-snapshot_windows_x64_portable.zip",
-                "NyaTerm_main-snapshot_windows_x64-setup.exe",
+                "RiftTerm_main-snapshot_windows_x64_portable.zip",
+                "RiftTerm_main-snapshot_windows_x64-setup.exe",
             },
         )
 
     def test_all_release_targets_have_expected_artifact_names(self) -> None:
         expected = {
             "aarch64-apple-darwin": {
-                "NyaTerm_2.0.0_macos_arm64.dmg",
-                "NyaTerm_2.0.0_macos_arm64.app.tar.gz",
+                "RiftTerm_2.0.0_macos_arm64.dmg",
+                "RiftTerm_2.0.0_macos_arm64.app.tar.gz",
             },
             "x86_64-apple-darwin": {
-                "NyaTerm_2.0.0_macos_x64.dmg",
-                "NyaTerm_2.0.0_macos_x64.app.tar.gz",
+                "RiftTerm_2.0.0_macos_x64.dmg",
+                "RiftTerm_2.0.0_macos_x64.app.tar.gz",
             },
             "aarch64-unknown-linux-gnu": {
-                "NyaTerm_2.0.0_linux_arm64.AppImage",
-                "NyaTerm_2.0.0_linux_arm64.deb",
-                "NyaTerm_2.0.0_linux_arm64.rpm",
+                "RiftTerm_2.0.0_linux_arm64.AppImage",
+                "RiftTerm_2.0.0_linux_arm64.deb",
+                "RiftTerm_2.0.0_linux_arm64.rpm",
             },
             "x86_64-unknown-linux-gnu": {
-                "NyaTerm_2.0.0_linux_x64.AppImage",
-                "NyaTerm_2.0.0_linux_x64.deb",
-                "NyaTerm_2.0.0_linux_x64.rpm",
+                "RiftTerm_2.0.0_linux_x64.AppImage",
+                "RiftTerm_2.0.0_linux_x64.deb",
+                "RiftTerm_2.0.0_linux_x64.rpm",
             },
             "aarch64-pc-windows-msvc": {
-                "NyaTerm_2.0.0_windows_arm64_portable.zip",
-                "NyaTerm_2.0.0_windows_arm64-setup.exe",
-                "NyaTerm_2.0.0_windows_arm64.msi",
+                "RiftTerm_2.0.0_windows_arm64_portable.zip",
+                "RiftTerm_2.0.0_windows_arm64-setup.exe",
+                "RiftTerm_2.0.0_windows_arm64.msi",
             },
             "x86_64-pc-windows-msvc": {
-                "NyaTerm_2.0.0_windows_x64_portable.zip",
-                "NyaTerm_2.0.0_windows_x64-setup.exe",
-                "NyaTerm_2.0.0_windows_x64.msi",
+                "RiftTerm_2.0.0_windows_x64_portable.zip",
+                "RiftTerm_2.0.0_windows_x64-setup.exe",
+                "RiftTerm_2.0.0_windows_x64.msi",
             },
         }
         for target, names in expected.items():
@@ -321,16 +321,16 @@ class PackageNativeTests(unittest.TestCase):
             windows = package_native.release_binary_path("aarch64-pc-windows-msvc")
         self.assertEqual(
             linux.relative_to(package_native.ROOT_DIR).as_posix(),
-            "target/x86_64-unknown-linux-gnu/release/nyaterm",
+            "target/x86_64-unknown-linux-gnu/release/riftterm",
         )
         self.assertEqual(
             windows.relative_to(package_native.ROOT_DIR).as_posix(),
-            "target/aarch64-pc-windows-msvc/release/nyaterm.exe",
+            "target/aarch64-pc-windows-msvc/release/riftterm.exe",
         )
 
     def test_helper_binaries_resolve_beside_the_application(self) -> None:
-        self.assertIn("nyaterm-rdp-helper", package_native.HELPER_BINS)
-        self.assertIn("nyaterm-mcp", package_native.HELPER_BINS)
+        self.assertIn("riftterm-rdp-helper", package_native.HELPER_BINS)
+        self.assertIn("riftterm-mcp", package_native.HELPER_BINS)
         with mock.patch.dict("os.environ", {}, clear=True):
             linux = package_native.helper_binary_paths("x86_64-unknown-linux-gnu")
             windows = package_native.helper_binary_paths("aarch64-pc-windows-msvc")
@@ -388,7 +388,7 @@ class PackageNativeTests(unittest.TestCase):
             ):
                 package_native.WORK_DIR.mkdir(parents=True)
                 package_native.DIST_DIR.mkdir(parents=True)
-                application = root / "nyaterm.exe"
+                application = root / "riftterm.exe"
                 application.write_bytes(b"MZ")
                 for path in package_native.helper_binary_paths(target):
                     path.parent.mkdir(parents=True, exist_ok=True)
@@ -401,10 +401,10 @@ class PackageNativeTests(unittest.TestCase):
                     application, info, "2.0.0", "2.0.0"
                 )
                 script = (
-                    package_native.WORK_DIR / "nyaterm-installer.nsi"
+                    package_native.WORK_DIR / "riftterm-installer.nsi"
                 ).read_text(encoding="utf-8")
                 with zipfile.ZipFile(
-                    package_native.DIST_DIR / "NyaTerm_2.0.0_windows_x64_portable.zip"
+                    package_native.DIST_DIR / "RiftTerm_2.0.0_windows_x64_portable.zip"
                 ) as archive:
                     portable_entries = set(archive.namelist())
         for name in package_native.HELPER_BINS:
@@ -412,9 +412,9 @@ class PackageNativeTests(unittest.TestCase):
             with self.subTest(helper=filename):
                 self.assertRegex(script, rf'File ".*{filename}"')
                 self.assertIn(f'Delete "$INSTDIR\\{filename}"', script)
-        self.assertNotIn("nyaterm-activex-helper", package_native.HELPER_BINS)
-        self.assertIn('Delete "$INSTDIR\\nyaterm-activex-helper.exe"', script)
-        self.assertNotIn("NyaTerm-portable/nyaterm-activex-helper.exe", portable_entries)
+        self.assertNotIn("riftterm-activex-helper", package_native.HELPER_BINS)
+        self.assertIn('Delete "$INSTDIR\\riftterm-activex-helper.exe"', script)
+        self.assertNotIn("RiftTerm-portable/riftterm-activex-helper.exe", portable_entries)
         for relative in package_native.conpty_files(target):
             self.assertIn(str(relative.name), script)
             self.assertIn(
@@ -422,39 +422,39 @@ class PackageNativeTests(unittest.TestCase):
                 script,
             )
             self.assertIn(
-                f"NyaTerm-portable/conpty/{relative.as_posix()}", portable_entries
+                f"RiftTerm-portable/conpty/{relative.as_posix()}", portable_entries
             )
         self.assertIn('Delete "$INSTDIR\\conpty\\LICENSE.txt"', script)
-        self.assertIn("NyaTerm-portable/conpty/LICENSE.txt", portable_entries)
+        self.assertIn("RiftTerm-portable/conpty/LICENSE.txt", portable_entries)
         self.assertIn(
-            r'WriteRegStr HKCU "Software\Classes\nyaterm" "URL Protocol" ""',
+            r'WriteRegStr HKCU "Software\Classes\riftterm" "URL Protocol" ""',
             script,
         )
         self.assertIn(
-            r'WriteRegStr HKCU "Software\Classes\nyaterm\shell\open\command" "" "$\"$INSTDIR\NyaTerm.exe$\" $\"%1$\""',
+            r'WriteRegStr HKCU "Software\Classes\riftterm\shell\open\command" "" "$\"$INSTDIR\RiftTerm.exe$\" $\"%1$\""',
             script,
         )
         self.assertIn(
-            r'DeleteRegKey HKCU "Software\Classes\nyaterm"',
+            r'DeleteRegKey HKCU "Software\Classes\riftterm"',
             script,
         )
-        for scheme in ("nyaterm", "ssh", "telnet"):
+        for scheme in ("riftterm", "ssh", "telnet"):
             self.assertIn(f'ReadRegStr $0 HKCU "Software\\Classes\\{scheme}\\shell\\open\\command" ""', script)
             self.assertIn(f'DeleteRegKey HKCU "Software\\Classes\\{scheme}"', script)
         self.assertIn('StrCmp $0', script)
 
     def test_linux_desktop_registers_stable_protocols(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "nyaterm.desktop"
-            package_native.write_desktop_file(path, "/opt/nyaterm/nyaterm")
+            path = Path(directory) / "riftterm.desktop"
+            package_native.write_desktop_file(path, "/opt/riftterm/riftterm")
             desktop = path.read_text(encoding="utf-8")
-        self.assertIn("Exec=/opt/nyaterm/nyaterm %U\n", desktop)
-        self.assertIn("MimeType=x-scheme-handler/nyaterm;x-scheme-handler/ssh;x-scheme-handler/telnet;\n", desktop)
+        self.assertIn("Exec=/opt/riftterm/riftterm %U\n", desktop)
+        self.assertIn("MimeType=x-scheme-handler/riftterm;x-scheme-handler/ssh;x-scheme-handler/telnet;\n", desktop)
 
     def test_deb_dependencies_cover_helper_binaries(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            binaries = [root / "nyaterm", root / "nyaterm-rdp-helper"]
+            binaries = [root / "riftterm", root / "riftterm-rdp-helper"]
             with (
                 mock.patch.object(package_native, "WORK_DIR", root / "work"),
                 mock.patch.object(
@@ -477,11 +477,11 @@ class PackageNativeTests(unittest.TestCase):
         # Build the absolute path for the running platform: Path("/cache/cargo") has
         # no drive letter, so is_absolute() is False on Windows and the assertion
         # would compare against a path joined onto the repository root instead.
-        target_dir = Path(tempfile.gettempdir(), "nyaterm-cargo-target").resolve()
+        target_dir = Path(tempfile.gettempdir(), "riftterm-cargo-target").resolve()
         with mock.patch.dict("os.environ", {"CARGO_TARGET_DIR": str(target_dir)}):
             path = package_native.release_binary_path("x86_64-unknown-linux-gnu")
         self.assertEqual(
-            path, target_dir / "x86_64-unknown-linux-gnu" / "release" / "nyaterm"
+            path, target_dir / "x86_64-unknown-linux-gnu" / "release" / "riftterm"
         )
 
     def test_platform_package_versions_are_normalized(self) -> None:

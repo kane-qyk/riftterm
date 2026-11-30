@@ -170,7 +170,7 @@ def package(source: Path, build: Path, destination: Path, metadata: dict) -> Pat
         for path in sorted(stage.rglob("*")) if path.is_file()
     }
     (stage / "build-info.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
-    archive = destination / f'NyaTerm_{metadata["version"]}_windows_x64_diagnostic_{metadata["diagnostic_id"]}.zip'
+    archive = destination / f'RiftTerm_{metadata["version"]}_windows_x64_diagnostic_{metadata["diagnostic_id"]}.zip'
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as file:
         for path in sorted(stage.rglob("*")):
             if path.is_file():

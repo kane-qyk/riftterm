@@ -382,7 +382,7 @@ class SnapshotTests(unittest.TestCase):
                 self.info["isDraft"] = False
             self.events.append("notes")
         elif operation == "create":
-            self.info = {"name": "NyaTerm Main Snapshot", "body": "Uploading", "isDraft": True, "isPrerelease": True}
+            self.info = {"name": "RiftTerm Main Snapshot", "body": "Uploading", "isDraft": True, "isPrerelease": True}
         elif operation == "delete":
             self.info = None
             self.assets = {}

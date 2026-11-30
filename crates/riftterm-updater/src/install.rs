@@ -685,7 +685,7 @@ mod tests {
         use super::is_valid_installed_executable;
         use std::path::Path;
 
-        for name in ["RiftTerm.exe", "riftterm.exe", "RIFTTERM.EXE", "NyAtErM.ExE"] {
+        for name in ["RiftTerm.exe", "riftterm.exe", "RIFTTERM.EXE", "RiftTerm.ExE"] {
             assert!(is_valid_installed_executable(Path::new(name)));
         }
 
