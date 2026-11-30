@@ -2,9 +2,6 @@
 logs
 *.log
 
-# nyaterm
-nyaterm/
-
 # Also holds read-only copies of the sources that used to be vendored. Not part
 # of the build: those dependencies come from pinned fork revisions in Cargo.toml.
 temp/
@@ -17,7 +14,6 @@ __pycache__/
 target/
 /artifacts/
 /data/
-nyaterm-portable
 /gen/schemas
 /src-tauri
 docs/
