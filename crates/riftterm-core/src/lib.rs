@@ -42,6 +42,7 @@ pub mod terminal;
 
 
 #[cfg(any(test, feature = "test-support"))]
+pub mod plugins;
 pub mod test_support;
 pub mod vnc_known_hosts;
 pub mod workspace_layout;
@@ -205,6 +206,9 @@ pub mod sync_schema {
 
     /// Sync values collection.
     pub type SyncValues = BTreeMap<String, Value>;
+
+    /// Core secret kinds for sync.
+    pub const CORE_KINDS: &[&str] = &["credentials", "ssh_keys", "proxy_groups", "known_hosts", "rdp_known_hosts", "vnc_known_hosts"];
 
     /// Sync scope configuration.
     #[derive(Debug, Clone, Copy, Default, Eq, serde::Serialize, serde::Deserialize)]

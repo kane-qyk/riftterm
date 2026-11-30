@@ -248,7 +248,7 @@ impl RiftTermApp {
             return;
         }
         let directory = self.runtime.config_dir().to_path_buf();
-        let receiver = cx.prompt_for_new_path(&directory, Some("riftterm-encrypted.nya"));
+        let receiver = cx.prompt_for_new_path(&directory, Some("riftterm-encrypted.zip"));
         let store = self.store_blocking_client();
         let scheduler = self.blocking_jobs.clone();
         self.shell
@@ -316,7 +316,7 @@ impl RiftTermApp {
             files: true,
             directories: false,
             multiple: false,
-            prompt: Some(SharedString::from("Select encrypted .nya snapshot")),
+            prompt: Some(SharedString::from("Select encrypted .zip snapshot")),
         };
         let receiver = cx.prompt_for_paths(options);
         let store = self.store_blocking_client();

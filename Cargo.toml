@@ -128,14 +128,14 @@ riftterm-transport = { path = "crates/riftterm-transport" }
 riftterm-ui = { path = "crates/riftterm-ui" }
 riftterm-updater = { path = "crates/riftterm-updater" }
 percent-encoding = "=2.3.2"
-portable-pty = { git = "ssh://git@github.com/kane-qyk/portable-pty.git", rev = "1ececcf9a10437f2fe04d0756735cd0847219a26" }
+portable-pty = { git = "ssh://git@github.com/nyakang/portable-pty.git", rev = "1ececcf9a10437f2fe04d0756735cd0847219a26" }
 quick-xml = "0.40"
 rand = { version = "0.10", features = ["thread_rng"] }
 redb = "4.1.0"
 regex = "1.11.1"
 rmcp = "=3.1.4"
 rustls = { version = "0.23.43", default-features = false, features = ["aws_lc_rs", "std"] }
-russh = { git = "ssh://git@github.com/kane-qyk/russh.git", rev = "f02221071224eb53501a620464e572c0559a91bd", features = ["des", "dsa"] }
+russh = { git = "ssh://git@github.com/nyakang/russh.git", rev = "f02221071224eb53501a620464e572c0559a91bd", features = ["des", "dsa"] }
 russh-sftp = { git = "ssh://git@github.com/AspectUnk/russh-sftp.git", rev = "b638b4896de6a0efd699e4c3833873221b3b3f01" }
 rusty-leveldb = "4.0"
 rust-embed = { version = "8.11", features = ["include-exclude", "debug-embed"] }
@@ -167,7 +167,7 @@ uuid = { version = "1", features = ["v4", "serde"] }
 vnc = { package = "vnc-rs", git = "ssh://git@github.com/HsuJv/vnc-rs.git", rev = "1faaf127fb804f779991cde08fafe4934b58598a" }
 vte = "0.14"
 zeroize = "1"
-zmodem2 = { git = "ssh://git@github.com/kane-qyk/zmodem2.git", rev = "87a80216179f29d90e0b8c06ee5b4a6a0132c763" }
+zmodem2 = { git = "ssh://git@github.com/nyakang/zmodem2.git", rev = "87a80216179f29d90e0b8c06ee5b4a6a0132c763" }
 zed_reqwest = { package = "zed-reqwest", version = "0.12.15-zed", default-features = false, features = [
     "blocking",
     "json",
@@ -238,7 +238,7 @@ gpui_platform = { git = "ssh://git@github.com/zed-industries/zed.git", rev = "09
 gpui_web = { git = "ssh://git@github.com/zed-industries/zed.git", rev = "09b9329058efebd954b61a7222e87e7f4c9353e1" }
 gpui_macros = { git = "ssh://git@github.com/zed-industries/zed.git", rev = "09b9329058efebd954b61a7222e87e7f4c9353e1" }
 
-[patch."https://github.com/kane-qyk/zed"]
+[patch."https://github.com/nyakang/zed"]
 gpui = { git = "ssh://git@github.com/zed-industries/zed.git", rev = "09b9329058efebd954b61a7222e87e7f4c9353e1" }
 gpui_platform = { git = "ssh://git@github.com/zed-industries/zed.git", rev = "09b9329058efebd954b61a7222e87e7f4c9353e1" }
 gpui_web = { git = "ssh://git@github.com/zed-industries/zed.git", rev = "09b9329058efebd954b61a7222e87e7f4c9353e1" }

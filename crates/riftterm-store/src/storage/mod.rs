@@ -47,7 +47,7 @@ use self::command_history::replace_command_history_in_txn;
 pub use self::config_backup::ConfigBackupInfo;
 use self::config_backup::{
     copy_config_database, ensure_not_same_existing_file, ensure_parent_dir,
-    validate_config_backup_source, write_portable_snapshot_file,
+    ensure_zip_extension, validate_config_backup_source, write_portable_snapshot_file,
 };
 use self::keyword_highlights::{
     merge_keyword_highlight_rules, normalize_keyword_highlight_rule, parse_keyword_highlight_import,

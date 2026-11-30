@@ -7,7 +7,11 @@ license.workspace = true
 repository.workspace = true
 
 [features]
+default = ["test-support"]
 test-support = []
+
+[dev-dependencies]
+toml.workspace = true
 
 [dependencies]
 nucleo-matcher.workspace = true

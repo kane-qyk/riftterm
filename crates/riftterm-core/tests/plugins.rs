@@ -105,5 +105,5 @@ fn templates_have_explicit_quoting_and_no_implicit_evaluation() {
         .parameters
         .insert("host".into(), ParameterValue::String("\x1b[31m".into()));
     assert!(expand(action, "ping ${host}", &input).is_err());
-    assert!(validate_result(action.result, &ActionResult::Text("wrong kind".into())).is_err());
+    assert!(validate_result(&action.result, &ActionResult::Text("wrong kind".into())).is_err());
 }

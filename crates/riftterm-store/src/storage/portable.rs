@@ -26,10 +26,11 @@ use super::{
     TUNNEL_PREFIX, TUNNELS_TABLE, VNC_KNOWN_HOSTS_TABLE, clear_prefix_in_txn,
     connection_inline_password_requires_encryption, copy_config_database, current_time_ms,
     encrypt_ai_settings_secrets, encrypt_string_secret, ensure_not_same_existing_file,
-    ensure_parent_dir, entity_key, merge_unknown_json, prepare_connections_for_storage,
-    replace_command_history_in_txn, replace_known_hosts_text_in_txn, replace_sessions_in_txn,
-    set_nested_json_value, validate_config_backup_file, validate_config_backup_source,
-    write_json_in_txn, write_portable_snapshot_file,
+    ensure_parent_dir, ensure_zip_extension, entity_key, merge_unknown_json,
+    prepare_connections_for_storage, replace_command_history_in_txn,
+    replace_known_hosts_text_in_txn, replace_sessions_in_txn, set_nested_json_value,
+    validate_config_backup_file, validate_config_backup_source, write_json_in_txn,
+    write_portable_snapshot_file,
 };
 use crate::{
     decode_encrypted_raw_portable_snapshot, decode_raw_portable_snapshot,
@@ -66,16 +67,17 @@ impl ConnectionStore {
             current_time_ms()
         ));
         ensure_parent_dir(&safety_backup_path)?;
-        std::fs::write(&safety_backup_path, bytes).map_err(|source| {
+        let zip_path = ensure_zip_extension(safety_backup_path.clone());
+        std::fs::write(&zip_path, bytes).map_err(|source| {
             StorageError::ConfigBackupCopy {
                 from: self.db_path().to_path_buf(),
-                to: safety_backup_path.clone(),
+                to: zip_path.clone(),
                 source,
             }
         })?;
 
         self.apply_fixed_sync_snapshot(snapshot, snapshot_password)?;
-        Ok(Some(safety_backup_path))
+        Ok(Some(zip_path))
     }
 
     pub fn export_config_database(
@@ -184,7 +186,7 @@ impl ConnectionStore {
         snapshot.recalculate_hash()?;
         let encoded = encode_raw_portable_snapshot(&snapshot)?;
 
-        let backup_path = output_path.as_ref().to_path_buf();
+        let backup_path = ensure_zip_extension(output_path.as_ref().to_path_buf());
         ensure_parent_dir(&backup_path)?;
         std::fs::write(&backup_path, &encoded).map_err(|source| {
             StorageError::ConfigBackupCopy {
@@ -230,7 +232,7 @@ impl ConnectionStore {
         self.wrap_vault_key_for_backup(&mut snapshot, master_password)?;
         snapshot.recalculate_hash()?;
         let encoded = encode_encrypted_raw_portable_snapshot(&snapshot, master_password)?;
-        write_portable_snapshot_file(database_path, output_path, &encoded)
+        write_portable_snapshot_file(database_path, ensure_zip_extension(output_path.as_ref().to_path_buf()), &encoded)
     }
     /// An encrypted `.nya` is opened with the file password alone, so the vault key
     /// inside must be wrapped by that password. Left as stored it is wrapped by the
@@ -276,7 +278,7 @@ impl ConnectionStore {
         self.wrap_vault_key_for_backup(&mut snapshot, master_password)?;
         snapshot.recalculate_hash()?;
         let encoded = encode_encrypted_raw_portable_snapshot(&snapshot, master_password)?;
-        write_portable_snapshot_file(self.db_path().to_path_buf(), output_path, &encoded)
+        write_portable_snapshot_file(self.db_path().to_path_buf(), ensure_zip_extension(output_path.as_ref().to_path_buf()), &encoded)
     }
     pub fn import_portable_snapshot(
         config_dir: impl AsRef<Path>,

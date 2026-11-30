@@ -1,6 +1,6 @@
 //! Stub cloud_sync module for riftterm-store.
 
-use serde_json::Value;
+/// Stub.
 
 /// Check if cloud sync settings has secrets.
 pub fn cloud_sync_settings_has_secret<T: serde::Serialize>(_settings: &T) -> bool {

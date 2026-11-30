@@ -5,7 +5,6 @@ use std::collections::BTreeMap;
 use riftterm_core::CredentialCrypto;
 use riftterm_core::SecretString;
 use riftterm_core::sync_schema::{encryption, secrets::SecretValueCodec};
-use riftterm_core::BoolExt;
 use riftterm_sync::engine::digest;
 use riftterm_sync::protocol::{MAX_PUBLICATION_BYTES, PendingPublication, PublishedReplica};
 use redb::{ReadableDatabase, ReadableTable, ReadableTableMetadata, TableDefinition};

@@ -1,7 +1,8 @@
 use riftterm_core::SavedConnection;
 use riftterm_core::sync_schema::SyncScope;
 use riftterm_core::test_support::TestTempDir;
-use riftterm_sync::engine::{SyncReplica, prepare};
+use riftterm_core::BoolExt;
+use riftterm_sync::engine::{SyncReplica};
 use redb::{ReadableDatabase, ReadableTable};
 use serde_json::json;
 use uuid::Uuid;
@@ -496,6 +497,9 @@ fn old_scope_settings_round_trip_but_cannot_authorize_a_vault_apply() {
     enable(&store);
     let mut settings = store.load_cloud_sync_settings().unwrap();
     settings.v4_scope = SyncScope {
+        connections: true,
+        groups: true,
+        notes: true,
         secrets: true,
         preferences: true,
         ai: true,

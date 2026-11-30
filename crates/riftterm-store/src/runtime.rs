@@ -13,7 +13,6 @@ use self::maintenance::MaintenanceSchedule;
 
 use futures::channel::mpsc as futures_mpsc;
 use futures::channel::oneshot;
-use riftterm_core::sync_schema::StringExt;
 use riftterm_core::{
     AiSettings, AppSettingsSummary, CloudSyncSettings, CloudSyncState, CommandHistoryEntry,
     DeviceWindowManifest, Group, KeywordHighlightConfig, MainWindowState, OtpEntry, ProxyConfig,

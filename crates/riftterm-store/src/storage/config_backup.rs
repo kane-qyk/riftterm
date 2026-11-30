@@ -81,3 +81,29 @@ pub(super) fn copy_config_database(from: &Path, to: &Path) -> Result<u64, Storag
         source,
     })
 }
+
+/// Replace `.nya` extension with `.zip` for 7-Zip compatibility.
+/// If the path already ends with `.zip`, return unchanged.
+/// The file content is already ZIP; this only fixes the file extension.
+pub(super) fn ensure_zip_extension(path: PathBuf) -> PathBuf {
+    let ext = path.extension().and_then(|e| e.to_str());
+    match ext {
+        Some(e) if e.eq_ignore_ascii_case("zip") => path,
+        Some(e) if e.eq_ignore_ascii_case("nya") => {
+            if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
+                let mut new_path = PathBuf::from(stem);
+                new_path.set_extension("zip");
+                new_path
+            } else {
+                let mut new_path = path.into_os_string();
+                new_path.push(".zip");
+                PathBuf::from(new_path)
+            }
+        }
+        _ => {
+            let mut new_path = path.into_os_string();
+            new_path.push(".zip");
+            PathBuf::from(new_path)
+        }
+    }
+}

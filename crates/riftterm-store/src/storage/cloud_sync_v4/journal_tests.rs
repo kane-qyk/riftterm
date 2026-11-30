@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use riftterm_core::sync_schema::{FIXED_CLOUD_SYNC_SCOPE, SyncProjection, encryption};
 use riftterm_core::test_support::TestTempDir;
+use riftterm_core::BoolExt;
 use riftterm_sync::engine::{SyncReplica, prepare};
 use redb::{ReadableDatabase, ReadableTable, ReadableTableMetadata};
 use serde_json::json;

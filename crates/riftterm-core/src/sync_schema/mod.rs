@@ -147,6 +147,12 @@ pub struct SyncPlan {
     pub effective: Option<String>,
 }
 
+impl SyncPlan {
+    pub fn unwrap(self) -> Self {
+        self
+    }
+}
+
 /// Field identifier for sync.
 #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct SyncFieldId {
@@ -245,5 +251,7 @@ pub mod encryption;
 pub mod secrets;
 pub mod trust;
 
+
 /// Secret kinds for sync.
 pub const SECRET_KINDS: &[&str] = &["credentials", "ssh_keys", "proxy_groups", "known_hosts", "rdp_known_hosts", "vnc_known_hosts"];
+pub const CORE_KINDS: &[&str] = SECRET_KINDS;

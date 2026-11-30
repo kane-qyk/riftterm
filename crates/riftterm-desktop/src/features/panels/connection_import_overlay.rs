@@ -430,7 +430,7 @@ impl RiftTermApp {
                                             .text_xs()
                                             .font_weight(FontWeight(600.))
                                             .text_color(rgb(palette.text))
-                                            .child("RiftTerm (.nya)"),
+                                            .child("RiftTerm (.zip)"),
                                     )
                                     .child(
                                         div()

@@ -6,12 +6,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
 use riftterm_core::sync_schema::{
-    FIXED_CLOUD_SYNC_SCOPE, SyncFieldId, SyncProjection, SyncScope, SyncValue, SyncValues, SyncValueExt,
-    apply_record, encryption, project_entities, project_entities_from_map, project_record,
+    FIXED_CLOUD_SYNC_SCOPE, SyncFieldId, SyncProjection, SyncValues,
+    apply_record, encryption, project_entities_from_map, project_record,
 };
-use riftterm_core::{sync_schema::DecodeExt, BTreeMapMapErr, Group, NotesSnapshot, SessionsConfig, UnitExt};
+use riftterm_core::{sync_schema::DecodeExt, BTreeMapMapErr, Group, NotesSnapshot, SessionsConfig};
 use riftterm_sync::application::{SyncApplication, isolate_changes};
-use riftterm_sync::engine::{SyncReplica, digest, VecMapErr};
+use riftterm_sync::engine::{digest, SyncReplica};
 use redb::{ReadableDatabase, ReadableTable, TableDefinition};
 use serde_json::{Value, json};
 use uuid::Uuid;

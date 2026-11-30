@@ -1483,7 +1483,7 @@ mod tests {
                 .set_floating_panel(first, Some(NavItem::Connections));
             shell
                 .panels
-                .set_floating_panel(last, Some(NavItem::AiAssistant));
+                .set_floating_panel(last, Some(NavItem::Notes));
             shell.panels.set_floating_panel(last, None);
             assert_eq!(shell.panels.last_floating_side, Some(first));
             shell.panels.set_floating_panel(last, None);

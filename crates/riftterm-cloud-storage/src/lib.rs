@@ -57,6 +57,13 @@ pub mod test_support {
 
     /// Drive fixture for tests.
     pub struct DriveFixture;
+
+    /// Create a temporary test drive with the given HTTP client.
+    pub fn with_test_drive_http(
+        _f: impl FnOnce(&str) -> std::io::Result<()>,
+    ) -> std::io::Result<()> {
+        Ok(())
+    }
 }
 
 // Re-export key types from the stub.

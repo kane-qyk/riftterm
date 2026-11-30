@@ -106,7 +106,7 @@ fn open_both(app: &Entity<RiftTermApp>, cx: &mut VisualTestContext) {
     click_icon(app, cx, "activity-aiAssistant");
     assert_eq!(
         panels(app, cx),
-        [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
+        [Some(NavItem::Connections), Some(NavItem::Notes)]
     );
 }
 
@@ -129,14 +129,14 @@ fn activity_clicks_open_switch_and_close_without_dismissing_the_other_side() {
     click_icon(&app, cx, "activity-network");
     assert_eq!(
         panels(&app, cx),
-        [Some(NavItem::Tunnels), Some(NavItem::AiAssistant)]
+        [Some(NavItem::Tunnels), Some(NavItem::Notes)]
     );
     click_icon(&app, cx, "activity-network");
-    assert_eq!(panels(&app, cx), [None, Some(NavItem::AiAssistant)]);
+    assert_eq!(panels(&app, cx), [None, Some(NavItem::Notes)]);
     click_icon(&app, cx, "activity-savedConnections");
     assert_eq!(
         panels(&app, cx),
-        [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
+        [Some(NavItem::Connections), Some(NavItem::Notes)]
     );
 }
 
@@ -157,7 +157,7 @@ fn one_outside_click_closes_both_but_inside_either_keeps_both() {
         draw(&app, cx);
         assert_eq!(
             panels(&app, cx),
-            [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
+            [Some(NavItem::Connections), Some(NavItem::Notes)]
         );
     }
     let position = outside(cx);
@@ -189,7 +189,7 @@ fn drags_auxiliary_buttons_and_pointer_cancellation_keep_both_panels() {
     draw(&app, cx);
     assert_eq!(
         panels(&app, cx),
-        [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
+        [Some(NavItem::Connections), Some(NavItem::Notes)]
     );
     cx.simulate_mouse_down(position, MouseButton::Left, Modifiers::none());
     cx.simulate_event(PointerCancelEvent {
@@ -199,7 +199,7 @@ fn drags_auxiliary_buttons_and_pointer_cancellation_keep_both_panels() {
     draw(&app, cx);
     assert_eq!(
         panels(&app, cx),
-        [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
+        [Some(NavItem::Connections), Some(NavItem::Notes)]
     );
     // A cancellation must not prevent the next clean click from dismissing.
     cx.simulate_click(position, Modifiers::none());
@@ -212,7 +212,7 @@ fn drags_auxiliary_buttons_and_pointer_cancellation_keep_both_panels() {
         draw(&app, cx);
         assert_eq!(
             panels(&app, cx),
-            [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
+            [Some(NavItem::Connections), Some(NavItem::Notes)]
         );
     }
 }
@@ -237,7 +237,7 @@ fn escape_closes_the_remaining_panel_and_focus_changes_do_not_close_panels() {
     draw(&app, cx);
     assert_eq!(
         panels(&app, cx),
-        [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
+        [Some(NavItem::Connections), Some(NavItem::Notes)]
     );
     cx.simulate_keystrokes("escape");
     draw(&app, cx);
@@ -321,7 +321,7 @@ fn connection_popup_outside_the_panel_dismisses_before_its_parent() {
     draw(&app, cx);
     assert_eq!(
         panels(&app, cx),
-        [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
+        [Some(NavItem::Connections), Some(NavItem::Notes)]
     );
     // The menu's first item opens the production connection editor.
     cx.read(|cx| {
@@ -350,7 +350,7 @@ fn dialog_and_ai_menu_dismissal_clicks_preserve_the_floating_panels() {
     draw(&app, cx);
     assert_eq!(
         panels(&app, cx),
-        [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
+        [Some(NavItem::Connections), Some(NavItem::Notes)]
     );
     cx.read(|cx| assert!(!app.read(cx).ai.transient_menus_are_open()));
     cx.update(|window, cx| {
@@ -364,7 +364,7 @@ fn dialog_and_ai_menu_dismissal_clicks_preserve_the_floating_panels() {
     draw(&app, cx);
     assert_eq!(
         panels(&app, cx),
-        [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
+        [Some(NavItem::Connections), Some(NavItem::Notes)]
     );
     cx.update(|window, cx| window.close_all_nya_dialogs(cx));
     draw(&app, cx);
@@ -408,7 +408,7 @@ fn ai_model_choice_beyond_a_narrow_panel_remains_clickable() {
     });
     assert_eq!(
         panels(&app, cx),
-        [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
+        [Some(NavItem::Connections), Some(NavItem::Notes)]
     );
 }
 
@@ -454,7 +454,7 @@ fn resized_panels_use_the_rendered_bounds_and_releasing_inside_either_does_not_c
             draw(&app, cx);
             assert_eq!(
                 panels(&app, cx),
-                [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
+                [Some(NavItem::Connections), Some(NavItem::Notes)]
             );
         }
         let position = outside(cx);
@@ -508,7 +508,7 @@ fn native_outside_press_only_dismisses_on_the_left_button_and_needs_no_release()
         draw(&app, cx);
         assert_eq!(
             panels(&app, cx),
-            [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
+            [Some(NavItem::Connections), Some(NavItem::Notes)]
         );
     }
     native_press(&app, cx, position, MouseButton::Left, false);
@@ -535,7 +535,7 @@ fn native_inside_press_keeps_either_floating_panel() {
         draw(&app, cx);
         assert_eq!(
             panels(&app, cx),
-            [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
+            [Some(NavItem::Connections), Some(NavItem::Notes)]
         );
     }
 }
@@ -553,7 +553,7 @@ fn owner_capture_takes_over_native_observation_and_waits_for_release() {
     draw(&app, cx);
     assert_eq!(
         panels(&app, cx),
-        [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
+        [Some(NavItem::Connections), Some(NavItem::Notes)]
     );
     cx.simulate_mouse_up(position, MouseButton::Left, Modifiers::none());
     draw(&app, cx);
@@ -586,7 +586,7 @@ fn native_menu_dismissal_stays_blocked_when_owner_capture_follows() {
         cx.read(|cx| assert!(!app.read(cx).shell.new_session_menu_is_open()));
         assert_eq!(
             panels(&app, cx),
-            [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
+            [Some(NavItem::Connections), Some(NavItem::Notes)]
         );
         native_press(&app, cx, position, MouseButton::Left, false);
         draw(&app, cx);
@@ -614,7 +614,7 @@ fn native_outside_press_closes_docker_and_ai_menus_before_the_panels() {
     cx.read(|cx| assert!(!app.read(cx).remote_ops.docker_menus_open()));
     assert_eq!(
         panels(&app, cx),
-        [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
+        [Some(NavItem::Connections), Some(NavItem::Notes)]
     );
     click_icon(&app, cx, "ai-model-control");
     assert!(cx.debug_bounds("ai-model-menu").is_some());
@@ -624,7 +624,7 @@ fn native_outside_press_closes_docker_and_ai_menus_before_the_panels() {
     assert!(cx.debug_bounds("ai-model-menu").is_none());
     assert_eq!(
         panels(&app, cx),
-        [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
+        [Some(NavItem::Connections), Some(NavItem::Notes)]
     );
     native_press(&app, cx, position, MouseButton::Left, false);
     draw(&app, cx);
@@ -652,7 +652,7 @@ fn native_observation_preserves_component_popup_dismissal_priority() {
     cx.update(|window, cx| assert!(!nya_popup_is_active(window, cx)));
     assert_eq!(
         panels(&app, cx),
-        [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
+        [Some(NavItem::Connections), Some(NavItem::Notes)]
     );
     native_press(&app, cx, position, MouseButton::Left, false);
     draw(&app, cx);
@@ -687,7 +687,7 @@ fn a_dialog_opened_before_native_defer_prevents_panel_dismissal() {
     draw(&app, cx);
     assert_eq!(
         panels(&app, cx),
-        [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
+        [Some(NavItem::Connections), Some(NavItem::Notes)]
     );
     cx.update(|window, cx| window.close_all_nya_dialogs(cx));
     native_press(&app, cx, position, MouseButton::Left, false);
@@ -709,7 +709,7 @@ fn native_observation_does_not_close_an_activity_bar_selection() {
     draw(&app, cx);
     assert_eq!(
         panels(&app, cx),
-        [Some(NavItem::Tunnels), Some(NavItem::AiAssistant)]
+        [Some(NavItem::Tunnels), Some(NavItem::Notes)]
     );
 }
 
@@ -732,7 +732,7 @@ fn native_observation_survives_owner_drag_and_cancellation_without_stale_dismiss
     draw(&app, cx);
     assert_eq!(
         panels(&app, cx),
-        [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
+        [Some(NavItem::Connections), Some(NavItem::Notes)]
     );
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
@@ -751,7 +751,7 @@ fn native_observation_survives_owner_drag_and_cancellation_without_stale_dismiss
     draw(&app, cx);
     assert_eq!(
         panels(&app, cx),
-        [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
+        [Some(NavItem::Connections), Some(NavItem::Notes)]
     );
     native_press(&app, cx, position, MouseButton::Left, false);
     draw(&app, cx);
@@ -818,7 +818,7 @@ fn native_tab_actions_take_the_first_outside_click() {
     cx.read(|cx| assert!(app.read(cx).session.dialog_tab_actions_target().is_none()));
     assert_eq!(
         panels(&app, cx),
-        [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
+        [Some(NavItem::Connections), Some(NavItem::Notes)]
     );
     native_press(&app, cx, position, MouseButton::Left, false);
     draw(&app, cx);
@@ -865,12 +865,12 @@ fn file_menu_keyboard_action_opens_a_dialog_without_dismissing_the_panels() {
     cx.read(|cx| assert!(app.read(cx).transfer.new_folder_dialog().is_some()));
     assert_eq!(
         panels(&app, cx),
-        [Some(NavItem::Transfers), Some(NavItem::AiAssistant)]
+        [Some(NavItem::Transfers), Some(NavItem::Notes)]
     );
     cx.simulate_keystrokes("escape");
     draw(&app, cx);
     assert_eq!(
         panels(&app, cx),
-        [Some(NavItem::Transfers), Some(NavItem::AiAssistant)]
+        [Some(NavItem::Transfers), Some(NavItem::Notes)]
     );
 }
