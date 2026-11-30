@@ -168,6 +168,7 @@ impl NavItem {
                 | NavItem::Notes
                 | NavItem::Tunnels
                 | NavItem::SecurityAuth
+                | NavItem::Connections
         )
     }
 
@@ -364,6 +365,7 @@ impl Default for ActivityBarLayoutState {
     fn default() -> Self {
         let mut layout = Self {
             left_top: vec![
+                "savedConnections".to_string(),
                 "fileExplorer".to_string(),
                 "notes".to_string(),
                 "network".to_string(),
@@ -412,6 +414,7 @@ impl ActivityBarLayoutState {
         layout.ensure_plugin_entry();
         layout.ensure_remote_monitor_entries();
         layout.ensure_host_tool_entries();
+        layout.migrate_saved_connections_to_left();
         settings.ui_activity_bar_left_top = layout.left_top;
         settings.ui_activity_bar_left_bottom = layout.left_bottom;
         settings.ui_activity_bar_right_top = layout.right_top;
@@ -575,6 +578,21 @@ impl ActivityBarLayoutState {
     #[cfg(test)]
     pub(crate) fn has_hidden_entries(&self) -> bool {
         !self.hidden_items.is_empty()
+    }
+
+    /// Move `savedConnections` from `right_top` to `left_top` during migration.
+    ///
+    /// New defaults place `savedConnections` in `left_top`. Existing users
+    /// who never touched the bar have it in `right_top` (the old default). This
+    /// method migrates them without affecting users who manually moved it.
+    pub(crate) fn migrate_saved_connections_to_left(&mut self) {
+        if self.left_top.iter().any(|id| id == "savedConnections") {
+            return;
+        }
+        if let Some(idx) = self.right_top.iter().position(|id| id == "savedConnections") {
+            self.right_top.remove(idx);
+            self.left_top.insert(0, "savedConnections".to_string());
+        }
     }
 
     /// Hidden entry ids in rail order, so the "show hidden" menu is stable.
@@ -818,7 +836,7 @@ mod tests {
         );
         assert_eq!(
             layout.first_panel_on_side(PanelSide::Right),
-            Some(NavItem::Connections)
+            Some(NavItem::ActiveSessions)
         );
         assert_eq!(layout.side_for_entry("missing"), None);
     }
@@ -855,7 +873,6 @@ mod tests {
                 .map(String::as_str)
                 .collect::<Vec<_>>(),
             [
-                "savedConnections",
                 "aiAssistant",
                 "activeSessions",
                 "commandHistory",
@@ -880,6 +897,7 @@ mod tests {
         );
         assert!(NavItem::Ports.is_right_panel() && !NavItem::Ports.is_left_panel());
         assert!(NavItem::Services.is_right_panel() && !NavItem::Services.is_left_panel());
+        assert!(NavItem::Connections.is_right_panel() && NavItem::Connections.is_left_panel());
         assert_eq!(
             ActivityBarLayoutState::default().side_for_entry("portsManager"),
             Some(PanelSide::Right)
@@ -919,7 +937,7 @@ mod tests {
         assert!(!layout.is_hidden("fileExplorer"));
         assert_eq!(
             layout.first_panel_on_side(PanelSide::Left),
-            Some(NavItem::Transfers)
+            Some(NavItem::Connections)
         );
 
         assert!(layout.hide_entry("fileExplorer"));
@@ -931,7 +949,7 @@ mod tests {
         // First visible panel now skips the hidden entry.
         assert_eq!(
             layout.first_panel_on_side(PanelSide::Left),
-            Some(NavItem::Notes)
+            Some(NavItem::Transfers)
         );
         assert_eq!(
             layout.hidden_entries_ordered(),
@@ -952,7 +970,7 @@ mod tests {
         assert!(!layout.show_entry("fileExplorer"));
         assert_eq!(
             layout.first_panel_on_side(PanelSide::Left),
-            Some(NavItem::Transfers)
+            Some(NavItem::Connections)
         );
     }
 
