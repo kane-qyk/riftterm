@@ -1,6 +1,6 @@
 #![cfg(windows)]
-use nyaterm_terminal::TerminalCore;
-use nyaterm_transport::{LocalSessionConfig, SessionEvent, SessionManager};
+use riftterm_terminal::TerminalCore;
+use riftterm_transport::{LocalSessionConfig, SessionEvent, SessionManager};
 use std::time::{Duration, Instant};
 
 #[test]
@@ -39,11 +39,11 @@ fn git_bash_reports_cwd_through_conpty() {
                     cwd_count += 1;
                     let style = manager.local_shell_path_style(&session.id).unwrap();
                     let mapped =
-                        nyaterm_files::file_browser::local_shell_cwd_to_browser_path(style, &cwd);
+                        riftterm_files::file_browser::local_shell_cwd_to_browser_path(style, &cwd);
                     mapped_count += usize::from(mapped.is_some());
                     matched = mapped.is_some_and(|mapped| {
-                        nyaterm_files::file_browser::file_browser_path_eq(
-                            nyaterm_files::file_browser::FileBrowserBackendKind::Local,
+                        riftterm_files::file_browser::file_browser_path_eq(
+                            riftterm_files::file_browser::FileBrowserBackendKind::Local,
                             &mapped,
                             &directory.path().to_string_lossy(),
                         )

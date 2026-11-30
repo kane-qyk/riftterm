@@ -191,9 +191,9 @@ impl RiftTermApp {
             .to_ascii_lowercase()
             .starts_with("zh")
         {
-            "https://nyaterm.app/docs/guide/ssh-connection#%E5%AF%BC%E5%85%A5%E5%85%B6%E4%BB%96%E5%AE%A2%E6%88%B7%E7%AB%AF%E7%9A%84%E4%BC%9A%E8%AF%9D"
+            "https://riftterm.app/docs/guide/ssh-connection#%E5%AF%BC%E5%85%A5%E5%85%B6%E4%BB%96%E5%AE%A2%E6%88%B7%E7%AB%AF%E7%9A%84%E4%BC%9A%E8%AF%9D"
         } else {
-            "https://nyaterm.app/docs/guide/ssh-connection#import-sessions-from-other-clients"
+            "https://riftterm.app/docs/guide/ssh-connection#import-sessions-from-other-clients"
         };
 
         div()
@@ -395,7 +395,7 @@ impl RiftTermApp {
                     )
                     .child(
                         div()
-                            .id("connection-import-nyaterm")
+                            .id("connection-import-riftterm")
                             .w_full()
                             .min_h(px(72.))
                             .p_3()
@@ -430,7 +430,7 @@ impl RiftTermApp {
                                             .text_xs()
                                             .font_weight(FontWeight(600.))
                                             .text_color(rgb(palette.text))
-                                            .child("NyaTerm (.nya)"),
+                                            .child("RiftTerm (.nya)"),
                                     )
                                     .child(
                                         div()

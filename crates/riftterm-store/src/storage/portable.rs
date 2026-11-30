@@ -62,7 +62,7 @@ impl ConnectionStore {
         current.recalculate_hash()?;
         let bytes = encode_raw_portable_snapshot(&current)?;
         let safety_backup_path = config_dir.join(format!(
-            "nyaterm.cloud-sync-backup-{}.nya",
+            "riftterm.cloud-sync-backup-{}.nya",
             current_time_ms()
         ));
         ensure_parent_dir(&safety_backup_path)?;
@@ -364,7 +364,7 @@ impl ConnectionStore {
             StorageError::InvalidData("configuration database has no parent directory".to_string())
         })?;
         let safety_backup_path = config_dir.join(format!(
-            "nyaterm.portable-import-backup-{}.nya",
+            "riftterm.portable-import-backup-{}.nya",
             current_time_ms()
         ));
         ensure_parent_dir(&safety_backup_path)?;

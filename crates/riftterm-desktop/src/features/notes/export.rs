@@ -214,7 +214,7 @@ mod tests {
     #[test]
     fn exports_verbatim_and_never_overwrites_existing_roots() {
         let temp = TestDirectory::new();
-        fs::create_dir(temp.0.join("nyaterm notes")).expect("existing root");
+        fs::create_dir(temp.0.join("riftterm notes")).expect("existing root");
         fs::write(temp.0.join("RiftTerm Notes (2)"), "keep").expect("existing file");
         let result = export_snapshot(&temp.0, &snapshot()).expect("export");
         assert_eq!(

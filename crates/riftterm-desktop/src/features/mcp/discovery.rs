@@ -114,7 +114,7 @@ mod tests {
             std::fs::create_dir_all(root.path()).unwrap();
             std::fs::write(root.join(marker), b"").unwrap();
             let executable = root.join(if cfg!(windows) {
-                "nyaterm.exe"
+                "riftterm.exe"
             } else {
                 "riftterm"
             });

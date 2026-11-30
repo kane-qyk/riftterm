@@ -2,7 +2,7 @@
 use std::collections::VecDeque;
 use std::time::Instant;
 
-use nyaterm_transport::zmodem::{
+use riftterm_transport::zmodem::{
     ZmodemAction, ZmodemDirection, ZmodemEvent, ZmodemTransfer, ZmodemTransferOptions,
 };
 use sha2::{Digest, Sha256};
@@ -145,8 +145,8 @@ fn runtime_bench(
         delay_ms,
         rate_kib,
     } = peer_options;
-    use nyaterm_transport::zmodem::runtime::ZmodemRuntime;
-    use nyaterm_transport::{SessionManager, TelnetSessionConfig};
+    use riftterm_transport::zmodem::runtime::ZmodemRuntime;
+    use riftterm_transport::{SessionManager, TelnetSessionConfig};
     use std::io::{Read, Write};
     use std::net::TcpListener;
     use std::sync::Arc;

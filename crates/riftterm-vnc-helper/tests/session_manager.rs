@@ -1,6 +1,6 @@
 //! End-to-end coverage of the application-side manager driving a real helper.
 //!
-//! `VncSessionManager` lives in `nyaterm-remote-desktop`, which cannot depend on
+//! `VncSessionManager` lives in `riftterm-remote-desktop`, which cannot depend on
 //! this crate, so the round trip is exercised from here where both the manager and
 //! the helper binary are available.
 
@@ -8,7 +8,7 @@ use std::net::{TcpListener, TcpStream};
 use std::sync::LazyLock;
 use std::time::{Duration, Instant};
 
-use nyaterm_remote_desktop::{
+use riftterm_remote_desktop::{
     VncClipboardConfig, VncDisplayConfig, VncErrorKind, VncInputEvent, VncReconnectConfig,
     VncRuntimeEvent, VncSecurityConfig, VncSecurityMode, VncSessionConfig, VncSessionManager,
     VncSessionState,
@@ -21,8 +21,8 @@ use nyaterm_remote_desktop::{
 /// exactly once behind `LazyLock` rather than once per test.
 static BUILT_HELPER: LazyLock<()> = LazyLock::new(|| unsafe {
     std::env::set_var(
-        "NYATERM_VNC_HELPER",
-        env!("CARGO_BIN_EXE_nyaterm-vnc-helper"),
+        "RIFTTERM_VNC_HELPER",
+        env!("CARGO_BIN_EXE_riftterm-vnc-helper"),
     );
 });
 

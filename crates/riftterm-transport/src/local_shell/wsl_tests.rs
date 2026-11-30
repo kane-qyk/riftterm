@@ -113,7 +113,7 @@ fn wsl_program_detection_accepts_paths_and_case_without_matching_other_shells() 
 #[ignore = "requires an installed WSL distribution and Windows ConPTY"]
 fn wsl_working_directories_reach_the_guest_through_conpty() {
     let windows_dir = tempfile::Builder::new()
-        .prefix("nyaterm wsl ")
+        .prefix("riftterm wsl ")
         .tempdir()
         .unwrap();
     let windows_path = windows_dir.path().to_str().unwrap();
@@ -131,7 +131,7 @@ HOME) expected=$HOME ;;
 WINDOWS) expected=$(wslpath -u "$2") ;;
 *) expected=$1 ;;
 esac
-if [ "$PWD" = "$expected" ]; then printf 'NYATERM_WSL_DIRECTORY_OK\n'; fi
+if [ "$PWD" = "$expected" ]; then printf 'RIFTTERM_WSL_DIRECTORY_OK\n'; fi
 sleep 1"#;
         let mut shell_args: Vec<String> = [
             "--exec",
@@ -174,7 +174,7 @@ sleep 1"#;
             if terminal
                 .lines()
                 .iter()
-                .any(|line| line.contains("NYATERM_WSL_DIRECTORY_OK"))
+                .any(|line| line.contains("RIFTTERM_WSL_DIRECTORY_OK"))
             {
                 verified = true;
                 break;

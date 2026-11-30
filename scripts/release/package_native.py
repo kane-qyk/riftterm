@@ -28,13 +28,13 @@ import windows_portable
 ROOT_DIR = Path(__file__).resolve().parents[2]
 DIST_DIR = ROOT_DIR / "dist"
 WORK_DIR = ROOT_DIR / "target" / "native-package"
-RESOURCE_DIR = ROOT_DIR / "crates" / "nyaterm-app" / "resources"
+RESOURCE_DIR = ROOT_DIR / "crates" / "riftterm-app" / "resources"
 ICON_DIR = RESOURCE_DIR / "icons"
 LICENSE_PATH = ROOT_DIR / "LICENSE"
-APP_NAME = "NyaTerm"
-APP_BIN = "nyaterm"
+APP_NAME = "RiftTerm"
+APP_BIN = "riftterm"
 # Helper processes the application spawns at runtime. `resolve_helper_path()`
-# in nyaterm-remote-desktop only looks beside the running executable, so each
+# in riftterm-remote-desktop only looks beside the running executable, so each
 # supported helper must be packaged next to the application binary.
 HELPER_BINS = tuple(Path(name).stem for name in windows_portable.LAYOUT["helper_files"])
 CONPTY_LICENSE = Path(__file__).with_name("conpty-license.txt")
@@ -101,7 +101,7 @@ class PackageIdentity:
         return f"{self.desktop_id}.desktop"
 
 
-STABLE_IDENTITY = PackageIdentity("NyaTerm", "com.kang.riftterm", "NyaTerm", "riftterm")
+STABLE_IDENTITY = PackageIdentity("RiftTerm", "com.kang.riftterm", "RiftTerm", "riftterm")
 PREVIEW_IDENTITY = PackageIdentity(
     "NyaTerm Preview", "com.kang.riftterm.preview", "NyaTermPreview", "riftterm-preview"
 )
@@ -293,7 +293,7 @@ def build_application(target: str) -> Path:
     if prefix is None:
         raise RuntimeError("Android decoder dependencies were not prepared")
     os.environ["FFMPEG_DIR"] = str(prefix)
-    binary = build_binary("nyaterm-app", APP_BIN, target)
+    binary = build_binary("riftterm-app", APP_BIN, target)
     for name in helper_bins(target):
         build_binary(name, name, target)
     return binary
@@ -329,8 +329,8 @@ def copy_android_resources(destination: Path, target: str) -> list[Path]:
 
 def copy_release_documents(destination: Path, version: str) -> None:
     destination.mkdir(parents=True, exist_ok=True)
-    completion_licenses = ROOT_DIR / "crates/nyaterm-core/assets/completion"
-    android_licenses = ROOT_DIR / "crates" / "nyaterm-android" / "assets"
+    completion_licenses = ROOT_DIR / "crates/riftterm-core/assets/completion"
+    android_licenses = ROOT_DIR / "crates" / "riftterm-android" / "assets"
     documents = [LICENSE_PATH, completion_licenses / "NOTICE.txt", completion_licenses / "LICENSE.carapace", completion_licenses / "LICENSE.nucleo",
                  android_licenses / "NOTICE.md", android_licenses / "LICENSE.scrcpy"]
     (destination / "LICENSE").write_text("\n\n".join(path.read_text(encoding="utf-8") for path in documents), encoding="utf-8")
@@ -356,7 +356,7 @@ def archive_zip(source: Path, destination: Path) -> None:
 
 def windows_numeric_version(version: str) -> str:
     parsed = parse_version(version)
-    # Keep in step with nyaterm-app/build.rs. Build metadata never contributes;
+    # Keep in step with riftterm-app/build.rs. Build metadata never contributes;
     # a final numeric prerelease identifier distinguishes preview releases.
     prerelease = parsed.group("pre")
     revision = prerelease.rsplit(".", 1)[-1] if prerelease else ""
@@ -390,7 +390,7 @@ def create_windows_packages(
         windows_msi_version(version)
     portable_root = WORK_DIR / windows_portable.LAYOUT["root"]
     portable_root.mkdir()
-    shutil.copy2(binary, portable_root / "NyaTerm.exe")
+    shutil.copy2(binary, portable_root / "RiftTerm.exe")
     copy_helpers(portable_root, info.target)
     copy_conpty(portable_root, info.target)
     (portable_root / PORTABLE_MARKER).touch()
@@ -412,7 +412,7 @@ def create_windows_packages(
 
     installer_root = WORK_DIR / "windows-installer"
     installer_root.mkdir()
-    shutil.copy2(binary, installer_root / "NyaTerm.exe")
+    shutil.copy2(binary, installer_root / "RiftTerm.exe")
     installer_helpers = copy_helpers(installer_root, info.target)
     installer_conpty = [*copy_conpty(installer_root, info.target), *copy_android_resources(installer_root, info.target)]
     copy_release_documents(installer_root, version)
@@ -445,14 +445,14 @@ def create_windows_packages(
     )
 
     output = DIST_DIR / f"{APP_NAME}_{artifact_version}_{info.label}-setup.exe"
-    script = WORK_DIR / "nyaterm-installer.nsi"
-    protocol_command = r'$\"$INSTDIR\NyaTerm.exe$\" $\"%1$\"'
+    script = WORK_DIR / "riftterm-installer.nsi"
+    protocol_command = r'$\"$INSTDIR\RiftTerm.exe$\" $\"%1$\"'
     protocol_install = "\n".join(
         f'WriteRegStr HKCU "Software\\Classes\\{scheme}{suffix}" "{name}" "{value}"'
         for scheme in identity.url_schemes
         for suffix, name, value in (
             ("", "", f"URL:{identity.display_name} Protocol"), ("", "URL Protocol", ""),
-            (r"\DefaultIcon", "", r"$INSTDIR\NyaTerm.exe,0"),
+            (r"\DefaultIcon", "", r"$INSTDIR\RiftTerm.exe,0"),
             (r"\shell\open\command", "", protocol_command),
         )
     )
@@ -489,7 +489,7 @@ def create_windows_packages(
             !insertmacro MUI_PAGE_WELCOME
             !insertmacro MUI_PAGE_DIRECTORY
             !insertmacro MUI_PAGE_INSTFILES
-            !define MUI_FINISHPAGE_RUN "$INSTDIR\NyaTerm.exe"
+            !define MUI_FINISHPAGE_RUN "$INSTDIR\RiftTerm.exe"
             !define MUI_FINISHPAGE_RUN_TEXT "Launch {identity.display_name}"
             !insertmacro MUI_PAGE_FINISH
             !insertmacro MUI_UNPAGE_CONFIRM
@@ -498,8 +498,8 @@ def create_windows_packages(
 
             Section "{identity.display_name}" SecMain
               SetOutPath "$INSTDIR"
-              Delete "$INSTDIR\nyaterm-activex-helper.exe"
-              File "{nsis_path(installer_root / 'NyaTerm.exe')}"
+              Delete "$INSTDIR\riftterm-activex-helper.exe"
+              File "{nsis_path(installer_root / 'RiftTerm.exe')}"
               {helper_install}
               File "{nsis_path(installer_root / 'LICENSE')}"
               File "{nsis_path(installer_root / 'VERSION')}"
@@ -510,18 +510,18 @@ def create_windows_packages(
               {protocol_install}
               WriteRegStr HKCU "{identity.windows_uninstall_key}" "DisplayName" "{identity.display_name}"
               WriteRegStr HKCU "{identity.windows_uninstall_key}" "DisplayVersion" "{version}"
-              WriteRegStr HKCU "{identity.windows_uninstall_key}" "DisplayIcon" "$INSTDIR\NyaTerm.exe"
+              WriteRegStr HKCU "{identity.windows_uninstall_key}" "DisplayIcon" "$INSTDIR\RiftTerm.exe"
               WriteRegStr HKCU "{identity.windows_uninstall_key}" "UninstallString" "$\"$INSTDIR\Uninstall.exe$\""
               CreateDirectory "$SMPROGRAMS\{identity.display_name}"
-              CreateShortcut "$SMPROGRAMS\{identity.display_name}\{identity.display_name}.lnk" "$INSTDIR\NyaTerm.exe" "" "$INSTDIR\icon.ico"
-              CreateShortcut "$DESKTOP\{identity.display_name}.lnk" "$INSTDIR\NyaTerm.exe" "" "$INSTDIR\icon.ico"
+              CreateShortcut "$SMPROGRAMS\{identity.display_name}\{identity.display_name}.lnk" "$INSTDIR\RiftTerm.exe" "" "$INSTDIR\icon.ico"
+              CreateShortcut "$DESKTOP\{identity.display_name}.lnk" "$INSTDIR\RiftTerm.exe" "" "$INSTDIR\icon.ico"
             SectionEnd
 
             Section "Uninstall"
               Delete "$DESKTOP\{identity.display_name}.lnk"
               Delete "$SMPROGRAMS\{identity.display_name}\{identity.display_name}.lnk"
               RMDir "$SMPROGRAMS\{identity.display_name}"
-              Delete "$INSTDIR\NyaTerm.exe"
+              Delete "$INSTDIR\RiftTerm.exe"
               {helper_uninstall}
               {conpty_uninstall}
               {conpty_uninstall_dirs}
@@ -547,7 +547,7 @@ def create_windows_msi(
     installer_root: Path, info: TargetInfo, version: str, artifact_version: str
 ) -> None:
     numeric = windows_msi_version(version)
-    source = WORK_DIR / "nyaterm-installer.wxs"
+    source = WORK_DIR / "riftterm-installer.wxs"
     windows_msi.write_source(installer_root, source, numeric, info.arch)
     output = DIST_DIR / f"{APP_NAME}_{artifact_version}_{info.label}.msi"
     run([windows_msi.find_wix(), "build", "-arch", info.arch,
@@ -563,7 +563,7 @@ def create_macos_packages(
     resources_dir = bundle / "Contents" / "Resources"
     macos_dir.mkdir(parents=True)
     resources_dir.mkdir(parents=True)
-    app_binary = macos_dir / "NyaTerm"
+    app_binary = macos_dir / "RiftTerm"
     shutil.copy2(binary, app_binary)
     make_executable(app_binary)
     helper_binaries = copy_helpers(macos_dir, info.target)
@@ -574,7 +574,7 @@ def create_macos_packages(
     plist = {
         "CFBundleDevelopmentRegion": "en",
         "CFBundleDisplayName": identity.display_name,
-        "CFBundleExecutable": "NyaTerm",
+        "CFBundleExecutable": "RiftTerm",
         "CFBundleIconFile": "icon.icns",
         "CFBundleIdentifier": identity.macos_identifier,
         "CFBundleInfoDictionaryVersion": "6.0",
@@ -706,7 +706,7 @@ def linux_deb_dependencies(binaries: list[Path]) -> str:
     debian = scratch / "debian"
     debian.mkdir(parents=True)
     (debian / "control").write_text(
-        "Source: nyaterm\nPackage: nyaterm\nArchitecture: any\nDescription: NyaTerm\n",
+        "Source: riftterm\nPackage: riftterm\nArchitecture: any\nDescription: NyaTerm\n",
         encoding="utf-8",
     )
     # Helpers can pull shared libraries the application itself does not need.
@@ -741,7 +741,7 @@ def create_linux_appimage(
     apprun = appdir / "AppRun"
     apprun.write_text(
         '#!/bin/sh\nAPPDIR="${APPDIR:-$(dirname "$(readlink -f "$0")")}"\n'
-        'exec "$APPDIR/usr/bin/nyaterm" "$@"\n',
+        'exec "$APPDIR/usr/bin/riftterm" "$@"\n',
         encoding="utf-8",
     )
     make_executable(apprun)
@@ -770,7 +770,7 @@ def create_linux_deb(
 
     applications = root / "usr" / "share" / "applications"
     applications.mkdir(parents=True)
-    write_desktop_file(applications / identity.linux_desktop_file, f"/opt/{identity.desktop_id}/nyaterm", identity)
+    write_desktop_file(applications / identity.linux_desktop_file, f"/opt/{identity.desktop_id}/riftterm", identity)
     copy_linux_icons(root, identity)
 
     control_dir = root / "DEBIAN"
@@ -785,7 +785,7 @@ def create_linux_deb(
             Section: utils
             Priority: optional
             Architecture: {linux_deb_arch(info.target)}
-            Maintainer: Kang <noreply@nyaterm.app>
+            Maintainer: Kang <noreply@ riftterm.app>
             Depends: {dependencies}
             Recommends: libvulkan1 | mesa-vulkan-drivers
             Description: NyaTerm native GPUI terminal and SSH client
@@ -819,7 +819,7 @@ def create_linux_rpm(
     copy_release_documents(payload / "usr" / "share" / "doc" / identity.desktop_id, version)
     applications = payload / "usr" / "share" / "applications"
     applications.mkdir(parents=True)
-    write_desktop_file(applications / identity.linux_desktop_file, f"/opt/{identity.desktop_id}/nyaterm", identity)
+    write_desktop_file(applications / identity.linux_desktop_file, f"/opt/{identity.desktop_id}/riftterm", identity)
     copy_linux_icons(payload, identity)
     linux_icons.normalize_permissions(payload)
 
@@ -832,7 +832,7 @@ def create_linux_rpm(
         Release: {rpm_release}
         Summary: NyaTerm native GPUI terminal and SSH client
         License: Apache-2.0
-        URL: https://nyaterm.app
+        URL: https:// riftterm.app
         BuildArch: {linux_rpm_arch(info.target)}
 
         %description
@@ -850,7 +850,7 @@ def create_linux_rpm(
         /usr/share/doc/{identity.desktop_id}
         """
     ).lstrip()
-    spec_path = top_dir / "SPECS" / "nyaterm.spec"
+    spec_path = top_dir / "SPECS" / "riftterm.spec"
     spec_path.write_text(spec, encoding="utf-8")
     run(
         [
@@ -897,10 +897,10 @@ def main() -> None:
     info = target_info(sys.argv[1])
     expected_version = workspace_version()
     version = validate_version(
-        os.environ.get("NYATERM_VERSION", expected_version), expected_version
+        os.environ.get("RIFTTERM_VERSION", expected_version), expected_version
     )
     artifact_version = validate_artifact_version(
-        os.environ.get("NYATERM_ARTIFACT_VERSION", version)
+        os.environ.get("RIFTTERM_ARTIFACT_VERSION", version)
     )
     if info.os_name == "windows" and includes_windows_msi(artifact_version):
         windows_msi_version(version)

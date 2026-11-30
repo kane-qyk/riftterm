@@ -113,13 +113,13 @@ def backup(store, directory: Path, recovery: Path, version: str) -> dict:
 
 
 def verify_public(directory: Path, version: str) -> None:
-    with tempfile.TemporaryDirectory(prefix="nyaterm-public-") as folder:
+    with tempfile.TemporaryDirectory(prefix="riftterm-public-") as folder:
         public = Path(folder)
         for name, key in generate_release_metadata.channel_manifest_destinations(version).items():
             for attempt in range(12):
                 request = urllib.request.Request(
                     f"https://downloads.riftterm.app/{key}?release={version}&run={os.environ.get('GITHUB_RUN_ID', 'local')}&attempt={attempt}",
-                    headers={"Cache-Control": "no-cache", "User-Agent": "nyaterm-release-verifier"})
+                    headers={"Cache-Control": "no-cache", "User-Agent": "riftterm-release-verifier"})
                 try:
                     with urllib.request.urlopen(request, timeout=30) as response:
                         value = response.read()

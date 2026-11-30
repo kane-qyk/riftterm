@@ -38,7 +38,7 @@ def android_probe(application):
     environment.pop("LD_LIBRARY_PATH", None)
     subprocess.run([str(root / "adb/adb"), "version"], check=True, timeout=10, env=environment,
                    stdout=subprocess.DEVNULL)
-    probe_android_helper(root / "nyaterm-android-helper", environment)
+    probe_android_helper(root / "riftterm-android-helper", environment)
 
 
 def probe_android_helper(helper, environment):
@@ -82,7 +82,7 @@ def probe_android_helper(helper, environment):
             raise RuntimeError("invalid Android helper control length")
         packets.append(json.loads(data[5:5 + length]))
         data = data[5 + length:]
-    protocol_source = Path(__file__).resolve().parents[3] / "crates/nyaterm-android/src/ipc.rs"
+    protocol_source = Path(__file__).resolve().parents[3] / "crates/riftterm-android/src/ipc.rs"
     protocol = int(re.search(r"pub const PROTOCOL_VERSION: u32 = (\d+);", protocol_source.read_text(encoding="utf-8"))[1])
     if (len(packets) < 2 or packets[0].get("type") != "hello"
             or packets[0].get("protocol") != protocol or packets[-1].get("type") != "disconnected"
@@ -102,7 +102,7 @@ def main():
         # Only extract our just-created archive; this is not an untrusted archive importer.
         with tarfile.open(archives[0]) as archive:
             archive.extractall(directory)
-        application = next(Path(directory).glob("*/nyaterm"))
+        application = next(Path(directory).glob("*/riftterm"))
         android_probe(application)
         debs = list(dist.glob("NyaTerm_*_linux_x64_glibc231.deb"))
         if debs:
@@ -110,10 +110,10 @@ def main():
                 raise RuntimeError("expected one focal deb")
             installed = Path(directory) / "installed"
             subprocess.run(["dpkg-deb", "--extract", str(debs[0]), str(installed)], check=True)
-            android_probe(installed / "opt/nyaterm-compat/nyaterm")
+            android_probe(installed / "opt/riftterm-compat/riftterm")
         (output / "android-runtime.txt").write_text("PASS: packaged ADB, FFmpeg loader, helper IPC and checksums\n")
         with (output / "application.log").open("w") as log:
-            launcher = application.with_name("start-nyaterm.sh")
+            launcher = application.with_name("start-riftterm.sh")
             process = subprocess.Popen(["dbus-run-session", "--", str(launcher), "--software"],
                                        stdout=log, stderr=log, start_new_session=True,
                                        env=dict(os.environ, RUST_LOG="info"))

@@ -149,11 +149,11 @@ def windows_version_info(path: Path) -> dict[str, object]:
     return json.loads(subprocess.check_output([
         "powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
         "$ErrorActionPreference = 'Stop'; "
-        "$v = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($env:NYATERM_VERIFY_EXE); "
+        "$v = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($env:RIFTTERM_VERIFY_EXE); "
         "$v | Select-Object ProductName,FileDescription,ProductVersion,FileVersion,"
         "FileMajorPart,FileMinorPart,FileBuildPart,FilePrivatePart,"
         "ProductMajorPart,ProductMinorPart,ProductBuildPart,ProductPrivatePart | ConvertTo-Json -Compress",
-    ], text=True, env={**os.environ, "NYATERM_VERIFY_EXE": str(path.resolve())}))
+    ], text=True, env={**os.environ, "RIFTTERM_VERIFY_EXE": str(path.resolve())}))
 
 
 def verify_windows_application_version(path: Path, version: str) -> None:
@@ -447,7 +447,7 @@ def verify_windows_installer_script(content: str, version: str) -> None:
 
 def verify_windows_installer(path: Path, target: str, version: str) -> None:
     identity = package_native.release_identity(version)
-    script = package_native.WORK_DIR / "nyaterm-installer.nsi"
+    script = package_native.WORK_DIR / "riftterm-installer.nsi"
     verify_windows_installer_script(script.read_text(encoding="utf-8"), version)
     if sys.platform == "win32":
         metadata = windows_version_info(path)
@@ -516,7 +516,7 @@ def verify_windows_msi_cleanup(rows: list[dict[str, str]], application_component
     # Cleanup is limited to the legacy helper in INSTALLDIR and the empty Start
     # Menu folder, with both rules owned by the installed application's component.
     expected = {
-        ("RemoveLegacyActiveXHelper", application_component, "nyaterm-activex-helper.exe", "INSTALLDIR", "1"),
+        ("RemoveLegacyActiveXHelper", application_component, "riftterm-activex-helper.exe", "INSTALLDIR", "1"),
         ("RemoveStartMenuFolder", application_component, "", "ApplicationProgramsFolder", "2"),
     }
     actual = {(row["FileKey"], row["Component_"], row["FileName"].split("|")[-1],
@@ -590,7 +590,7 @@ def verify_windows_msi_database(metadata: dict, target: str, version: str) -> di
     upgrade_ranges = {
         "WIX_UPGRADE_DETECTED": ("", numeric, "1"),
         "WIX_DOWNGRADE_DETECTED": (numeric, "", "2"),
-        "NYATERM_SAME_VERSION_DETECTED": (numeric, numeric, "770"),
+        "RIFTTERM_SAME_VERSION_DETECTED": (numeric, numeric, "770"),
     }
     if len(tables["Upgrade"]) != len(upgrade_ranges) or set(upgrades) != set(upgrade_ranges):
         raise RuntimeError("MSI has an invalid major upgrade policy")
@@ -600,7 +600,7 @@ def verify_windows_msi_database(metadata: dict, target: str, version: str) -> di
                 (row["VersionMin"], row["VersionMax"], row["Attributes"]) != limits):
             raise RuntimeError("MSI has an invalid major upgrade version range")
     conditions = {row["Condition"] for row in tables["LaunchCondition"]}
-    if not {"NOT WIX_DOWNGRADE_DETECTED", "Installed OR NOT NYATERM_SAME_VERSION_DETECTED"} <= conditions:
+    if not {"NOT WIX_DOWNGRADE_DETECTED", "Installed OR NOT RIFTTERM_SAME_VERSION_DETECTED"} <= conditions:
         raise RuntimeError("MSI must block downgrades and same-version upgrades")
     sequence = {row["Action"]: int(row["Sequence"]) for row in tables["InstallExecuteSequence"]}
     required_actions = ("FindRelatedProducts", "LaunchConditions", "InstallInitialize",
@@ -635,7 +635,7 @@ def verify_windows_msi_database(metadata: dict, target: str, version: str) -> di
 
 def verify_windows_msi(path: Path, target: str, version: str) -> None:
     files = verify_windows_msi_database(windows_msi.read_database(path), target, version)
-    with tempfile.TemporaryDirectory(prefix="nyaterm-msi-") as directory:
+    with tempfile.TemporaryDirectory(prefix="riftterm-msi-") as directory:
         root = Path(directory)
         subprocess.run([windows_msi.find_wix(), "msi", "decompile", "-x", str(root / "payload"),
                         "-o", str(root / "package.wxs"), str(path.resolve())], check=True)
@@ -773,7 +773,7 @@ def verify_appimage(path: Path, target: str, version: str) -> None:
         verify_android_resources(lambda name: (root / "usr/bin" / name).read_bytes(), target)
         executables = [
             root / "usr" / "bin" / name
-            for name in ("nyaterm", *helper_filenames(target))
+            for name in ("riftterm", *helper_filenames(target))
         ]
         version_file = root / "usr" / "share" / "doc" / identity.desktop_id / "VERSION"
         desktop_file = root / "usr" / "share" / "applications" / identity.linux_desktop_file
@@ -831,7 +831,7 @@ def verify_deb(path: Path, target: str, version: str) -> None:
     if any(line.split()[1] != "root/root" for line in contents.splitlines() if line.strip()):
         raise RuntimeError(f"{path.name} contains files not owned by root/root")
     for required in (
-        f"./opt/{identity.desktop_id}/nyaterm",
+        f"./opt/riftterm",
         f"./opt/{identity.desktop_id}/VERSION",
         f"./usr/share/applications/{identity.linux_desktop_file}",
         *(f"./opt/{identity.desktop_id}/{name}" for name in helper_filenames(target)),
@@ -860,7 +860,7 @@ def verify_deb(path: Path, target: str, version: str) -> None:
                 raise RuntimeError(f"{path.name} is missing its {size} icon")
             if icon.stat().st_mode & 0o777 != 0o644:
                 raise RuntimeError(f"{path.name} has unreadable or executable icons")
-    verify_linux_desktop(desktop_content, f"/opt/{identity.desktop_id}/nyaterm", path.name, identity)
+    verify_linux_desktop(desktop_content, f"/opt/riftterm", path.name, identity)
 
 
 def verify_rpm(path: Path, target: str, version: str) -> None:
@@ -875,7 +875,7 @@ def verify_rpm(path: Path, target: str, version: str) -> None:
         raise RuntimeError(f"{path.name} has RPM metadata {actual!r}, expected {expected!r}")
     contents = subprocess.check_output(["rpm", "-qlp", str(path)], text=True)
     for required in (
-        f"/opt/{identity.desktop_id}/nyaterm",
+        f"/opt/riftterm",
         f"/opt/{identity.desktop_id}/VERSION",
         f"/usr/share/applications/{identity.linux_desktop_file}",
         *(f"/opt/{identity.desktop_id}/{name}" for name in helper_filenames(target)),
@@ -890,7 +890,7 @@ def verify_rpm(path: Path, target: str, version: str) -> None:
     desktop_content = read_rpm_member(
         path, f"/usr/share/applications/{identity.linux_desktop_file}"
     ).decode("utf-8")
-    verify_linux_desktop(desktop_content, f"/opt/{identity.desktop_id}/nyaterm", path.name, identity)
+    verify_linux_desktop(desktop_content, f"/opt/riftterm", path.name, identity)
 
 
 def verify_release(

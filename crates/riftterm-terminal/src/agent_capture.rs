@@ -798,10 +798,10 @@ mod tests {
         let wrapped = build_agent_capture_command(
             AiExecutionProfile::Powershell,
             "windows",
-            "Write-Output $nyatermTestValue",
+            "Write-Output $rifttermTestValue",
         )
         .unwrap();
-        let script = format!("$nyatermTestValue = 'current-shell'; {wrapped}");
+        let script = format!("$rifttermTestValue = 'current-shell'; {wrapped}");
         let output = std::process::Command::new("powershell.exe")
             .args([
                 "-NoLogo",

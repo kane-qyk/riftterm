@@ -230,7 +230,7 @@ struct Session {
 }
 
 fn main() {
-    match std::env::var("NYATERM_VNC_HELPER_TEST_MODE").as_deref() {
+    match std::env::var("RIFTTERM_VNC_HELPER_TEST_MODE").as_deref() {
         Ok("crash") => std::process::exit(91),
         Ok("hang") => loop {
             thread::sleep(Duration::from_secs(1));

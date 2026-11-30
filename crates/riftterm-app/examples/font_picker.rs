@@ -1,5 +1,5 @@
 //! Manual Windows QA for localized font names and independently styled samples.
-//! Run with `cargo run -p nyaterm-app --example font_picker`.
+//! Run with `cargo run -p riftterm-app --example font_picker`.
 
 use gpui::{
     App, AppContext as _, Bounds, Context, Entity, IntoElement, ParentElement as _, Render,
@@ -7,7 +7,7 @@ use gpui::{
     svg,
 };
 use riftterm_app::assets::RiftTermAssets;
-use nyaterm_ui::{
+use riftterm_ui::{
     NyaSelect, NyaSelectOption, NyaSelectState, apply_component_theme, nya_root, theme_palette,
 };
 

@@ -419,12 +419,12 @@ fn settings_owner_controls_store_status_updates_and_replacement() {
     assert!(!status.ready);
 
     state.replace_store_status(
-        "/tmp/nyaterm.redb".to_string(),
+        "/tmp/riftterm.redb".to_string(),
         "store reopened".to_string(),
         true,
     );
     let status = state.store_status();
-    assert_eq!(status.path, "/tmp/nyaterm.redb");
+    assert_eq!(status.path, "/tmp/riftterm.redb");
     assert_eq!(status.message, "store reopened");
     assert!(status.ready);
 }

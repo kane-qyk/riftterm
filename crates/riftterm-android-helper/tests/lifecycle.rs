@@ -1,14 +1,14 @@
-use nyaterm_android::adb::client::DeviceBinding;
-use nyaterm_android::ipc::{Control, PROTOCOL_VERSION, Packet, read_packet, write_packet};
-use nyaterm_android::process::reap;
-use nyaterm_core::models::android::AndroidScreenSettings;
+use riftterm_android::adb::client::DeviceBinding;
+use riftterm_android::ipc::{Control, PROTOCOL_VERSION, Packet, read_packet, write_packet};
+use riftterm_android::process::reap;
+use riftterm_core::models::android::AndroidScreenSettings;
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::process::{Child, Command, Stdio};
 use std::time::Duration;
 
 fn spawn() -> Child {
-    Command::new(env!("CARGO_BIN_EXE_nyaterm-android-helper"))
+    Command::new(env!("CARGO_BIN_EXE_riftterm-android-helper"))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -88,7 +88,7 @@ fn handshake_control_input_idle_video_heartbeat_and_normal_disconnect() {
     // Recoverable paste errors must leave media and heartbeat alive.
     for text in [
         "private\0paste".into(),
-        "x".repeat(nyaterm_android::ipc::MAX_TEXT_BYTES + 1),
+        "x".repeat(riftterm_android::ipc::MAX_TEXT_BYTES + 1),
     ] {
         write_packet(
             child.stdin.as_mut().unwrap(),

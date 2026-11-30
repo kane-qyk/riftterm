@@ -582,7 +582,7 @@ fn shared_entry_routes_native_codex_claude_and_external_calls_on_a_hidden_termin
                 "-Command".into(),
                 // The prompt is emitted after startup, unlike process creation or
                 // output from the initialization command itself.
-                "$nyatermCaptureFixture = 'powershell-pty'; function global:prompt { 'riftterm-powershell-ready> ' }".into(),
+                "$rifttermCaptureFixture = 'powershell-pty'; function global:prompt { 'riftterm-powershell-ready> ' }".into(),
             ],
             ..LocalSessionConfig::default()
         })
@@ -624,7 +624,7 @@ fn shared_entry_routes_native_codex_claude_and_external_calls_on_a_hidden_termin
     let mut powershell_reply = cx.update_entity(&app, |app, cx| {
         let (mut request, receiver) =
             execution_request("powershell", "external", &powershell.id, false);
-        request.command = "Write-Output $nyatermCaptureFixture".into();
+        request.command = "Write-Output $rifttermCaptureFixture".into();
         request.timeout = execution_timeout;
         request.policy.max_lines = 0;
         app.start_terminal_execution(request, cx);

@@ -29,7 +29,7 @@ def names(target: str, variant: str, artifact_version: str) -> set[str]:
         return package_native.artifact_names(target, artifact_version)
     if (target, variant) != (FOCAL_TARGET, "glibc231") or artifact_version == "main-snapshot":
         raise ValueError("unsupported package target/variant")
-    prefix = f"NyaTerm_{artifact_version}_linux_x64_glibc231"
+    prefix = f"RiftTerm_{artifact_version}_linux_x64_glibc231"
     return {prefix + suffix for suffix in (".tar.gz", ".tar.gz.sha256", ".deb", ".deb.sha256")}
 
 
@@ -64,5 +64,5 @@ def build_config_digest(variant: str, root: Path = ROOT) -> str:
     paths.add(root / "scripts/compat/linux-focal/Dockerfile")
     value = {path.relative_to(root).as_posix(): text_sha256(path) for path in sorted(paths)}
     payload = {"variant": variant, "files": value, "profile": "release", "locked": True,
-               "gist_client_sha256": hashlib.sha256(os.environ.get("NYATERM_GITHUB_GIST_CLIENT_ID", "").encode()).hexdigest()}
+               "gist_client_sha256": hashlib.sha256(os.environ.get("RIFTTERM_GITHUB_GIST_CLIENT_ID", "").encode()).hexdigest()}
     return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()

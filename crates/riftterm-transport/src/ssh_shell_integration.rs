@@ -602,19 +602,19 @@ fn wrap_shell_integration_payload(
     // guard start and finish on single physical lines so history is disabled between them.
     let prefix = match shell {
         ShellKind::Bash => {
-            " if [[ -o history ]]; then NYATERM_INJ_HISTORY_WAS_ENABLED=1; NYATERM_PRUNE_HISTORY=1; else unset NYATERM_INJ_HISTORY_WAS_ENABLED NYATERM_PRUNE_HISTORY; fi; NYATERM_LAST_HISTCMD=\"${HISTCMD-}\"; export NYATERM_INJ=1; set +o history\n"
+            " if [[ -o history ]]; then RIFTTERM_INJ_HISTORY_WAS_ENABLED=1; RIFTTERM_PRUNE_HISTORY=1; else unset RIFTTERM_INJ_HISTORY_WAS_ENABLED RIFTTERM_PRUNE_HISTORY; fi; RIFTTERM_LAST_HISTCMD=\"${HISTCMD-}\"; export RIFTTERM_INJ=1; set +o history\n"
         }
         // The first physical line pushes an anonymous in-memory history list.
         // Record its status only on the next line, after history has switched, so
         // injection variables never enter the user's original history.
-        ShellKind::Zsh => " fc -p\n NYATERM_INJ_HISTORY_PUSHED=$?; export NYATERM_INJ=1;\n",
-        ShellKind::Fish => " set -gx NYATERM_INJ 1\n",
+        ShellKind::Zsh => " fc -p\n RIFTTERM_INJ_HISTORY_PUSHED=$?; export RIFTTERM_INJ=1;\n",
+        ShellKind::Fish => " set -gx RIFTTERM_INJ 1\n",
         ShellKind::PosixSh | ShellKind::Unknown => return None,
     };
     let suffix = match shell {
         ShellKind::Bash => {
             format!(
-                "\nif [ -n \"${{NYATERM_INJ_HISTORY_WAS_ENABLED:-}}\" ]; then set -o history; __riftterm_prune_history; else unset NYATERM_PRUNE_HISTORY; fi; unset NYATERM_INJ_HISTORY_WAS_ENABLED; __riftterm_install_prompt {install_arg} 2>/dev/null || true; printf '{ready}'\n"
+                "\nif [ -n \"${{RIFTTERM_INJ_HISTORY_WAS_ENABLED:-}}\" ]; then set -o history; __riftterm_prune_history; else unset RIFTTERM_PRUNE_HISTORY; fi; unset RIFTTERM_INJ_HISTORY_WAS_ENABLED; __riftterm_install_prompt {install_arg} 2>/dev/null || true; printf '{ready}'\n"
             )
         }
         // The ready marker must be emitted before `fc -P`: a failed pop aborts the
@@ -624,7 +624,7 @@ fn wrap_shell_integration_payload(
         // line before executing it, so a trailing cleanup line would be echoed
         // after the marker is already visible and leak into the terminal (#1235).
         ShellKind::Zsh => format!(
-            "\n__riftterm_install_prompt {install_arg} 2>/dev/null || true\nprintf '{ready}'; if [ \"${{NYATERM_INJ_HISTORY_PUSHED:-1}}\" = 0 ]; then unset NYATERM_INJ_HISTORY_PUSHED NYATERM_INJ; fc -P 2>/dev/null; else unset NYATERM_INJ_HISTORY_PUSHED NYATERM_INJ; fi\n"
+            "\n__riftterm_install_prompt {install_arg} 2>/dev/null || true\nprintf '{ready}'; if [ \"${{RIFTTERM_INJ_HISTORY_PUSHED:-1}}\" = 0 ]; then unset RIFTTERM_INJ_HISTORY_PUSHED RIFTTERM_INJ; fc -P 2>/dev/null; else unset RIFTTERM_INJ_HISTORY_PUSHED RIFTTERM_INJ; fi\n"
         ),
         ShellKind::Fish => format!(
             "\n __riftterm_install_prompt {install_arg} 2>/dev/null; or true\n printf '{ready}'\n"
@@ -695,9 +695,9 @@ fn cwd_only_script(shell: ShellKind) -> Option<&'static str> {
 
 fn persistent_script_path(shell: ShellKind) -> Option<&'static str> {
     match shell {
-        ShellKind::Bash => Some("$HOME/.config/nyaterm/shell-integration.bash"),
-        ShellKind::Zsh => Some("$HOME/.config/nyaterm/shell-integration.zsh"),
-        ShellKind::Fish => Some("$HOME/.config/nyaterm/shell-integration.fish"),
+        ShellKind::Bash => Some("$HOME/.config/riftterm/shell-integration.bash"),
+        ShellKind::Zsh => Some("$HOME/.config/riftterm/shell-integration.zsh"),
+        ShellKind::Fish => Some("$HOME/.config/riftterm/shell-integration.fish"),
         ShellKind::PosixSh | ShellKind::Unknown => None,
     }
 }
@@ -745,30 +745,30 @@ fn remote_install_command(shell: ShellKind) -> Option<String> {
         r#"set -eu
 script_path={script_path}
 rc_path={rc_path}
-mkdir -p "$HOME/.config/nyaterm"
+mkdir -p "$HOME/.config/riftterm"
 case "$rc_path" in */*) mkdir -p "${{rc_path%/*}}" ;; esac
 script_tmp="${{script_path}}.tmp.$$"
-cat > "$script_tmp" <<'NYATERM_SCRIPT_EOF'
+cat > "$script_tmp" <<'RIFTTERM_SCRIPT_EOF'
 {script}
-NYATERM_SCRIPT_EOF
+RIFTTERM_SCRIPT_EOF
 if [ ! -f "$script_path" ] || ! cmp -s "$script_tmp" "$script_path"; then
   mv "$script_tmp" "$script_path"
 else
   rm -f "$script_tmp"
 fi
 block_tmp="${{script_path}}.block.$$"
-cat > "$block_tmp" <<'NYATERM_BLOCK_EOF'
+cat > "$block_tmp" <<'RIFTTERM_BLOCK_EOF'
 {block}
-NYATERM_BLOCK_EOF
+RIFTTERM_BLOCK_EOF
 rc_tmp="${{rc_path}}.tmp.$$"
 start={start}
 end={end}
 if [ -f "$rc_path" ] && grep -F "$start" "$rc_path" >/dev/null 2>&1 && grep -F "$end" "$rc_path" >/dev/null 2>&1; then
-  NYATERM_BLOCK_FILE="$block_tmp" awk -v start="$start" -v end="$end" '
+  RIFTTERM_BLOCK_FILE="$block_tmp" awk -v start="$start" -v end="$end" '
     $0 == start {{
       if (!done) {{
-        while ((getline line < ENVIRON["NYATERM_BLOCK_FILE"]) > 0) print line
-        close(ENVIRON["NYATERM_BLOCK_FILE"])
+        while ((getline line < ENVIRON["RIFTTERM_BLOCK_FILE"]) > 0) print line
+        close(ENVIRON["RIFTTERM_BLOCK_FILE"])
         done=1
       }}
       skip=1
@@ -779,7 +779,7 @@ if [ -f "$rc_path" ] && grep -F "$start" "$rc_path" >/dev/null 2>&1 && grep -F "
     END {{
       if (!done) {{
         if (NR > 0) print ""
-        while ((getline line < ENVIRON["NYATERM_BLOCK_FILE"]) > 0) print line
+        while ((getline line < ENVIRON["RIFTTERM_BLOCK_FILE"]) > 0) print line
       }}
     }}
   ' "$rc_path" > "$rc_tmp"
@@ -793,8 +793,8 @@ else
   cat "$block_tmp" >> "$rc_tmp"
 fi
 if [ ! -f "$rc_path" ] || ! cmp -s "$rc_tmp" "$rc_path"; then
-  if [ -f "$rc_path" ] && [ ! -f "$rc_path.nyaterm.bak" ]; then
-    cp "$rc_path" "$rc_path.nyaterm.bak" 2>/dev/null || true
+  if [ -f "$rc_path" ] && [ ! -f "$rc_path.riftterm.bak" ]; then
+    cp "$rc_path" "$rc_path.riftterm.bak" 2>/dev/null || true
   fi
   mv "$rc_tmp" "$rc_path"
 else
@@ -831,18 +831,18 @@ async fn install_remote_shell_integration(
 const BASH_PERSISTENT_SCRIPT: &str = r#"# riftterm shell integration v2
 __riftterm_host(){ hostname 2>/dev/null || printf localhost; }
 __riftterm_prune_history(){
-  [ -n "${NYATERM_PRUNE_HISTORY:-}" ] || return 0
-  unset NYATERM_PRUNE_HISTORY
+  [ -n "${RIFTTERM_PRUNE_HISTORY:-}" ] || return 0
+  unset RIFTTERM_PRUNE_HISTORY
   local hline
   hline="$(HISTTIMEFORMAT= history 1 2>/dev/null || true)"
   case "$hline" in
-    (*NYATERM_PRUNE_HISTORY*|*NYATERM_INJ*|*__riftterm_install_prompt*|*RiftTermReady*)
+    (*RIFTTERM_PRUNE_HISTORY*|*RIFTTERM_INJ*|*__riftterm_install_prompt*|*RiftTermReady*)
       if [[ "$hline" =~ ^[[:space:]]*([0-9]+) ]]; then
         history -d "${BASH_REMATCH[1]}" 2>/dev/null || true
       fi
       ;;
   esac
-  NYATERM_LAST_HISTCMD="${HISTCMD-}"
+  RIFTTERM_LAST_HISTCMD="${HISTCMD-}"
 }
 __riftterm_emit_command(){
   local cmd="$1"
@@ -854,15 +854,15 @@ __riftterm_emit_command(){
 }
 __riftterm_emit_history_command(){
   local histcmd="${HISTCMD-}"
-  if [ -n "$histcmd" ] && [ "${NYATERM_LAST_HISTCMD-}" != "$histcmd" ]; then
-    NYATERM_LAST_HISTCMD="$histcmd"
+  if [ -n "$histcmd" ] && [ "${RIFTTERM_LAST_HISTCMD-}" != "$histcmd" ]; then
+    RIFTTERM_LAST_HISTCMD="$histcmd"
     local cmd; cmd="$(fc -ln -1 2>/dev/null)"
     __riftterm_emit_command "$cmd"
   fi
 }
 __riftterm_cwd_prompt(){
   local ret=$?
-  [ -n "${NYATERM_BASH_CWD_READY:-}" ] || return "$ret"
+  [ -n "${RIFTTERM_BASH_CWD_READY:-}" ] || return "$ret"
   __riftterm_prune_history
   __riftterm_emit_history_command
   printf '\033]7;file://%s%s\007' "$(__riftterm_host)" "${PWD//%/%25}"
@@ -870,7 +870,7 @@ __riftterm_cwd_prompt(){
 }
 __riftterm_precmd_d(){
   local ret=$?
-  if [ -n "${NYATERM_BASH_HOOKS_READY:-}" ] && [ -n "${__riftterm_cmd_active:-}" ]; then
+  if [ -n "${RIFTTERM_BASH_HOOKS_READY:-}" ] && [ -n "${__riftterm_cmd_active:-}" ]; then
     printf '\033]133;D;%s\007' "$ret"
     unset __riftterm_cmd_active
   fi
@@ -878,7 +878,7 @@ __riftterm_precmd_d(){
 }
 __riftterm_prompt(){
   local ret=$?
-  [ -n "${NYATERM_BASH_HOOKS_READY:-}" ] || return "$ret"
+  [ -n "${RIFTTERM_BASH_HOOKS_READY:-}" ] || return "$ret"
   __riftterm_prune_history
   printf '\033]7;file://%s%s\007' "$(__riftterm_host)" "${PWD//%/%25}"
   printf '\033]133;A\007'
@@ -886,7 +886,7 @@ __riftterm_prompt(){
   return "$ret"
 }
 __riftterm_preexec(){
-  [ -n "${NYATERM_BASH_HOOKS_READY:-}" ] || return 0
+  [ -n "${RIFTTERM_BASH_HOOKS_READY:-}" ] || return 0
   [ -z "${__riftterm_cmd_active:-}" ] || return 0
   local cmd="$1"
   [ -n "$cmd" ] || return 0
@@ -938,7 +938,7 @@ __nya_bp_sanitize_string(){
 __nya_bp_set_ret_value(){ return ${1:+"$1"}; }
 __nya_bp_interactive_mode(){ __nya_bp_preexec_interactive_mode=on; }
 __nya_bp_precmd_invoke_cmd(){
-  __nya_bp_last_ret_value="$?" NYATERM_BP_PIPESTATUS=("${PIPESTATUS[@]}")
+  __nya_bp_last_ret_value="$?" RIFTTERM_BP_PIPESTATUS=("${PIPESTATUS[@]}")
   if (( __nya_bp_inside_precmd > 0 )); then return; fi
   local __nya_bp_inside_precmd=1 precmd_function
   for precmd_function in "${precmd_functions[@]}"; do
@@ -1025,8 +1025,8 @@ __nya_bp_install(){
     [ "${existing_prompt_command:-:}" = : ] && existing_prompt_command=
     PROMPT_COMMAND="$precmd_hook${existing_prompt_command:+$'\n'$existing_prompt_command}"$'\n'"$interactive_hook"
   fi
-  NYATERM_BASH_HOOKS_READY=1
-  unset NYATERM_BASH_INSTALL_PENDING
+  RIFTTERM_BASH_HOOKS_READY=1
+  unset RIFTTERM_BASH_INSTALL_PENDING
   __nya_bp_precmd_invoke_cmd
   __nya_bp_interactive_mode
 }
@@ -1042,13 +1042,13 @@ __nya_bp_install_after_session_init(){
   fi
 }
 __riftterm_install_cwd(){
-  [ -n "${NYATERM_BASH_CWD_READY:-}" ] && return 0
+  [ -n "${RIFTTERM_BASH_CWD_READY:-}" ] && return 0
   local decl hook
   decl="$(declare -p PROMPT_COMMAND 2>/dev/null || true)"
   [[ ! "$decl" =~ ^declare\ -[^[:space:]]*r ]] || return 1
   if [[ "$decl" =~ ^declare\ -[^[:space:]]*a[^[:space:]]*\ PROMPT_COMMAND= ]]; then
     for hook in "${PROMPT_COMMAND[@]}"; do
-      [ "$hook" = __riftterm_cwd_prompt ] && { NYATERM_BASH_CWD_READY=1; return 0; }
+      [ "$hook" = __riftterm_cwd_prompt ] && { RIFTTERM_BASH_CWD_READY=1; return 0; }
     done
     PROMPT_COMMAND=(__riftterm_cwd_prompt "${PROMPT_COMMAND[@]}")
   else
@@ -1063,15 +1063,15 @@ __riftterm_install_cwd(){
       (*) PROMPT_COMMAND="$hook${PROMPT_COMMAND:+; $PROMPT_COMMAND}" ;;
     esac
   fi
-  NYATERM_BASH_CWD_READY=1
+  RIFTTERM_BASH_CWD_READY=1
 }
 __riftterm_install_full(){
-  [ -n "${NYATERM_BASH_HOOKS_READY:-}" ] && return 0
-  [ -n "${NYATERM_BASH_INSTALL_PENDING:-}" ] && return 0
+  [ -n "${RIFTTERM_BASH_HOOKS_READY:-}" ] && return 0
+  [ -n "${RIFTTERM_BASH_INSTALL_PENDING:-}" ] && return 0
   if [ -n "${bash_preexec_imported:-}" ]; then
     __riftterm_hook_arrays_writable precmd_functions preexec_functions || return 1
     __riftterm_register_full_hooks
-    NYATERM_BASH_HOOKS_READY=1
+    RIFTTERM_BASH_HOOKS_READY=1
     return 0
   fi
   command -v sed >/dev/null 2>&1 || return 1
@@ -1089,11 +1089,11 @@ __riftterm_install_full(){
   export -n __nya_bp_install_payload || return 1
   __nya_bp_install_string='eval "${__nya_bp_install_payload-:}"'
   __riftterm_register_full_hooks
-  NYATERM_BASH_INSTALL_PENDING=1
-  __nya_bp_install_after_session_init || { unset NYATERM_BASH_INSTALL_PENDING; return 1; }
+  RIFTTERM_BASH_INSTALL_PENDING=1
+  __nya_bp_install_after_session_init || { unset RIFTTERM_BASH_INSTALL_PENDING; return 1; }
 }
 __riftterm_install_prompt(){
-  NYATERM_LAST_HISTCMD="${HISTCMD-}"
+  RIFTTERM_LAST_HISTCMD="${HISTCMD-}"
   case "${1:-full}" in
     (full) __riftterm_install_full ;;
     (cwd) __riftterm_install_cwd ;;
@@ -1111,16 +1111,16 @@ __riftterm_emit_command(){
   fi
 }
 __riftterm_cwd_prompt(){
-  [ -n "${NYATERM_ZSH_CWD_READY:-}" ] || return 0
+  [ -n "${RIFTTERM_ZSH_CWD_READY:-}" ] || return 0
   printf '\033]7;file://%s%s\007' "$(__riftterm_host)" "${PWD//\%/%25}"
 }
 __riftterm_cwd_preexec(){
-  [ -n "${NYATERM_ZSH_CWD_READY:-}" ] || return 0
+  [ -n "${RIFTTERM_ZSH_CWD_READY:-}" ] || return 0
   __riftterm_emit_command "$1"
 }
 __riftterm_precmd_d(){
   local ret=$?
-  [ -n "${NYATERM_ZSH_HOOKS_READY:-}" ] || return "$ret"
+  [ -n "${RIFTTERM_ZSH_HOOKS_READY:-}" ] || return "$ret"
   if [ -n "${__riftterm_cmd_active:-}" ]; then
     printf '\033]133;D;%s\007' "$ret"
     unset __riftterm_cmd_active
@@ -1128,28 +1128,28 @@ __riftterm_precmd_d(){
   return "$ret"
 }
 __riftterm_prompt(){
-  [ -n "${NYATERM_ZSH_HOOKS_READY:-}" ] || return 0
+  [ -n "${RIFTTERM_ZSH_HOOKS_READY:-}" ] || return 0
   printf '\033]7;file://%s%s\007' "$(__riftterm_host)" "${PWD//\%/%25}"
   printf '\033]133;A\007'
   [[ "$PS1" == *$'\033]133;B\007'* ]] || PS1="$PS1"$'%{\033]133;B\007%}'
 }
 __riftterm_preexec(){
-  [ -n "${NYATERM_ZSH_HOOKS_READY:-}" ] || return 0
+  [ -n "${RIFTTERM_ZSH_HOOKS_READY:-}" ] || return 0
   __riftterm_cmd_active=1
   __riftterm_emit_command "$1"
   printf '\033]133;C\007'
 }
 __riftterm_install_cwd(){
-  [ -n "${NYATERM_ZSH_CWD_READY:-}" ] && return 0
+  [ -n "${RIFTTERM_ZSH_CWD_READY:-}" ] && return 0
   autoload -Uz add-zsh-hook 2>/dev/null || return 1
   add-zsh-hook -d precmd __riftterm_cwd_prompt 2>/dev/null || true
   add-zsh-hook -d preexec __riftterm_cwd_preexec 2>/dev/null || true
   add-zsh-hook precmd __riftterm_cwd_prompt || return 1
   add-zsh-hook preexec __riftterm_cwd_preexec || return 1
-  typeset -g NYATERM_ZSH_CWD_READY=1
+  typeset -g RIFTTERM_ZSH_CWD_READY=1
 }
 __riftterm_install_full(){
-  [ -n "${NYATERM_ZSH_HOOKS_READY:-}" ] && return 0
+  [ -n "${RIFTTERM_ZSH_HOOKS_READY:-}" ] && return 0
   autoload -Uz add-zsh-hook 2>/dev/null || return 1
   typeset -ga precmd_functions preexec_functions
   precmd_functions=(__riftterm_precmd_d ${precmd_functions:#__riftterm_precmd_d})
@@ -1157,7 +1157,7 @@ __riftterm_install_full(){
   add-zsh-hook -d preexec __riftterm_preexec 2>/dev/null || true
   add-zsh-hook precmd __riftterm_prompt || return 1
   add-zsh-hook preexec __riftterm_preexec || return 1
-  typeset -g NYATERM_ZSH_HOOKS_READY=1
+  typeset -g RIFTTERM_ZSH_HOOKS_READY=1
 }
 __riftterm_install_prompt(){
   case "${1:-full}" in
@@ -1176,11 +1176,11 @@ function __riftterm_emit_command
   end
 end
 function __riftterm_cwd_prompt
-  set -q NYATERM_FISH_CWD_READY; or return 0
+  set -q RIFTTERM_FISH_CWD_READY; or return 0
   printf '\033]7;file://%s%s\007' (hostname) (string replace -a -- '%' '%25' $PWD)
 end
 function __riftterm_cwd_preexec
-  set -q NYATERM_FISH_CWD_READY; or return 0
+  set -q RIFTTERM_FISH_CWD_READY; or return 0
   __riftterm_emit_command "$argv[1]"
 end
 function __riftterm_prompt_end
@@ -1197,7 +1197,7 @@ function __riftterm_ensure_prompt_wrapper
   end
 end
 function __riftterm_precmd
-  set -q NYATERM_FISH_HOOKS_READY; or return 0
+  set -q RIFTTERM_FISH_HOOKS_READY; or return 0
   set -l ret $status
   if set -q __riftterm_cmd_active
     printf '\033]133;D;%s\007' "$ret"
@@ -1208,13 +1208,13 @@ function __riftterm_precmd
   __riftterm_ensure_prompt_wrapper
 end
 function __riftterm_preexec
-  set -q NYATERM_FISH_HOOKS_READY; or return 0
+  set -q RIFTTERM_FISH_HOOKS_READY; or return 0
   set -g __riftterm_cmd_active 1
   __riftterm_emit_command "$argv[1]"
   printf '\033]133;C\007'
 end
 function __riftterm_install_cwd
-  set -q NYATERM_FISH_CWD_READY; and return 0
+  set -q RIFTTERM_FISH_CWD_READY; and return 0
   functions -e __riftterm_cwd_prompt_event __riftterm_cwd_preexec_event 2>/dev/null
   function __riftterm_cwd_prompt_event --on-event fish_prompt
     __riftterm_cwd_prompt
@@ -1222,10 +1222,10 @@ function __riftterm_install_cwd
   function __riftterm_cwd_preexec_event --on-event fish_preexec
     __riftterm_cwd_preexec $argv
   end
-  set -g NYATERM_FISH_CWD_READY 1
+  set -g RIFTTERM_FISH_CWD_READY 1
 end
 function __riftterm_install_full
-  set -q NYATERM_FISH_HOOKS_READY; and return 0
+  set -q RIFTTERM_FISH_HOOKS_READY; and return 0
   functions -e __riftterm_precmd_event __riftterm_preexec_event 2>/dev/null
   function __riftterm_precmd_event --on-event fish_prompt
     __riftterm_precmd
@@ -1233,7 +1233,7 @@ function __riftterm_install_full
   function __riftterm_preexec_event --on-event fish_preexec
     __riftterm_preexec $argv
   end
-  set -g NYATERM_FISH_HOOKS_READY 1
+  set -g RIFTTERM_FISH_HOOKS_READY 1
 end
 function __riftterm_install_prompt
   switch "$argv[1]"
@@ -1250,12 +1250,12 @@ end
 const BASH_CWD_ONLY_SCRIPT: &str = r#"# riftterm cwd integration v2
 __riftterm_host(){ hostname 2>/dev/null || printf localhost; }
 __riftterm_prune_history(){
-  [ -n "${NYATERM_PRUNE_HISTORY:-}" ] || return 0
-  unset NYATERM_PRUNE_HISTORY
+  [ -n "${RIFTTERM_PRUNE_HISTORY:-}" ] || return 0
+  unset RIFTTERM_PRUNE_HISTORY
   local hline
   hline="$(HISTTIMEFORMAT= history 1 2>/dev/null || true)"
   case "$hline" in
-    (*NYATERM_PRUNE_HISTORY*|*NYATERM_INJ*|*RiftTermReady*)
+    (*RIFTTERM_PRUNE_HISTORY*|*RIFTTERM_INJ*|*RiftTermReady*)
       if [[ "$hline" =~ ^[[:space:]]*([0-9]+) ]]; then
         history -d "${BASH_REMATCH[1]}" 2>/dev/null || true
       fi
@@ -1270,11 +1270,11 @@ __riftterm_emit_command(){
 }
 __riftterm_cwd_prompt(){
   local ret=$? histcmd="${HISTCMD-}"
-  [ -n "${NYATERM_BASH_CWD_READY:-}" ] || return "$ret"
+  [ -n "${RIFTTERM_BASH_CWD_READY:-}" ] || return "$ret"
   __riftterm_prune_history
   histcmd="${HISTCMD-}"
-  if [ -n "$histcmd" ] && [ "${NYATERM_LAST_HISTCMD-}" != "$histcmd" ]; then
-    NYATERM_LAST_HISTCMD="$histcmd"
+  if [ -n "$histcmd" ] && [ "${RIFTTERM_LAST_HISTCMD-}" != "$histcmd" ]; then
+    RIFTTERM_LAST_HISTCMD="$histcmd"
     __riftterm_emit_command "$(fc -ln -1 2>/dev/null)"
   fi
   printf '\033]7;file://%s%s\007' "$(__riftterm_host)" "${PWD//%/%25}"
@@ -1282,13 +1282,13 @@ __riftterm_cwd_prompt(){
 }
 __riftterm_install_prompt(){
   [ "${1:-cwd}" = cwd ] || return 1
-  [ -n "${NYATERM_BASH_CWD_READY:-}" ] && return 0
+  [ -n "${RIFTTERM_BASH_CWD_READY:-}" ] && return 0
   local decl hook
   decl="$(declare -p PROMPT_COMMAND 2>/dev/null || true)"
   [[ ! "$decl" =~ ^declare\ -[^[:space:]]*r ]] || return 1
   if [[ "$decl" =~ ^declare\ -[^[:space:]]*a[^[:space:]]*\ PROMPT_COMMAND= ]]; then
     for hook in "${PROMPT_COMMAND[@]}"; do
-      [ "$hook" = __riftterm_cwd_prompt ] && { NYATERM_BASH_CWD_READY=1; return 0; }
+      [ "$hook" = __riftterm_cwd_prompt ] && { RIFTTERM_BASH_CWD_READY=1; return 0; }
     done
     PROMPT_COMMAND=(__riftterm_cwd_prompt "${PROMPT_COMMAND[@]}")
   else
@@ -1303,7 +1303,7 @@ __riftterm_install_prompt(){
       (*) PROMPT_COMMAND="$hook${PROMPT_COMMAND:+; $PROMPT_COMMAND}" ;;
     esac
   fi
-  NYATERM_BASH_CWD_READY=1
+  RIFTTERM_BASH_CWD_READY=1
 }
 "#;
 
@@ -1315,22 +1315,22 @@ __riftterm_emit_command(){
   [ -n "$b64" ] && printf '\033]7777;RiftTermCommand:%s\007' "$b64"
 }
 __riftterm_cwd_prompt(){
-  [ -n "${NYATERM_ZSH_CWD_READY:-}" ] || return 0
+  [ -n "${RIFTTERM_ZSH_CWD_READY:-}" ] || return 0
   printf '\033]7;file://%s%s\007' "$(__riftterm_host)" "${PWD//\%/%25}"
 }
 __riftterm_cwd_preexec(){
-  [ -n "${NYATERM_ZSH_CWD_READY:-}" ] || return 0
+  [ -n "${RIFTTERM_ZSH_CWD_READY:-}" ] || return 0
   __riftterm_emit_command "$1"
 }
 __riftterm_install_prompt(){
   [ "${1:-cwd}" = cwd ] || return 1
-  [ -n "${NYATERM_ZSH_CWD_READY:-}" ] && return 0
+  [ -n "${RIFTTERM_ZSH_CWD_READY:-}" ] && return 0
   autoload -Uz add-zsh-hook 2>/dev/null || return 1
   add-zsh-hook -d precmd __riftterm_cwd_prompt 2>/dev/null || true
   add-zsh-hook -d preexec __riftterm_cwd_preexec 2>/dev/null || true
   add-zsh-hook precmd __riftterm_cwd_prompt || return 1
   add-zsh-hook preexec __riftterm_cwd_preexec || return 1
-  typeset -g NYATERM_ZSH_CWD_READY=1
+  typeset -g RIFTTERM_ZSH_CWD_READY=1
 }
 "#;
 
@@ -1342,16 +1342,16 @@ function __riftterm_emit_command
   end
 end
 function __riftterm_cwd_prompt
-  set -q NYATERM_FISH_CWD_READY; or return 0
+  set -q RIFTTERM_FISH_CWD_READY; or return 0
   printf '\033]7;file://%s%s\007' (hostname) (string replace -a -- '%' '%25' $PWD)
 end
 function __riftterm_cwd_preexec
-  set -q NYATERM_FISH_CWD_READY; or return 0
+  set -q RIFTTERM_FISH_CWD_READY; or return 0
   __riftterm_emit_command "$argv[1]"
 end
 function __riftterm_install_prompt
   test "$argv[1]" = cwd; or return 1
-  set -q NYATERM_FISH_CWD_READY; and return 0
+  set -q RIFTTERM_FISH_CWD_READY; and return 0
   functions -e __riftterm_cwd_prompt_event __riftterm_cwd_preexec_event 2>/dev/null
   function __riftterm_cwd_prompt_event --on-event fish_prompt
     __riftterm_cwd_prompt
@@ -1359,7 +1359,7 @@ function __riftterm_install_prompt
   function __riftterm_cwd_preexec_event --on-event fish_preexec
     __riftterm_cwd_preexec $argv
   end
-  set -g NYATERM_FISH_CWD_READY 1
+  set -g RIFTTERM_FISH_CWD_READY 1
 end
 "#;
 
@@ -1681,7 +1681,7 @@ mod tests {
                     assert!(uploaded.contains("fc -P 2>/dev/null"));
                 }
                 ShellKind::Fish => {
-                    assert!(uploaded.starts_with(" set -gx NYATERM_INJ 1"));
+                    assert!(uploaded.starts_with(" set -gx RIFTTERM_INJ 1"));
                     assert!(uploaded.contains(" source '/tmp/.riftterm_inj_test/script.sh'"));
                     assert!(!uploaded.contains("fish_private_mode"));
                     assert!(uploaded.lines().all(|line| line.starts_with(' ')));
@@ -1724,7 +1724,7 @@ mod tests {
                     assert!(script.starts_with(" fc -p\n"));
                     assert!(!script.contains("mktemp"));
                 }
-                ShellKind::Fish => assert!(script.starts_with(" set -gx NYATERM_INJ 1")),
+                ShellKind::Fish => assert!(script.starts_with(" set -gx RIFTTERM_INJ 1")),
                 ShellKind::PosixSh | ShellKind::Unknown => unreachable!(),
             }
         }
@@ -1743,14 +1743,14 @@ mod tests {
                     .lines()
                     .nth(1)
                     .unwrap()
-                    .starts_with(" NYATERM_INJ_HISTORY_PUSHED=$?;")
+                    .starts_with(" RIFTTERM_INJ_HISTORY_PUSHED=$?;")
             );
             assert!(!script.contains("mktemp"));
             assert!(!script.contains(".LOCK"));
             let ready = script.find("RiftTermReady:zsh-history-lock").unwrap();
             let pop = script.find("fc -P 2>/dev/null").unwrap();
             assert!(ready < pop);
-            assert!(script.contains("unset NYATERM_INJ_HISTORY_PUSHED NYATERM_INJ; fc -P"));
+            assert!(script.contains("unset RIFTTERM_INJ_HISTORY_PUSHED RIFTTERM_INJ; fc -P"));
         }
     }
 

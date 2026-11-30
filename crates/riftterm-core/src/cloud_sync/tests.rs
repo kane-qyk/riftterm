@@ -839,11 +839,11 @@ impl CloudSyncRemote for ConcurrentUpdateRemote {
 fn remote_path_joins_without_duplicate_slashes() {
     assert_eq!(
         remote_path("riftterm", "sync/latest.redb"),
-        "nyaterm/sync/latest.redb"
+        "riftterm/sync/latest.redb"
     );
     assert_eq!(
-        remote_path("/nyaterm/", "/sync/latest.redb"),
-        "nyaterm/sync/latest.redb"
+        remote_path("/riftterm/", "/sync/latest.redb"),
+        "riftterm/sync/latest.redb"
     );
     assert_eq!(remote_path("", "sync/latest.redb"), "sync/latest.redb");
 }
@@ -868,7 +868,7 @@ fn drive_remote_segments_trim_root_and_child_paths() {
         vec!["root", "sync", "latest.redb"]
     );
     assert_eq!(
-        drive_remote_segments("", "nyaterm//sync/latest.redb"),
+        drive_remote_segments("", "riftterm/sync/latest.redb"),
         vec!["riftterm", "sync", "latest.redb"]
     );
 }
@@ -893,7 +893,7 @@ fn s3_signed_request_uses_path_style_url_and_headers() {
     let request = build_s3_signed_request(
         &settings,
         S3HttpMethod::Put,
-        "/nyaterm/sync/latest redb",
+        "/riftterm/sync/latest redb",
         &s3_payload_sha256(b"payload"),
         UNIX_EPOCH + Duration::from_secs(1_704_067_200),
     )
@@ -901,7 +901,7 @@ fn s3_signed_request_uses_path_style_url_and_headers() {
 
     assert_eq!(
         request.url,
-        "https://s3.example.com/riftterm-sync/profiles/default/nyaterm/sync/latest%20redb"
+        "https://s3.example.com/riftterm-sync/profiles/default/riftterm/sync/latest%20redb"
     );
     assert_eq!(
         request.headers.get("x-amz-date").map(String::as_str),
@@ -945,11 +945,11 @@ fn s3_signed_request_supports_virtual_host_style() {
 
     assert_eq!(
         request.url,
-        "https://nyaterm.objects.example.com/base/sync/current.redb.enc"
+        "https://riftterm.objects.example.com/base/sync/current.redb.enc"
     );
     assert_eq!(
         request.headers.get("host").map(String::as_str),
-        Some("nyaterm.objects.example.com")
+        Some("riftterm.objects.example.com")
     );
     assert!(request.headers["authorization"].contains("/19700101/us-east-1/s3/aws4_request"));
 }
@@ -965,7 +965,7 @@ fn s3_signed_list_request_sorts_and_encodes_query_parameters() {
         ..S3SyncSettings::default()
     };
     let query = BTreeMap::from([
-        ("prefix".to_string(), "nyaterm/sync snapshots/".to_string()),
+        ("prefix".to_string(), "riftterm/sync snapshots/".to_string()),
         ("list-type".to_string(), "2".to_string()),
         ("continuation-token".to_string(), "next+/=".to_string()),
     ]);
@@ -982,7 +982,7 @@ fn s3_signed_list_request_sorts_and_encodes_query_parameters() {
 
     assert_eq!(
         request.url,
-        "https://s3.example.com/bucket?continuation-token=next%2B%2F%3D&list-type=2&prefix=nyaterm%2Fsync%20snapshots%2F"
+        "https://s3.example.com/bucket?continuation-token=next%2B%2F%3D&list-type=2&prefix=riftterm%2Fsync%20snapshots%2F"
     );
     assert!(
         request.headers["authorization"]
@@ -1107,8 +1107,8 @@ fn local_cloud_sync_push_and_forced_pull_round_trip() {
         .expect("push snapshot");
     assert_eq!(push.status.message, "Cloud sync snapshot uploaded");
     assert_eq!(push.outcome, CloudSyncOutcome::Uploaded);
-    assert!(remote_dir.join("nyaterm/sync/current.redb.enc").exists());
-    assert!(remote_dir.join("nyaterm/sync/latest.redb").exists());
+    assert!(remote_dir.join("riftterm/sync/current.redb.enc").exists());
+    assert!(remote_dir.join("riftterm/sync/latest.redb").exists());
     let saved_source_state = ConnectionStore::open(&source_dir)
         .expect("source reopen")
         .load_cloud_sync_state()
@@ -1218,7 +1218,7 @@ fn cloud_sync_algorithm_uses_remote_backend_abstraction() {
     assert!(push.state.last_full_validation_at_ms.is_some());
     assert!(
         remote
-            .read_if_exists("nyaterm/sync/latest.redb")
+            .read_if_exists("riftterm/sync/latest.redb")
             .expect("read pointer")
             .is_some()
     );
@@ -1916,8 +1916,8 @@ fn snippet_remote_codec_matches_legacy_blob_layout_and_syncs() {
     let remote = SnippetRemote::new("gitee_snippet", backend);
 
     assert_eq!(
-        snippet_remote_path(&snippet_remote_filename("nyaterm/sync/latest.redb")).as_deref(),
-        Some("nyaterm/sync/latest.redb")
+        snippet_remote_path(&snippet_remote_filename("riftterm/sync/latest.redb")).as_deref(),
+        Some("riftterm/sync/latest.redb")
     );
     assert_eq!(
         decode_snippet_blob(&encode_snippet_blob(b"hello")).expect("decode"),
@@ -1939,7 +1939,7 @@ fn snippet_remote_codec_matches_legacy_blob_layout_and_syncs() {
     assert_eq!(push.status.provider, "gitee_snippet");
     assert!(
         remote
-            .read_if_exists("nyaterm/sync/latest.redb")
+            .read_if_exists("riftterm/sync/latest.redb")
             .expect("snippet pointer")
             .is_some()
     );
@@ -1974,7 +1974,7 @@ fn gitee_http_backend_fetches_raw_filename_with_access_token() {
     let backend = GiteeSnippetHttpBackend::new(&settings, client.clone()).expect("backend");
 
     let content = backend
-        .fetch_blob(&snippet_remote_filename("nyaterm/sync/latest.redb"))
+        .fetch_blob(&snippet_remote_filename("riftterm/sync/latest.redb"))
         .expect("fetch blob")
         .expect("blob");
 
@@ -1991,7 +1991,7 @@ fn gitee_http_backend_fetches_raw_filename_with_access_token() {
 
 #[test]
 fn github_gist_http_backend_fetches_raw_url_for_truncated_file() {
-    let filename = snippet_remote_filename("nyaterm/sync/current.redb.enc");
+    let filename = snippet_remote_filename("riftterm/sync/current.redb.enc");
     let settings = GithubGistSyncSettings {
         gist_id: "gist-2".to_string(),
         access_token: Some("gh-token".to_string().into()),

@@ -8,8 +8,8 @@ use std::process::{Command, Stdio};
 use std::sync::{Arc, Barrier};
 use std::time::{Duration, Instant};
 
-use nyaterm_app::crash_report::install;
-use nyaterm_core::test_support::TestTempDir;
+use riftterm_app::crash_report::install;
+use riftterm_core::test_support::TestTempDir;
 
 fn main() {
     let mut args = std::env::args_os().skip(1);
@@ -33,7 +33,7 @@ fn main() {
         ("long", 1, 1, true),
         ("non-string", 1, 1, true),
     ] {
-        let root = TestTempDir::new("nyaterm-panic-process");
+        let root = TestTempDir::new("riftterm-panic-process");
         fs::create_dir_all(root.path()).unwrap();
         let mut child = Command::new(std::env::current_exe().unwrap())
             .arg("--panic-report-child")

@@ -73,14 +73,14 @@ class AndroidReleaseTests(unittest.TestCase):
                 subprocess.run(["cc", "-shared", "-fPIC", str(source), "-Wl,-soname," + name,
                                 "-o", str(libraries / name)], check=True)
             source.write_text("void probe(void); int main(void) { probe(); return 0; }\n")
-            helper = root / "nyaterm-android-helper"
+            helper = root / "riftterm-android-helper"
             subprocess.run(["cc", str(source), "-L" + str(libraries), "-l:libavcodec.so.62",
                             "-Wl,-rpath,$ORIGIN/android-libs", "-o", str(helper)], check=True)
             (root / "adb").mkdir()
             shutil.copy2("/bin/true", root / "adb/adb")
             dependencies = focal.deb_dependencies([helper])
             self.assertIn("libc6", dependencies)
-            self.assertNotIn("nyaterm-compat", dependencies)
+            self.assertNotIn("riftterm-compat", dependencies)
             self.assertNotIn("libavcodec", dependencies)
 
     @unittest.skipUnless(os.name == "posix" and platform.machine() == "x86_64" and all(shutil.which(tool) for tool in
@@ -91,7 +91,7 @@ class AndroidReleaseTests(unittest.TestCase):
             root = Path(directory)
             source = root / "probe.c"
             source.write_text("int main(void) { return 0; }\n")
-            binary = root / "nyaterm"
+            binary = root / "riftterm"
             subprocess.run(["cc", "-g", str(source), "-o", str(binary)], check=True)
             original = binary.read_bytes()
             helpers = []
@@ -113,7 +113,7 @@ class AndroidReleaseTests(unittest.TestCase):
                 package_native.create_linux_rpm(binary, package_native.target_info(target), "2.0.0", "2.0.0")
             artifact = next(dist.glob("*.rpm"))
             def read(name):
-                return verify_native_package.read_rpm_member(artifact, "/opt/nyaterm/" + name)
+                return verify_native_package.read_rpm_member(artifact, "/opt/riftterm/" + name)
             self.assertEqual(read("adb/adb"), original)
             verify_native_package.verify_android_resources(read, target)
             with self.assertRaisesRegex(RuntimeError, "checksum mismatch"):

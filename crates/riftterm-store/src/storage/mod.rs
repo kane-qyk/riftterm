@@ -58,7 +58,7 @@ pub use self::known_hosts::{
 };
 pub use self::remote_file_backend::{RemoteFileBackendCache, RemoteFileBackendCacheEntry};
 
-const DATABASE_FILE: &str = "nyaterm.redb";
+const DATABASE_FILE: &str = "riftterm.redb";
 const GROUP_PREFIX: &str = "groups/";
 const CONNECTION_PREFIX: &str = "connections/";
 const TUNNEL_PREFIX: &str = "tunnels/";

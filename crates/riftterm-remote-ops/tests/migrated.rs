@@ -1,11 +1,11 @@
-use nyaterm_remote_ops::ascend_npu::RemoteNpuService;
-use nyaterm_remote_ops::docker::DockerService;
-use nyaterm_remote_ops::gpu::RemoteGpuService;
-use nyaterm_remote_ops::remote_process::{
+use riftterm_remote_ops::ascend_npu::RemoteNpuService;
+use riftterm_remote_ops::docker::DockerService;
+use riftterm_remote_ops::gpu::RemoteGpuService;
+use riftterm_remote_ops::remote_process::{
     is_process_list_unsupported, normalize_process_signal, parse_process_output,
 };
-use nyaterm_remote_ops::stats::RemoteStatsService;
-use nyaterm_transport::SshSessionConfig;
+use riftterm_remote_ops::stats::RemoteStatsService;
+use riftterm_transport::SshSessionConfig;
 
 #[test]
 fn remote_services_keep_dedicated_fallback_constructors() {

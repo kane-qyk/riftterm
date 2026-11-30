@@ -1,6 +1,6 @@
 //! Controlled SSH peer exercises lifecycle ordering on actual encrypted channels.
-use nyaterm_transport::ssh_execution::streaming::{SshExecEvent, stream_ssh_command};
-use nyaterm_transport::{SshHostKey, SshHostKeyDecision, SshHostKeyVerifier, SshSessionConfig};
+use riftterm_transport::ssh_execution::streaming::{SshExecEvent, stream_ssh_command};
+use riftterm_transport::{SshHostKey, SshHostKeyDecision, SshHostKeyVerifier, SshSessionConfig};
 use russh::keys::ssh_key::private::{Ed25519Keypair, KeypairData};
 use russh::{ChannelId, Sig, server};
 use std::sync::{
@@ -144,7 +144,7 @@ impl server::Handler for Peer {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn ssh_compatibility_mode_preserves_interactive_shell_and_shared_tunnel_channels() {
-    use nyaterm_transport::{
+    use riftterm_transport::{
         SessionEvent, SessionManager, SftpCwdFollowMode, SshTunnelConfig, SshTunnelManager,
         SshTunnelMode, open_ssh_multiplex_handle,
     };
@@ -305,7 +305,7 @@ async fn peer_with_shell(
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn background_multiplex_reuses_one_transport_and_cancels_only_its_channel() {
-    use nyaterm_transport::open_ssh_multiplex_handle;
+    use riftterm_transport::open_ssh_multiplex_handle;
 
     let (config, signals, peer) = peer_with_shell(false).await;
     let dial_config = config.clone();
@@ -516,7 +516,7 @@ async fn interrupt_is_sent_once_and_ignored_interrupt_times_out_without_exit_evi
 async fn legacy_synchronous_exec_also_waits_for_exit_status_after_eof() {
     let (config, _, peer) = peer().await;
     let output = tokio::task::spawn_blocking(move || {
-        nyaterm_transport::ssh_execution::run_ssh_command(
+        riftterm_transport::ssh_execution::run_ssh_command(
             config,
             None,
             b"eof_first".to_vec(),

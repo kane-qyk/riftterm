@@ -1,4 +1,4 @@
-"""Read the portable payload contract also embedded by nyaterm-core."""
+"""Read the portable payload contract also embedded by riftterm-core."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 
 CONTRACT_PATH = (
     Path(__file__).resolve().parents[2]
-    / "crates/nyaterm-core/src/packaging/windows-portable.json"
+    / "crates/riftterm-core/src/packaging/windows-portable.json"
 )
 LAYOUT = json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))
 

@@ -1,9 +1,9 @@
 #![cfg(unix)]
 //! Child-local PATH fixtures exercise the public adapters without touching services.
-use nyaterm_core::SecretString;
-use nyaterm_remote_ops::host::{Elevation, HostOs, HostTarget};
-use nyaterm_remote_ops::ports::process_details;
-use nyaterm_remote_ops::services::{
+use riftterm_core::SecretString;
+use riftterm_remote_ops::host::{Elevation, HostOs, HostTarget};
+use riftterm_remote_ops::ports::process_details;
+use riftterm_remote_ops::services::{
     ServiceAction, ServiceBackend, ServiceEntry, ServiceStartup, ServiceState, fetch_logs,
     run_action,
 };

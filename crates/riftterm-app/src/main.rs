@@ -146,7 +146,7 @@ fn format_local_stamp(local: time::OffsetDateTime) -> Result<String, time::error
 fn init_tracing(runtime: &AppRuntime) -> anyhow::Result<Option<WorkerGuard>> {
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| {
         EnvFilter::new(
-            "nyaterm=info,riftterm_core=info,riftterm_transport=info,riftterm_windows_rdp=info,warn",
+            "riftterm=info,riftterm_core=info,riftterm_transport=info,riftterm_windows_rdp=info,warn",
         )
     });
     // Daily files keep the historical `riftterm-diagnostics.<local-date>.jsonl`
@@ -254,10 +254,10 @@ mod tests {
     #[test]
     fn logging_bridges_once_and_filters_console_and_jsonl_in_subprocesses() {
         for (filter, fallback) in [
-            ("nyaterm=trace", false),
-            ("nyaterm=debug", false),
-            ("nyaterm=error", false),
-            ("nyaterm=trace", true),
+            ("riftterm=trace", false),
+            ("riftterm=debug", false),
+            ("riftterm=error", false),
+            ("riftterm=trace", true),
         ] {
             let root =
                 std::env::temp_dir().join(format!("riftterm-logging-{}", uuid::Uuid::new_v4()));

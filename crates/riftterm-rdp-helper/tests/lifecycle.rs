@@ -2,7 +2,7 @@ use std::net::TcpListener;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-use nyaterm_remote_desktop::{
+use riftterm_remote_desktop::{
     PROTOCOL_VERSION, PixelFormat, RdpCapability, RdpCertificatePolicy, RdpCertificateRequest,
     RdpCertificateResponse, RdpClipboardConfig, RdpClipboardTransferProgress,
     RdpClipboardTransferStatus, RdpControlMessage, RdpDisplayConfig, RdpDisplayMetrics, RdpError,
@@ -12,7 +12,7 @@ use nyaterm_remote_desktop::{
 };
 
 fn helper_command() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_nyaterm-rdp-helper"))
+    Command::new(env!("CARGO_BIN_EXE_riftterm-rdp-helper"))
 }
 
 fn spawn_helper() -> Child {
@@ -440,12 +440,12 @@ fn session_start_rolls_back_each_worker_creation_failure() {
     unsafe {
         std::env::set_var(
             "RIFTTERM_RDP_HELPER",
-            env!("CARGO_BIN_EXE_nyaterm-rdp-helper"),
+            env!("CARGO_BIN_EXE_riftterm-rdp-helper"),
         );
     }
     for stage in 0..6 {
-        let manager = nyaterm_remote_desktop::RdpSessionManager::new();
-        let _failure = nyaterm_core::runtime::worker::fail_after(stage);
+        let manager = riftterm_remote_desktop::RdpSessionManager::new();
+        let _failure = riftterm_core::runtime::worker::fail_after(stage);
         let result = manager.create_session_with_id("spawn-failure".into(), test_config());
         assert!(
             matches!(result, Err(error) if error.kind == RdpErrorKind::Ipc),

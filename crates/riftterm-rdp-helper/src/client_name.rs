@@ -1,7 +1,7 @@
 use std::ffi::OsString;
 use std::io;
 
-const FALLBACK_CLIENT_NAME: &str = "NYATERM";
+const FALLBACK_CLIENT_NAME: &str = "RIFTTERM";
 // MS-RDPBCGR's clientName is 16 WCHARs, including the terminating NUL.
 const MAX_CLIENT_NAME_UTF16_UNITS: usize = 15;
 

@@ -19,9 +19,9 @@ impl RiftTermApp {
             .to_ascii_lowercase()
             .starts_with("zh")
         {
-            "https://nyaterm.app/docs/guide/quick-commands#%E5%AF%BC%E5%85%A5%E5%BF%AB%E6%8D%B7%E5%91%BD%E4%BB%A4"
+            "https://riftterm.app/docs/guide/quick-commands#%E5%AF%BC%E5%85%A5%E5%BF%AB%E6%8D%B7%E5%91%BD%E4%BB%A4"
         } else {
-            "https://nyaterm.app/docs/guide/quick-commands#import-quick-commands"
+            "https://riftterm.app/docs/guide/quick-commands#import-quick-commands"
         };
         div()
             .id("quick-command-import-content")

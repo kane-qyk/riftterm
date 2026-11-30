@@ -128,7 +128,7 @@ impl RiftTermApp {
                 Ok(None) => {}
                 Err(error) => {
                     tracing::warn!(
-                        target: "nyaterm::connections",
+                        target: "riftterm::connections",
                         category = error.category(),
                         "failed to persist auto-detected connection icon"
                     );

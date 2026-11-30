@@ -1,8 +1,8 @@
 //! Headless Android PTY acceptance using only synthetic command output.
-use nyaterm_android::adb::client::AdbClient;
-use nyaterm_core::models::android::AdbDeviceSelector;
-use nyaterm_transport::adb_shell::AdbShellConfig;
-use nyaterm_transport::{SessionEvent, SessionManager};
+use riftterm_android::adb::client::AdbClient;
+use riftterm_core::models::android::AdbDeviceSelector;
+use riftterm_transport::adb_shell::AdbShellConfig;
+use riftterm_transport::{SessionEvent, SessionManager};
 use std::time::{Duration, Instant};
 fn until(manager: &SessionManager, id: &str, needle: &[u8]) -> anyhow::Result<()> {
     let deadline = Instant::now() + Duration::from_secs(5);

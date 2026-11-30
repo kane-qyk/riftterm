@@ -1,9 +1,9 @@
 //! Live control acceptance. Uses Settings; persists no screen or clipboard data.
-use nyaterm_android::adb::client::AdbClient;
-use nyaterm_android::adb::shell::execute;
-use nyaterm_android::ipc::{Control, Frame};
-use nyaterm_android::screen::ScreenHandle;
-use nyaterm_core::models::android::{AdbDeviceSelector, AndroidScreenSettings};
+use riftterm_android::adb::client::AdbClient;
+use riftterm_android::adb::shell::execute;
+use riftterm_android::ipc::{Control, Frame};
+use riftterm_android::screen::ScreenHandle;
+use riftterm_core::models::android::{AdbDeviceSelector, AndroidScreenSettings};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -53,7 +53,7 @@ fn main() -> Result<()> {
         binding,
         AndroidScreenSettings::default(),
         &root.join(format!(
-            "nyaterm-android-helper{}",
+            "riftterm-android-helper{}",
             std::env::consts::EXE_SUFFIX
         )),
     )?;

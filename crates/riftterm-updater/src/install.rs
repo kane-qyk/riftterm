@@ -30,7 +30,7 @@ pub type HelperOperation =
 
 const PORTABLE_HELPER_FLAG: &str = "--riftterm-portable-update-helper";
 const INSTALLED_HELPER_FLAG: &str = "--riftterm-installed-update-helper";
-const UPDATE_CLEANUP_ENV: &str = "NYATERM_UPDATE_CLEANUP";
+const UPDATE_CLEANUP_ENV: &str = "RIFTTERM_UPDATE_CLEANUP";
 #[derive(Clone, Debug)]
 pub enum PreparedUpdate {
     #[cfg(not(windows))]
@@ -685,7 +685,7 @@ mod tests {
         use super::is_valid_installed_executable;
         use std::path::Path;
 
-        for name in ["RiftTerm.exe", "nyaterm.exe", "NYATERM.EXE", "NyAtErM.ExE"] {
+        for name in ["RiftTerm.exe", "riftterm.exe", "RIFTTERM.EXE", "NyAtErM.ExE"] {
             assert!(is_valid_installed_executable(Path::new(name)));
         }
 

@@ -15,32 +15,32 @@ import artifact_catalog
 
 
 DOWNLOAD_ARTIFACTS = {
-    "windows-x86_64": "NyaTerm_{version}_windows_x64-setup.exe",
-    "windows-aarch64": "NyaTerm_{version}_windows_arm64-setup.exe",
-    "windows-x86_64-portable": "NyaTerm_{version}_windows_x64_portable.zip",
-    "windows-aarch64-portable": "NyaTerm_{version}_windows_arm64_portable.zip",
-    "linux-x86_64": "NyaTerm_{version}_linux_x64.AppImage",
-    "linux-aarch64": "NyaTerm_{version}_linux_arm64.AppImage",
-    "darwin-x86_64": "NyaTerm_{version}_macos_x64.dmg",
-    "darwin-aarch64": "NyaTerm_{version}_macos_arm64.dmg",
+    "windows-x86_64": "RiftTerm_{version}_windows_x64-setup.exe",
+    "windows-aarch64": "RiftTerm_{version}_windows_arm64-setup.exe",
+    "windows-x86_64-portable": "RiftTerm_{version}_windows_x64_portable.zip",
+    "windows-aarch64-portable": "RiftTerm_{version}_windows_arm64_portable.zip",
+    "linux-x86_64": "RiftTerm_{version}_linux_x64.AppImage",
+    "linux-aarch64": "RiftTerm_{version}_linux_arm64.AppImage",
+    "darwin-x86_64": "RiftTerm_{version}_macos_x64.dmg",
+    "darwin-aarch64": "RiftTerm_{version}_macos_arm64.dmg",
 }
 
 UPDATER_ARTIFACTS = {
-    "darwin-x86_64": "NyaTerm_{version}_macos_x64.app.tar.gz",
-    "darwin-aarch64": "NyaTerm_{version}_macos_arm64.app.tar.gz",
-    "linux-x86_64": "NyaTerm_{version}_linux_x64.AppImage",
-    "linux-aarch64": "NyaTerm_{version}_linux_arm64.AppImage",
-    "windows-x86_64": "NyaTerm_{version}_windows_x64-setup.exe",
-    "windows-x86_64-nsis": "NyaTerm_{version}_windows_x64-setup.exe",
-    "windows-aarch64": "NyaTerm_{version}_windows_arm64-setup.exe",
-    "windows-aarch64-nsis": "NyaTerm_{version}_windows_arm64-setup.exe",
-    "windows-x86_64-portable": "NyaTerm_{version}_windows_x64_portable.zip",
-    "windows-aarch64-portable": "NyaTerm_{version}_windows_arm64_portable.zip",
+    "darwin-x86_64": "RiftTerm_{version}_macos_x64.app.tar.gz",
+    "darwin-aarch64": "RiftTerm_{version}_macos_arm64.app.tar.gz",
+    "linux-x86_64": "RiftTerm_{version}_linux_x64.AppImage",
+    "linux-aarch64": "RiftTerm_{version}_linux_arm64.AppImage",
+    "windows-x86_64": "RiftTerm_{version}_windows_x64-setup.exe",
+    "windows-x86_64-nsis": "RiftTerm_{version}_windows_x64-setup.exe",
+    "windows-aarch64": "RiftTerm_{version}_windows_arm64-setup.exe",
+    "windows-aarch64-nsis": "RiftTerm_{version}_windows_arm64-setup.exe",
+    "windows-x86_64-portable": "RiftTerm_{version}_windows_x64_portable.zip",
+    "windows-aarch64-portable": "RiftTerm_{version}_windows_arm64_portable.zip",
 }
 
 MSI_ARTIFACTS = {
-    "windows-x86_64-msi": "NyaTerm_{version}_windows_x64.msi",
-    "windows-aarch64-msi": "NyaTerm_{version}_windows_arm64.msi",
+    "windows-x86_64-msi": "RiftTerm_{version}_windows_x64.msi",
+    "windows-aarch64-msi": "RiftTerm_{version}_windows_arm64.msi",
 }
 
 

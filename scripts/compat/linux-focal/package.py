@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / "scripts/release"))
 import linux_icons
 import prepare_android
 
-BINARIES = ("nyaterm", "nyaterm-mcp", "nyaterm-rdp-helper", "nyaterm-vnc-helper", "nyaterm-android-helper")
+BINARIES = ("riftterm", "riftterm-mcp", "riftterm-rdp-helper", "riftterm-vnc-helper", "riftterm-android-helper")
 ANDROID_LIBRARIES = {"libavcodec.so.62", "libavformat.so.62", "libavutil.so.60", "libswscale.so.9"}
 LIMITS = {"GLIBC": (2, 31), "GLIBCXX": (3, 4, 28), "CXXABI": (1, 3, 12)}
 # These SONAMEs are supplied by the documented focal desktop. No newer SSL/FFI,
@@ -120,7 +120,7 @@ def stage_android(binary_dir, stage):
 
 
 def audit_opengl(runtime):
-    for required in ("lib/libEGL.so.1", "lib/libEGL_nyaterm.so.1",
+    for required in ("lib/libEGL.so.1", "lib/libEGL_riftterm.so.1",
                      "share/glvnd/egl_vendor.d/50_mesa.json", "packages.json", "licenses"):
         if not (runtime / required).exists():
             raise ValueError("incomplete OpenGL runtime: " + required)
@@ -153,17 +153,17 @@ def audit_opengl(runtime):
 
 def create_deb(stage, output, version):
     """Package the audited runtime without touching an installed/released copy."""
-    desktop_id = "nyaterm-compat"
+    desktop_id = "riftterm-compat"
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         app_root = root / "opt" / desktop_id
         shutil.copytree(stage, app_root, symlinks=True)
         # The compatibility build uses its own per-user configuration namespace;
         # /opt is read-only to ordinary users. The tarball remains portable.
-        (app_root / "nyaterm-portable").unlink()
+        (app_root / "riftterm-portable").unlink()
         launcher = root / "usr/bin" / desktop_id
         launcher.parent.mkdir(parents=True)
-        launcher.write_text('#!/bin/sh\nexec /opt/nyaterm-compat/start-nyaterm.sh "$@"\n')
+        launcher.write_text('#!/bin/sh\nexec /opt/riftterm-compat/start-riftterm.sh "$@"\n')
         launcher.chmod(0o755)
         desktop = root / "usr/share/applications" / (desktop_id + ".desktop")
         desktop.parent.mkdir(parents=True)
@@ -173,8 +173,8 @@ def create_deb(stage, output, version):
             Type=Application
             Name=NyaTerm (Compatibility)
             Comment=Ubuntu 20.04 terminal with GPU rendering and a CPU fallback
-            Exec=/usr/bin/nyaterm-compat %U
-            Icon=nyaterm-compat
+            Exec=/usr/bin/riftterm-compat %U
+            Icon=riftterm-compat
             StartupWMClass={}
             Terminal=false
             Categories=Development;TerminalEmulator;Network;
@@ -185,16 +185,16 @@ def create_deb(stage, output, version):
             [Desktop Action SoftwareRendering]
             Name=Start with CPU software rendering
             Name[zh_CN]=使用 CPU 软件渲染启动
-            Exec=/usr/bin/nyaterm-compat --software %U
+            Exec=/usr/bin/riftterm-compat --software %U
             """).format(wm_class), encoding="utf-8")
         desktop.chmod(0o644)
-        linux_icons.copy_icons(root, ROOT / "crates/nyaterm-app/resources/icons", desktop_id)
+        linux_icons.copy_icons(root, ROOT / "crates/riftterm-app/resources/icons", desktop_id)
         control = root / "DEBIAN"
         control.mkdir()
         linux_icons.write_postinst(control / "postinst", desktop_id)
         dependencies = deb_dependencies([app_root / name for name in BINARIES])
         (control / "control").write_text(textwrap.dedent("""\
-            Package: nyaterm-compat
+            Package: riftterm-compat
             Version: {}-1+glibc231
             Section: net
             Priority: optional
@@ -227,7 +227,7 @@ def deb_dependencies(binaries):
         scratch = Path(directory)
         (scratch / "debian").mkdir()
         (scratch / "debian/control").write_text(
-            "Source: nyaterm-compat\nPackage: nyaterm-compat\nArchitecture: any\n"
+            "Source: riftterm-compat\nPackage: riftterm-compat\nArchitecture: any\n"
             "Description: NyaTerm compatibility build\n", encoding="utf-8")
         args = ["dpkg-shlibdeps", "-O"]
         private_libraries = binaries[0].parent / "android-libs"
@@ -236,8 +236,8 @@ def deb_dependencies(binaries):
             # own package. System dependencies of those DSOs are still scanned.
             shlibs = scratch / "android.shlibs"
             shlibs.write_text("".join(name.split(".so.")[0] + " " + name.split(".so.")[1]
-                                      + " nyaterm-compat\n" for name in sorted(ANDROID_LIBRARIES)))
-            args.extend(["-L" + str(shlibs), "-xnyaterm-compat", "-l" + str(private_libraries.resolve())])
+                                      + " riftterm-compat\n" for name in sorted(ANDROID_LIBRARIES)))
+            args.extend(["-L" + str(shlibs), "-xriftterm-compat", "-l" + str(private_libraries.resolve())])
             binaries = [*binaries, binaries[0].parent / "adb/adb",
                         *[private_libraries / name for name in sorted(ANDROID_LIBRARIES)]]
         for binary in binaries:
@@ -267,19 +267,19 @@ def create_package(binary_dir, output, version, opengl, deb=False):
             shutil.copy2(binary_dir / name, stage / name)
             (stage / name).chmod(0o755)
         android_reports = stage_android(binary_dir, stage)
-        reports = [audit(stage / name, android=name == "nyaterm-android-helper") for name in BINARIES]
+        reports = [audit(stage / name, android=name == "riftterm-android-helper") for name in BINARIES]
         # Portable mode keeps all data beside the application, without touching
         # installed NyaTerm data or depending on a fixed installation prefix.
-        (stage / "nyaterm-portable").touch()
+        (stage / "riftterm-portable").touch()
         for source in (ROOT / "LICENSE", Path(__file__).with_name("diagnose.sh"),
-                       Path(__file__).with_name("start-nyaterm.sh"),
+                       Path(__file__).with_name("start-riftterm.sh"),
                        Path(__file__).with_name("OFFLINE-README.zh-CN.md")):
             shutil.copy2(source, stage / source.name)
             # NTFS/DrvFS checkouts can report every source file as executable.
             # Only the two launch scripts below are executable package inputs.
             (stage / source.name).chmod(0o644)
         (stage / "diagnose.sh").chmod(0o755)
-        (stage / "start-nyaterm.sh").chmod(0o755)
+        (stage / "start-riftterm.sh").chmod(0o755)
         shutil.copytree(opengl, stage / "opengl", symlinks=True)
         for name in ("opengl-lock.txt", "egl_desktop.c"):
             shutil.copy2(Path(__file__).with_name(name), stage / "opengl" / name)
@@ -319,7 +319,7 @@ def main():
     version = args.version
     if version is None:
         metadata = json.loads(command("cargo", "metadata", "--no-deps", "--offline", "--format-version=1"))
-        version = next(p["version"] for p in metadata["packages"] if p["name"] == "nyaterm-app")
+        version = next(p["version"] for p in metadata["packages"] if p["name"] == "riftterm-app")
     create_package(args.binary_dir, args.output, version, args.opengl, deb=args.deb)
 
 

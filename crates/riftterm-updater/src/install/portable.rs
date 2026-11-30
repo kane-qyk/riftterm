@@ -393,7 +393,7 @@ mod tests {
                 "RiftTerm.exe:stream",
                 "conpty\\x64\\conpty.dll",
                 "conpty/unknown.dll",
-                "NYATERM.EXE",
+                "RIFTTERM.EXE",
                 "data/../../outside",
                 "conpty/x86/conpty.dll",
                 "./RiftTerm.exe",
@@ -786,12 +786,12 @@ mod tests {
 
     /// Release CI supplies the ZIP just produced by the actual packaging script.
     #[test]
-    #[ignore = "requires NYATERM_TEST_PORTABLE_ARCHIVE and NYATERM_TEST_PORTABLE_ARCH"]
+    #[ignore = "requires RIFTTERM_TEST_PORTABLE_ARCHIVE and RIFTTERM_TEST_PORTABLE_ARCH"]
     fn portable_release_archive_round_trip() {
         let archive =
-            std::env::var_os("NYATERM_TEST_PORTABLE_ARCHIVE").expect("archive path required");
+            std::env::var_os("RIFTTERM_TEST_PORTABLE_ARCHIVE").expect("archive path required");
         let arch =
-            std::env::var("NYATERM_TEST_PORTABLE_ARCH").expect("archive architecture required");
+            std::env::var("RIFTTERM_TEST_PORTABLE_ARCH").expect("archive architecture required");
         let architecture = UpdateTarget::from_rust_target("windows", &arch)
             .unwrap()
             .architecture;

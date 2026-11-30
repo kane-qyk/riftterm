@@ -332,7 +332,7 @@ impl RiftTermApp {
                 Ok(None) => {}
                 Err(error) => {
                     tracing::warn!(
-                        target: "nyaterm::assets",
+                        target: "riftterm::assets",
                         connection_id = %connection_id,
                         category = error.category(),
                         "failed to persist session monitoring asset snapshot"

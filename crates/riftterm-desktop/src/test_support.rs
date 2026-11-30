@@ -36,7 +36,7 @@ impl Drop for TestAppCleanup {
 ///
 /// Waiting on the barrier is part of the cleanup contract: without it, a very
 /// short test can remove its untouched directory before the worker starts, and
-/// the late worker then recreates `config/nyaterm.redb` after cleanup.
+/// the late worker then recreates `config/riftterm.redb` after cleanup.
 pub(crate) fn blocking_test_store(root: &Path) -> StoreBlockingClient {
     let runtime = StoreRuntime::spawn(StoreConfig {
         config_dir: root.join("config"),
@@ -202,7 +202,7 @@ fn synchronized_test_store_cannot_recreate_its_tree_after_cleanup() {
         let dir = TestConfigDir::new("riftterm-test-store-cleanup");
         let path = dir.path().to_path_buf();
         let store = blocking_test_store(dir.path());
-        assert!(path.join("config/nyaterm.redb").is_file());
+        assert!(path.join("config/riftterm.redb").is_file());
         drop(store);
         path
     };

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reject new violations of NyaTerm's crate and runtime architecture rules."""
+"""Reject new violations of RiftTerm's crate and runtime architecture rules."""
 
 from __future__ import annotations
 
@@ -76,90 +76,90 @@ def dependency_errors() -> list[str]:
     errors: list[str] = []
     dependency = re.compile(r"(?m)^\s*(gpui|gpui_platform|gpui-kit)\s*=")
     low_level = (
-        "nyaterm-ai-client",
-        "nyaterm-agent-client",
-        "nyaterm-mcp-host",
-        "nyaterm-cloud-storage",
-        "nyaterm-updater",
-        "nyaterm-preview",
-        "nyaterm-translation-client",
-        "nyaterm-core",
-        "nyaterm-android",
-        "nyaterm-transport",
-        "nyaterm-files",
-        "nyaterm-recording",
-        "nyaterm-remote-ops",
-        "nyaterm-terminal",
-        "nyaterm-store",
-        "nyaterm-sync",
-        "nyaterm-remote-desktop",
-        "nyaterm-plugin-api",
-        "nyaterm-plugin-host",
+        "riftterm-ai-client",
+        "riftterm-agent-client",
+        "riftterm-mcp-host",
+        "riftterm-cloud-storage",
+        "riftterm-updater",
+        "riftterm-preview",
+        "riftterm-translation-client",
+        "riftterm-core",
+        "riftterm-android",
+        "riftterm-transport",
+        "riftterm-files",
+        "riftterm-recording",
+        "riftterm-remote-ops",
+        "riftterm-terminal",
+        "riftterm-store",
+        "riftterm-sync",
+        "riftterm-remote-desktop",
+        "riftterm-plugin-api",
+        "riftterm-plugin-host",
     )
     for crate in low_level:
         manifest = ROOT / "crates" / crate / "Cargo.toml"
         if dependency.search(manifest.read_text(encoding="utf-8")):
             errors.append(f"crate_boundary: {crate} must remain independent of GPUI")
-    desktop_manifest = (ROOT / "crates" / "nyaterm-desktop" / "Cargo.toml").read_text(
+    desktop_manifest = (ROOT / "crates" / "riftterm-desktop" / "Cargo.toml").read_text(
         encoding="utf-8"
     )
     if re.search(r"(?m)^\s*(gpui-kit|gpui_component)\s*=", desktop_manifest):
-        errors.append("crate_boundary: nyaterm-desktop must use nyaterm-ui wrappers")
+        errors.append("crate_boundary: riftterm-desktop must use riftterm-ui wrappers")
     workspace = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
     workspace_dependencies = workspace["workspace"]["dependencies"]
     for crate, forbidden in (
-        ("nyaterm-android", set()),
-        ("nyaterm-ai-client", set()),
-        ("nyaterm-agent-client", set()),
-        ("nyaterm-mcp-host", set()),
-        ("nyaterm-cloud-storage", set()),
-        ("nyaterm-updater", set()),
-        ("nyaterm-preview", set()),
-        ("nyaterm-translation-client", set()),
-        ("nyaterm-core", {"nyaterm-sync", "nyaterm-store", "nyaterm-desktop", "nyaterm-files", "nyaterm-recording", "nyaterm-remote-ops", "nyaterm-transport"}),
-        ("nyaterm-transport", {"nyaterm-files", "nyaterm-recording", "nyaterm-remote-ops", "nyaterm-desktop", "nyaterm-store", "nyaterm-ui"}),
-        ("nyaterm-files", {"nyaterm-recording", "nyaterm-remote-ops", "nyaterm-desktop", "nyaterm-store", "nyaterm-ui"}),
-        ("nyaterm-remote-ops", {"nyaterm-files", "nyaterm-recording", "nyaterm-desktop", "nyaterm-store", "nyaterm-ui"}),
-        ("nyaterm-recording", {"nyaterm-files", "nyaterm-remote-ops", "nyaterm-transport", "nyaterm-desktop", "nyaterm-store", "nyaterm-ui"}),
-        ("nyaterm-sync", {
-            "nyaterm-store", "nyaterm-desktop", "nyaterm-transport", "nyaterm-ui",
+        ("riftterm-android", set()),
+        ("riftterm-ai-client", set()),
+        ("riftterm-agent-client", set()),
+        ("riftterm-mcp-host", set()),
+        ("riftterm-cloud-storage", set()),
+        ("riftterm-updater", set()),
+        ("riftterm-preview", set()),
+        ("riftterm-translation-client", set()),
+        ("riftterm-core", {"riftterm-sync", "riftterm-store", "riftterm-desktop", "riftterm-files", "riftterm-recording", "riftterm-remote-ops", "riftterm-transport"}),
+        ("riftterm-transport", {"riftterm-files", "riftterm-recording", "riftterm-remote-ops", "riftterm-desktop", "riftterm-store", "riftterm-ui"}),
+        ("riftterm-files", {"riftterm-recording", "riftterm-remote-ops", "riftterm-desktop", "riftterm-store", "riftterm-ui"}),
+        ("riftterm-remote-ops", {"riftterm-files", "riftterm-recording", "riftterm-desktop", "riftterm-store", "riftterm-ui"}),
+        ("riftterm-recording", {"riftterm-files", "riftterm-remote-ops", "riftterm-transport", "riftterm-desktop", "riftterm-store", "riftterm-ui"}),
+        ("riftterm-sync", {
+            "riftterm-store", "riftterm-desktop", "riftterm-transport", "riftterm-ui",
             "reqwest", "zed-reqwest", "hyper", "ureq", "isahc", "surf",
             "redb", "rusqlite", "sqlx", "tokio",
         }),
-        ("nyaterm-plugin-api", {
-            "nyaterm-core", "nyaterm-desktop", "nyaterm-store", "nyaterm-transport",
-            "nyaterm-plugin-host", "nyaterm-ui", "nyaterm-terminal-gpui",
-            "nyaterm-files", "nyaterm-recording", "nyaterm-remote-ops",
+        ("riftterm-plugin-api", {
+            "riftterm-core", "riftterm-desktop", "riftterm-store", "riftterm-transport",
+            "riftterm-plugin-host", "riftterm-ui", "riftterm-terminal-gpui",
+            "riftterm-files", "riftterm-recording", "riftterm-remote-ops",
         }),
-        ("nyaterm-plugin-host", {"nyaterm-desktop", "nyaterm-transport", "nyaterm-ui", "nyaterm-terminal-gpui", "nyaterm-files", "nyaterm-recording", "nyaterm-remote-ops"}),
+        ("riftterm-plugin-host", {"riftterm-desktop", "riftterm-transport", "riftterm-ui", "riftterm-terminal-gpui", "riftterm-files", "riftterm-recording", "riftterm-remote-ops"}),
     ):
         document = tomllib.loads((ROOT / "crates" / crate / "Cargo.toml").read_text(encoding="utf-8"))
         for package in dependency_packages(document, workspace_dependencies):
             wrong_sync_direction = (
-                crate == "nyaterm-sync"
-                and package.startswith("nyaterm-")
-                and package != "nyaterm-core"
+                crate == "riftterm-sync"
+                and package.startswith("riftterm-")
+                and package != "riftterm-core"
             )
             wrong_adapter_direction = (
-                crate in {"nyaterm-android", "nyaterm-agent-client", "nyaterm-ai-client", "nyaterm-cloud-storage", "nyaterm-updater", "nyaterm-preview", "nyaterm-translation-client"}
-                and package.startswith("nyaterm-")
-                and package != "nyaterm-core"
+                crate in {"riftterm-android", "riftterm-agent-client", "riftterm-ai-client", "riftterm-cloud-storage", "riftterm-updater", "riftterm-preview", "riftterm-translation-client"}
+                and package.startswith("riftterm-")
+                and package != "riftterm-core"
             )
             wrong_mcp_direction = (
-                crate == "nyaterm-mcp-host"
-                and package.startswith("nyaterm-")
-                and package not in {"nyaterm-core", "nyaterm-mcp-protocol"}
+                crate == "riftterm-mcp-host"
+                and package.startswith("riftterm-")
+                and package not in {"riftterm-core", "riftterm-mcp-protocol"}
             )
             if wrong_mcp_direction or wrong_sync_direction or wrong_adapter_direction or package in forbidden or package == "gpui" or package.startswith("gpui-"):
                 errors.append(f"crate_boundary: {crate} must not depend on {package}")
     terminal_presentation = tomllib.loads(
-        (ROOT / "crates/nyaterm-terminal-gpui/Cargo.toml").read_text(encoding="utf-8")
+        (ROOT / "crates/riftterm-terminal-gpui/Cargo.toml").read_text(encoding="utf-8")
     )
     for package in dependency_packages(terminal_presentation, workspace_dependencies):
-        if package.startswith("nyaterm-") and package not in {
-            "nyaterm-core", "nyaterm-terminal", "nyaterm-ui"
+        if package.startswith("riftterm-") and package not in {
+            "riftterm-core", "riftterm-terminal", "riftterm-ui"
         }:
-            errors.append(f"crate_boundary: nyaterm-terminal-gpui must not depend on {package}")
+            errors.append(f"crate_boundary: riftterm-terminal-gpui must not depend on {package}")
     for manifest in (ROOT / "crates").glob("*/Cargo.toml"):
         crate = manifest.parent.name
         if crate.endswith("-helper"):
@@ -186,7 +186,7 @@ def dependency_packages(document: dict, workspace_dependencies: dict):
 
 def sync_classification_errors() -> list[str]:
     """Require a deliberate sync policy when a persisted model gains a field."""
-    core = ROOT / "crates" / "nyaterm-core" / "src"
+    core = ROOT / "crates" / "riftterm-core" / "src"
     catalog = json.loads((core / "sync_schema" / "fields.json").read_text(encoding="utf-8"))
     errors: list[str] = []
     for model, entry in catalog.items():
@@ -230,7 +230,7 @@ def main() -> int:
     feature_files = tuple(
         path
         for path in RUST_FILES
-        if relative(path).startswith("crates/nyaterm-desktop/src/features/")
+        if relative(path).startswith("crates/riftterm-desktop/src/features/")
     )
     thread_spawns = matching_counts(
         re.compile(r"\b(?:std::thread|thread)::spawn\s*\("), feature_files
@@ -240,7 +240,7 @@ def main() -> int:
     desktop_files = tuple(
         path
         for path in RUST_FILES
-        if relative(path).startswith("crates/nyaterm-desktop/src/")
+        if relative(path).startswith("crates/riftterm-desktop/src/")
     )
     thread_builders = matching_counts(
         re.compile(r"\b(?:std::)?thread::Builder::new\s*\(\s*\)"), desktop_files

@@ -88,7 +88,7 @@ fn build() {
         .expect("import the installed mstscax.dll type library");
     configure()
         .file("native/host.cpp")
-        .compile("nyaterm_windows_rdp");
+        .compile("riftterm_windows_rdp");
     let arch = if target.starts_with("aarch64") {
         "arm64"
     } else {

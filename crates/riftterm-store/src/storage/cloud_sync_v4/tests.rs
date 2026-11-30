@@ -1056,7 +1056,7 @@ fn create_isolated_native_ui_fixture() {
             .expect("set the isolated fixture configuration directory"),
     );
     assert!(
-        !directory.join("nyaterm.redb").exists(),
+        !directory.join("riftterm.redb").exists(),
         "fixture refuses to overwrite an existing database"
     );
     let store = ConnectionStore::open_with_portable_key_path(
@@ -1944,7 +1944,7 @@ fn legacy_replicas_migrate_once_and_purge_consumed_edits() {
 #[test]
 fn legacy_replica_migration_reclaims_file_space() {
     let dir = TestTempDir::new("riftterm-local-replica-migration-space");
-    let path = dir.path().join("nyaterm.redb");
+    let path = dir.path().join("riftterm.redb");
     let mut record = migration_record(0);
     for index in 0..4096 {
         record.effective.insert(

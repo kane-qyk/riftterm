@@ -1,13 +1,13 @@
 //! Synthetic completion benchmark. All text is generated fixture data.
-use nyaterm_core::command_search::{
+use riftterm_core::command_search::{
     RankedCommandSourceQuery, fuzzy_search_items, search_ranked_command_sources_using,
 };
-use nyaterm_core::completion::history::TokenHistoryIndex;
-use nyaterm_core::completion::matching::TextMatcher;
-use nyaterm_core::completion::types::{CompletionScope, ScopedHistoryRecord, ShellDialect};
-use nyaterm_core::completion::whole_history::WholeCommandHistoryIndex;
-use nyaterm_core::completion::{CompletionEngine, TokenCompletionRequest};
-use nyaterm_core::models::quick_commands::CommandHistoryEntry;
+use riftterm_core::completion::history::TokenHistoryIndex;
+use riftterm_core::completion::matching::TextMatcher;
+use riftterm_core::completion::types::{CompletionScope, ScopedHistoryRecord, ShellDialect};
+use riftterm_core::completion::whole_history::WholeCommandHistoryIndex;
+use riftterm_core::completion::{CompletionEngine, TokenCompletionRequest};
+use riftterm_core::models::quick_commands::CommandHistoryEntry;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::collections::BTreeMap;
 use std::hint::black_box;

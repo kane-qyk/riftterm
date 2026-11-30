@@ -96,7 +96,7 @@ mod tests {
         });
         std::fs::write(&helper, b"fixture").unwrap();
         let executable = root.join(if cfg!(windows) {
-            "nyaterm.exe"
+            "riftterm.exe"
         } else {
             "riftterm"
         });

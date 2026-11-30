@@ -16,27 +16,27 @@ OUTPUTS = ("run_rust", "run_tmux", "run_plugin_sdk", "run_python", "run_workflow
 
 # Explicit registration makes a new crate fail closed until its CI impact is reviewed.
 KNOWN_CRATES = frozenset({
-    "nyaterm-ai-client", "nyaterm-cloud-storage", "nyaterm-updater", "nyaterm-preview", "nyaterm-translation-client",
-    "nyaterm-agent-client", "nyaterm-app", "nyaterm-core",
-    "nyaterm-android", "nyaterm-desktop", "nyaterm-mcp",
-    "nyaterm-files", "nyaterm-recording", "nyaterm-remote-ops",
-    "nyaterm-mcp-host", "nyaterm-mcp-protocol", "nyaterm-otp", "nyaterm-plugin-api",
-    "nyaterm-plugin-host", "nyaterm-rdp-helper", "nyaterm-windows-rdp",
-    "nyaterm-remote-desktop", "nyaterm-store", "nyaterm-sync", "nyaterm-terminal",
-    "nyaterm-terminal-gpui", "nyaterm-transport", "nyaterm-ui", "nyaterm-vnc-helper",
-    "nyaterm-android-helper",
+    "riftterm-ai-client", "riftterm-cloud-storage", "riftterm-updater", "riftterm-preview", "riftterm-translation-client",
+    "riftterm-agent-client", "riftterm-app", "riftterm-core",
+    "riftterm-android", "riftterm-desktop", "riftterm-mcp",
+    "riftterm-files", "riftterm-recording", "riftterm-remote-ops",
+    "riftterm-mcp-host", "riftterm-mcp-protocol", "riftterm-otp", "riftterm-plugin-api",
+    "riftterm-plugin-host", "riftterm-rdp-helper", "riftterm-windows-rdp",
+    "riftterm-remote-desktop", "riftterm-store", "riftterm-sync", "riftterm-terminal",
+    "riftterm-terminal-gpui", "riftterm-transport", "riftterm-ui", "riftterm-vnc-helper",
+    "riftterm-android-helper",
 })
 
 # Include transitive local dependencies, not reverse dependencies. The real tmux
 # tests exercise transport; the SDK job also builds the host and tests the store.
 # Manifest-closure tests guard both sets against dependency drift.
 TMUX_CRATES = frozenset({
-    "nyaterm-transport", "nyaterm-terminal", "nyaterm-core", "nyaterm-android",
-    "nyaterm-plugin-api", "nyaterm-mcp-protocol",
+    "riftterm-transport", "riftterm-terminal", "riftterm-core", "riftterm-android",
+    "riftterm-plugin-api", "riftterm-mcp-protocol",
 })
 PLUGIN_SDK_CRATES = frozenset({
-    "nyaterm-plugin-api", "nyaterm-plugin-host", "nyaterm-core",
-    "nyaterm-store", "nyaterm-sync", "nyaterm-mcp-protocol",
+    "riftterm-plugin-api", "riftterm-plugin-host", "riftterm-core",
+    "riftterm-store", "riftterm-sync", "riftterm-mcp-protocol",
 })
 GLOBAL_CONFIG_NAMES = frozenset({
     "Cargo.toml", "Cargo.lock", "rust-toolchain", "rust-toolchain.toml",
@@ -91,7 +91,7 @@ def select_paths(paths: Iterable[str]) -> Selection:
                 jobs.add("run_tmux")
             if parts[1] in PLUGIN_SDK_CRATES:
                 jobs.add("run_plugin_sdk")
-            if path == "crates/nyaterm-app/build.rs" or path.startswith("crates/nyaterm-app/resources/"):
+            if path == "crates/riftterm-app/build.rs" or path.startswith("crates/riftterm-app/resources/"):
                 jobs.add("run_python")
             selection.enable(jobs, f"Workspace crate: {description}")
         elif path.startswith("examples/plugins/"):

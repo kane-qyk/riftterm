@@ -1228,7 +1228,7 @@ mod tests {
             .unwrap();
         drop(store);
         // Seed a damaged supported settings document before starting the store worker.
-        let database = redb::Database::open(config.join("nyaterm.redb")).unwrap();
+        let database = redb::Database::open(config.join("riftterm.redb")).unwrap();
         let transaction = database.begin_write().unwrap();
         {
             let mut table = transaction

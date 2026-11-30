@@ -715,7 +715,7 @@ fn exports_and_imports_native_redb_backup() {
     let source_dir = unique_temp_dir("backup-source");
     let target_dir = unique_temp_dir("backup-target");
     let backup_dir = unique_temp_dir("backup-output");
-    let backup_path = backup_dir.join("nyaterm.redb");
+    let backup_path = backup_dir.join("riftterm.redb");
     let source_store = ConnectionStore::open(&source_dir).expect("source store");
     let config = SessionsConfig {
         custom_icons: Vec::new(),
@@ -801,7 +801,7 @@ fn exports_and_imports_portable_snapshot() {
     let source_dir = unique_temp_dir("portable-source");
     let target_dir = unique_temp_dir("portable-target");
     let snapshot_dir = unique_temp_dir("portable-output");
-    let snapshot_path = snapshot_dir.join("nyaterm.nya");
+    let snapshot_path = snapshot_dir.join("riftterm.nya");
 
     let source_store = ConnectionStore::open(&source_dir).expect("source store");
     source_store
@@ -1093,7 +1093,7 @@ fn encrypted_portable_snapshot_requires_master_password() {
     let target_dir = unique_temp_dir("portable-encrypted-target");
     let wrong_target_dir = unique_temp_dir("portable-encrypted-wrong-target");
     let snapshot_dir = unique_temp_dir("portable-encrypted-output");
-    let snapshot_path = snapshot_dir.join("nyaterm.nya");
+    let snapshot_path = snapshot_dir.join("riftterm.nya");
 
     let source_store = ConnectionStore::open(&source_dir).expect("source store");
     source_store
@@ -9103,7 +9103,7 @@ fn opening_defers_large_free_space_reclaim_until_maintenance() {
         txn.delete_table(first).unwrap();
         txn.commit().unwrap();
     }
-    let path = dir.path().join("nyaterm.redb");
+    let path = dir.path().join("riftterm.redb");
     let before = std::fs::metadata(&path).unwrap().len();
     let mut store = ConnectionStore::open(&dir).unwrap();
     let opened = std::fs::metadata(&path).unwrap().len();
@@ -9123,7 +9123,7 @@ fn failed_maintenance_compaction_keeps_the_store_usable_and_can_be_retried() {
     use redb::{ReadableDatabase, TableDefinition};
     let dir = unique_temp_dir("compaction-failure");
     std::fs::create_dir_all(dir.path()).unwrap();
-    let path = dir.path().join("nyaterm.redb");
+    let path = dir.path().join("riftterm.redb");
     let probe: TableDefinition<&str, &[u8]> = TableDefinition::new("compaction_probe");
     let mut store = ConnectionStore::open(&dir).unwrap();
     let txn = store.db.begin_write().unwrap();

@@ -133,7 +133,7 @@ fn native_entry(entry: &TrayEntry) -> Result<Box<dyn IsMenuItem>, String> {
             None,
         )),
         TrayEntry::Info { id, label } => Box::new(MenuItem::with_id(
-            format!("nyaterm::tray::info::{id}"),
+            format!("riftterm::tray::info::{id}"),
             escape_menu_text(label),
             false,
             None,
@@ -141,7 +141,7 @@ fn native_entry(entry: &TrayEntry) -> Result<Box<dyn IsMenuItem>, String> {
         TrayEntry::Separator => Box::new(PredefinedMenuItem::separator()),
         TrayEntry::Submenu { id, label, entries } => {
             let submenu = Submenu::with_id(
-                format!("nyaterm::tray::submenu::{id}"),
+                format!("riftterm::tray::submenu::{id}"),
                 escape_menu_text(label),
                 true,
             );

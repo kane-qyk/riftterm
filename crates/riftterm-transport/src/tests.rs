@@ -338,7 +338,7 @@ fn local_session_echoes_output() {
 fn local_command_receives_the_cached_shell_environment() {
     let snapshot = EnvironmentSnapshot::from_test(
         HashMap::from([(
-            "NYATERM_TEST_LOCAL_ENV".to_string(),
+            "RIFTTERM_TEST_LOCAL_ENV".to_string(),
             EnvironmentValue::new("from-shell-cache".to_string()),
         )]),
         false,
@@ -349,7 +349,7 @@ fn local_command_receives_the_cached_shell_environment() {
 
     assert_eq!(
         command
-            .get_env("NYATERM_TEST_LOCAL_ENV")
+            .get_env("RIFTTERM_TEST_LOCAL_ENV")
             .and_then(|value| value.to_str()),
         Some("from-shell-cache")
     );
@@ -1097,13 +1097,13 @@ fn ssh_shell_scripts_emit_complete_standard_osc133_lifecycle() {
 
     let bash = super::persistent_script(crate::ssh_shell_integration::ShellKind::Bash)
         .expect("bash script");
-    assert!(bash.contains("NYATERM_BASH_HOOKS_READY:-"));
+    assert!(bash.contains("RIFTTERM_BASH_HOOKS_READY:-"));
     let zsh =
         super::persistent_script(crate::ssh_shell_integration::ShellKind::Zsh).expect("zsh script");
-    assert!(zsh.matches("NYATERM_ZSH_HOOKS_READY:-").count() >= 4);
+    assert!(zsh.matches("RIFTTERM_ZSH_HOOKS_READY:-").count() >= 4);
     let fish = super::persistent_script(crate::ssh_shell_integration::ShellKind::Fish)
         .expect("fish script");
-    assert!(fish.matches("NYATERM_FISH_HOOKS_READY").count() >= 4);
+    assert!(fish.matches("RIFTTERM_FISH_HOOKS_READY").count() >= 4);
 }
 
 #[test]
@@ -1245,7 +1245,7 @@ fn run_bash_injection_history_probe(
     });
 
     writer
-        .write_all(b"stty -echo\nprintf '__NYATERM_PTY_READY__\\n'\n")
+        .write_all(b"stty -echo\nprintf '__RIFTTERM_PTY_READY__\\n'\n")
         .expect("initialize bash history probe");
     writer.flush().expect("flush bash history probe setup");
 
@@ -1254,8 +1254,8 @@ fn run_bash_injection_history_probe(
         let ready = output
             .lock()
             .expect("bash history probe output lock")
-            .windows(b"__NYATERM_PTY_READY__\r\n".len())
-            .any(|window| window == b"__NYATERM_PTY_READY__\r\n");
+            .windows(b"__RIFTTERM_PTY_READY__\r\n".len())
+            .any(|window| window == b"__RIFTTERM_PTY_READY__\r\n");
         if ready {
             break;
         }
@@ -1266,13 +1266,13 @@ fn run_bash_injection_history_probe(
         std::thread::sleep(Duration::from_millis(10));
     }
 
-    let mut commands = String::from("history -c\nprintf '__NYATERM_USER_BEFORE__\\n'\n");
+    let mut commands = String::from("history -c\nprintf '__RIFTTERM_USER_BEFORE__\\n'\n");
     if !history_initially_enabled {
         commands.push_str("set +o history\n");
     }
     commands.push_str(&script);
     commands.push_str(
-        "if [[ -o history ]]; then printf '__NYATERM_HISTORY_STATE__:enabled\\n'; else printf '__NYATERM_HISTORY_STATE__:disabled\\n'; fi\nprintf '__NYATERM_HISTORY_BEGIN__\\n'\nHISTTIMEFORMAT= builtin history\nprintf '__NYATERM_HISTORY_END__\\n'\nexit\n",
+        "if [[ -o history ]]; then printf '__RIFTTERM_HISTORY_STATE__:enabled\\n'; else printf '__RIFTTERM_HISTORY_STATE__:disabled\\n'; fi\nprintf '__RIFTTERM_HISTORY_BEGIN__\\n'\nHISTTIMEFORMAT= builtin history\nprintf '__RIFTTERM_HISTORY_END__\\n'\nexit\n",
     );
     write_pty_paced(&mut writer, &commands);
 
@@ -1308,8 +1308,8 @@ fn run_bash_injection_history_probe(
 
 #[cfg(unix)]
 fn bash_history_probe_section(output: &str) -> &str {
-    let start_marker = "__NYATERM_HISTORY_BEGIN__\r\n";
-    let end_marker = "__NYATERM_HISTORY_END__";
+    let start_marker = "__RIFTTERM_HISTORY_BEGIN__\r\n";
+    let end_marker = "__RIFTTERM_HISTORY_END__";
     let start = output
         .rfind(start_marker)
         .expect("bash history probe start marker")
@@ -1332,15 +1332,15 @@ fn bash_inline_shell_integration_does_not_pollute_enabled_history() {
             return;
         };
         assert!(
-            output.contains("__NYATERM_HISTORY_STATE__:enabled"),
+            output.contains("__RIFTTERM_HISTORY_STATE__:enabled"),
             "history was not restored for {mode:?}: {output:?}"
         );
         let history = bash_history_probe_section(&output);
         assert!(
-            history.contains("__NYATERM_USER_BEFORE__"),
+            history.contains("__RIFTTERM_USER_BEFORE__"),
             "pre-injection history was lost for {mode:?}: {history:?}"
         );
-        for leaked in ["NYATERM_INJ", "__riftterm_", "__nya_bp_"] {
+        for leaked in ["RIFTTERM_INJ", "__riftterm_", "__nya_bp_"] {
             assert!(
                 !history.contains(leaked),
                 "injected Bash source leaked into history for {mode:?}: {history:?}"
@@ -1360,15 +1360,15 @@ fn bash_inline_shell_integration_preserves_disabled_history() {
             return;
         };
         assert!(
-            output.contains("__NYATERM_HISTORY_STATE__:disabled"),
+            output.contains("__RIFTTERM_HISTORY_STATE__:disabled"),
             "history was unexpectedly enabled for {mode:?}: {output:?}"
         );
         let history = bash_history_probe_section(&output);
         assert!(
-            history.contains("__NYATERM_USER_BEFORE__"),
+            history.contains("__RIFTTERM_USER_BEFORE__"),
             "pre-injection history was lost for {mode:?}: {history:?}"
         );
-        for leaked in ["NYATERM_INJ", "__riftterm_", "__nya_bp_"] {
+        for leaked in ["RIFTTERM_INJ", "__riftterm_", "__nya_bp_"] {
             assert!(
                 !history.contains(leaked),
                 "injected Bash source leaked into disabled history for {mode:?}: {history:?}"
@@ -1438,7 +1438,7 @@ fn run_shell_history_probe(
     std::fs::create_dir(&state_dir).expect("create shell history probe state directory");
 
     let history_file = state_dir.join("original-history");
-    std::fs::write(&history_file, "print -r -- '__NYATERM_FILE_BEFORE__'\n")
+    std::fs::write(&history_file, "print -r -- '__RIFTTERM_FILE_BEFORE__'\n")
         .expect("history fixture");
     if matches!(initial_state, UploadedHistoryProbeState::ZshUnprivileged) {
         use std::os::unix::fs::PermissionsExt as _;
@@ -1485,7 +1485,7 @@ fn run_shell_history_probe(
             crate::ssh_shell_integration::activation_script(shell, &ready, mode)
                 .unwrap()
                 .replace(
-                    "$HOME/.config/nyaterm/shell-integration.zsh",
+                    "$HOME/.config/riftterm/shell-integration.zsh",
                     remote_path.to_str().unwrap(),
                 )
         }
@@ -1577,9 +1577,9 @@ fn run_shell_history_probe(
 
     let setup = match shell {
         crate::ssh_shell_integration::ShellKind::Fish => {
-            "stty -echo\nset -g fish_greeting\nfunction fish_prompt; end\nprintf '__NYATERM_PTY_READY__\\n'\n"
+            "stty -echo\nset -g fish_greeting\nfunction fish_prompt; end\nprintf '__RIFTTERM_PTY_READY__\\n'\n"
         }
-        _ => "stty -echo\nprintf '__NYATERM_PTY_READY__\\n'\n",
+        _ => "stty -echo\nprintf '__RIFTTERM_PTY_READY__\\n'\n",
     };
     writer
         .write_all(setup.as_bytes())
@@ -1593,8 +1593,8 @@ fn run_shell_history_probe(
         let ready = output
             .lock()
             .expect("uploaded shell history probe output lock")
-            .windows(b"__NYATERM_PTY_READY__\r\n".len())
-            .any(|window| window == b"__NYATERM_PTY_READY__\r\n");
+            .windows(b"__RIFTTERM_PTY_READY__\r\n".len())
+            .any(|window| window == b"__RIFTTERM_PTY_READY__\r\n");
         if ready {
             break;
         }
@@ -1607,16 +1607,16 @@ fn run_shell_history_probe(
 
     let mut commands = match shell {
         crate::ssh_shell_integration::ShellKind::Bash => {
-            "history -c\nprintf '__NYATERM_USER_BEFORE__\\n'\n".to_string()
+            "history -c\nprintf '__RIFTTERM_USER_BEFORE__\\n'\n".to_string()
         }
         crate::ssh_shell_integration::ShellKind::Zsh => {
             // -f suppresses user startup files and unsets RCS; re-enable exit history saving
             // after startup so the fixture exercises a normal persistent history context.
-            "setopt RCS\nHISTSIZE=0\nHISTSIZE=1000\nprint -r -- '__NYATERM_USER_BEFORE__'\n"
+            "setopt RCS\nHISTSIZE=0\nHISTSIZE=1000\nprint -r -- '__RIFTTERM_USER_BEFORE__'\n"
                 .to_string()
         }
         crate::ssh_shell_integration::ShellKind::Fish => {
-            "printf '__NYATERM_USER_BEFORE__\\n'\n".to_string()
+            "printf '__RIFTTERM_USER_BEFORE__\\n'\n".to_string()
         }
         crate::ssh_shell_integration::ShellKind::PosixSh
         | crate::ssh_shell_integration::ShellKind::Unknown => unreachable!(),
@@ -1630,21 +1630,21 @@ fn run_shell_history_probe(
         UploadedHistoryProbeState::ZshIgnoreSpace => commands.push_str("SAVEHIST=1000\nsetopt HIST_IGNORE_SPACE INC_APPEND_HISTORY\nfc -R \"$HISTFILE\"\n"),
     }
     if matches!(shell, crate::ssh_shell_integration::ShellKind::Zsh) {
-        commands.push_str("printf '__NYATERM_OPTIONS_BEFORE__:%s:%s:%s\\n' $options[histignorespace] $options[sharehistory] $options[incappendhistory]\n");
+        commands.push_str("printf '__RIFTTERM_OPTIONS_BEFORE__:%s:%s:%s\\n' $options[histignorespace] $options[sharehistory] $options[incappendhistory]\n");
     }
     commands.push_str(&injected);
     if matches!(shell, crate::ssh_shell_integration::ShellKind::Zsh) {
-        commands.push_str("printf '__NYATERM_OPTIONS_AFTER__:%s:%s:%s\\n' $options[histignorespace] $options[sharehistory] $options[incappendhistory]\n");
+        commands.push_str("printf '__RIFTTERM_OPTIONS_AFTER__:%s:%s:%s\\n' $options[histignorespace] $options[sharehistory] $options[incappendhistory]\n");
     }
     match shell {
         crate::ssh_shell_integration::ShellKind::Bash => commands.push_str(
-            "if [[ -o history ]]; then printf '__NYATERM_HISTORY_STATE__:enabled\\n'; else printf '__NYATERM_HISTORY_STATE__:disabled\\n'; fi\nprintf '__NYATERM_HISTORY_BEGIN__\\n'\nHISTTIMEFORMAT= builtin history\nprintf '__NYATERM_HISTORY_END__\\n'\nexit\n",
+            "if [[ -o history ]]; then printf '__RIFTTERM_HISTORY_STATE__:enabled\\n'; else printf '__RIFTTERM_HISTORY_STATE__:disabled\\n'; fi\nprintf '__RIFTTERM_HISTORY_BEGIN__\\n'\nHISTTIMEFORMAT= builtin history\nprintf '__RIFTTERM_HISTORY_END__\\n'\nexit\n",
         ),
         crate::ssh_shell_integration::ShellKind::Zsh => commands.push_str(
-            "print -r -- '__NYATERM_USER_AFTER__'\nprintf '__NYATERM_UID__:%s\\n' $(id -u)\nfc -P 2>/dev/null\nprintf '__NYATERM_HISTORY_STACK__:%s\\n' $?\nprintf '__NYATERM_HISTORY_BEGIN__\\n'\nfc -l 1\nprintf '__NYATERM_HISTORY_END__\\n'\nexit\n",
+            "print -r -- '__RIFTTERM_USER_AFTER__'\nprintf '__RIFTTERM_UID__:%s\\n' $(id -u)\nfc -P 2>/dev/null\nprintf '__RIFTTERM_HISTORY_STACK__:%s\\n' $?\nprintf '__RIFTTERM_HISTORY_BEGIN__\\n'\nfc -l 1\nprintf '__RIFTTERM_HISTORY_END__\\n'\nexit\n",
         ),
         crate::ssh_shell_integration::ShellKind::Fish => commands.push_str(
-            "if set -q fish_private_mode; printf '__NYATERM_PRIVATE_STATE__:enabled\\n'; else; printf '__NYATERM_PRIVATE_STATE__:disabled\\n'; end\nprintf '__NYATERM_HISTORY_BEGIN__\\n'\nhistory\nprintf '__NYATERM_HISTORY_END__\\n'\nexit\n",
+            "if set -q fish_private_mode; printf '__RIFTTERM_PRIVATE_STATE__:enabled\\n'; else; printf '__RIFTTERM_PRIVATE_STATE__:disabled\\n'; end\nprintf '__RIFTTERM_HISTORY_BEGIN__\\n'\nhistory\nprintf '__RIFTTERM_HISTORY_END__\\n'\nexit\n",
         ),
         crate::ssh_shell_integration::ShellKind::PosixSh | crate::ssh_shell_integration::ShellKind::Unknown => unreachable!(),
     }
@@ -1694,11 +1694,11 @@ fn run_shell_history_probe(
                 .expect("shell probe result, excluding command echo and history entries")
         };
         assert_eq!(
-            option_value("__NYATERM_OPTIONS_BEFORE__:"),
-            option_value("__NYATERM_OPTIONS_AFTER__:")
+            option_value("__RIFTTERM_OPTIONS_BEFORE__:"),
+            option_value("__RIFTTERM_OPTIONS_AFTER__:")
         );
         if unprivileged {
-            assert_ne!(option_value("__NYATERM_UID__:"), "0");
+            assert_ne!(option_value("__RIFTTERM_UID__:"), "0");
         }
     }
     if matches!(shell, crate::ssh_shell_integration::ShellKind::Zsh) {
@@ -1721,13 +1721,13 @@ fn run_shell_history_probe(
             | UploadedHistoryProbeState::ZshUnprivileged
     ) {
         let history = std::fs::read_to_string(&history_file).unwrap();
-        assert!(history.contains("__NYATERM_FILE_BEFORE__"));
+        assert!(history.contains("__RIFTTERM_FILE_BEFORE__"));
         assert!(
-            history.contains("__NYATERM_USER_AFTER__"),
+            history.contains("__RIFTTERM_USER_AFTER__"),
             "saved history missing post-injection command for {mode:?}: {history:?}; PTY: {captured:?}"
         );
         for leaked in [
-            "NYATERM_INJ",
+            "RIFTTERM_INJ",
             "__riftterm_",
             ".riftterm_inj_",
             "RiftTermReady:",
@@ -1747,8 +1747,8 @@ fn run_shell_history_probe(
 
 #[cfg(unix)]
 fn uploaded_history_probe_section(output: &str) -> &str {
-    let start_marker = "__NYATERM_HISTORY_BEGIN__";
-    let end_marker = "__NYATERM_HISTORY_END__";
+    let start_marker = "__RIFTTERM_HISTORY_BEGIN__";
+    let end_marker = "__RIFTTERM_HISTORY_END__";
     let start_line = format!("{start_marker}\r\n");
     let start = output
         .rfind(&start_line)
@@ -1780,13 +1780,13 @@ fn assert_uploaded_integration_is_private(
     );
     let history = uploaded_history_probe_section(&output);
     assert!(
-        history.contains("__NYATERM_USER_BEFORE__"),
+        history.contains("__RIFTTERM_USER_BEFORE__"),
         "pre-injection history was lost for {shell:?} {mode:?}: {history:?}"
     );
     for leaked in [
         ".riftterm_inj_",
         "script.sh",
-        "NYATERM_INJ",
+        "RIFTTERM_INJ",
         "__riftterm_",
         "__nya_bp_",
         "RiftTermReady:",
@@ -1812,7 +1812,7 @@ fn bash_uploaded_shell_integration_preserves_history_state_without_pollution() {
             UploadedHistoryProbeState::Default,
         );
         if let Some(output) = enabled {
-            assert!(output.contains("__NYATERM_HISTORY_STATE__:enabled\r\n"));
+            assert!(output.contains("__RIFTTERM_HISTORY_STATE__:enabled\r\n"));
         } else {
             return;
         }
@@ -1822,7 +1822,7 @@ fn bash_uploaded_shell_integration_preserves_history_state_without_pollution() {
             UploadedHistoryProbeState::BashHistoryDisabled,
         )
         .expect("Bash availability was already established");
-        assert!(disabled.contains("__NYATERM_HISTORY_STATE__:disabled\r\n"));
+        assert!(disabled.contains("__RIFTTERM_HISTORY_STATE__:disabled\r\n"));
     }
 }
 
@@ -1841,7 +1841,7 @@ fn zsh_uploaded_shell_integration_restores_history_stack_without_pollution() {
             return;
         };
         assert!(
-            output.contains("__NYATERM_HISTORY_STACK__:1\r\n"),
+            output.contains("__RIFTTERM_HISTORY_STACK__:1\r\n"),
             "injection left an extra Zsh history stack for {mode:?}: {output:?}"
         );
     }
@@ -1867,8 +1867,8 @@ fn zsh_saved_history_and_options_survive_injection_including_unprivileged_shell(
             ) else {
                 return;
             };
-            assert!(output.contains("__NYATERM_HISTORY_STACK__:1\r\n"));
-            assert!(uploaded_history_probe_section(&output).contains("__NYATERM_USER_AFTER__"));
+            assert!(output.contains("__RIFTTERM_HISTORY_STACK__:1\r\n"));
+            assert!(uploaded_history_probe_section(&output).contains("__RIFTTERM_USER_AFTER__"));
         }
     }
 }
@@ -1892,7 +1892,7 @@ fn fish_uploaded_shell_integration_preserves_private_mode_without_pollution() {
                 return;
             };
             assert!(
-                output.contains(&format!("__NYATERM_PRIVATE_STATE__:{expected}\r\n")),
+                output.contains(&format!("__RIFTTERM_PRIVATE_STATE__:{expected}\r\n")),
                 "Fish private mode changed for {mode:?}: {output:?}"
             );
         }
@@ -3095,7 +3095,7 @@ fn bash_prompt_hooks_do_not_leak_into_child_shells() {
 export PROMPT_COMMAND='printf "hook=%s\n" "$?"'
 export __riftterm_cwd_prompt_hook=stale __nya_bp_precmd_hook=stale __nya_bp_interactive_hook=stale __nya_bp_install_payload=stale
 {script}
-if [ -n "${{NYATERM_BASH_INSTALL_PENDING:-}}" ]; then eval "$PROMPT_COMMAND"; fi
+if [ -n "${{RIFTTERM_BASH_INSTALL_PENDING:-}}" ]; then eval "$PROMPT_COMMAND"; fi
 false; eval "$PROMPT_COMMAND"
 bash --noprofile --norc -c 'false; eval "$PROMPT_COMMAND"'
 "#
@@ -4071,11 +4071,11 @@ fn zsh_inline_and_rc_activation_preserve_saved_history_and_pop_their_stack() {
             ) else {
                 return;
             };
-            assert!(output.contains("__NYATERM_HISTORY_STACK__:1\r\n"));
+            assert!(output.contains("__RIFTTERM_HISTORY_STACK__:1\r\n"));
             let history = uploaded_history_probe_section(&output);
-            assert!(history.contains("__NYATERM_USER_BEFORE__"));
-            assert!(history.contains("__NYATERM_USER_AFTER__"));
-            assert!(!history.contains("NYATERM_INJ"));
+            assert!(history.contains("__RIFTTERM_USER_BEFORE__"));
+            assert!(history.contains("__RIFTTERM_USER_AFTER__"));
+            assert!(!history.contains("RIFTTERM_INJ"));
         }
     }
 }
@@ -4164,7 +4164,7 @@ fn zsh_injection_never_echoes_past_the_ready_marker() {
         });
 
         writer
-            .write_all(b"printf '__NYATERM_PTY_READY__\\n'\n")
+            .write_all(b"printf '__RIFTTERM_PTY_READY__\\n'\n")
             .expect("initialize zsh echo leak probe");
         writer.flush().expect("flush zsh echo leak probe setup");
         let setup_deadline = Instant::now() + Duration::from_secs(5);
@@ -4172,8 +4172,8 @@ fn zsh_injection_never_echoes_past_the_ready_marker() {
             let shell_ready = output
                 .lock()
                 .expect("zsh echo leak probe output lock")
-                .windows(b"__NYATERM_PTY_READY__\r\n".len())
-                .any(|window| window == b"__NYATERM_PTY_READY__\r\n");
+                .windows(b"__RIFTTERM_PTY_READY__\r\n".len())
+                .any(|window| window == b"__RIFTTERM_PTY_READY__\r\n");
             if shell_ready {
                 break;
             }
@@ -4196,7 +4196,7 @@ fn zsh_injection_never_echoes_past_the_ready_marker() {
         }
         std::thread::sleep(Duration::from_millis(500));
         writer
-            .write_all(b"printf '__NYATERM_AFTER__\\n'\nexit\n")
+            .write_all(b"printf '__RIFTTERM_AFTER__\\n'\nexit\n")
             .expect("finish zsh echo leak probe");
         let child_deadline = Instant::now() + Duration::from_secs(30);
         let status = loop {
@@ -4223,7 +4223,7 @@ fn zsh_injection_never_echoes_past_the_ready_marker() {
             String::from_utf8_lossy(&output.lock().expect("zsh echo leak probe output lock"))
                 .into_owned();
         assert!(
-            captured.contains("__NYATERM_AFTER__"),
+            captured.contains("__RIFTTERM_AFTER__"),
             "zsh must keep executing input after the injection for {mode:?}: {captured:?}"
         );
 
@@ -4245,7 +4245,7 @@ fn zsh_injection_never_echoes_past_the_ready_marker() {
         );
         let visible = String::from_utf8_lossy(&visible_after_ready);
         assert!(
-            !visible.contains("NYATERM_INJ"),
+            !visible.contains("RIFTTERM_INJ"),
             "injection internals echoed past the ready marker for {mode:?}: {visible:?}"
         );
         assert!(

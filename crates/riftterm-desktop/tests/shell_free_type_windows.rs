@@ -3,12 +3,12 @@
 
 use std::time::{Duration, Instant};
 
-use nyaterm_core::terminal::editing::{EditIntent, plan_edit};
-use nyaterm_core::terminal::input_tracker::TerminalInputState;
-use nyaterm_terminal::TerminalScreen;
-use nyaterm_terminal::editing::resolve_input;
-use nyaterm_terminal::navigation::{NavigationKey, navigation_key_bytes};
-use nyaterm_transport::{LocalSessionConfig, SessionEvent, SessionManager};
+use riftterm_core::terminal::editing::{EditIntent, plan_edit};
+use riftterm_core::terminal::input_tracker::TerminalInputState;
+use riftterm_terminal::TerminalScreen;
+use riftterm_terminal::editing::resolve_input;
+use riftterm_terminal::navigation::{NavigationKey, navigation_key_bytes};
+use riftterm_transport::{LocalSessionConfig, SessionEvent, SessionManager};
 
 struct Shell {
     manager: SessionManager,

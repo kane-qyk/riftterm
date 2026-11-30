@@ -201,18 +201,18 @@ fn default_serial_backspace_mode() -> String {
     "ctrl_h".to_string()
 }
 
-// NyaTerm JSON (.json)
+// RiftTerm JSON (.json)
 
 pub(super) fn parse_riftterm_json_content(content: &str) -> AppResult<PreparedSessionImport> {
     let file: RiftTermJsonImportFile = serde_json::from_str(content)
-        .map_err(|e| AppError::Config(format!("Invalid NyaTerm JSON: {e}")))?;
+        .map_err(|e| AppError::Config(format!("Invalid RiftTerm JSON: {e}")))?;
     prepare_riftterm_json_import(file)
 }
 
 fn prepare_riftterm_json_import(file: RiftTermJsonImportFile) -> AppResult<PreparedSessionImport> {
     if file.version != 1 {
         return Err(AppError::Config(format!(
-            "Unsupported NyaTerm JSON import version: {}",
+            "Unsupported RiftTerm JSON import version: {}",
             file.version
         )));
     }

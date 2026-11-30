@@ -1,8 +1,8 @@
 //! Headless live-device acceptance probe; never persists pixels or clipboard contents.
-use nyaterm_android::adb::client::AdbClient;
-use nyaterm_android::ipc::Control;
-use nyaterm_android::screen::ScreenHandle;
-use nyaterm_core::models::android::{AdbDeviceSelector, AndroidScreenSettings};
+use riftterm_android::adb::client::AdbClient;
+use riftterm_android::ipc::Control;
+use riftterm_android::screen::ScreenHandle;
+use riftterm_core::models::android::{AdbDeviceSelector, AndroidScreenSettings};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -44,7 +44,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 ..Default::default()
             },
             &root.join(format!(
-                "nyaterm-android-helper{}",
+                "riftterm-android-helper{}",
                 std::env::consts::EXE_SUFFIX
             )),
         )?;

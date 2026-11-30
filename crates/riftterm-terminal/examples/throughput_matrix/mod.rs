@@ -1,5 +1,5 @@
 //! Reproducible parser benchmark: warmup, five samples and CSV output.
-use nyaterm_terminal::TerminalScreen;
+use riftterm_terminal::TerminalScreen;
 use std::time::Instant;
 
 #[cfg(windows)]

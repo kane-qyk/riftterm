@@ -1,5 +1,5 @@
-use nyaterm_files::sftp::SftpService;
-use nyaterm_transport::{SftpSettings, SshSessionConfig, SshSessionProfile};
+use riftterm_files::sftp::SftpService;
+use riftterm_transport::{SftpSettings, SshSessionConfig, SshSessionProfile};
 
 #[test]
 fn sftp_service_rejects_operations_when_disabled() {

@@ -3,7 +3,7 @@ use riftterm_transport::SessionKind;
 use rust_i18n::t;
 
 const SESSION_LIMIT: usize = 8;
-const ACTION_PREFIX: &str = "nyaterm::tray::";
+const ACTION_PREFIX: &str = "riftterm::tray::";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum TrayAction {
@@ -597,25 +597,25 @@ mod tests {
                 })
                 .collect();
             let mut expected = [
-                "nyaterm::tray::show",
-                "nyaterm::tray::hide",
+                "riftterm::tray::show",
+                "riftterm::tray::hide",
                 "separator",
-                "nyaterm::tray::new-window",
-                "nyaterm::tray::new",
+                "riftterm::tray::new-window",
+                "riftterm::tray::new",
                 "sessions",
                 "sync",
                 "separator",
-                "nyaterm::tray::settings",
-                "nyaterm::tray::minimize-mode",
-                "nyaterm::tray::lock",
-                "nyaterm::tray::update",
+                "riftterm::tray::settings",
+                "riftterm::tray::minimize-mode",
+                "riftterm::tray::lock",
+                "riftterm::tray::update",
                 "separator",
-                "nyaterm::tray::quit",
+                "riftterm::tray::quit",
             ]
             .map(str::to_string)
             .to_vec();
             if updates_managed_externally {
-                expected.retain(|id| id != "nyaterm::tray::update");
+                expected.retain(|id| id != "riftterm::tray::update");
             }
             assert_eq!(structure, expected);
             assert!(matches!(
@@ -669,7 +669,7 @@ mod tests {
         assert_eq!(TrayAction::from_menu_id(&action.menu_id()), Some(action));
         assert_eq!(TrayAction::from_menu_id("settings"), None);
         assert_eq!(
-            TrayAction::from_menu_id("nyaterm::tray::info::sync-status"),
+            TrayAction::from_menu_id("riftterm::tray::info::sync-status"),
             None
         );
     }

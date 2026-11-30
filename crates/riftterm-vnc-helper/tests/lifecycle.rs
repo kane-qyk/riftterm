@@ -3,7 +3,7 @@ use std::net::TcpListener;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-use nyaterm_remote_desktop::{
+use riftterm_remote_desktop::{
     PROTOCOL_VERSION, PixelFormat, RemoteFrameEvent, VncClipboardConfig, VncControlMessage,
     VncDisplayConfig, VncError, VncErrorKind, VncInputEvent, VncReconnectConfig, VncSecurityConfig,
     VncServerCapabilities, VncSessionConfig, VncSessionState, decode_vnc_control,
@@ -11,7 +11,7 @@ use nyaterm_remote_desktop::{
 };
 
 fn helper_command() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_nyaterm-vnc-helper"))
+    Command::new(env!("CARGO_BIN_EXE_riftterm-vnc-helper"))
 }
 
 fn spawn_helper() -> Child {
@@ -414,13 +414,13 @@ fn a_second_connect_is_rejected_without_replacing_the_session() {
 #[test]
 fn helper_crash_and_hang_processes_can_always_be_reaped() {
     let crash = helper_command()
-        .env("NYATERM_VNC_HELPER_TEST_MODE", "crash")
+        .env("RIFTTERM_VNC_HELPER_TEST_MODE", "crash")
         .status()
         .unwrap();
     assert_eq!(crash.code(), Some(91));
 
     let mut hung = helper_command()
-        .env("NYATERM_VNC_HELPER_TEST_MODE", "hang")
+        .env("RIFTTERM_VNC_HELPER_TEST_MODE", "hang")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -471,13 +471,13 @@ fn session_start_rolls_back_each_worker_creation_failure() {
     // The override only selects the same binary used by the other fixtures.
     unsafe {
         std::env::set_var(
-            "NYATERM_VNC_HELPER",
-            env!("CARGO_BIN_EXE_nyaterm-vnc-helper"),
+            "RIFTTERM_VNC_HELPER",
+            env!("CARGO_BIN_EXE_riftterm-vnc-helper"),
         );
     }
     for stage in 0..6 {
-        let manager = nyaterm_remote_desktop::VncSessionManager::new();
-        let _failure = nyaterm_core::runtime::worker::fail_after(stage);
+        let manager = riftterm_remote_desktop::VncSessionManager::new();
+        let _failure = riftterm_core::runtime::worker::fail_after(stage);
         let result = manager.create_session_with_id("spawn-failure".into(), config(closed_port()));
         assert!(
             matches!(result, Err(error) if error.kind == VncErrorKind::Ipc),

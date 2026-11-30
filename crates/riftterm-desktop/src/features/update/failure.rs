@@ -268,7 +268,7 @@ mod tests {
         let missing =
             classify_update_failure(true, "portable update archive is missing riftterm.exe");
         assert_eq!(missing.problem, Some(UpdatePackageProblem::MissingFile));
-        assert_eq!(missing.visible_detail(), Some("nyaterm.exe"));
+        assert_eq!(missing.visible_detail(), Some("riftterm.exe"));
     }
 
     #[test]
