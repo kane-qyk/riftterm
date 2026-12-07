@@ -761,6 +761,7 @@
   "app": {
     "newConnection": "Nouv. conn.",
     "noActiveSessions": "Aucune session active",
+    "openChat": "Ouvrir l’assistant IA",
     "showAllCommands": "Ouvrir les commandes rapides",
     "switchTerminal": "Ouvrir la palette de commandes"
   },
@@ -3428,6 +3429,7 @@
       "nextTab": "Onglet suivant",
       "nextTerminalGroup": "Groupe de terminaux suivant",
       "previousTerminalGroup": "Groupe de terminaux précédent",
+      "openChat": "Ouvrir l’assistant IA",
       "openSettings": "Ouvrir les paramètres",
       "prevTab": "Onglet précédent",
       "quickSwitch": "Ouvrir la palette de commandes",

@@ -63,6 +63,7 @@ pub(crate) enum NavItem {
     Transfers,
     Notes,
     Settings,
+    AiAssistant,
     ActiveSessions,
     CommandHistory,
     SecurityAuth,
@@ -84,6 +85,7 @@ impl NavItem {
             NavItem::Transfers => "panel.fileExplorer",
             NavItem::Notes => "panel.notes",
             NavItem::Settings => "settings.title",
+            NavItem::AiAssistant => "ai.title",
             NavItem::ActiveSessions => "panel.activeSessions",
             NavItem::CommandHistory => "panel.commandHistory",
             NavItem::SecurityAuth => "securityAuth.title",
@@ -107,6 +109,7 @@ impl NavItem {
             NavItem::Transfers => "File Explorer",
             NavItem::Notes => "Notes",
             NavItem::Settings => "Settings",
+            NavItem::AiAssistant => "AI Assistant",
             NavItem::ActiveSessions => "Active Sessions",
             NavItem::CommandHistory => "Command History",
             NavItem::SecurityAuth => "Security / Auth",
@@ -121,6 +124,7 @@ impl NavItem {
             NavItem::Notes => "Notes",
             NavItem::Tunnels => "Network",
             NavItem::Connections => "Connections",
+            NavItem::AiAssistant => "AI Assistant",
             NavItem::ActiveSessions => "Sessions",
             NavItem::CommandHistory => "History",
             NavItem::Stats => "Resources",
@@ -147,6 +151,7 @@ impl NavItem {
             NavItem::SecurityAuth => "icons/auth.svg",
             NavItem::Settings => "icons/settings.svg",
             NavItem::Connections => "icons/connections.svg",
+            NavItem::AiAssistant => "icons/ai.svg",
             NavItem::ActiveSessions => "icons/sessions.svg",
             NavItem::CommandHistory => "icons/history.svg",
             NavItem::Stats => "icons/resources.svg",
@@ -176,6 +181,7 @@ impl NavItem {
         matches!(
             self,
             NavItem::Connections
+                | NavItem::AiAssistant
                 | NavItem::ActiveSessions
                 | NavItem::CommandHistory
                 | NavItem::Stats
@@ -210,6 +216,7 @@ impl NavItem {
             NavItem::Transfers => "fileExplorer",
             NavItem::Notes => "notes",
             NavItem::Settings => "settings",
+            NavItem::AiAssistant => "aiAssistant",
             NavItem::ActiveSessions => "activeSessions",
             NavItem::CommandHistory => "commandHistory",
             NavItem::SecurityAuth => "securityAuth",
@@ -232,6 +239,7 @@ impl NavItem {
             "fileExplorer" | "fileTransfer" | "transfers" => Some(NavItem::Transfers),
             "notes" => Some(NavItem::Notes),
             "settings" => Some(NavItem::Settings),
+            "aiAssistant" | "ai" => Some(NavItem::AiAssistant),
             "activeSessions" => Some(NavItem::ActiveSessions),
             "commandHistory" => Some(NavItem::CommandHistory),
             "securityAuth" | "security" => Some(NavItem::SecurityAuth),

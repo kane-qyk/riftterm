@@ -16,9 +16,11 @@ impl RiftTermApp {
     ) -> impl IntoElement {
         // Match Tauri EmptyWorkspaceState: large faded logo + label|shortcut rows.
         let temporary_ssh = self.display_shortcut_for("tab.temporarySshLink", "Ctrl+Alt+N");
+        let open_chat = self.display_shortcut_for("view.openChat", "Ctrl+Alt+I");
         let show_commands = self.display_shortcut_for("view.showAllCommands", "Ctrl+Shift+P");
         let switch_terminal = self.display_shortcut_for("tab.quickSwitch", "Ctrl+Shift+S");
         let temporary_ssh_label = t!("temporarySsh.title");
+        let open_chat_label = t!("app.openChat");
         let show_commands_label = t!("app.showAllCommands");
         let switch_terminal_label = t!("app.switchTerminal");
 
@@ -60,6 +62,17 @@ impl RiftTermApp {
                                 cx.listener(|this, _, window, cx| {
                                     this.ensure_panel_open(NavItem::Connections, cx);
                                     this.open_temporary_ssh_link_dialog(window, cx);
+                                }),
+                            ))
+                            .child(empty_workspace_action(
+                                palette,
+                                open_chat_label,
+                                open_chat,
+                                cx.listener(|this, _, window, cx| {
+                                    this.ensure_panel_open(NavItem::AiAssistant, cx);
+                                    window.focus(this.ai.chat_focus(), cx);
+                                    this.ai.set_panel_status("AI assistant focused");
+                                    cx.notify();
                                 }),
                             ))
                             .child(

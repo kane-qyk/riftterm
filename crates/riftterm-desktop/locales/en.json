@@ -761,6 +761,7 @@
   "app": {
     "newConnection": "New Conn.",
     "noActiveSessions": "No active sessions",
+    "openChat": "Open AI Assistant",
     "showAllCommands": "Open Quick Commands",
     "switchTerminal": "Open Command Palette"
   },
@@ -3428,6 +3429,7 @@
       "nextTab": "Next Tab",
       "nextTerminalGroup": "Next Terminal Group",
       "previousTerminalGroup": "Previous Terminal Group",
+      "openChat": "Open AI Assistant",
       "openSettings": "Open Settings",
       "prevTab": "Previous Tab",
       "quickSwitch": "Open Command Palette",

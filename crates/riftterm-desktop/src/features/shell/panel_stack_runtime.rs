@@ -987,7 +987,7 @@ impl RiftTermApp {
         actions: Option<AnyElement>,
     ) -> AnyElement {
         let background = self.shell_transparent_color(palette.section_header);
-        if panel == NavItem::Connections {
+        if panel == NavItem::AiAssistant {
             conversation_panel_header_with_actions(
                 self.ai_header_presentation().conversation_title,
                 palette,
@@ -1035,7 +1035,7 @@ impl RiftTermApp {
     fn side_panel_meta(&self, _side: PanelSide, panel: NavItem) -> SharedString {
         match panel {
             NavItem::Connections => SharedString::from(""),
-            NavItem::Connections => SharedString::from(""),
+            NavItem::AiAssistant => SharedString::from(""),
             NavItem::ActiveSessions => SharedString::from(""),
             NavItem::Transfers => SharedString::from(""),
             NavItem::Processes => self
@@ -1174,7 +1174,7 @@ impl RiftTermApp {
                         .into_any_element()
                 })
             }
-            NavItem::Connections => {
+            NavItem::AiAssistant => {
                 let palette = self.theme_palette();
                 let ai_running = self.ai.chat_or_agent_is_running();
                 Some(
@@ -1575,7 +1575,7 @@ mod tests {
     impl Render for FloatingPanelFixture {
         fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
             let panel = self.app.update(cx, |app, cx| {
-                app.floating_side_panel(self.side, NavItem::Connections, window, cx)
+                app.floating_side_panel(self.side, NavItem::AiAssistant, window, cx)
                     .into_any_element()
             });
             div().size_full().child(
@@ -1603,7 +1603,7 @@ mod tests {
     impl Render for AiPanelHeaderFixture {
         fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
             let panel = self.app.update(cx, |app, cx| {
-                app.single_side_panel(self.side, NavItem::Connections, None, window, cx)
+                app.single_side_panel(self.side, NavItem::AiAssistant, None, window, cx)
             });
             div().size_full().child(
                 div()
@@ -1857,7 +1857,7 @@ mod tests {
             for width in [160., 200., 320., 600.] {
                 cx.update(|_, cx| {
                     app.update(cx, |app, cx| {
-                        app.toggle_floating_panel(NavItem::Connections, side, cx);
+                        app.toggle_floating_panel(NavItem::AiAssistant, side, cx);
                     });
                     fixture.update(cx, |fixture, cx| {
                         fixture.width = width;
@@ -1909,8 +1909,8 @@ mod tests {
     #[test]
     fn exclusive_panel_overlay_takes_precedence_over_stack_construction() {
         assert_eq!(
-            side_panel_stack_render_mode(Some(NavItem::Connections)),
-            SidePanelStackRenderMode::Overlay(NavItem::Connections)
+            side_panel_stack_render_mode(Some(NavItem::AiAssistant)),
+            SidePanelStackRenderMode::Overlay(NavItem::AiAssistant)
         );
         assert_eq!(
             side_panel_stack_render_mode(None),

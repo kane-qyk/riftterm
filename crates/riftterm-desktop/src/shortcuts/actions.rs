@@ -40,6 +40,7 @@ actions!(
         ZoomOut,
         ResetZoom,
         OpenSettings,
+        OpenChat,
         ShowAllCommands,
         RenameFile,
         CopySelectedConnections,

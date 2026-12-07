@@ -1216,6 +1216,9 @@ impl SettingsPanel {
                             app.ensure_appearance_font_options(cx);
                         }
                         app.focus_settings_tab(tab, cx);
+                        if tab == SettingsTab::AiAgents {
+                            app.refresh_ai_agents(cx);
+                        }
                     });
                 });
             }
@@ -1258,6 +1261,15 @@ impl SettingsPanel {
                 settings_nav_item(SettingsTab::Translation),
                 settings_nav_item(SettingsTab::RemoteMonitoring),
             ]),
+            NyaSettingsNavGroup::new("ai_group", t!("ai.title"), "icons/settings/ai.svg")
+                .accent(0xbc8cff)
+                .expanded(snapshot.group_is_expanded("ai_group"))
+                .items([
+                    settings_nav_item(SettingsTab::AiGeneral),
+                    settings_nav_item(SettingsTab::AiModels),
+                    settings_nav_item(SettingsTab::AiAgents),
+                    settings_nav_item(SettingsTab::AiRules),
+                ]),
             NyaSettingsNavGroup::standalone([
                 settings_nav_item(SettingsTab::Transfer),
                 settings_nav_item(SettingsTab::Security),
@@ -1283,10 +1295,10 @@ impl SettingsPanel {
                 .into_any_element(),
             SettingsTab::Search => self.terminal_search_settings_section(cx).into_any_element(),
             SettingsTab::Translation => self.translation_settings_section(cx).into_any_element(),
-            SettingsTab::AiGeneral => self.translation_settings_section(cx).into_any_element(),
-            SettingsTab::AiModels => self.transfer_settings_section(cx).into_any_element(),
-            SettingsTab::AiRules => self.security_settings_section(cx).into_any_element(),
-            SettingsTab::AiAgents => self.cloud_sync_settings_section(cx).into_any_element(),
+            SettingsTab::AiGeneral => self.ai_settings_section(cx).into_any_element(),
+            SettingsTab::AiModels => self.ai_models_settings_section(cx).into_any_element(),
+            SettingsTab::AiRules => self.ai_rules_settings_section(cx).into_any_element(),
+            SettingsTab::AiAgents => self.ai_agents_settings_section(cx).into_any_element(),
             SettingsTab::Transfer => self.transfer_settings_section(cx).into_any_element(),
             SettingsTab::Security => self.security_settings_section(cx).into_any_element(),
             SettingsTab::SyncBackup => self.cloud_sync_settings_section(cx).into_any_element(),
@@ -1467,6 +1479,10 @@ fn settings_tab_from_nav_id(id: &str) -> Option<SettingsTab> {
         "settings-tab-remote-monitoring" => Some(SettingsTab::RemoteMonitoring),
         "settings-tab-search" => Some(SettingsTab::Search),
         "settings-tab-translation" => Some(SettingsTab::Translation),
+        "settings-tab-ai-general" => Some(SettingsTab::AiGeneral),
+        "settings-tab-ai-models" => Some(SettingsTab::AiModels),
+        "settings-tab-ai-rules" => Some(SettingsTab::AiRules),
+        "settings-tab-ai-agents" => Some(SettingsTab::AiAgents),
         "settings-tab-transfer" => Some(SettingsTab::Transfer),
         "settings-tab-security" => Some(SettingsTab::Security),
         "settings-tab-sync-backup" => Some(SettingsTab::SyncBackup),

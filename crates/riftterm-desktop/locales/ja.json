@@ -761,6 +761,7 @@
   "app": {
     "newConnection": "新規接続",
     "noActiveSessions": "アクティブなセッションがありません",
+    "openChat": "AI アシスタントを開く",
     "showAllCommands": "クイックコマンドを開く",
     "switchTerminal": "コマンドパレットを開く"
   },
@@ -3428,6 +3429,7 @@
       "nextTab": "次のタブ",
       "nextTerminalGroup": "次のターミナルグループ",
       "previousTerminalGroup": "前のターミナルグループ",
+      "openChat": "AI アシスタントを開く",
       "openSettings": "設定を開く",
       "prevTab": "前のタブ",
       "quickSwitch": "コマンドパレットを開く",

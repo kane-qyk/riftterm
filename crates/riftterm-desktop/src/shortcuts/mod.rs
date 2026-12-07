@@ -53,6 +53,7 @@ pub(crate) enum ShortcutId {
     ZoomOut,
     ResetZoom,
     OpenSettings,
+    OpenChat,
     ShowAllCommands,
     RenameFile,
     CopySelectedConnections,
@@ -98,6 +99,7 @@ impl ShortcutId {
             Self::ZoomOut => "view.zoomOut",
             Self::ResetZoom => "view.resetZoom",
             Self::OpenSettings => "view.openSettings",
+            Self::OpenChat => "view.openChat",
             Self::ShowAllCommands => "view.showAllCommands",
             Self::RenameFile => "fileExplorer.rename",
             Self::CopySelectedConnections => "savedConnections.copySelected",
@@ -377,7 +379,7 @@ macro_rules! shortcut {
     };
 }
 
-pub(crate) const SHORTCUT_REGISTRY: [ShortcutDefinition; 40] = [
+pub(crate) const SHORTCUT_REGISTRY: [ShortcutDefinition; 41] = [
     shortcut!(
         TerminalCopy,
         Terminal,
@@ -775,6 +777,17 @@ pub(crate) const SHORTCUT_REGISTRY: [ShortcutDefinition; 40] = [
         "Opens Settings."
     ),
     shortcut!(
+        OpenChat,
+        View,
+        "settings.shortcutLabels.openChat",
+        Workspace,
+        ShortcutKind::Direct,
+        "ctrl+alt+i",
+        "meta+alt+i",
+        Supported,
+        "Focuses the AI panel."
+    ),
+    shortcut!(
         ShowAllCommands,
         View,
         "settings.shortcutLabels.showAllCommands",
@@ -1160,6 +1173,7 @@ fn binding_for_action(
         ShortcutId::ZoomOut => binding!(ZoomOut),
         ShortcutId::ResetZoom => binding!(ResetZoom),
         ShortcutId::OpenSettings => binding!(OpenSettings),
+        ShortcutId::OpenChat => binding!(OpenChat),
         ShortcutId::ShowAllCommands => binding!(ShowAllCommands),
         ShortcutId::RenameFile => binding!(RenameFile),
         ShortcutId::CopySelectedConnections => binding!(CopySelectedConnections),

@@ -761,6 +761,7 @@
   "app": {
     "newConnection": "新增連線",
     "noActiveSessions": "暫無活動工作階段",
+    "openChat": "開啟 AI 助理",
     "showAllCommands": "開啟快捷命令",
     "switchTerminal": "開啟命令面板"
   },
@@ -3428,6 +3429,7 @@
       "nextTab": "下一個標籤",
       "nextTerminalGroup": "下一個終端區域",
       "previousTerminalGroup": "上一個終端區域",
+      "openChat": "開啟 AI 助理",
       "openSettings": "開啟設定",
       "prevTab": "上一個標籤",
       "quickSwitch": "開啟命令面板",
