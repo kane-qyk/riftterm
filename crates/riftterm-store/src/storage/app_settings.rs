@@ -273,6 +273,11 @@ impl ConnectionStore {
                 &["terminal", "action_links_enabled"],
                 false,
             ),
+            terminal_action_links_insert_commands: json_bool(
+                &value,
+                &["terminal", "action_links_insert_commands"],
+                false,
+            ),
             terminal_action_links_matchers: load_action_links_matchers(&value),
             search_custom_engines: load_search_engines(&value),
             ui_remote_stats_interval: json_u32(&value, &["ui", "remote_stats_interval"], 3)
@@ -1458,6 +1463,11 @@ impl ConnectionStore {
             &mut value,
             &["terminal", "action_links_enabled"],
             serde_json::Value::Bool(settings.terminal_action_links_enabled),
+        );
+        set_nested_json_value(
+            &mut value,
+            &["terminal", "action_links_insert_commands"],
+            serde_json::Value::Bool(settings.terminal_action_links_insert_commands),
         );
         // Update only known keys so future matcher options survive older readers.
         for (key, enabled) in [

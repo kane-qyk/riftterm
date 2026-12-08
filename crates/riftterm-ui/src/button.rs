@@ -259,6 +259,7 @@ pub struct NyaIconButton {
     icon_path: SharedString,
     icon_size: Option<Pixels>,
     size: Option<Pixels>,
+    color: Option<Hsla>,
     disabled: bool,
     tooltip: Option<SharedString>,
     on_click: Option<NyaButtonClickHandler>,
@@ -271,6 +272,7 @@ impl NyaIconButton {
             icon_path: icon_path.into(),
             icon_size: None,
             size: None,
+            color: None,
             disabled: false,
             tooltip: None,
             on_click: None,
@@ -284,6 +286,11 @@ impl NyaIconButton {
 
     pub fn size(mut self, size: Pixels) -> Self {
         self.size = Some(size);
+        self
+    }
+
+    pub fn color(mut self, color: impl Into<Hsla>) -> Self {
+        self.color = Some(color.into());
         self
     }
 
@@ -319,6 +326,9 @@ impl RenderOnce for NyaIconButton {
         let mut button = Button::new(self.id).icon(icon).ghost().small();
         if let Some(size) = self.size {
             button = button.size(size).flex_none();
+        }
+        if let Some(color) = self.color {
+            button = button.text_color(color);
         }
         if let Some(tooltip) = self.tooltip {
             button = button.tooltip(tooltip);

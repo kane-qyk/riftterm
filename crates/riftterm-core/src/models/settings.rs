@@ -493,6 +493,11 @@ pub struct AppSettingsSummary {
     /// Detect clickable entities (IP/MAC/host:port/archive) in terminal output (Tauri action_links_enabled).
     #[serde(default)]
     pub terminal_action_links_enabled: bool,
+    /// Insert action-link command targets into the terminal input line instead
+    /// of submitting them immediately. Open, copy and paste actions are not
+    /// affected. Defaults off so existing click-to-run behavior is unchanged.
+    #[serde(default)]
+    pub terminal_action_links_insert_commands: bool,
     #[serde(default)]
     pub terminal_action_links_matchers: ActionLinksMatcherSettings,
     /// Online search engines for terminal selection context menu (Tauri search.custom_engines).
@@ -784,6 +789,7 @@ impl Default for AppSettingsSummary {
             terminal_zebra_stripes_enabled: default_terminal_zebra_stripes_enabled(),
             terminal_zebra_stripes_by_row: false,
             terminal_action_links_enabled: false,
+            terminal_action_links_insert_commands: false,
             terminal_action_links_matchers: ActionLinksMatcherSettings::default(),
             search_custom_engines: default_search_engines(),
             ui_remote_stats_interval: 3,
