@@ -71,6 +71,18 @@ struct WindtermSession {
         default
     )]
     identity_path: Option<String>,
+    #[serde(
+        deserialize_with = "default_field",
+        rename = "process.arguments",
+        default
+    )]
+    process_arguments: Option<String>,
+    #[serde(
+        deserialize_with = "default_field",
+        rename = "process.workingDirectory",
+        default
+    )]
+    working_directory: Option<String>,
 }
 
 /// One entry of WindTerm's `onekeys.config`: a reusable one-key login account.
@@ -529,6 +541,23 @@ fn parse_content_full(
             skipped_sessions += 1;
             continue;
         };
+        // WindTerm models local terminals as `Shell` sessions whose `target` is
+        // the shell executable and whose `process.*` fields carry the command
+        // line and working directory.
+        if entry.protocol.eq_ignore_ascii_case("Shell") {
+            match local_shell_connection(&entry) {
+                Some(connection) => {
+                    if let Some(path) = connection.group_path.clone()
+                        && !prepared.groups.contains(&path)
+                    {
+                        prepared.groups.push(path);
+                    }
+                    prepared.connections.push(connection);
+                }
+                None => skipped_sessions += 1,
+            }
+            continue;
+        }
         if !entry.protocol.eq_ignore_ascii_case("SSH") {
             skipped_sessions += 1;
             continue;
@@ -652,14 +681,7 @@ fn parse_content_full(
                 (username, auth)
             }
         };
-        let group_path = entry.group.as_deref().and_then(|group| {
-            let segments: Vec<_> = group
-                .split('>')
-                .filter_map(|part| normalized(Some(part)))
-                .map(str::to_owned)
-                .collect();
-            (!segments.is_empty()).then_some(segments)
-        });
+        let group_path = windterm_group_path(entry.group.as_deref());
         if let Some(path) = &group_path
             && !prepared.groups.contains(path)
         {
@@ -702,6 +724,58 @@ fn parse_content_full(
         missing_one_keys,
         unlinked_sessions,
     })
+}
+
+/// Convert a WindTerm `Shell` session into a RiftTerm local terminal.
+///
+/// `session.target` is the shell executable, `process.arguments` the raw
+/// command line and `process.workingDirectory` the start directory. WindTerm
+/// placeholders are resolved where RiftTerm has an equivalent (`${HomeDir}`);
+/// `session.target` may be empty, which selects RiftTerm's default shell.
+fn local_shell_connection(entry: &WindtermSession) -> Option<PreparedSessionConnection> {
+    let target = normalized(Some(entry.target.as_str()));
+    let name = normalized(entry.label.as_deref()).or(target)?;
+    Some(PreparedSessionConnection {
+        saved: None,
+        name: name.to_owned(),
+        config: ConnectionType::LocalTerminal {
+            shell_path: target.map(expand_windterm_variables).unwrap_or_default(),
+            shell_args: normalized(entry.process_arguments.as_deref())
+                .map(expand_windterm_variables)
+                .unwrap_or_default(),
+            working_dir: normalized(entry.working_directory.as_deref())
+                .map(expand_windterm_variables),
+            ai_execution_profile: AiExecutionProfile::Auto,
+            encoding: String::new(),
+            dynamic_tab_title: false,
+        },
+        group_path: windterm_group_path(entry.group.as_deref()),
+        description: normalized(entry.description.as_deref()).map(str::to_owned),
+        sort_order: 0,
+        icon: normalized(entry.icon.as_deref()).map(str::to_owned),
+        auth: None,
+    })
+}
+
+fn windterm_group_path(group: Option<&str>) -> Option<Vec<String>> {
+    let segments: Vec<_> = group?
+        .split('>')
+        .filter_map(|part| normalized(Some(part)))
+        .map(str::to_owned)
+        .collect();
+    (!segments.is_empty()).then_some(segments)
+}
+
+/// Resolve WindTerm's home placeholders. Other WindTerm variables such as
+/// `${AppDir}` point at the WindTerm installation and are kept verbatim.
+fn expand_windterm_variables(value: &str) -> String {
+    let Some(home) = dirs::home_dir() else {
+        return value.to_owned();
+    };
+    let home = home.to_string_lossy();
+    value
+        .replace("$(HomeDir)", &home)
+        .replace("${HomeDir}", &home)
 }
 
 struct ParsedOneKeyConfig {

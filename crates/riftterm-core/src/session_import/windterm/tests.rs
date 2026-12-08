@@ -270,6 +270,119 @@ fn oversized_profile_and_key_files_are_rejected_without_losing_connections() {
     );
 }
 
+// Real WindTerm shape: local shell sessions use protocol "Shell", a command in
+// `session.target`, and `process.*` fields instead of host/port.
+const SAMPLE_SESSIONS: &str = r#"[
+    {
+        "process.arguments" : "/s /k \"${AppDir}/vendors/clink/clink_x64.exe\" inject",
+        "process.workingDirectory" : "${HomeDir}",
+        "session.group" : "Shell sessions",
+        "session.icon" : "session::cmd",
+        "session.label" : "cmd",
+        "session.protocol" : "Shell",
+        "session.system" : "cmd",
+        "session.target" : "C:/Windows/system32/cmd.exe",
+        "session.uuid" : "d103cfa4-52cd-45b8-a3e0-c86146ec23f7"
+    },
+    {
+        "process.workingDirectory" : "${HomeDir}",
+        "session.group" : "Shell sessions",
+        "session.icon" : "session::powershell",
+        "session.label" : "powershell",
+        "session.protocol" : "Shell",
+        "session.system" : "powershell",
+        "session.target" : "C:/Windows/system32/WindowsPowerShell/v1.0/powershell.exe",
+        "session.uuid" : "7826ad2d-c51b-43c7-b14a-ec952daff40d"
+    },
+    {
+        "process.arguments" : "--login -i",
+        "process.workingDirectory" : "${HomeDir}",
+        "session.group" : "Shell sessions",
+        "session.icon" : "session::gitbash",
+        "session.label" : "gitbash",
+        "session.protocol" : "Shell",
+        "session.system" : "linux",
+        "session.target" : "C:/Program Files/Git/bin/bash.exe",
+        "session.uuid" : "4b1ed317-0284-4dec-8ed5-6e702bac8973"
+    },
+    {
+        "session.icon" : "session::square-forestgreen",
+        "session.port" : 22,
+        "session.protocol" : "SSH",
+        "session.target" : "10.11.1.193",
+        "session.uuid" : "109515ed-5cf0-4397-8349-dfb436c8b1cd",
+        "ssh.sftp" : false
+    }
+]"#;
+
+fn sample_profile(root: &TestTempDir) -> PathBuf {
+    fs::create_dir_all(root.join("terminal")).unwrap();
+    fs::write(
+        root.join("user.config"),
+        serde_json::json!({
+            "application.fingerprint": "fingerprint-1", "application.masterPassword": false,
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let path = root.join("terminal/user.sessions");
+    fs::write(&path, SAMPLE_SESSIONS).unwrap();
+    path
+}
+
+#[test]
+fn shell_sessions_import_as_local_terminals_with_arguments_and_expanded_home() {
+    let dir = TestTempDir::new("riftterm-windterm-shell");
+    let path = sample_profile(&dir);
+    let prepared = prepare_session_import(&path).unwrap();
+
+    assert_eq!(prepared.connections.len(), 4);
+    assert!(prepared.notices.is_empty());
+    let home = dirs::home_dir().unwrap().to_string_lossy().into_owned();
+    let names = prepared
+        .connections
+        .iter()
+        .map(|connection| connection.name.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(names, ["cmd", "powershell", "gitbash", "10.11.1.193"]);
+    assert_eq!(
+        prepared.connections[0].group_path.as_deref(),
+        Some(["Shell sessions".to_string()].as_slice())
+    );
+    for connection in &prepared.connections[..3] {
+        assert!(connection.auth.is_none());
+    }
+    assert!(
+        matches!(
+            &prepared.connections[0].config,
+            ConnectionType::LocalTerminal { shell_path, shell_args, working_dir, .. }
+                if shell_path == "C:/Windows/system32/cmd.exe"
+                    && shell_args.contains("/s /k")
+                    && shell_args.contains("clink_x64.exe")
+                    && working_dir.as_deref() == Some(home.as_str())
+        ),
+        "cmd shell session must keep its command line and resolved home directory"
+    );
+    assert!(matches!(
+        &prepared.connections[1].config,
+        ConnectionType::LocalTerminal { shell_path, shell_args, working_dir, .. }
+            if shell_path == "C:/Windows/system32/WindowsPowerShell/v1.0/powershell.exe"
+                && shell_args.is_empty()
+                && working_dir.as_deref() == Some(home.as_str())
+    ));
+    assert!(matches!(
+        &prepared.connections[2].config,
+        ConnectionType::LocalTerminal { shell_path, shell_args, working_dir, .. }
+            if shell_path == "C:/Program Files/Git/bin/bash.exe"
+                && shell_args == "--login -i"
+                && working_dir.as_deref() == Some(home.as_str())
+    ));
+    assert!(matches!(
+        &prepared.connections[3].config,
+        ConnectionType::Ssh { host, port: 22, .. } if host == "10.11.1.193"
+    ));
+}
+
 #[test]
 fn invalid_ports_and_non_ssh_sessions_are_skipped_without_truncation() {
     let mut entries =
