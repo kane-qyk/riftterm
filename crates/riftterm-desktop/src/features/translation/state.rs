@@ -1,5 +1,7 @@
 //! Authoritative transient state for translation settings and jobs.
 
+use std::collections::HashMap;
+
 use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
 
 use rust_i18n::t;
@@ -46,6 +48,59 @@ impl TranslateJobRequest {
     }
 }
 
+/// Connection-test outcome for one translation provider, projected into the
+/// settings panel. Provider errors are dropped before reaching this state, so
+/// response bodies or signed request URLs can never surface in the UI.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(in crate::features) enum TranslationTestStatus {
+    #[default]
+    Untested,
+    Testing,
+    Success,
+    Failed,
+}
+
+/// Identifies one admitted connection test. `revision` mirrors the provider's
+/// invalidation counter, so a result settling after the inputs it tested were
+/// edited is discarded instead of overwriting the fresh `Untested`.
+#[derive(Clone, PartialEq)]
+pub(super) struct TranslationTestToken {
+    provider: String,
+    revision: u64,
+    request: u64,
+}
+
+/// Providers with a connection-test card in the settings panel. These are the
+/// ids `translate_text` dispatches on, kept in sync with the cards in
+/// `pages/settings/translation.rs`.
+const TRANSLATION_TEST_PROVIDERS: [&str; 6] =
+    ["google", "microsoft", "deepl", "baidu", "ali", "youdao"];
+
+fn translation_provider_configured(provider: &str, settings: &TranslationSettings) -> bool {
+    match provider {
+        "deepl" => !settings.deepl_api_key.trim().is_empty(),
+        "baidu" => {
+            !settings.baidu_app_id.trim().is_empty() && !settings.baidu_app_key.trim().is_empty()
+        }
+        "ali" => !settings.ali_app_id.trim().is_empty() && !settings.ali_app_key.trim().is_empty(),
+        "youdao" => {
+            !settings.youdao_app_id.trim().is_empty() && !settings.youdao_app_key.trim().is_empty()
+        }
+        // Google and Microsoft need no credentials.
+        _ => true,
+    }
+}
+
+fn field_connection_test_provider(field: TranslateInputField) -> Option<&'static str> {
+    match field {
+        TranslateInputField::DeeplApiKey => Some("deepl"),
+        TranslateInputField::BaiduAppId | TranslateInputField::BaiduAppKey => Some("baidu"),
+        TranslateInputField::AliAppId | TranslateInputField::AliAppKey => Some("ali"),
+        TranslateInputField::YoudaoAppId | TranslateInputField::YoudaoAppKey => Some("youdao"),
+        TranslateInputField::TargetLanguage | TranslateInputField::Text => None,
+    }
+}
+
 pub(in crate::features) struct TranslationFeatureState {
     dialog: Option<TranslationDialogState>,
     tx: UnboundedSender<TranslateJobResult>,
@@ -64,6 +119,14 @@ pub(in crate::features) struct TranslationFeatureState {
     persistence_in_flight: Option<u64>,
     persistence_pending: Option<TranslationSettings>,
     persistence_dirty: bool,
+    connection_tests: HashMap<String, TranslationTestStatus>,
+    /// Per-provider invalidation counters, bumped when a provider's inputs or
+    /// the target language change, so stale test results are dropped on arrival.
+    test_revisions: HashMap<String, u64>,
+    next_test_request: u64,
+    /// The single admitted test, retained until its worker settles so edits
+    /// cannot admit an unbounded succession of concurrent HTTP requests.
+    test_in_flight: Option<TranslationTestToken>,
 }
 
 pub(super) struct TranslationPersistenceCompletion {
@@ -105,6 +168,10 @@ impl TranslationFeatureState {
             persistence_in_flight: None,
             persistence_pending: None,
             persistence_dirty: false,
+            connection_tests: HashMap::new(),
+            test_revisions: HashMap::new(),
+            next_test_request: 0,
+            test_in_flight: None,
         }
     }
 
@@ -197,12 +264,16 @@ impl TranslationFeatureState {
         settings: TranslationSettings,
         secret_draft: TranslationSecretDraft,
     ) {
+        self.invalidate_all_connection_tests();
         self.settings = settings;
         self.secret_draft = secret_draft;
     }
 
     pub(in crate::features) fn select_target_language(&mut self, language: &str) {
-        self.settings.target_language = language.to_string();
+        if self.settings.target_language != language {
+            self.invalidate_all_connection_tests();
+            self.settings.target_language = language.to_string();
+        }
     }
 
     pub(super) fn settings_staged(&mut self, settings: TranslationSettings) {
@@ -266,7 +337,82 @@ impl TranslationFeatureState {
         self.persistence_dirty
     }
 
+    /// Admit one connection test for `provider`, snapshotting the pending
+    /// settings (including unsaved secret drafts) for the worker.
+    pub(super) fn begin_connection_test(
+        &mut self,
+        provider: &str,
+    ) -> Option<(TranslationTestToken, TranslationSettings)> {
+        let settings = self.pending_settings();
+        if self.test_in_flight.is_some()
+            || !TRANSLATION_TEST_PROVIDERS.contains(&provider)
+            || !translation_provider_configured(provider, &settings)
+        {
+            return None;
+        }
+        self.next_test_request += 1;
+        let token = TranslationTestToken {
+            provider: provider.to_string(),
+            revision: self.test_revisions.get(provider).copied().unwrap_or(0),
+            request: self.next_test_request,
+        };
+        self.test_in_flight = Some(token.clone());
+        self.connection_tests
+            .insert(token.provider.clone(), TranslationTestStatus::Testing);
+        Some((token, settings))
+    }
+
+    /// Settle one admitted test. Results from tests invalidated while running,
+    /// or duplicate completions, are dropped.
+    pub(super) fn finish_connection_test(&mut self, token: TranslationTestToken, succeeded: bool) {
+        if self.test_in_flight.as_ref() != Some(&token) {
+            return;
+        }
+        self.test_in_flight = None;
+        if self
+            .test_revisions
+            .get(&token.provider)
+            .copied()
+            .unwrap_or(0)
+            == token.revision
+        {
+            self.connection_tests.insert(
+                token.provider,
+                if succeeded {
+                    TranslationTestStatus::Success
+                } else {
+                    TranslationTestStatus::Failed
+                },
+            );
+        }
+    }
+
+    pub(in crate::features) fn connection_test_running(&self) -> bool {
+        self.test_in_flight.is_some()
+    }
+
+    pub(in crate::features) fn connection_tests_snapshot(
+        &self,
+    ) -> HashMap<String, TranslationTestStatus> {
+        self.connection_tests.clone()
+    }
+
+    fn invalidate_connection_test(&mut self, provider: &str) {
+        *self.test_revisions.entry(provider.to_string()).or_insert(0) += 1;
+        self.connection_tests
+            .insert(provider.to_string(), TranslationTestStatus::Untested);
+    }
+
+    fn invalidate_all_connection_tests(&mut self) {
+        for provider in TRANSLATION_TEST_PROVIDERS {
+            self.invalidate_connection_test(provider);
+        }
+    }
+
     pub(super) fn clear_secret(&mut self, provider: &str) {
+        if TRANSLATION_TEST_PROVIDERS.contains(&provider) {
+            self.invalidate_connection_test(provider);
+        }
         match provider {
             "deepl" => {
                 self.settings.deepl_api_key.expose_secret_mut().clear();
@@ -290,6 +436,11 @@ impl TranslationFeatureState {
     }
 
     pub(super) fn edit_input(&mut self, field: TranslateInputField, text: String) {
+        if field == TranslateInputField::TargetLanguage {
+            self.invalidate_all_connection_tests();
+        } else if let Some(provider) = field_connection_test_provider(field) {
+            self.invalidate_connection_test(provider);
+        }
         self.focused_field = field;
         *self.input_value_mut() = text;
         self.status = if field.is_settings_field() {
@@ -377,7 +528,9 @@ mod tests {
 
     use crate::models::TranslateInputField;
 
-    use super::{TranslateJobResult, TranslationFeatureState, TranslationSecretDraft};
+    use super::{
+        TranslateJobResult, TranslationFeatureState, TranslationSecretDraft, TranslationTestStatus,
+    };
 
     #[test]
     fn translation_state_owns_job_channel_and_loaded_settings() {
@@ -557,5 +710,86 @@ mod tests {
         assert_eq!(state.status(), "copied");
         assert!(state.close_dialog());
         assert!(!state.close_dialog());
+    }
+
+    #[test]
+    fn translation_connection_test_admits_one_request_and_tracks_status() {
+        let mut state = TranslationFeatureState::new(TranslationSettings::default());
+        let (token, settings) = state
+            .begin_connection_test("google")
+            .expect("google needs no credentials");
+        assert_eq!(settings.target_language, "zh-CN");
+        assert_eq!(
+            state.connection_tests_snapshot()["google"],
+            TranslationTestStatus::Testing
+        );
+        assert!(state.connection_test_running());
+        assert!(
+            state.begin_connection_test("microsoft").is_none(),
+            "a second test cannot start while one is in flight"
+        );
+
+        state.finish_connection_test(token, true);
+        assert!(!state.connection_test_running());
+        assert_eq!(
+            state.connection_tests_snapshot()["google"],
+            TranslationTestStatus::Success
+        );
+    }
+
+    #[test]
+    fn translation_connection_test_requires_known_provider_and_credentials() {
+        let mut state = TranslationFeatureState::new(TranslationSettings::default());
+        assert!(state.begin_connection_test("deepl").is_none());
+        assert!(state.begin_connection_test("not-a-provider").is_none());
+
+        state.replace_settings(
+            TranslationSettings {
+                deepl_api_key: "key".to_string().into(),
+                ..TranslationSettings::default()
+            },
+            TranslationSecretDraft::default(),
+        );
+        assert!(state.begin_connection_test("deepl").is_some());
+    }
+
+    #[test]
+    fn translation_connection_test_edits_invalidate_stale_results() {
+        let mut state = TranslationFeatureState::new(TranslationSettings::default());
+        let (token, _) = state
+            .begin_connection_test("google")
+            .expect("google is configured");
+        // A language change while the test runs invalidates its pending result.
+        state.select_target_language("ja");
+        state.finish_connection_test(token, true);
+        assert_eq!(
+            state.connection_tests_snapshot()["google"],
+            TranslationTestStatus::Untested
+        );
+
+        let (retry, _) = state
+            .begin_connection_test("google")
+            .expect("retry after invalidation");
+        state.finish_connection_test(retry, false);
+        assert_eq!(
+            state.connection_tests_snapshot()["google"],
+            TranslationTestStatus::Failed
+        );
+        // Unrelated edits keep the settled outcome; another provider's
+        // credential edit resets only that provider.
+        state.edit_input(TranslateInputField::Text, "hello".to_string());
+        assert_eq!(
+            state.connection_tests_snapshot()["google"],
+            TranslationTestStatus::Failed
+        );
+        state.edit_input(TranslateInputField::DeeplApiKey, "key".to_string());
+        assert_eq!(
+            state.connection_tests_snapshot()["google"],
+            TranslationTestStatus::Failed
+        );
+        assert_eq!(
+            state.connection_tests_snapshot()["deepl"],
+            TranslationTestStatus::Untested
+        );
     }
 }

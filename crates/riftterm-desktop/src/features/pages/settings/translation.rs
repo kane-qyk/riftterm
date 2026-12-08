@@ -4,6 +4,7 @@ use gpui::{AnyElement, Context, FontWeight, IntoElement, SharedString, div, prel
 use riftterm_ui::NyaSelectOption;
 
 use crate::features::pages::settings::panel::SettingsPanel;
+use crate::features::translation::TranslationTestStatus;
 use crate::models::TranslateInputField;
 use crate::widgets::{small_button, status_pill};
 
@@ -102,6 +103,7 @@ impl SettingsPanel {
                         no_key_label.clone(),
                         true,
                         true,
+                        self.translation_test_control("google", true, cx),
                         div(),
                     ))
                     .child(translation_provider_card(
@@ -110,6 +112,7 @@ impl SettingsPanel {
                         no_key_label,
                         true,
                         true,
+                        self.translation_test_control("microsoft", true, cx),
                         div(),
                     ))
                     .child(translation_provider_card(
@@ -122,6 +125,7 @@ impl SettingsPanel {
                         },
                         deepl_configured,
                         false,
+                        self.translation_test_control("deepl", deepl_configured, cx),
                         div()
                             .flex()
                             .flex_col()
@@ -152,6 +156,7 @@ impl SettingsPanel {
                         },
                         baidu_configured,
                         false,
+                        self.translation_test_control("baidu", baidu_configured, cx),
                         div()
                             .flex()
                             .flex_col()
@@ -195,6 +200,7 @@ impl SettingsPanel {
                         },
                         ali_configured,
                         false,
+                        self.translation_test_control("ali", ali_configured, cx),
                         div()
                             .flex()
                             .flex_col()
@@ -238,6 +244,7 @@ impl SettingsPanel {
                         },
                         youdao_configured,
                         false,
+                        self.translation_test_control("youdao", youdao_configured, cx),
                         div()
                             .flex()
                             .flex_col()
@@ -273,6 +280,61 @@ impl SettingsPanel {
                     )),
             ))
     }
+
+    /// The per-provider connection-test control: the settled outcome
+    /// (Testing/Success/Failed) plus the button admitting another test.
+    /// Dimmed while any test is in flight or the provider lacks credentials;
+    /// `begin_connection_test` re-checks both, so this is advisory only.
+    fn translation_test_control(
+        &mut self,
+        provider: &'static str,
+        configured: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let palette = self.theme_palette();
+        let status = self
+            .translation
+            .tests
+            .get(provider)
+            .copied()
+            .unwrap_or_default();
+        let disabled = self.translation.test_running || !configured;
+        let outcome = match status {
+            TranslationTestStatus::Testing => Some((
+                t!("translationPreferences.testing").to_string(),
+                palette.text_muted,
+            )),
+            TranslationTestStatus::Success => Some((
+                t!("translationPreferences.testSuccess").to_string(),
+                palette.success,
+            )),
+            TranslationTestStatus::Failed => Some((
+                t!("translationPreferences.testFailed").to_string(),
+                palette.warning,
+            )),
+            TranslationTestStatus::Untested => None,
+        };
+        div()
+            .flex()
+            .items_center()
+            .gap_2()
+            .when_some(outcome, |this, (label, color)| {
+                this.child(div().text_xs().text_color(rgb(color)).child(label))
+            })
+            .child(
+                div()
+                    .when(disabled, |this| this.opacity(0.45))
+                    .child(small_button(
+                        palette,
+                        format!("translation-test-{provider}"),
+                        t!("translationPreferences.testConnection"),
+                        cx.listener(move |this, _, _, cx| {
+                            this.test_translation_connection(provider, cx);
+                        }),
+                    )),
+            )
+            .into_any_element()
+    }
 }
 
 fn translation_provider_card(
@@ -281,6 +343,7 @@ fn translation_provider_card(
     status_label: impl Into<SharedString>,
     ok: bool,
     free: bool,
+    test_control: impl IntoElement,
     body: impl IntoElement,
 ) -> impl IntoElement {
     let title: SharedString = title.into();
@@ -314,7 +377,14 @@ fn translation_provider_card(
                         .text_color(rgb(palette.text))
                         .child(title),
                 )
-                .child(status_pill(status_label, rgb(fg), rgb(bg))),
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap_2()
+                        .child(test_control)
+                        .child(status_pill(status_label, rgb(fg), rgb(bg))),
+                ),
         )
         .when(!free, |this| this.child(body))
 }

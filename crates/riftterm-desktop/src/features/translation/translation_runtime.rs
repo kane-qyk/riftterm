@@ -15,6 +15,45 @@ use crate::widgets::small_button;
 use super::state::TranslateJobResult;
 
 impl RiftTermApp {
+    /// Run one provider connection test requested from the settings panel.
+    /// The worker result is reduced to success/failure here: provider errors
+    /// can carry response bodies or signed request URLs and must not reach
+    /// the UI projection.
+    pub(in crate::features) fn test_translation_connection(
+        &mut self,
+        provider: &'static str,
+        cx: &mut Context<Self>,
+    ) {
+        let Some((token, settings)) = self.translation.begin_connection_test(provider) else {
+            return;
+        };
+        let provider = provider.to_string();
+        let task = self
+            .blocking_jobs
+            .submit_task("translation-connection-test", move |_| {
+                translate_text(&provider, "Hello", &settings.target_language, &settings).is_ok()
+            });
+        self.request_settings_panel_refresh(cx);
+        match task {
+            Ok(task) => {
+                cx.spawn(async move |this, cx| {
+                    let succeeded = matches!(task.await, Ok(true));
+                    let _ = this.update(cx, |app, cx| {
+                        app.translation.finish_connection_test(token, succeeded);
+                        app.request_settings_panel_refresh(cx);
+                        cx.notify();
+                    });
+                })
+                .detach();
+            }
+            Err(_) => {
+                self.translation.finish_connection_test(token, false);
+                self.request_settings_panel_refresh(cx);
+            }
+        }
+        cx.notify();
+    }
+
     pub(in crate::features) fn run_translation(
         &mut self,
         _window: &mut Window,
