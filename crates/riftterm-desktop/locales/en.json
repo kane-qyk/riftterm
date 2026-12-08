@@ -2469,6 +2469,9 @@
     "deleteFolderConfirm": "Delete folder '%{name}' and all contents?",
     "description": "Description",
     "edit": "Edit",
+    "fileManagerConnectionUnavailable": "This saved connection is no longer available.",
+    "fileManagerRequiresSsh": "Opening the file manager requires an SSH connection.",
+    "fileManagerSftpDisabled": "SFTP is disabled for this SSH connection.",
     "expandAllFolders": "Expand All Folders",
     "filter": "Filter...",
     "folderName": "Folder",
@@ -2502,6 +2505,8 @@
     "notSet": "Not set",
     "openAllConnections": "Open All",
     "openAllConnectionsConfirm": "Open all %{count} connections in folder '%{name}'?",
+    "openFileManager": "Open File Manager",
+    "openFileManagerSftpDisabled": "Open File Manager (SFTP disabled)",
     "parity": "Parity",
     "port": "Port",
     "rename": "Rename",
@@ -2838,6 +2843,8 @@
     "shortcutConflictMessage": "Shortcut conflicts with %{shortcut}",
     "actionLinks": "Action Links",
     "actionLinksDesc": "Recognize IP, MAC, archive, host:port and URL patterns in terminal output. Ctrl/Cmd+Click performs the default action. Alt+Click shows all actions.",
+    "actionLinksInsertCommands": "Insert commands into terminal",
+    "actionLinksInsertCommandsDesc": "Ctrl/Cmd+click and command items in the action menu insert the command into the terminal input line instead of running it. Open, copy and paste actions are unchanged.",
     "actionLinksMatcherArchive": "Archive File",
     "actionLinksMatcherArchiveDesc": "extract, list contents",
     "actionLinksMatcherHostPort": "Host:Port",
@@ -4158,6 +4165,12 @@
     "title": "Translate",
     "translatedText": "Result",
     "youdao": "Youdao"
+  },
+  "translationPreferences": {
+    "testConnection": "Test connection",
+    "testFailed": "Test failed",
+    "testSuccess": "Test succeeded",
+    "testing": "Testing…"
   },
   "remoteDesktop": {
     "vncServerKeyVerify": "Verify VNC server public key",
