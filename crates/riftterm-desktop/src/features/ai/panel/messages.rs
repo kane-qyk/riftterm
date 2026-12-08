@@ -2,12 +2,12 @@ use riftterm_ui::notification::{NyaNotificationKind, NyaNotificationWindowExt as
 use std::collections::HashSet;
 
 use gpui::{
-    AnyElement, App, ClickEvent, ClipboardItem, Context, FontWeight, IntoElement, SharedString,
-    Window, div, prelude::*, px, relative, rgb,
+    AnyElement, App, ClickEvent, ClipboardItem, Context, FontWeight, IntoElement, RenderOnce,
+    SharedString, Window, div, prelude::*, px, relative, rgb,
 };
 use riftterm_core::ai::{AiAgentStepStatus, AiCommandCard, AiMessage, AiMessageRole, RiskLevel};
 use riftterm_ui::chat::{NyaDisclosure, NyaShimmerText, running_indicator};
-use riftterm_ui::{NyaButton, NyaButtonVariant};
+use riftterm_ui::{NyaButton, NyaButtonVariant, NyaIconButton};
 use rust_i18n::t;
 
 use crate::features::ai::is_agent_command_card;
@@ -17,8 +17,10 @@ use crate::features::ai::panel::tool_call::{AiToolCallView, tool_call_title};
 use crate::features::ai::panel::transcript::AiTranscriptRow;
 use crate::features::ai::panel::{AiAgentStepPresentation, AiPanel, AiPanelSnapshot};
 use crate::features::ai::presentation::{AiAgentStepKind, AiCommandPhase, AiResponsePhase};
+use crate::features::formatting::format_ai_message_time;
 use crate::features::runtime_jobs::AiAgentStepView;
 use crate::features::shell::gpui_code_font_family;
+use crate::theme::ThemePalette;
 
 pub(super) fn localized_risk(risk: Option<&RiskLevel>) -> String {
     t!(match risk {
@@ -29,6 +31,97 @@ pub(super) fn localized_risk(risk: Option<&RiskLevel>) -> String {
         None => "ai.riskUnrated",
     })
     .to_string()
+}
+
+fn message_footer(
+    id: &str,
+    text: &str,
+    timestamp: Option<String>,
+    palette: ThemePalette,
+) -> AnyElement {
+    MessageFooter {
+        id: id.into(),
+        text: text.into(),
+        timestamp,
+        palette,
+    }
+    .into_any_element()
+}
+
+#[derive(IntoElement)]
+struct MessageFooter {
+    id: String,
+    text: String,
+    timestamp: Option<String>,
+    palette: ThemePalette,
+}
+
+impl RenderOnce for MessageFooter {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let footer_id = SharedString::from(format!("ai-message-footer-{}", self.id));
+        let focus_handle = window
+            .use_keyed_state(footer_id.clone(), cx, |_, cx| {
+                cx.focus_handle().tab_stop(false)
+            })
+            .read(cx)
+            .clone();
+        let focused =
+            window.last_input_was_keyboard() && focus_handle.contains_focused(window, cx);
+        div()
+            .id(footer_id)
+            .track_focus(&focus_handle)
+            // Reserve the footer's space and keep keyboard copy reachable while hidden.
+            .when(!focused, |row| row.opacity(0.))
+            .group_hover(format!("ai-message-hover-{}", self.id), |style| {
+                style.opacity(1.)
+            })
+            .flex()
+            .items_center()
+            .justify_end()
+            .gap_2()
+            .when_some(self.timestamp, |row, timestamp| {
+                row.child(
+                    div()
+                        .relative()
+                        // A glyph's optical center sits above its line-box center,
+                        // so nudge it down to meet the icon's middle.
+                        .top(px(2.))
+                        .text_size(px(10.))
+                        // Match the 20px copy button height so the glyphs share
+                        // its vertical center instead of hanging near the top.
+                        .line_height(px(20.))
+                        // Main text at reduced alpha: a middle step between the
+                        // theme's muted and dimmed tiers that follows the theme.
+                        .text_color(rgb(self.palette.text).opacity(0.8))
+                        .child(timestamp),
+                )
+            })
+            .child(copy_message_button(&self.id, &self.text, self.palette))
+    }
+}
+
+fn copy_message_button(id: &str, text: &str, palette: ThemePalette) -> AnyElement {
+    let content = text.to_string();
+    let selector = format!("ai-copy-{id}");
+    div()
+        .debug_selector(move || selector.clone())
+        .child(
+            NyaIconButton::new(format!("ai-copy-{id}"), "icons/copy.svg")
+                .icon_size(px(12.))
+                .size(px(20.))
+                .color(rgb(palette.text).opacity(0.8))
+                .tooltip(t!("ai.copy"))
+                .on_click(move |_, window, cx| {
+                    cx.write_to_clipboard(ClipboardItem::new_string(content.clone()));
+                    window.notify_operation(
+                        "copy-ai-message",
+                        NyaNotificationKind::Success,
+                        t!("common.copied").to_string(),
+                        cx,
+                    );
+                }),
+        )
+        .into_any_element()
 }
 
 impl AiPanelSnapshot {
@@ -384,6 +477,7 @@ impl AiPanel {
     ) -> AnyElement {
         let palette = snapshot.chrome.palette;
         let is_user = message.role == AiMessageRole::User;
+        let hover_group = SharedString::from(format!("ai-message-hover-{}", message.id));
         let streaming = snapshot.streaming_assistant_id.as_deref() == Some(message.id.as_str());
         let thinking = streaming
             && snapshot.message_steps(&message.id).next().is_none()
@@ -406,7 +500,7 @@ impl AiPanel {
                 move || format!("ai-message-{id}")
             })
             .min_w_0()
-            .when(!is_user, |body| body.w_full())
+            .when(!is_user, |body| body.w_full().group(hover_group.clone()))
             .flex()
             .flex_col()
             .gap_2()
@@ -525,7 +619,8 @@ impl AiPanel {
             && message.command_cards.iter().all(|card| {
                 !card.explanation.trim().is_empty() && card.explanation.trim() == display.trim()
             });
-        if !reasoning_only && !display.is_empty() && !duplicate_explanation {
+        let show_answer = !reasoning_only && !display.is_empty() && !duplicate_explanation;
+        if show_answer {
             body = body.child(if is_user {
                 self.selectable_text(TextOwner::Message(message.id.clone()), "answer", false, cx)
             } else {
@@ -559,18 +654,35 @@ impl AiPanel {
         for step in snapshot.message_steps(&message.id) {
             body = body.child(self.ai_agent_step_card_inner(snapshot, step.clone(), activity, cx));
         }
+        let footer = (!activity && show_answer).then(|| {
+            message_footer(
+                &message.id,
+                display,
+                format_ai_message_time(&message.created_at),
+                palette,
+            )
+        });
         if is_user {
             // The transcript already leaves 8px under every row. A user bubble
             // needs a little more air so it separates from the turns around it.
-            return div()
+            let mut row = div()
+                .group(hover_group)
                 .w_full()
                 .min_w_0()
                 .pt(px(6.))
                 .pb(px(6.))
                 .flex()
-                .justify_end()
-                .child(body)
-                .into_any_element();
+                .flex_col()
+                .items_end()
+                .gap_1()
+                .child(body);
+            if let Some(footer) = footer {
+                row = row.child(footer);
+            }
+            return row.into_any_element();
+        }
+        if let Some(footer) = footer {
+            body = body.child(footer);
         }
         body.into_any_element()
     }
