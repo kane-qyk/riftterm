@@ -1,7 +1,7 @@
 use rust_i18n::t;
 
 use gpui::Context;
-use riftterm_core::SavedConnection;
+use riftterm_core::{ConnectionType, SavedConnection};
 use riftterm_ui::{NyaDialogWindowExt as _, NyaMenuItem};
 
 use crate::features::RiftTermApp;
@@ -118,12 +118,35 @@ impl RiftTermApp {
         let rename_id = connection_id.clone();
         let move_items = self.connection_move_to_group_menu_items(target_ids.clone(), cx);
 
-        vec![
+        let mut items = vec![
             NyaMenuItem::action(connect_label)
                 .icon("icons/conn/connect.svg")
                 .on_click(cx.listener(move |this, _, window, cx| {
                     this.start_saved_connections_by_ids(&connect_ids, window, cx);
                 })),
+        ];
+        // Single-target SSH connections only; multi-select targets keep the
+        // ordinary connect flow. Re-checked at activation time.
+        if selected_count == 1
+            && target_ids.first().is_some_and(|id| id == &connection_id)
+            && self
+                .connection_state
+                .connection_by_id(&connection_id)
+                .is_some_and(|connection| {
+                    matches!(connection.config, ConnectionType::Ssh { .. })
+                        && connection.sftp.enabled
+                })
+        {
+            let file_manager_id = connection_id.clone();
+            items.push(
+                NyaMenuItem::action(t!("savedConnections.openFileManager"))
+                    .icon("icons/file-manager.svg")
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.open_saved_connection_file_manager_by_id(&file_manager_id, window, cx);
+                    })),
+            );
+        }
+        items.extend([
             NyaMenuItem::action(t!("savedConnections.edit"))
                 .icon("icons/net/edit.svg")
                 .on_click(cx.listener(move |this, _, window, cx| {
@@ -149,7 +172,8 @@ impl RiftTermApp {
                 .on_click(cx.listener(move |this, _, window, cx| {
                     this.delete_connections_by_ids(&target_ids, window, cx);
                 })),
-        ]
+        ]);
+        items
     }
 
     pub(in crate::features::pages::connections) fn connection_group_context_menu_items(
