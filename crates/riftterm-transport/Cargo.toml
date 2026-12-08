@@ -15,6 +15,7 @@ dirs.workspace = true
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 futures.workspace = true
 md5.workspace = true
+memchr = "2"
 riftterm-core = { path = "../riftterm-core" }
 riftterm-terminal.workspace = true
 tempfile.workspace = true
