@@ -10,14 +10,18 @@ const SIMPLIFIED_CHINESE_LOCALE: &str = "zh-CN";
 /// The single traditional-Chinese catalog. Region/script variants fold here.
 const TRADITIONAL_CHINESE_LOCALE: &str = "zh-TW";
 
+/// The single Brazilian-Portuguese catalog. `pt` and `pt-*` variants fold
+/// here; only Brazilian Portuguese ships a catalog.
+const BRAZILIAN_PORTUGUESE_LOCALE: &str = "pt-BR";
+
 /// Canonical catalog ids in the order the pickers must present them.
 ///
 /// This order is authoritative: both the settings language selector and the
 /// title-bar language menu iterate [`available_locales`], so listing the ids
 /// here fixes the menu order (English, 简体中文, 繁體中文, 日本語, 한국어,
-/// Français) without touching the view code. Adding a language means shipping
-/// its `<id>.json` catalog and adding the id here.
-const CANONICAL_LOCALES: &[&str] = &["en", "zh-CN", "zh-TW", "ja", "ko", "fr"];
+/// Français, Português (Brasil)) without touching the view code. Adding a
+/// language means shipping its `<id>.json` catalog and adding the id here.
+const CANONICAL_LOCALES: &[&str] = &["en", "zh-CN", "zh-TW", "ja", "ko", "fr", "pt-BR"];
 
 /// Map a stored UI language onto a catalog id rust-i18n can resolve.
 ///
@@ -31,6 +35,7 @@ const CANONICAL_LOCALES: &[&str] = &["en", "zh-CN", "zh-TW", "ja", "ko", "fr"];
 /// * `zh-Hans` / `zh-CN` / `zh-SG` / bare `zh` -> `zh-CN`
 /// * `zh-Hant` / `zh-TW` / `zh-HK` / `zh-MO` -> `zh-TW`
 /// * `en-*` -> `en`, `ja-*` -> `ja`, `ko-*` -> `ko`, `fr-*` -> `fr`
+/// * `pt` / `pt-*` -> `pt-BR` (only Brazilian Portuguese ships a catalog)
 /// * anything else -> `en`
 pub(crate) fn normalize_locale(language: &str) -> Cow<'static, str> {
     let requested = language.trim().replace('_', "-");
@@ -41,6 +46,9 @@ pub(crate) fn normalize_locale(language: &str) -> Cow<'static, str> {
     }
     if is_traditional_chinese(&lower) {
         return Cow::Borrowed(TRADITIONAL_CHINESE_LOCALE);
+    }
+    if is_portuguese(&lower) {
+        return Cow::Borrowed(BRAZILIAN_PORTUGUESE_LOCALE);
     }
 
     // Match the exact canonical id first, then the primary language subtag, so
@@ -123,6 +131,10 @@ fn is_traditional_chinese(lower: &str) -> bool {
     matches!(lower, "zh-tw" | "zh-hk" | "zh-mo") || lower.starts_with("zh-hant")
 }
 
+fn is_portuguese(lower: &str) -> bool {
+    lower == "pt" || lower.starts_with("pt-")
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::{BTreeSet, HashMap, HashSet};
@@ -154,6 +166,7 @@ mod tests {
     const JA_JSON: &str = include_str!("../../locales/ja.json");
     const KO_JSON: &str = include_str!("../../locales/ko.json");
     const FR_JSON: &str = include_str!("../../locales/fr.json");
+    const PT_BR_JSON: &str = include_str!("../../locales/pt-BR.json");
 
     /// Every catalog currently shipped, paired with its canonical id. The
     /// structural tests below iterate this table, so extending it is the only
@@ -165,6 +178,7 @@ mod tests {
         ("ja", JA_JSON),
         ("ko", KO_JSON),
         ("fr", FR_JSON),
+        ("pt-BR", PT_BR_JSON),
     ];
 
     /// Mirror of the flattening `rust_i18n` applies to a version-1 locale file, so
@@ -202,7 +216,7 @@ mod tests {
     }
 
     #[test]
-    fn every_android_label_and_error_is_translated_in_all_six_catalogs() {
+    fn every_android_label_and_error_is_translated_in_every_catalog() {
         let english = flatten(EN_JSON);
         let keys: Vec<_> = english
             .keys()
@@ -295,6 +309,10 @@ mod tests {
         assert_eq!(normalize_locale("ko-KR"), "ko");
         assert_eq!(normalize_locale("fr"), "fr");
         assert_eq!(normalize_locale("fr-FR"), "fr");
+        assert_eq!(normalize_locale("pt"), "pt-BR");
+        assert_eq!(normalize_locale("pt-BR"), "pt-BR");
+        assert_eq!(normalize_locale("pt_PT"), "pt-BR");
+        assert_eq!(normalize_locale("pt-PT"), "pt-BR");
         assert_eq!(normalize_locale("en"), "en");
         assert_eq!(normalize_locale("en-US"), "en");
         for unknown in ["", "nonsense", "de", "es-ES"] {
@@ -373,6 +391,7 @@ mod tests {
         assert_eq!(locale_display_name("ja"), "日本語");
         assert_eq!(locale_display_name("ko"), "한국어");
         assert_eq!(locale_display_name("fr"), "Français");
+        assert_eq!(locale_display_name("pt-BR"), "Português (Brasil)");
     }
 
     #[test]

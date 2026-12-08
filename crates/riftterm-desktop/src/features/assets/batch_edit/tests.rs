@@ -175,6 +175,7 @@ fn every_batch_field_label_exists_in_all_supported_locales() {
         ("ko", include_str!("../../../../locales/ko.json")),
         ("zh-CN", include_str!("../../../../locales/zh-CN.json")),
         ("zh-TW", include_str!("../../../../locales/zh-TW.json")),
+        ("pt-BR", include_str!("../../../../locales/pt-BR.json")),
     ] {
         let catalog: serde_json::Value = serde_json::from_str(source).unwrap();
         for field in DISPLAY_FIELDS.into_iter().chain(EDITABLE_FIELDS) {
