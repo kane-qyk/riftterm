@@ -5,6 +5,7 @@ use crate::features::settings::{
 };
 use crate::features::sync::CloudSyncLiveState;
 use crate::features::text_inputs::number_input_box_from_state;
+use crate::features::translation::TranslationTestStatus;
 use crate::features::{
     FontAvailability, FontCatalogKind, FontCatalogLoadState, FontCatalogPresentation,
     FontResolutionStatus, RiftTermApp, normalize_font_family,
@@ -406,6 +407,8 @@ impl CloudSyncPresentation {
 pub(in crate::features) struct TranslationPresentation {
     pub(in crate::features) settings: TranslationSettings,
     pub(in crate::features) secret_draft: TranslationSecretDraft,
+    pub(in crate::features) test_running: bool,
+    pub(in crate::features) tests: HashMap<String, TranslationTestStatus>,
 }
 
 impl TranslationPresentation {
@@ -593,37 +596,6 @@ impl SettingsPanel {
     #[cfg(test)]
     pub(in crate::features) fn paint_count(&self) -> usize {
         self.paint_count
-    }
-
-    /// Cloud sync UI has been removed.
-    pub(in crate::features) fn cloud_sync_settings_section(
-        &mut self,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let palette = self.theme_palette();
-        div()
-            .flex()
-            .flex_col()
-            .gap_4()
-            .child(
-                div()
-                    .rounded_md()
-                    .border_1()
-                    .border_color(rgb(palette.border))
-                    .bg(rgb(palette.surface))
-                    .px_6()
-                    .py_8()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .child(
-                        div()
-                            .text_size(px(13.))
-                            .text_color(rgb(palette.text_muted))
-                            .child("Cloud sync has been removed."),
-                    ),
-            )
-            .into_any_element()
     }
 
     pub(in crate::features) fn set_snapshot(
@@ -1273,6 +1245,7 @@ impl SettingsPanel {
             NyaSettingsNavGroup::standalone([
                 settings_nav_item(SettingsTab::Transfer),
                 settings_nav_item(SettingsTab::Security),
+                settings_nav_item(SettingsTab::SyncBackup),
             ]),
         ]
     }
@@ -1835,6 +1808,14 @@ impl SettingsPanel {
         self.with_app(cx, |app, cx| app.clear_translation_secret(provider, cx));
     }
 
+    pub(in crate::features) fn test_translation_connection(
+        &mut self,
+        provider: &'static str,
+        cx: &mut Context<Self>,
+    ) {
+        self.with_app(cx, |app, cx| app.test_translation_connection(provider, cx));
+    }
+
     pub(in crate::features) fn add_appearance_fallback_font(
         &mut self,
         terminal: bool,
@@ -1993,6 +1974,7 @@ forward_app_action!(
     toggle_startup_restore,
     toggle_startup_restore_window_layout,
     toggle_terminal_action_links,
+    toggle_terminal_action_links_insert_commands,
     toggle_terminal_line_numbers,
     toggle_terminal_wrap_markers,
     toggle_terminal_reconnect_restore_cwd,

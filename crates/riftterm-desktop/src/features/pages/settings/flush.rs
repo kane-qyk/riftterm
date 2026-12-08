@@ -107,6 +107,8 @@ impl RiftTermApp {
                 TranslationPresentation {
                     settings,
                     secret_draft,
+                    test_running: self.translation.connection_test_running(),
+                    tests: self.translation.connection_tests_snapshot(),
                 }
             },
             transfer: TransferSettingsPresentation {
