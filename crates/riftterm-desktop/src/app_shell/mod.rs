@@ -308,6 +308,7 @@ impl AppShell {
             overlays: self.overlays.clone(),
         };
         let update_store = self.controller.read(cx).update_store();
+        let plugin_process = self.controller.read(cx).plugin_process();
         let sync_operations = self.controller.read(cx).sync_operations();
         let app = cx.new(|cx| {
             let session_hub = self.session_hub.read(cx).clone();
@@ -317,6 +318,7 @@ impl AppShell {
                 RiftTermProcessEntities::new(
                     process_state,
                     update_store.clone(),
+                    plugin_process,
                     sync_operations,
                 ),
                 workspace_init,

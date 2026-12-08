@@ -815,7 +815,7 @@ impl RiftTermApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        let close_button = (panel == NavItem::Settings).then(|| {
+        let close_button = (panel != NavItem::Plugins).then(|| {
             header_svg_icon_button(
                 self.theme_palette(),
                 match side {

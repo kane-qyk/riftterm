@@ -1,29 +1,49 @@
-//! Minimal plugin preferences.
-
+use crate::plugins::{ErrorCode, PluginError, PluginResult, validate_id};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
-/// A single plugin preference.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct PluginPreferenceEntry {
-    pub enabled: bool,
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PluginPreferences {
+    pub schema_version: u32,
+    pub plugins: BTreeMap<String, PluginPreference>,
 }
 
-/// Plugin preferences collection.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct PluginPreferences {
-    pub plugins: HashMap<String, PluginPreferenceEntry>,
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PluginPreference {
+    pub enabled: bool,
+    pub development_source: Option<String>,
+}
+
+impl Default for PluginPreferences {
+    fn default() -> Self {
+        Self {
+            schema_version: 1,
+            plugins: BTreeMap::new(),
+        }
+    }
 }
 
 impl PluginPreferences {
-    /// Validate the preferences.
-    pub fn validate(&self) -> Result<(), String> {
-        for (key, entry) in &self.plugins {
-            if key.is_empty() {
-                return Err("empty plugin key".into());
-            }
-            if !entry.enabled && entry.enabled {
-                return Err("conflicting enabled state".into());
+    pub fn validate(&self) -> PluginResult<()> {
+        if self.schema_version != 1 || self.plugins.len() > 1024 {
+            return Err(PluginError::new(
+                ErrorCode::Storage,
+                "Unsupported or oversized plugin preferences; preserve and repair the file",
+            ));
+        }
+        for (id, preference) in &self.plugins {
+            validate_id(id)?;
+            if preference
+                .development_source
+                .as_ref()
+                .is_some_and(|p| p.len() > 32768)
+            {
+                return Err(PluginError::new(
+                    ErrorCode::Storage,
+                    "Invalid plugin development source",
+                ));
             }
         }
         Ok(())

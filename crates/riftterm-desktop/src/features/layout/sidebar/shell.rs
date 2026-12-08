@@ -37,39 +37,6 @@ impl RiftTermApp {
             .child(self.side_panel_stack(PanelSide::Left, window, cx))
     }
 
-    /// Cloud sync panel has been removed.
-    pub(in crate::features) fn sync_backup_history_panel(
-        &mut self,
-        _window: &mut gpui::Window,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement {
-        let palette = self.theme_palette();
-        div()
-            .flex()
-            .flex_col()
-            .items_center()
-            .justify_center()
-            .size_full()
-            .child(
-                div()
-                    .rounded_md()
-                    .border_1()
-                    .border_color(rgb(palette.border))
-                    .bg(rgb(palette.surface))
-                    .px_6()
-                    .py_8()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .child(
-                        div()
-                            .text_size(px(13.))
-                            .text_color(rgb(palette.text_muted))
-                            .child("Cloud sync has been removed."),
-                    ),
-            )
-    }
-
     pub(in crate::features) fn left_panel_body(
         &mut self,
         panel: NavItem,
@@ -86,6 +53,7 @@ impl RiftTermApp {
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
         match panel {
+            NavItem::Plugins => self.plugins.panel.clone().into_any_element(),
             NavItem::Transfers => self
                 .transfer_panel
                 .clone()
@@ -98,6 +66,9 @@ impl RiftTermApp {
                 .into_any_element(),
             NavItem::Tunnels => self.tunnels_view(cx).into_any_element(),
             NavItem::SecurityAuth => self.security_auth_panel(cx).into_any_element(),
+            NavItem::SyncBackupHistory => self
+                .sync_backup_history_panel(window, cx)
+                .into_any_element(),
             NavItem::Connections => self
                 .connection_panel
                 .clone()

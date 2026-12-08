@@ -1,75 +1,140 @@
-//! Minimal plugins module for riftterm_core::plugins.
-//!
-//! Stub module that re-exports types used by the plugins test suite.
-
+//! UI-independent V1 plugin contracts. No terminal or secret model crosses this boundary.
 pub mod invocation;
 pub mod manifest;
 pub mod preferences;
 pub mod template;
 
-// Re-export top-level items.
-pub use invocation::{ActionInput, ActionResult, ParameterValue, validate_result};
-pub use manifest::PluginManifest;
-pub use preferences::PluginPreferences;
-pub use template::{expand, validate_template};
+use serde::{Deserialize, Serialize};
+use thiserror::Error;
 
-/// Error codes for plugin validation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ErrorCode {
-    pub code: u32,
+pub const MANIFEST_SCHEMA: u32 = 1;
+pub use riftterm_plugin_api::abi::{API_VERSION_PARTS, API_VERSION_TEXT as API_VERSION};
+pub const MAX_MANIFEST_BYTES: usize = 128 * 1024;
+pub const MAX_TEXT_BYTES: usize = 256 * 1024;
+pub const MAX_PARAMETERS: usize = 32;
+pub const MAX_ACTIONS: usize = 128;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ErrorCode {
+    InvalidManifest,
+    Incompatible,
+    UnsafePath,
+    PackageLimit,
+    Conflict,
+    NotFound,
+    Disabled,
+    QueueFull,
+    Cancelled,
+    Timeout,
+    Budget,
+    Trap,
+    MemoryLimit,
+    InvalidResult,
+    Initialization,
+    Storage,
+    Io,
+    Shutdown,
 }
 
-impl ErrorCode {
-    pub const Incompatible: ErrorCode = ErrorCode { code: 1 };
-    pub const Conflict: ErrorCode = ErrorCode { code: 2 };
-    pub const Invalid: ErrorCode = ErrorCode { code: 3 };
+/// Diagnostics are deliberately bounded and never include guest trap stacks or input values.
+#[derive(Clone, Debug, Error, PartialEq, Eq)]
+#[error("{message}")]
+pub struct PluginError {
+    pub code: ErrorCode,
+    pub message: String,
 }
 
-impl ErrorCode {
-    pub fn code(&self) -> u32 {
-        self.code
-    }
-}
-
-impl PartialEq<u32> for ErrorCode {
-    fn eq(&self, other: &u32) -> bool {
-        self.code == *other
-    }
-}
-
-impl PartialEq<ErrorCode> for u32 {
-    fn eq(&self, other: &ErrorCode) -> bool {
-        *self == other.code
+impl PluginError {
+    pub fn new(code: ErrorCode, message: impl Into<String>) -> Self {
+        let message = message
+            .into()
+            .chars()
+            .take(512)
+            .filter(|c| !c.is_control())
+            .collect();
+        Self { code, message }
     }
 }
 
-/// Validate a plugin ID.
-pub fn validate_id(id: &str) -> Result<(), ErrorCode> {
-    if id.is_empty() {
-        return Err(ErrorCode::Invalid);
-    }
-    if id.starts_with('0') {
-        return Err(ErrorCode::Invalid);
-    }
-    if id.contains('/') {
-        return Err(ErrorCode::Invalid);
-    }
-    Ok(())
+pub type PluginResult<T> = Result<T, PluginError>;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PluginStatus {
+    Installed,
+    Enabled,
+    Running,
+    Incompatible,
+    LoadFailed,
+    Faulted,
 }
 
-/// Validate a resource path.
-pub fn validate_resource_path(path: &str) -> Result<(), ErrorCode> {
-    if path.contains("..") && !path.starts_with("../") {
-        return Err(ErrorCode::Invalid);
+/// Use the same conservative identifier grammar for plugins, actions and parameters.
+pub fn validate_id(id: &str) -> PluginResult<()> {
+    if id.is_empty()
+        || id.len() > 96
+        || !id.as_bytes()[0].is_ascii_lowercase()
+        || !id
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_')
+    {
+        return Err(PluginError::new(
+            ErrorCode::InvalidManifest,
+            "Invalid plugin, action or parameter identifier",
+        ));
     }
-    if path.starts_with('/') {
-        return Ok(());
+    validate_resource_path(id)
+}
+
+/// Platform-neutral checks also reject Windows aliases on Unix package builders.
+pub fn validate_resource_path(path: &str) -> PluginResult<()> {
+    if path.is_empty()
+        || path.len() > 240
+        || path.contains('\\')
+        || path.contains(':')
+        || path.starts_with('/')
+        || path.chars().any(|c| c.is_control())
+    {
+        return Err(PluginError::new(
+            ErrorCode::UnsafePath,
+            "Unsafe plugin resource path",
+        ));
     }
-    if path.contains('\\') {
-        return Err(ErrorCode::Invalid);
-    }
-    if path.contains(':') {
-        return Err(ErrorCode::Invalid);
+    for part in path.split('/') {
+        let stem = part
+            .split('.')
+            .next()
+            .unwrap_or_default()
+            .to_ascii_uppercase();
+        if part.is_empty()
+            || part == "."
+            || part == ".."
+            || part.ends_with(['.', ' '])
+            || part.contains(['<', '>', '"', '|', '?', '*'])
+            || matches!(
+                stem.as_str(),
+                "CON"
+                    | "PRN"
+                    | "AUX"
+                    | "NUL"
+                    | "CONIN$"
+                    | "CONOUT$"
+                    | "COM¹"
+                    | "COM²"
+                    | "COM³"
+                    | "LPT¹"
+                    | "LPT²"
+                    | "LPT³"
+            )
+            || (stem.len() == 4
+                && (stem.starts_with("COM") || stem.starts_with("LPT"))
+                && matches!(stem.as_bytes()[3], b'1'..=b'9'))
+        {
+            return Err(PluginError::new(
+                ErrorCode::UnsafePath,
+                "Unsafe plugin resource path",
+            ));
+        }
     }
     Ok(())
 }

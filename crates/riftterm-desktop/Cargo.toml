@@ -26,6 +26,7 @@ riftterm-mcp-host.workspace = true
 riftterm-otp.workspace = true
 riftterm-preview.workspace = true
 riftterm-translation-client.workspace = true
+riftterm-plugin-host.workspace = true
 riftterm-remote-desktop.workspace = true
 riftterm-store.workspace = true
 riftterm-terminal.workspace = true

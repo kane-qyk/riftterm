@@ -30,6 +30,7 @@ flate2.workspace = true
 futures.workspace = true
 glob.workspace = true
 riftterm-mcp-protocol.workspace = true
+riftterm-plugin-api = { path = "../riftterm-plugin-api", default-features = false }
 hex.workspace = true
 hmac.workspace = true
 jsonc-parser.workspace = true
