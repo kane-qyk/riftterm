@@ -22,6 +22,8 @@ members = [
     "crates/riftterm-otp",
     "crates/riftterm-preview",
     "crates/riftterm-translation-client",
+    "crates/riftterm-plugin-api",
+    "crates/riftterm-plugin-host",
     "crates/riftterm-rdp-helper",
     "crates/riftterm-remote-desktop",
     "crates/riftterm-windows-rdp",
@@ -112,6 +114,8 @@ riftterm-agent-client = { path = "crates/riftterm-agent-client" }
 riftterm-otp = { path = "crates/riftterm-otp" }
 riftterm-preview = { path = "crates/riftterm-preview" }
 riftterm-translation-client = { path = "crates/riftterm-translation-client" }
+riftterm-plugin-api = { path = "crates/riftterm-plugin-api" }
+riftterm-plugin-host = { path = "crates/riftterm-plugin-host" }
 
 riftterm-remote-desktop = { path = "crates/riftterm-remote-desktop" }
 riftterm-windows-rdp = { path = "crates/riftterm-windows-rdp" }
@@ -202,6 +206,20 @@ debug = false
 [profile.debugging]
 inherits = "dev"
 debug = "full"
+
+[profile.release]
+opt-level = 3
+lto = false
+codegen-units = 1
+# Keep unwind support for executor and plugin panic isolation. Diagnostic builds
+# override stripping and debuginfo explicitly when named stack frames are needed.
+panic = "unwind"
+strip = "symbols"
+
+# Allow parallel code generation in the application package while keeping
+# dependency codegen units unchanged.
+[profile.release.package.riftterm-app]
+codegen-units = 16
 
 [patch.crates-io]
 # Keep Picky and its ASN.1 types on the same stable-RSA fork revision.
