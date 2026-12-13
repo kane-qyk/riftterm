@@ -168,7 +168,10 @@ def dependency_errors() -> list[str]:
             )
             wrong_adapter_direction = (
                 crate in {"riftterm-completion-runtime", "riftterm-automation-runtime", "riftterm-android", "riftterm-x11", "riftterm-browser", "riftterm-agent-client", "riftterm-ai-client", "riftterm-cloud-storage", "riftterm-updater", "riftterm-preview", "riftterm-translation-client"}
-                and package.startswith("riftterm-")
+                # nyaterm-native-protocol keeps its pre-rename name; without
+                # listing it explicitly the prefix guard would let non-wire
+                # adapters depend on the helper wire contract unnoticed.
+                and (package.startswith("riftterm-") or package == "nyaterm-native-protocol")
                 and package != "riftterm-core"
                 # Shared Android/X11/Browser wire contracts live in the independent
                 # helper repository, not in this application's workspace.
