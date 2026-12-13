@@ -1,0 +1,24 @@
+[package]
+name = "riftterm-terminal-runtime"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+test-support = []
+
+[dependencies]
+riftterm-core.workspace = true
+riftterm-terminal.workspace = true
+riftterm-transport.workspace = true
+riftterm-recording.workspace = true
+futures.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+riftterm-core = { workspace = true, features = ["test-support"] }
+riftterm-recording = { workspace = true, features = ["test-support"] }
+time.workspace = true

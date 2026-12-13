@@ -1,0 +1,23 @@
+[package]
+name = "riftterm-remote-monitor-gpui"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+gpui.workspace = true
+riftterm-core.workspace = true
+riftterm-ui.workspace = true
+riftterm-i18n.workspace = true
+riftterm-remote-ops.workspace = true
+rust-i18n.workspace = true
+
+[features]
+default = []
+test-support = []
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+gpui_platform = { workspace = true, features = ["test-support"] }

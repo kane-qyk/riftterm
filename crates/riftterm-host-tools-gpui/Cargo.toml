@@ -1,0 +1,27 @@
+[package]
+name = "riftterm-host-tools-gpui"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+gpui.workspace = true
+riftterm-core.workspace = true
+riftterm-executor.workspace = true
+riftterm-i18n.workspace = true
+riftterm-remote-ops.workspace = true
+riftterm-ui.workspace = true
+rust-i18n.workspace = true
+
+[features]
+default = []
+test-support = []
+
+[dev-dependencies]
+futures.workspace = true
+gpui = { workspace = true, features = ["test-support"] }
+gpui_platform = { workspace = true, features = ["test-support"] }
+tempfile.workspace = true

@@ -1,0 +1,4 @@
+{
+  "executable": "RiftTerm",
+  "helper_binaries": ["riftterm-mcp"]
+}
