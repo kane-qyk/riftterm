@@ -943,7 +943,7 @@ pub fn available_themes(catalog: &riftterm_core::themes::ThemeCatalog) -> Vec<(S
         .collect();
     // Settings and menu surfaces present built-in themes alphabetically by
     // their display label; catalog custom themes follow in catalog order.
-    builtin.sort_by(|a, b| a.1.to_lowercase().cmp(&b.1.to_lowercase()));
+    builtin.sort_by_key(|a| a.1.to_lowercase());
     builtin.extend(
         catalog
             .available()
@@ -1107,7 +1107,7 @@ mod tests {
         let available = super::available_themes(&riftterm_core::themes::ThemeCatalog::default());
         let labels: Vec<&str> = available.iter().map(|(_, label)| label.as_str()).collect();
         let mut sorted = labels.clone();
-        sorted.sort_by(|a, b| a.to_lowercase().cmp(&b.to_lowercase()));
+        sorted.sort_by_key(|a| a.to_lowercase());
         assert_eq!(labels, sorted);
     }
 
