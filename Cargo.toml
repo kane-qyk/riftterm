@@ -233,18 +233,6 @@ debug = false
 inherits = "dev"
 debug = "full"
 
-# Profiles consumed by scripts/ci/test_rust.py via cargo nextest --profile.
-# Non-incremental so ephemeral CI runners do not spend time on incremental
-# state; the CI environment additionally disables debuginfo via
-# CARGO_PROFILE_{DEV,TEST}_DEBUG=0.
-[profile.ci-rest]
-inherits = "test"
-incremental = false
-
-[profile.ci-desktop]
-inherits = "test"
-incremental = false
-
 [profile.release]
 opt-level = 3
 lto = false
