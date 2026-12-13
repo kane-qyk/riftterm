@@ -2,6 +2,10 @@ use std::ffi::c_void;
 use std::sync::Once;
 
 use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
+// The taskbar attention helpers exist only for the non-test Windows build;
+// approval_notifications.rs gates its call sites with the same condition and
+// falls back to GPUI's request_attention() under cfg(test).
+#[cfg(not(test))]
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows_sys::Win32::Foundation::HANDLE;
 use windows_sys::Win32::System::LibraryLoader::{
@@ -13,8 +17,11 @@ use windows_sys::Win32::System::Power::{
 };
 use windows_sys::Win32::System::SystemInformation::OSVERSIONINFOW;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    DEVICE_NOTIFY_CALLBACK, FLASHW_ALL, FLASHW_STOP, FLASHW_TIMERNOFG, FLASHWINFO,
-    FLASHWINFO_FLAGS, FlashWindowEx, PBT_APMRESUMEAUTOMATIC, PBT_APMRESUMESUSPEND, PBT_APMSUSPEND,
+    DEVICE_NOTIFY_CALLBACK, PBT_APMRESUMEAUTOMATIC, PBT_APMRESUMESUSPEND, PBT_APMSUSPEND,
+};
+#[cfg(not(test))]
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    FLASHW_ALL, FLASHW_STOP, FLASHW_TIMERNOFG, FLASHWINFO, FLASHWINFO_FLAGS, FlashWindowEx,
 };
 use windows_sys::core::{s, w};
 
@@ -22,16 +29,19 @@ use super::SystemPowerEvent;
 
 static NATIVE_MENU_THEME_INIT: Once = Once::new();
 
+#[cfg(not(test))]
 pub(crate) fn request_continuous_window_attention(window: &impl HasWindowHandle) -> Option<isize> {
     let hwnd = win32_hwnd(window)?;
     flash_window(hwnd, FLASHW_ALL | FLASHW_TIMERNOFG);
     Some(hwnd)
 }
 
+#[cfg(not(test))]
 pub(crate) fn cancel_window_attention(hwnd: isize) {
     flash_window(hwnd, FLASHW_STOP);
 }
 
+#[cfg(not(test))]
 fn win32_hwnd(window: &impl HasWindowHandle) -> Option<isize> {
     let handle = window.window_handle().ok()?;
     let RawWindowHandle::Win32(handle) = handle.as_raw() else {
@@ -40,6 +50,7 @@ fn win32_hwnd(window: &impl HasWindowHandle) -> Option<isize> {
     Some(handle.hwnd.get() as isize)
 }
 
+#[cfg(not(test))]
 fn flash_window(hwnd: isize, flags: FLASHWINFO_FLAGS) {
     let info = FLASHWINFO {
         cbSize: std::mem::size_of::<FLASHWINFO>() as u32,
