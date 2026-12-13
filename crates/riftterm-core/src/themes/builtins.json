@@ -57,7 +57,7 @@
   },
   {
     "id": "rift-high-contrast",
-    "name": "Rift High Contrast",
+    "name": "Rift HC Dark",
     "label": "Rift HC",
     "swatch": "#03070d",
     "colors": {
@@ -113,7 +113,7 @@
   },
   {
     "id": "rift-high-contrast-white",
-    "name": "Rift High Contrast White",
+    "name": "Rift HC Light",
     "label": "Rift HC W",
     "swatch": "#ffffff",
     "colors": {
@@ -169,7 +169,7 @@
   },
   {
     "id": "dracula",
-    "name": "Dracula",
+    "name": "Dracula Dark",
     "label": "Dracula",
     "swatch": "#282a36",
     "colors": {
@@ -225,7 +225,7 @@
   },
   {
     "id": "nord",
-    "name": "Nord",
+    "name": "Nord Dark",
     "label": "Nord",
     "swatch": "#253040",
     "colors": {
@@ -281,7 +281,7 @@
   },
   {
     "id": "monokai-pro",
-    "name": "Monokai Pro",
+    "name": "Monokai Dark",
     "label": "Monokai",
     "swatch": "#2f271f",
     "colors": {
@@ -393,7 +393,7 @@
   },
   {
     "id": "catppuccin-mocha",
-    "name": "Catppuccin Mocha",
+    "name": "Catppuccin Dark",
     "label": "Catppuccin",
     "swatch": "#221827",
     "colors": {
@@ -560,62 +560,6 @@
     }
   },
   {
-    "id": "rose-pine",
-    "name": "Rosé Pine",
-    "label": "Rosé Pine",
-    "swatch": "#21121d",
-    "colors": {
-      "bg": "#21121d",
-      "bgPanel": "#2b1a28",
-      "bgTerminal": "#1d101b",
-      "bgHover": "#3b2638",
-      "bgInput": "#261727",
-      "bgSectionHeader": "#281826",
-      "border": "#5b4259",
-      "text": "#e0def4",
-      "textMuted": "#908caa",
-      "textDimmed": "#6e6a86",
-      "primary": "#c4a7e7",
-      "primaryHover": "#b195d9",
-      "onPrimary": "#191724",
-      "focusRing": "#c4a7e7",
-      "danger": "#eb6f92",
-      "dangerHover": "#db5f82",
-      "success": "#9ccfd8",
-      "warning": "#f6c177",
-      "link": "#9ccfd8",
-      "shadow": "rgb(0 0 0 / 0.42)",
-      "scrollThumb": "#5b4259",
-      "accent": "#ebbcba",
-      "terminal": {
-        "background": "#1d101b",
-        "foreground": "#e0def4",
-        "foregroundIntense": "#f2e9f6",
-        "cursor": "#524f67",
-        "selectionBackground": "#4c3449",
-        "lineHighlight": "#291827",
-        "findMatchBackground": "rgba(246, 193, 119, 0.28)",
-        "findMatchBorder": "#f6c177",
-        "black": "#26233a",
-        "red": "#eb6f92",
-        "green": "#9ccfd8",
-        "yellow": "#f6c177",
-        "blue": "#9ccfd8",
-        "magenta": "#c4a7e7",
-        "cyan": "#5db0c4",
-        "white": "#e0def4",
-        "brightBlack": "#6e6a86",
-        "brightRed": "#ff86a4",
-        "brightGreen": "#b7e3ea",
-        "brightYellow": "#ffd18f",
-        "brightBlue": "#b7e3ea",
-        "brightMagenta": "#d3b7f3",
-        "brightCyan": "#5db0c4",
-        "brightWhite": "#f2e9f6"
-      }
-    }
-  },
-  {
     "id": "gruvbox-dark",
     "name": "Gruvbox Dark",
     "label": "Gruvbox",
@@ -729,7 +673,7 @@
   },
   {
     "id": "catppuccin-latte",
-    "name": "Catppuccin Latte",
+    "name": "Latte Light",
     "label": "Catppuccin Lt",
     "swatch": "#f3effa",
     "colors": {
@@ -785,7 +729,7 @@
   },
   {
     "id": "rose-pine-dawn",
-    "name": "Rosé Pine Dawn",
+    "name": "Pine Dawn Light",
     "label": "Rosé Dawn",
     "swatch": "#fff0e8",
     "colors": {

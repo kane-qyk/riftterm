@@ -289,7 +289,6 @@ pub const APPEARANCE_THEME_IDS: &[&str] = &[
     "catppuccin-mocha",
     "tokyo-night",
     "one-dark-pro",
-    "rose-pine",
     "gruvbox-dark",
     "github-light",
     "catppuccin-latte",
@@ -305,24 +304,23 @@ pub fn appearance_theme_label(theme: &str) -> &'static str {
         "github-dark" => "GitHub Dark",
         "windterm-dark" => "WindTerm Dark",
         "windterm-light" => "WindTerm Light",
-        "rift-high-contrast" => "Rift HC",
-        "rift-high-contrast-white" => "Rift HC White",
-        "dracula" => "Dracula",
-        "nord" => "Nord",
-        "monokai-pro" => "Monokai Pro",
-        "solarized-light" => "Solarized",
-        "catppuccin-mocha" => "Catppuccin",
+        "rift-high-contrast" => "Rift HC Dark",
+        "rift-high-contrast-white" => "Rift HC Light",
+        "dracula" => "Dracula Dark",
+        "nord" => "Nord Dark",
+        "monokai-pro" => "Monokai Dark",
+        "solarized-light" => "Solarized Light",
+        "catppuccin-mocha" => "Catppuccin Dark",
         "tokyo-night" => "Tokyo Night",
         "one-dark-pro" => "One Dark",
-        "rose-pine" => "Rosé Pine",
-        "gruvbox-dark" => "Gruvbox",
+        "gruvbox-dark" => "Gruvbox Dark",
         "github-light" => "GitHub Light",
-        "catppuccin-latte" => "Latte",
-        "rose-pine-dawn" => "Pine Dawn",
+        "catppuccin-latte" => "Latte Light",
+        "rose-pine-dawn" => "Pine Dawn Light",
         "nord-light" => "Nord Light",
         "one-light" => "One Light",
         "dracula-light" => "Dracula Light",
-        "catppuccin" => "Catppuccin",
+        "catppuccin" => "Catppuccin Dark",
         _ => "Custom",
     }
 }
@@ -662,43 +660,6 @@ fn builtin_palette(theme: &str) -> ThemePalette {
                 0x8b929e, 0xef7d86, 0x98c379, 0xd19a66, 0x61afef, 0xc678dd, 0x56b6c2, 0xe6e6e6,
             ],
         },
-        "rose-pine" => ThemePalette {
-            ui_terminal_bg: 0,
-            danger_hover: 0,
-            shadow: 0,
-            scroll_thumb: 0,
-            terminal_fg_intense: None,
-            terminal_line_highlight: 0,
-            terminal_find_bg: 0,
-            terminal_find_border: 0,
-            bg: 0x21121d,
-            surface: 0x2b1a28,
-            surface_elevated: 0x3b2638,
-            section_header: 0x281826,
-            hover: 0x3b2638,
-            input: 0x261727,
-            border: 0x5b4259,
-            text: 0xe0def4,
-            text_muted: 0x908caa,
-            text_dimmed: 0x6e6a86,
-            primary: 0xc4a7e7,
-            primary_hover: 0xb195d9,
-            on_primary: 0x191724,
-            focus_ring: 0xc4a7e7,
-            link: 0x9ccfd8,
-            accent: 0xebbcba,
-            success: 0x9ccfd8,
-            warning: 0xf6c177,
-            danger: 0xeb6f92,
-            terminal_bg: 0x1d101b,
-            terminal_fg: 0xe0def4,
-            terminal_cursor: 0x524f67,
-            terminal_selection: 0x4c3449,
-            terminal_ansi: [
-                0x26233a, 0xeb6f92, 0x9ccfd8, 0xf6c177, 0x9ccfd8, 0xc4a7e7, 0x5db0c4, 0xe0def4,
-                0x6e6a86, 0xff86a4, 0xb7e3ea, 0xffd18f, 0xb7e3ea, 0xd3b7f3, 0x5db0c4, 0xf2e9f6,
-            ],
-        },
         "gruvbox-dark" => ThemePalette {
             ui_terminal_bg: 0,
             danger_hover: 0,
@@ -976,16 +937,20 @@ pub fn resolve_theme_palette(
     })
 }
 pub fn available_themes(catalog: &riftterm_core::themes::ThemeCatalog) -> Vec<(String, String)> {
-    APPEARANCE_THEME_IDS
+    let mut builtin: Vec<(String, String)> = APPEARANCE_THEME_IDS
         .iter()
         .map(|id| ((*id).to_string(), appearance_theme_label(id).to_string()))
-        .chain(
-            catalog
-                .available()
-                .into_iter()
-                .map(|theme| (theme.id, theme.name)),
-        )
-        .collect()
+        .collect();
+    // Settings and menu surfaces present built-in themes alphabetically by
+    // their display label; catalog custom themes follow in catalog order.
+    builtin.sort_by(|a, b| a.1.to_lowercase().cmp(&b.1.to_lowercase()));
+    builtin.extend(
+        catalog
+            .available()
+            .into_iter()
+            .map(|theme| (theme.id, theme.name)),
+    );
+    builtin
 }
 pub fn theme_palette(id: &str) -> ThemePalette {
     let theme = riftterm_core::themes::resolve_theme(id, &Default::default());
@@ -1135,6 +1100,15 @@ mod tests {
         ] {
             assert!(available.contains(&(id.into(), label.into())));
         }
+    }
+
+    #[test]
+    fn builtin_theme_options_are_sorted_alphabetically_by_label() {
+        let available = super::available_themes(&riftterm_core::themes::ThemeCatalog::default());
+        let labels: Vec<&str> = available.iter().map(|(_, label)| label.as_str()).collect();
+        let mut sorted = labels.clone();
+        sorted.sort_by(|a, b| a.to_lowercase().cmp(&b.to_lowercase()));
+        assert_eq!(labels, sorted);
     }
 
     #[test]
@@ -1369,15 +1343,6 @@ mod tests {
                 0x61afef,
                 0x61afef,
                 0xc678dd,
-            ),
-            (
-                "rose-pine",
-                0xc4a7e7,
-                0xb195d9,
-                0x191724,
-                0xc4a7e7,
-                0x9ccfd8,
-                0xebbcba,
             ),
             (
                 "gruvbox-dark",
