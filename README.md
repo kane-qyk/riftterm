@@ -27,9 +27,9 @@
     <img src="https://img.shields.io/badge/LINUX%20DO-Forum-F0B003?style=for-the-badge&logo=discourse&logoColor=white" alt="LINUX DO" />
   </a>
   <br/>
-  <a href="https://riftterm.app"><img alt="Version" src="https://img.shields.io/github/v/release/nyakang/riftterm?style=flat-square&logo=github&color=0EA5E9&labelColor=334155"></a>
+  <a href="https://riftterm.app"><img alt="Version" src="https://img.shields.io/github/v/release/kane-qyk/riftterm?style=flat-square&logo=github&color=0EA5E9&labelColor=334155"></a>
   &nbsp;
-  <a href="https://github.com/nyakang/riftterm/releases"><img alt="GitHub downloads" src="https://img.shields.io/github/downloads/nyakang/riftterm/total?style=flat-square&logo=github&color=0EA5E9&label=Downloads&labelColor=334155"></a>
+  <a href="https://github.com/kane-qyk/riftterm/releases"><img alt="GitHub downloads" src="https://img.shields.io/github/downloads/kane-qyk/riftterm/total?style=flat-square&logo=github&color=0EA5E9&label=Downloads&labelColor=334155"></a>
   &nbsp;
   <a href="#"><img alt="Platform" src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-0EA5E9?style=flat-square&logo=linux&labelColor=334155"></a>
   &nbsp;
@@ -260,7 +260,7 @@ a newer glibc. The compatibility build includes all runtime helpers, an ABI
 report, a system/GPU-first launcher and an explicit private CPU OpenGL fallback;
 the target needs a working X11 session.
 
-Download installers from [riftterm.app](https://riftterm.app) or the [Releases](https://github.com/nyakang/riftterm/releases) page.
+Download installers from [riftterm.app](https://riftterm.app) or the [Releases](https://github.com/kane-qyk/riftterm/releases) page.
 
 ---
 
@@ -281,7 +281,7 @@ Download installers from [riftterm.app](https://riftterm.app) or the [Releases](
 
 ## Download
 
-Download the latest build for your platform from [riftterm.app](https://riftterm.app) or [Releases](https://github.com/nyakang/riftterm/releases).
+Download the latest build for your platform from [riftterm.app](https://riftterm.app) or [Releases](https://github.com/kane-qyk/riftterm/releases).
 
 | Platform | Format |
 |----------|--------|
@@ -298,10 +298,10 @@ For the Windows portable edition, extract the ZIP and run `RiftTerm.exe`; data l
 macOS users can install RiftTerm with Homebrew:
 
 ```bash
-brew install nyakang/riftterm/riftterm
+brew install kane-qyk/riftterm/riftterm
 ```
 
-This uses the [`nyakang/homebrew-riftterm`](https://github.com/nyakang/homebrew-riftterm) tap and installs the `riftterm` cask. You can also download the `.dmg` installer from [riftterm.app](https://riftterm.app) or [Releases](https://github.com/nyakang/riftterm/releases), then drag RiftTerm into `/Applications`.
+This uses the [`kane-qyk/homebrew-riftterm`](https://github.com/kane-qyk/homebrew-riftterm) tap and installs the `riftterm` cask. You can also download the `.dmg` installer from [riftterm.app](https://riftterm.app) or [Releases](https://github.com/kane-qyk/riftterm/releases), then drag RiftTerm into `/Applications`.
 
 RiftTerm is currently not signed with an Apple Developer certificate. If macOS reports that the app is damaged or cannot be opened after installation, remove the quarantine attribute and open it again:
 
@@ -333,7 +333,7 @@ makepkg -si
 
 AUR package: [`riftterm-bin`](https://aur.archlinux.org/packages/riftterm-bin)
 
-> `riftterm-bin` is a community-maintained binary AUR package. If the AUR package has not yet caught up with the latest release, download the official package from [Releases](https://github.com/nyakang/riftterm/releases).
+> `riftterm-bin` is a community-maintained binary AUR package. If the AUR package has not yet caught up with the latest release, download the official package from [Releases](https://github.com/kane-qyk/riftterm/releases).
 
 
 ## Prerequisites for Development
@@ -344,7 +344,7 @@ AUR package: [`riftterm-bin`](https://aur.archlinux.org/packages/riftterm-bin)
 ## Development
 
 ```bash
-git clone https://github.com/nyakang/riftterm.git
+git clone https://github.com/kane-qyk/riftterm.git
 cd riftterm
 cargo run -p riftterm-app --bin riftterm
 ```
@@ -363,8 +363,8 @@ cargo run -p riftterm-app --bin riftterm
 │   ├── riftterm-store/           # Persistence and database compatibility
 │   ├── riftterm-ui/              # Shared GPUI controls and theme integration
 │   ├── riftterm-remote-desktop/  # UI-independent RDP/VNC sessions and typed IPC
-│   ├── nyaterm-rdp-helper/      # Isolated IronRDP protocol helper process
-│   ├── nyaterm-vnc-helper/      # Isolated VNC protocol helper process
+│   ├── riftterm-rdp-helper/      # Isolated IronRDP protocol helper process
+│   ├── riftterm-vnc-helper/      # Isolated VNC protocol helper process
 │   └── riftterm-otp/             # OTP compatibility implementation
 ├── docs-site/                   # Docusaurus documentation site
 ├── Cargo.toml                   # Rust workspace definition
@@ -393,7 +393,7 @@ If RiftTerm helps your daily development, operations, or remote terminal workflo
 <a name="contributors"></a>
 # Contributors
 
-<a href="https://github.com/nyakang/riftterm/graphs/contributors">
+<a href="https://github.com/kane-qyk/riftterm/graphs/contributors">
   <img src="https://contrib-wall.coderkang.workers.dev/image?snapshot=EEZNlyhjBOrARLki-MUhXqKk&amp;sealed_token=eyJ2IjoxLCJ0eXBlIjoic25hcHNob3QiLCJzbmFwc2hvdCI6IkVFWk5seWhqQk9yQVJMa2ktTVVoWHFLayIsImV4cCI6MTgxNTAzNjQ0NH0.UwegiwfiT3KSKQ17n5ivt24EFwAtoaHZGRwx97t0ODA&amp;sealed_github_token=A6pS93BW-53hz_Cs.8rPY0yM6koNS_UowTbu8qkWzmPLRco8HJRJO2_yp5MZH9yz9o1Ob2g5MUL4aLFK24gjbDexjdErw6eR72ruRbNcsFciYuM4DghLZJgi9V5D9f1-_xFT-sGYK6ibc1A4aWz8EyvFIQo0byPAXv-d410cJmhwsH-bqc963L8J-z0kU6oIi-2zCSszxllze23WmJsWnTJBFUBrQbllg5cLwuHm6q-BMkjoVxChLdOMVwEs" alt="Contributors" />
 </a>
 
@@ -401,11 +401,11 @@ If RiftTerm helps your daily development, operations, or remote terminal workflo
 
 ## Star History
 
-<a href="https://www.star-history.com/?repos=nyakang%2Friftterm&type=date&legend=top-left">
+<a href="https://www.star-history.com/?repos=kane-qyk%2Friftterm&type=date&legend=top-left">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=nyakang/riftterm&type=date&theme=dark&legend=top-left&sealed_token=B9FcRzP_4KoFVgTzgY_L9J4F1huRnhx9N962VMQBHjFsF-VtiApJNnKYWg5IaJDZtDm7iCd3epIU3uEZTSG2XVoU8jVssH-ge-gPjPGq5cRz9xtF2N_piA" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=nyakang/riftterm&type=date&legend=top-left&sealed_token=B9FcRzP_4KoFVgTzgY_L9J4F1huRnhx9N962VMQBHjFsF-VtiApJNnKYWg5IaJDZtDm7iCd3epIU3uEZTSG2XVoU8jVssH-ge-gPjPGq5cRz9xtF2N_piA" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=nyakang/riftterm&type=date&legend=top-left&sealed_token=B9FcRzP_4KoFVgTzgY_L9J4F1huRnhx9N962VMQBHjFsF-VtiApJNnKYWg5IaJDZtDm7iCd3epIU3uEZTSG2XVoU8jVssH-ge-gPjPGq5cRz9xtF2N_piA" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=kane-qyk/riftterm&type=date&theme=dark&legend=top-left&sealed_token=B9FcRzP_4KoFVgTzgY_L9J4F1huRnhx9N962VMQBHjFsF-VtiApJNnKYWg5IaJDZtDm7iCd3epIU3uEZTSG2XVoU8jVssH-ge-gPjPGq5cRz9xtF2N_piA" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=kane-qyk/riftterm&type=date&legend=top-left&sealed_token=B9FcRzP_4KoFVgTzgY_L9J4F1huRnhx9N962VMQBHjFsF-VtiApJNnKYWg5IaJDZtDm7iCd3epIU3uEZTSG2XVoU8jVssH-ge-gPjPGq5cRz9xtF2N_piA" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=kane-qyk/riftterm&type=date&legend=top-left&sealed_token=B9FcRzP_4KoFVgTzgY_L9J4F1huRnhx9N962VMQBHjFsF-VtiApJNnKYWg5IaJDZtDm7iCd3epIU3uEZTSG2XVoU8jVssH-ge-gPjPGq5cRz9xtF2N_piA" />
  </picture>
 </a>
 
