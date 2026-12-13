@@ -19,13 +19,6 @@
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/Tgb9ugMKdM" target="_blank"><img src="https://dcbadge.limes.pink/api/server/Tgb9ugMKdM" alt="Discord" /></a>
-  &nbsp;
-  <a href="https://docs.qq.com/doc/DYW5TUkZnakxOWUFW" target="_blank"><img src="https://img.shields.io/badge/Grupo%20WeChat-Entrar-07C160?style=for-the-badge&logo=wechat&logoColor=white" alt="Grupo WeChat" /></a>
-  <br/>
-  <a href="https://linux.do" target="_blank" rel="noopener noreferrer">
-    <img src="https://img.shields.io/badge/LINUX%20DO-Fórum-F0B003?style=for-the-badge&logo=discourse&logoColor=white" alt="LINUX DO" />
-  </a>
   <br/>
   <a href="https://riftterm.app"><img alt="Versão" src="https://img.shields.io/github/v/release/nyakang/riftterm?style=flat-square&logo=github&color=0EA5E9&labelColor=334155"></a>
   &nbsp;
@@ -378,7 +371,6 @@ cargo run -p riftterm-app --bin riftterm
 Obrigado aos seguintes projetos e bibliotecas que tornam o RiftTerm possível:
 
 - [WindTerm](https://github.com/kingToolbox/WindTerm) — inspirou o design e os recursos do RiftTerm
-- [tabby](https://github.com/Eugeny/tabby) — um excelente terminal multiplataforma que inspirou várias decisões de design
 - [Alacritty](https://github.com/alacritty/alacritty) — componentes de emulação de terminal usados pelo RiftTerm
 - [russh](https://github.com/warp-tech/russh) — uma implementação cliente/servidor SSH em Rust
 
@@ -394,20 +386,20 @@ Se o RiftTerm ajuda no seu desenvolvimento, operações ou fluxo de terminal rem
 <a name="contributors"></a>
 # Colaboradores
 
-<a href="https://github.com/nyakang/riftterm/graphs/contributors">
-  <img src="https://contrib-wall.coderkang.workers.dev/image?snapshot=EEZNlyhjBOrARLki-MUhXqKk&amp;sealed_token=eyJ2IjoxLCJ0eXBlIjoic25hcHNob3QiLCJzbmFwc2hvdCI6IkVFWk5seWhqQk9yQVJMa2ktTVVoWHFLayIsImV4cCI6MTgxNTAzNjQ0NH0.UwegiwfiT3KSKQ17n5ivt24EFwAtoaHZGRwx97t0ODA&amp;sealed_github_token=A6pS93BW-53hz_Cs.8rPY0yM6koNS_UowTbu8qkWzmPLRco8HJRJO2_yp5MZH9yz9o1Ob2g5MUL4aLFK24gjbDexjdErw6eR72ruRbNcsFciYuM4DghLZJgi9V5D9f1-_xFT-sGYK6ibc1A4aWz8EyvFIQo0byPAXv-d410cJmhwsH-bqc963L8J-z0kU6oIi-2zCSszxllze23WmJsWnTJBFUBrQbllg5cLwuHm6q-BMkjoVxChLdOMVwEs" alt="Colaboradores" />
+<a href="https://github.com/kane-qyk/riftterm/graphs/contributors">
+  <img src="https://contrib-wall.coderkang.workers.dev/image?snapshot=uKb8YjcDSx2-iFjFLxHQZqdR&amp;sealed_token=eyJ2IjoxLCJ0eXBlIjoic25hcHNob3QiLCJzbmFwc2hvdCI6InVLYjhZamNEU3gyLWlGakZMeEhRWnFkUiIsImV4cCI6MTgyODcwODk1NX0.bSOdJNcugB7QqeY1JaqfpicTGqy91El2UhyvLOfM3fI&amp;sealed_github_token=hneAM7HtaCePvTuG.ygm9BlgnQGlf_yRckk6T-vQj2Rn6rHzWV-1myxEU9nzO1XvD1w3oouBlsZxoe7QOR4RYczJM0HtlSz1zOR0ggIpGVrxjQdpGx__QJ6zKvErpD7vo-OalSjS0GcaqFn8cP7bPoL5x8jZOKmPtqjEwkYddOgfx0w2sEKIgnL3CR8klrNzD6gJg1HoMcmiEMaZiyZJb5T2kk_V_k4EXy3ubNyCQVg6kJxLd9DZ8-PfMRRoRAAKIvpSOgSTk79OvmxXd3LdA9AM8ra1mx2DIDPKJmwTJUsDAPVi1NMVP3HEKjqenn25K28bl" alt="Contributors" />
 </a>
 
 ---
 
 ## Histórico de estrelas
 
-<a href="https://www.star-history.com/?repos=nyakang%2Friftterm&type=date&legend=top-left">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=nyakang/riftterm&type=date&theme=dark&legend=top-left&sealed_token=B9FcRzP_4KoFVgTzgY_L9J4F1huRnhx9N962VMQBHjFsF-VtiApJNnKYWg5IaJDZtDm7iCd3epIU3uEZTSG2XVoU8jVssH-ge-gPjPGq5cRz9xtF2N_piA" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=nyakang/riftterm&type=date&legend=top-left&sealed_token=B9FcRzP_4KoFVgTzgY_L9J4F1huRnhx9N962VMQBHjFsF-VtiApJNnKYWg5IaJDZtDm7iCd3epIU3uEZTSG2XVoU8jVssH-ge-gPjPGq5cRz9xtF2N_piA" />
-    <img alt="Gráfico do histórico de estrelas" src="https://api.star-history.com/chart?repos=nyakang/riftterm&type=date&legend=top-left&sealed_token=B9FcRzP_4KoFVgTzgY_L9J4F1huRnhx9N962VMQBHjFsF-VtiApJNnKYWg5IaJDZtDm7iCd3epIU3uEZTSG2XVoU8jVssH-ge-gPjPGq5cRz9xtF2N_piA" />
-  </picture>
+<a href="https://www.star-history.com/?repos=kane-qyk%2Friftterm&type=date&legend=top-left">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=kane-qyk/riftterm&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=kane-qyk/riftterm&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=kane-qyk/riftterm&type=date&legend=top-left" />
+ </picture>
 </a>
 
 ---

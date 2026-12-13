@@ -13,8 +13,8 @@ Sponsorship is completely optional and does not affect open-source access to Rif
 WeChat Pay and Alipay are available for sponsorship:
 
 <p>
-  <img src="https://raw.githubusercontent.com/nyakang/riftterm/main/docs-site/static/img/WeChatPay.jpg" alt="WeChat Pay sponsorship QR code" width="260" />
-  <img src="https://raw.githubusercontent.com/nyakang/riftterm/main/docs-site/static/img/AliPay.jpg" alt="Alipay sponsorship QR code" width="260" />
+  <img src="https://raw.githubusercontent.com/kane-qyk/riftterm/refs/heads/main/docs-site/static/img/WeChatPay.jpg?token=GHSAT0AAAAAAESL2AESJPVIIMKXURW5DB2O2Y6WAGA" alt="WeChat Pay sponsorship QR code" width="260" />
+  <img src="https://raw.githubusercontent.com/kane-qyk/riftterm/refs/heads/main/docs-site/static/img/AliPay.jpg?token=GHSAT0AAAAAAESL2AESEYDZZTZPMWAKR3US2Y6V7BA" alt="Alipay sponsorship QR code" width="260" />
 </p>
 
 ## Other Ways To Support

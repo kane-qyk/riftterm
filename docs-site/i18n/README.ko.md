@@ -19,13 +19,6 @@
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/Tgb9ugMKdM" target="_blank"><img src="https://dcbadge.limes.pink/api/server/Tgb9ugMKdM" alt="Discord" /></a>
-  &nbsp;
-  <a href="https://docs.qq.com/doc/DYW5TUkZnakxOWUFW" target="_blank"><img src="https://img.shields.io/badge/WeChatGroup-Join-07C160?style=for-the-badge&logo=wechat&logoColor=white" alt="WeChat 그룹" /></a>
-  <br/>
-  <a href="https://linux.do" target="_blank" rel="noopener noreferrer">
-    <img src="https://img.shields.io/badge/LINUX%20DO-Forum-F0B003?style=for-the-badge&logo=discourse&logoColor=white" alt="LINUX DO" />
-  </a>
   <br/>
   <a href="https://riftterm.app"><img alt="버전" src="https://img.shields.io/github/v/release/nyakang/riftterm?style=flat-square&logo=github&color=0EA5E9&labelColor=334155"></a>
   &nbsp;
@@ -379,7 +372,6 @@ cargo run -p riftterm-app --bin riftterm
 RiftTerm을 가능하게 해 준 다음 프로젝트와 라이브러리에 감사드립니다:
 
 - [WindTerm](https://github.com/kingToolbox/WindTerm) — RiftTerm의 설계와 기능에 영감을 제공
-- [tabby](https://github.com/Eugeny/tabby) — 여러 설계 아이디어에 영감을 준 뛰어난 크로스 플랫폼 터미널
 - [Alacritty](https://github.com/alacritty/alacritty) — RiftTerm에서 사용하는 터미널 에뮬레이션 구성 요소
 - [russh](https://github.com/warp-tech/russh) — Rust로 구현된 SSH 클라이언트 및 서버
 
@@ -395,19 +387,19 @@ RiftTerm이 일상적인 개발, 운영 또는 원격 터미널 작업에 도움
 <a name="contributors"></a>
 # 기여자
 
-<a href="https://github.com/nyakang/riftterm/graphs/contributors">
-  <img src="https://contrib-wall.coderkang.workers.dev/image?snapshot=EEZNlyhjBOrARLki-MUhXqKk&amp;sealed_token=eyJ2IjoxLCJ0eXBlIjoic25hcHNob3QiLCJzbmFwc2hvdCI6IkVFWk5seWhqQk9yQVJMa2ktTVVoWHFLayIsImV4cCI6MTgxNTAzNjQ0NH0.UwegiwfiT3KSKQ17n5ivt24EFwAtoaHZGRwx97t0ODA&amp;sealed_github_token=A6pS93BW-53hz_Cs.8rPY0yM6koNS_UowTbu8qkWzmPLRco8HJRJO2_yp5MZH9yz9o1Ob2g5MUL4aLFK24gjbDexjdErw6eR72ruRbNcsFciYuM4DghLZJgi9V5D9f1-_xFT-sGYK6ibc1A4aWz8EyvFIQo0byPAXv-d410cJmhwsH-bqc963L8J-z0kU6oIi-2zCSszxllze23WmJsWnTJBFUBrQbllg5cLwuHm6q-BMkjoVxChLdOMVwEs" alt="기여자" />
+<a href="https://github.com/kane-qyk/riftterm/graphs/contributors">
+  <img src="https://contrib-wall.coderkang.workers.dev/image?snapshot=uKb8YjcDSx2-iFjFLxHQZqdR&amp;sealed_token=eyJ2IjoxLCJ0eXBlIjoic25hcHNob3QiLCJzbmFwc2hvdCI6InVLYjhZamNEU3gyLWlGakZMeEhRWnFkUiIsImV4cCI6MTgyODcwODk1NX0.bSOdJNcugB7QqeY1JaqfpicTGqy91El2UhyvLOfM3fI&amp;sealed_github_token=hneAM7HtaCePvTuG.ygm9BlgnQGlf_yRckk6T-vQj2Rn6rHzWV-1myxEU9nzO1XvD1w3oouBlsZxoe7QOR4RYczJM0HtlSz1zOR0ggIpGVrxjQdpGx__QJ6zKvErpD7vo-OalSjS0GcaqFn8cP7bPoL5x8jZOKmPtqjEwkYddOgfx0w2sEKIgnL3CR8klrNzD6gJg1HoMcmiEMaZiyZJb5T2kk_V_k4EXy3ubNyCQVg6kJxLd9DZ8-PfMRRoRAAKIvpSOgSTk79OvmxXd3LdA9AM8ra1mx2DIDPKJmwTJUsDAPVi1NMVP3HEKjqenn25K28bl" alt="Contributors" />
 </a>
 
 ---
 
 ## Star 기록
 
-<a href="https://www.star-history.com/?repos=nyakang%2Friftterm&type=date&legend=top-left">
+<a href="https://www.star-history.com/?repos=kane-qyk%2Friftterm&type=date&legend=top-left">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=nyakang/riftterm&type=date&theme=dark&legend=top-left&sealed_token=B9FcRzP_4KoFVgTzgY_L9J4F1huRnhx9N962VMQBHjFsF-VtiApJNnKYWg5IaJDZtDm7iCd3epIU3uEZTSG2XVoU8jVssH-ge-gPjPGq5cRz9xtF2N_piA" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=nyakang/riftterm&type=date&legend=top-left&sealed_token=B9FcRzP_4KoFVgTzgY_L9J4F1huRnhx9N962VMQBHjFsF-VtiApJNnKYWg5IaJDZtDm7iCd3epIU3uEZTSG2XVoU8jVssH-ge-gPjPGq5cRz9xtF2N_piA" />
-   <img alt="Star 기록 차트" src="https://api.star-history.com/chart?repos=nyakang/riftterm&type=date&legend=top-left&sealed_token=B9FcRzP_4KoFVgTzgY_L9J4F1huRnhx9N962VMQBHjFsF-VtiApJNnKYWg5IaJDZtDm7iCd3epIU3uEZTSG2XVoU8jVssH-ge-gPjPGq5cRz9xtF2N_piA" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=kane-qyk/riftterm&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=kane-qyk/riftterm&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=kane-qyk/riftterm&type=date&legend=top-left" />
  </picture>
 </a>
 
