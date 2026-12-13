@@ -13,7 +13,7 @@
   <a href="https://riftterm.app"><strong>riftterm.app</strong></a> ·
   <a href="https://riftterm.app/docs/"><strong>Documentation</strong></a>
 </p>
-
+qq
 <p align="center">
   SSH, local shells, Telnet, Serial, RDP, VNC, SFTP, tunnels, OTP, AI assistance, and encrypted sync in one desktop client.
 </p>
