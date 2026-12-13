@@ -1,0 +1,135 @@
+name: Release build
+
+# Tag-driven release pipeline for this repository. Builds unsigned installer
+# packages for all supported platforms on GitHub-hosted runners and stages
+# them in a draft GitHub release for manual review and publication. The
+# upstream Release workflow's Tauri signing, R2 channel publishing, and
+# downstream distribution (AUR, Homebrew, Nix, Gitee) require maintainer
+# infrastructure and are not triggered from this repository; pushing a tag
+# therefore produces a draft release only.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-build-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: '0'
+  RIFTTERM_GITHUB_GIST_CLIENT_ID: ${{ vars.RIFTTERM_GITHUB_GIST_CLIENT_ID }}
+
+jobs:
+  preflight:
+    name: Validate release tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      tag: ${{ steps.release.outputs.tag }}
+      source_sha: ${{ github.sha }}
+    steps:
+      - name: Checkout tagged revision
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Resolve and validate release metadata
+        id: release
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "${GITHUB_REF_TYPE}" == 'tag' ]] || { echo 'expected a tag push' >&2; exit 1; }
+          tag="${GITHUB_REF_NAME}"
+          version="${tag#v}"
+          workspace_version="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')"
+          python3 - "${version}" "${workspace_version}" <<'PY'
+          import re
+          import sys
+          version, workspace = sys.argv[1:]
+          semver = r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?"
+          if not re.fullmatch(semver, version):
+              raise SystemExit(f"invalid release version: {version}")
+          if version != workspace:
+              raise SystemExit(f"release version {version} does not match Cargo workspace version {workspace}")
+          PY
+          {
+            echo "version=${version}"
+            echo "tag=${tag}"
+          } >> "${GITHUB_OUTPUT}"
+
+  package:
+    name: Package release artifacts
+    needs: [preflight]
+    permissions:
+      contents: read
+    uses: ./.github/workflows/native-package.yml
+    with:
+      source_sha: ${{ needs.preflight.outputs.source_sha }}
+      version: ${{ needs.preflight.outputs.version }}
+      artifact_version: ${{ needs.preflight.outputs.version }}
+      release_type: release
+      artifact_prefix: RiftTerm
+      self_hosted_linux: false
+
+  draft-release:
+    name: Stage draft GitHub release
+    needs: [preflight, package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout tagged revision
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ needs.preflight.outputs.source_sha }}
+
+      - name: Download package artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: RiftTerm-*
+          path: dist-release
+          merge-multiple: true
+
+      - name: Prepare release notes
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          set -euo pipefail
+          printf 'RiftTerm %s\n\n' "${VERSION}" > release-notes.md
+          previous_tag="$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)"
+          if [[ -n "${previous_tag}" ]]; then
+            git log --no-merges --format='- %s' "${previous_tag}..HEAD" >> release-notes.md
+          else
+            git log -20 --no-merges --format='- %s' >> release-notes.md
+          fi
+
+      - name: Create or refresh draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.preflight.outputs.version }}
+          TAG: ${{ needs.preflight.outputs.tag }}
+        run: |
+          set -euo pipefail
+          files=(dist-release/*)
+          [[ ${#files[@]} -gt 0 ]] || { echo 'no package artifacts to upload' >&2; exit 1; }
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release edit "${TAG}" --draft --title "RiftTerm ${VERSION}" --notes-file release-notes.md
+          else
+            gh release create "${TAG}" --draft --title "RiftTerm ${VERSION}" --notes-file release-notes.md
+          fi
+          gh release upload "${TAG}" "${files[@]}" --clobber

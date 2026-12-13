@@ -54,8 +54,6 @@ on:
         description: Optional source ref to build; defaults to the triggering ref
         required: false
         type: string
-  push:
-    tags: ['v*']
 
 permissions:
   contents: read

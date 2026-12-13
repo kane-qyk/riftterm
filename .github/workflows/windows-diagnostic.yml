@@ -6,7 +6,7 @@ on:
       source_ref:
         description: Frozen application source ref
         required: true
-        default: v2.0.1
+        default: main
       toolchain:
         description: Rust toolchain (1.99.1 matches issue 1065)
         required: true
