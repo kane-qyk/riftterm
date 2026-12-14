@@ -862,10 +862,13 @@ unsafe fn perform_find(host: &MainHost, query: &str, forward: bool, match_case: 
     });
     let query = NSString::from_str(query);
     let _: () = unsafe {
+        // The Objective-C selector is findString:withConfiguration:completionHandler:
+        // (macOS 11+). Swift's refined name find(_:configuration:) is NOT the selector;
+        // sending it panics objc2's runtime class check on every macOS version.
         msg_send![
             &*host.webview,
-            find: &*query,
-            configuration: &*config,
+            findString: &*query,
+            withConfiguration: &*config,
             completionHandler: &*block
         ]
     };
