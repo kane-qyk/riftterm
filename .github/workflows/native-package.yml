@@ -36,7 +36,10 @@ jobs:
   package:
     name: Package ${{ matrix.label }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    # A cold release build (first tag run, no cached target directory) takes
+    # ~90-110 min on the Windows runners before packaging even starts; keep
+    # margin above the observed cold-build time so the cache can be saved.
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
