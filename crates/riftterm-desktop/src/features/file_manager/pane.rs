@@ -349,7 +349,7 @@ impl BrowserPaneState {
         self.path = path;
         self.loading = true;
         self.error = None;
-        self.status = "Loading directory…".to_string();
+        self.status.clear();
         self.list_scroll = UniformListScrollHandle::new();
         self.horizontal_scroll = ScrollHandle::new();
         self.generation
@@ -385,7 +385,7 @@ impl BrowserPaneState {
         self.loading = false;
         self.error = None;
         self.disconnected = false;
-        self.status = format!("{} item(s)", self.entries.len());
+        self.status.clear();
         self.last_successful_path = Some(self.path.clone());
         self.recent_paths.retain(|path| path != &self.path);
         self.recent_paths.push_front(self.path.clone());
@@ -441,7 +441,7 @@ impl BrowserPaneState {
         self.status = if matches!(endpoint, PaneEndpoint::Adb(_)) {
             rust_i18n::t!("android.directoryLoadFailed", error = error).into_owned()
         } else {
-            format!("directory load failed: {error}")
+            rust_i18n::t!("fileManager.directoryLoadFailed", error = error).into_owned()
         };
         self.error = Some(error);
         true
@@ -845,6 +845,7 @@ mod tests {
 
     #[test]
     fn parent_selection_intent_is_replaced_by_new_navigation_and_cleared_on_failure() {
+        riftterm_i18n::preload().expect("catalog");
         let cx = TestAppContext::single();
         cx.update(|cx| {
             let endpoint = PaneEndpoint::Session("sftp".into());
@@ -949,6 +950,7 @@ mod tests {
 
     #[test]
     fn refresh_does_not_resurrect_cleared_selection_and_error_keeps_listing() {
+        riftterm_i18n::preload().expect("catalog");
         let cx = TestAppContext::single();
         cx.update(|cx| {
             let mut pane = BrowserPaneState::new(PaneEndpoint::Local, cx.focus_handle());

@@ -50,9 +50,7 @@ impl FileManagerWorkspace {
         let selected = state.selected_paths.len();
         let status = if state.loading {
             format!("{} · {}", t!("fileManager.loading"), state.entries.len())
-        } else if !state.status.is_empty()
-            && state.status != format!("{} item(s)", state.entries.len())
-        {
+        } else if !state.status.is_empty() {
             state.status.clone()
         } else {
             t!(
