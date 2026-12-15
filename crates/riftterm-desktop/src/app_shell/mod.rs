@@ -1107,16 +1107,21 @@ impl AppShell {
                                     .flex_wrap()
                                     .gap_2()
                                     .child(
-                                        RiftButton::new("recovery-retry", "Retry")
-                                            .variant(RiftButtonVariant::Primary)
-                                            .on_click(cx.listener(|this, _, window, cx| {
+                                        RiftButton::new(
+                                            "recovery-retry",
+                                            t!("common.retry").into_owned(),
+                                        )
+                                        .variant(RiftButtonVariant::Primary)
+                                        .on_click(
+                                            cx.listener(|this, _, window, cx| {
                                                 this.retry_bootstrap(window, cx);
-                                            })),
+                                            }),
+                                        ),
                                     )
                                     .child(
                                         RiftButton::new(
                                             "recovery-open-config",
-                                            "Open Config Directory",
+                                            t!("appShell.openConfigDirectory").into_owned(),
                                         )
                                         .on_click(
                                             cx.listener(|this, _, _, cx| {
@@ -1127,7 +1132,7 @@ impl AppShell {
                                     .child(
                                         RiftButton::new(
                                             "recovery-export-diagnostics",
-                                            "Export Diagnostics",
+                                            t!("settings.exportDiagnostics").into_owned(),
                                         )
                                         .on_click(
                                             cx.listener(|this, _, _, cx| {
@@ -1136,13 +1141,18 @@ impl AppShell {
                                         ),
                                     )
                                     .child(
-                                        RiftButton::new("recovery-quit", "Quit")
-                                            .variant(RiftButtonVariant::Danger)
-                                            .on_click(cx.listener(|this, _, _, cx| {
+                                        RiftButton::new(
+                                            "recovery-quit",
+                                            t!("settings.dataDirectoryRecoveryQuit").into_owned(),
+                                        )
+                                        .variant(RiftButtonVariant::Danger)
+                                        .on_click(
+                                            cx.listener(|this, _, _, cx| {
                                                 this.controller.update(cx, |controller, cx| {
                                                     controller.request_quit(cx)
                                                 });
-                                            })),
+                                            }),
+                                        ),
                                     ),
                             ),
                     )

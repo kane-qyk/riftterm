@@ -53,7 +53,6 @@ pub(in crate::features) struct PaneNavigationSnapshot {
     pub entries: Arc<Vec<SftpFileEntry>>,
     pub loading: bool,
     pub error: Option<String>,
-    pub status: String,
     pub history: VecDeque<RemoteFilePath>,
     pub history_index: usize,
     pub recent_paths: VecDeque<RemoteFilePath>,
@@ -71,7 +70,6 @@ pub(in crate::features) struct BrowserPaneState {
     pub entries: Arc<Vec<SftpFileEntry>>,
     pub loading: bool,
     pub error: Option<String>,
-    pub status: String,
     pub disconnected: bool,
     pub search: String,
     pub search_expanded: bool,
@@ -127,7 +125,6 @@ impl BrowserPaneState {
             entries: Arc::new(Vec::new()),
             loading: false,
             error: None,
-            status: String::new(),
             disconnected: false,
             search: String::new(),
             search_expanded: false,
@@ -299,7 +296,6 @@ impl BrowserPaneState {
             entries: self.entries.clone(),
             loading: self.loading,
             error: self.error.clone(),
-            status: self.status.clone(),
             history: self.history.clone(),
             history_index: self.history_index,
             recent_paths: self.recent_paths.clone(),
@@ -315,7 +311,6 @@ impl BrowserPaneState {
         self.entries = snapshot.entries;
         self.loading = snapshot.loading;
         self.error = snapshot.error;
-        self.status = snapshot.status;
         self.history = snapshot.history;
         self.recent_paths = snapshot.recent_paths;
         self.history_index = snapshot
@@ -349,7 +344,6 @@ impl BrowserPaneState {
         self.path = path;
         self.loading = true;
         self.error = None;
-        self.status.clear();
         self.list_scroll = UniformListScrollHandle::new();
         self.horizontal_scroll = ScrollHandle::new();
         self.generation
@@ -385,7 +379,6 @@ impl BrowserPaneState {
         self.loading = false;
         self.error = None;
         self.disconnected = false;
-        self.status.clear();
         self.last_successful_path = Some(self.path.clone());
         self.recent_paths.retain(|path| path != &self.path);
         self.recent_paths.push_front(self.path.clone());
@@ -438,11 +431,6 @@ impl BrowserPaneState {
         self.history_target = None;
         self.restore_navigation(snapshot);
         self.loading = false;
-        self.status = if matches!(endpoint, PaneEndpoint::Adb(_)) {
-            rust_i18n::t!("android.directoryLoadFailed", error = error).into_owned()
-        } else {
-            rust_i18n::t!("fileManager.directoryLoadFailed", error = error).into_owned()
-        };
         self.error = Some(error);
         true
     }

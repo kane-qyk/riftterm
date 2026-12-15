@@ -1,3 +1,4 @@
+use crate::features::shell::status::ShellStatus;
 use gpui::{Context, Window};
 use riftterm_core::{
     AiExecutionProfile, RestorableOpenTab, RestorablePaneNode, RestorableWorkspacePaneNode,
@@ -516,9 +517,8 @@ impl RiftTermApp {
             store.set_queue(expanded);
             store.request_focus_handoff();
         });
-        self.shell.set_status(
-            rust_i18n::t!("settings.restoringWorkspaceTabs", count = queue_len).to_string(),
-        );
+        self.shell
+            .set_operation(ShellStatus::RestoringTabs(queue_len));
         self.pump_startup_restore_queue(window, cx);
     }
 
@@ -641,19 +641,16 @@ impl RiftTermApp {
         self.try_restore_terminal_window_layout(cx);
         self.normalize_legacy_terminal_groups();
         if self.terminal_windows_is_multi_leaf() {
-            self.shell
-                .set_status(rust_i18n::t!("settings.restoredWindowLayout").to_string());
+            self.shell.set_operation(ShellStatus::RestoredWindows);
         } else if !self.shell.workspace_pane_roots().is_empty()
             || self
                 .shell
                 .workspace_split()
                 .is_some_and(|root| root.is_split())
         {
-            self.shell
-                .set_status(rust_i18n::t!("settings.restoredPaneLayout").to_string());
+            self.shell.set_operation(ShellStatus::RestoredPanes);
         } else if !self.session.ordered_sessions().is_empty() {
-            self.shell
-                .set_status(rust_i18n::t!("settings.restoredTabs").to_string());
+            self.shell.set_operation(ShellStatus::RestoredTabs);
         }
         if !self.session.ordered_sessions().is_empty() {
             self.persist_open_tabs();
@@ -683,13 +680,8 @@ impl RiftTermApp {
                 .find(|connection| &connection.id == connection_id)
                 .cloned();
             let Some(connection) = connection else {
-                self.shell.set_status(
-                    rust_i18n::t!(
-                        "settings.restoreSkippedMissingConnection",
-                        id = connection_id.as_str()
-                    )
-                    .to_string(),
-                );
+                self.shell
+                    .set_operation(ShellStatus::MissingConnection(connection_id.to_string()));
                 return false;
             };
             // A saved tab may predate a switch to an independent system client.
@@ -901,14 +893,10 @@ impl RiftTermApp {
             return true;
         }
 
-        self.shell.set_status(
-            rust_i18n::t!(
-                "settings.restoreSkippedUnsupportedTab",
-                title = tab.title.as_str(),
-                kind = tab.session_type.as_str()
-            )
-            .to_string(),
-        );
+        self.shell.set_operation(ShellStatus::UnsupportedTab {
+            title: tab.title.clone(),
+            kind: tab.session_type.clone(),
+        });
         self.shell.preserve_unread_terminal_layout();
         false
     }
@@ -946,8 +934,7 @@ impl RiftTermApp {
         self.sync_workspace_split_from_active_tab();
         self.shell.set_workspace_pane_layout_restored(true);
         self.shell.show_workspace();
-        self.shell
-            .set_status(rust_i18n::t!("settings.restoredPaneLayoutFromOpenTabs").to_string());
+        self.shell.set_operation(ShellStatus::RestoredOpenTabs);
     }
 }
 
