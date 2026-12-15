@@ -532,7 +532,7 @@ impl AppShell {
             },
         };
         if let AppShellLifecycle::Recovery(state) = &mut self.lifecycle {
-            state.diagnostics_status = Some("Exporting diagnostics...".to_string());
+            state.diagnostics_status = Some("Exporting diagnostics…".to_string());
         }
         cx.spawn(async move |this, cx| {
             let result = cx
@@ -1055,7 +1055,7 @@ impl AppShell {
                 .justify_center()
                 .bg(rgb(0x101214))
                 .text_color(rgb(0xe7e9ea))
-                .child("Loading RiftTerm data...")
+                .child("Loading RiftTerm data…")
                 .into_any_element(),
             AppShellLifecycle::Recovery(state) => {
                 if state.data_directory.is_some() {
