@@ -10306,6 +10306,7 @@ dependencies = [
 name = "riftterm-mcp-protocol"
 version = "2.1.1"
 dependencies = [
+ "base64 0.22.1",
  "schemars 1.2.2",
  "serde",
  "serde_json",
