@@ -46,7 +46,6 @@ impl RiftTermApp {
                 .disabled(!can_rename)
                 .on_click(cx.listener(|this, _, window, cx| {
                     this.open_transfer_rename_dialog(window, cx);
-                    this.defer_transfer_panel_snapshot_flush(cx);
                 })),
             RiftMenuItem::action(t!("fileExplorer.cmDelete"))
                 .icon("icons/delete.svg")
