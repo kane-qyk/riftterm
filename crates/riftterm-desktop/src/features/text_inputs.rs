@@ -265,6 +265,10 @@ impl RiftTermApp {
                     RiftInputEvent::Changed(text) => {
                         app.on_text_input_changed(subscription_id.clone(), text.clone(), cx);
                     }
+                    // Enter can deliver Submitted after the dialog validated the field.
+                    // Only an edit should clear the snapshot password error.
+                    RiftInputEvent::Submitted(_)
+                        if subscription_id.as_ref() == "snapshot-password.value" => {}
                     RiftInputEvent::Submitted(text) => {
                         app.on_text_input_changed(subscription_id.clone(), text.clone(), cx);
                         if let Some(host) = subscription_id.strip_prefix("tmux.command.") {
