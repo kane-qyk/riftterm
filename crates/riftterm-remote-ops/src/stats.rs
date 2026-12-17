@@ -1540,6 +1540,15 @@ mod tests {
                 true,
                 "Debian GNU/Linux 12 (bookworm)",
             ),
+            (
+                "pfsense-numeric",
+                None,
+                Some("2.7.2\\n"),
+                false,
+                false,
+                false,
+                "unknown",
+            ),
         ] {
             let dir = tempfile::Builder::new()
                 .prefix("riftterm nas probe ")
