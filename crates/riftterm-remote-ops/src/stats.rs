@@ -464,6 +464,7 @@ diskf=$base.disk;
 diskraw=$base.diskraw;
 dfraw=$base.dfraw;
 whof=$base.who;
+pvef=$base.pve;
 
 trap "rm -f \"$base\".*" 0 HUP INT TERM;
 
@@ -571,13 +572,17 @@ elif [ -r /etc.defaults/VERSION ]; then
   if [ -n "$buildnumber" ]; then
     synology_version="${synology_version:+$synology_version-}$buildnumber";
   fi;
-  os="Synology DSM${synology_version:+ $synology_version}";
-elif [ -r /etc/pve/pveversion ]; then
-  pve_version=;
-  IFS= read -r pve_version </etc/pve/pveversion || :;
-  pve_version=${pve_version#pve-manager/};
-  pve_version=${pve_version%%/*};
-  os="Proxmox VE${pve_version:+ $pve_version}";
+  case $productversion in
+    1.*) os="Synology SRM${synology_version:+ $synology_version}" ;;
+    *) os="Synology DSM${synology_version:+ $synology_version}" ;;
+  esac;
+elif [ -f /usr/bin/pveversion ]; then
+  os="Proxmox VE";
+  if run_limited "$pvef" 2 /usr/bin/dpkg-query --showformat=\${Version} --show pve-manager && [ -s "$pvef" ]; then
+    pve_version=;
+    IFS= read -r pve_version <"$pvef" || :;
+    os="Proxmox VE${pve_version:+ $pve_version}";
+  fi;
 elif [ -r /etc/config/uLinux.conf ]; then
   qnap_version=;
   while IFS= read -r qnap_line || [ -n "$qnap_line" ]; do
@@ -590,7 +595,7 @@ elif [ -r /etc/config/uLinux.conf ]; then
     esac;
   done </etc/config/uLinux.conf;
   os="QNAP QTS${qnap_version:+ $qnap_version}";
-elif [ -r /etc/openmediavault/config.xml ]; then
+elif [ -f /usr/sbin/omv-confdbadm ]; then
   os="OpenMediaVault";
 elif [ -r /etc/casaos/casaos.conf ] || [ -r /etc/casaos.conf ]; then
   os="CasaOS";
@@ -1298,19 +1303,33 @@ mod tests {
                 "\"$RIFTTERM_TEST_ROOT/etc.defaults/VERSION\"",
             )
             .replace(
-                "/etc/pve/pveversion",
-                "\"$RIFTTERM_TEST_ROOT/etc/pve/pveversion\"",
+                "/usr/bin/pveversion",
+                "\"$RIFTTERM_TEST_ROOT/usr/bin/pveversion\"",
+            )
+            .replace(
+                "/usr/bin/dpkg-query",
+                "\"$RIFTTERM_TEST_ROOT/usr/bin/dpkg-query\"",
             )
             .replace(
                 "/etc/config/uLinux.conf",
                 "\"$RIFTTERM_TEST_ROOT/etc/config/uLinux.conf\"",
             )
             .replace(
-                "/etc/openmediavault/config.xml",
-                "\"$RIFTTERM_TEST_ROOT/etc/openmediavault/config.xml\"",
+                "/usr/sbin/omv-confdbadm",
+                "\"$RIFTTERM_TEST_ROOT/usr/sbin/omv-confdbadm\"",
             )
             .replace("/etc/os-release", "\"$RIFTTERM_TEST_ROOT/etc/os-release\"");
         format!("os=unknown;\n{probe}\nprintf \"%s\\n\" \"$os\"\n")
+    }
+
+    fn os_probe_command_with_runner() -> String {
+        let command = os_probe_command();
+        format!(
+            "base=${{TMPDIR:-/tmp}}/sysinfo-test.$$; \
+             pvef=$base.pve; \
+             run_limited() {{ run_out=$1; run_seconds=$2; shift 2; \"$@\" >\"$run_out\" 2>/dev/null; }}; \
+             {command}"
+        )
     }
 
     #[test]
@@ -1644,7 +1663,7 @@ mod tests {
     fn additional_nas_markers_project_vendor_names_and_versions() {
         use std::process::Command;
 
-        let command = os_probe_command();
+        let command = os_probe_command_with_runner();
         let shell = test_shell();
         let debian = "PRETTY_NAME=\"Debian GNU/Linux 12 (bookworm)\"\n";
         let write = |root: &std::path::Path, path: &str, value: &str| {
@@ -1714,20 +1733,33 @@ mod tests {
                 "Synology DSM 7.2.1",
             ),
             (
+                "synology-srm",
+                vec![
+                    ("etc/os-release", debian),
+                    (
+                        "etc.defaults/VERSION",
+                        "productversion=\"1.3.1\"\nbuildnumber=\"9346\"\n",
+                    ),
+                ],
+                "Synology SRM 1.3.1-9346",
+            ),
+            (
                 "proxmox",
                 vec![
                     ("etc/os-release", debian),
-                    ("etc/pve/pveversion", "pve-manager/8.2.4/1a2b3c\n"),
+                    ("usr/bin/pveversion", "#!/bin/sh\nexit 0\n"),
+                    ("usr/bin/dpkg-query", "#!/bin/sh\necho 8.2.4\n"),
                 ],
                 "Proxmox VE 8.2.4",
             ),
             (
-                "proxmox-no-newline",
+                "proxmox-no-version",
                 vec![
                     ("etc/os-release", debian),
-                    ("etc/pve/pveversion", "pve-manager/8.3.0"),
+                    ("usr/bin/pveversion", "#!/bin/sh\nexit 0\n"),
+                    ("usr/bin/dpkg-query", "#!/bin/sh\nexit 0\n"),
                 ],
-                "Proxmox VE 8.3.0",
+                "Proxmox VE",
             ),
             (
                 "qnap",
@@ -1758,13 +1790,7 @@ mod tests {
             ),
             (
                 "openmediavault",
-                vec![
-                    ("etc/os-release", debian),
-                    (
-                        "etc/openmediavault/config.xml",
-                        "<config><version>4</version></config>\n",
-                    ),
-                ],
+                vec![("etc/os-release", debian), ("usr/sbin/omv-confdbadm", "")],
                 "OpenMediaVault",
             ),
         ] {
@@ -1775,6 +1801,15 @@ mod tests {
             let root = dir.path();
             for (path, value) in files {
                 write(root, path, value);
+                #[cfg(unix)]
+                if path == "usr/bin/dpkg-query" {
+                    use std::os::unix::fs::PermissionsExt;
+                    std::fs::set_permissions(
+                        root.join(path),
+                        std::fs::Permissions::from_mode(0o755),
+                    )
+                    .unwrap();
+                }
             }
             assert_eq!(run_probe(root), expected, "{label}");
         }
@@ -1803,9 +1838,9 @@ mod tests {
             "/etc/casaos.conf",
             "/etc/unraid-version",
             "/etc.defaults/VERSION",
-            "/etc/pve/pveversion",
+            "/usr/bin/pveversion",
             "/etc/config/uLinux.conf",
-            "/etc/openmediavault/config.xml",
+            "/usr/sbin/omv-confdbadm",
         ] {
             let index = SYSINFO_SCRIPT
                 .find(marker)
