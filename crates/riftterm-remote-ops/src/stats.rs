@@ -529,6 +529,9 @@ fi;
 os=unknown;
 # TrueNAS SCALE and CORE both use /etc/version. CORE prefixes it with
 # TrueNAS-, while SCALE writes a bare version and keeps the Debian os-release.
+# A numeric /etc/version is not unique to SCALE, so require its middleware
+# client before treating it as TrueNAS; otherwise embedded appliances would
+# be mislabeled instead of falling back to their own os-release.
 truenas_os=;
 if [ -f /etc/version ] && [ -r /etc/version ]; then
   truenas_version=;
@@ -546,7 +549,7 @@ if [ -f /etc/version ] && [ -r /etc/version ]; then
       ;;
     [0-9]*)
       # pfSense and OPNsense also keep /etc/version, but have no os-release.
-      if [ -r /etc/os-release ]; then
+      if [ -f /usr/bin/midclt ] && [ -r /etc/os-release ]; then
         truenas_os="TrueNAS SCALE${truenas_version:+ $truenas_version}";
       fi;
       ;;
@@ -1310,6 +1313,7 @@ mod tests {
                 "/etc.defaults/VERSION",
                 "\"$RIFTTERM_TEST_ROOT/etc.defaults/VERSION\"",
             )
+            .replace("/usr/bin/midclt", "\"$RIFTTERM_TEST_ROOT/usr/bin/midclt\"")
             .replace(
                 "/usr/bin/pveversion",
                 "\"$RIFTTERM_TEST_ROOT/usr/bin/pveversion\"",
@@ -1620,6 +1624,15 @@ mod tests {
                 "Debian GNU/Linux 12 (bookworm)",
             ),
             (
+                "numeric-version-debian",
+                None,
+                Some("1.2.3\n"),
+                false,
+                false,
+                true,
+                "Debian GNU/Linux 12 (bookworm)",
+            ),
+            (
                 "pfsense-numeric",
                 None,
                 Some("2.7.2\\n"),
@@ -1642,6 +1655,9 @@ mod tests {
             }
             if let Some(value) = version {
                 write(root, "etc/version", value);
+            }
+            if expected.starts_with("TrueNAS SCALE") {
+                write(root, "usr/bin/midclt", "");
             }
             if casaos {
                 write(root, "etc/casaos/casaos.conf", "");
