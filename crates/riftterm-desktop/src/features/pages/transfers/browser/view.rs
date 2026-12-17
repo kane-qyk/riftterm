@@ -13,6 +13,7 @@ use gpui::{
     MouseDownEvent, SharedString, div, prelude::*, px, rgb, rgba, svg, uniform_list,
 };
 use riftterm_core::truncate_preview;
+use riftterm_file_browser_gpui::transfer_view::actions::{BrowserPath, middle_click_path};
 use riftterm_files::file_browser::listing::FileBrowserSortColumn;
 use riftterm_ui::{
     RiftContextMenu, RiftHorizontalScrollbar, RiftSearchInput, RiftUniformListScrollbar,
@@ -445,11 +446,7 @@ pub(in crate::features::pages::transfers) fn transfer_browser_view(
                     .min_h_0()
                     .min_w_0()
                     .overflow_hidden()
-                    .capture_any_mouse_down(cx.listener(|panel, event: &MouseDownEvent, _, cx| panel.with_app(cx, |this, cx| {
-                        if event.button == MouseButton::Right {
-                            this.begin_transfer_browser_context_menu(cx);
-                        }
-                    })))
+                    .capture_any_mouse_down(panel.capture_browser_mouse_down(cx))
                     .on_mouse_down(
                         MouseButton::Right,
                         cx.listener(|panel, _: &MouseDownEvent, window, cx| panel.with_app(cx, |this, cx| {
@@ -526,7 +523,11 @@ pub(in crate::features::pages::transfers) fn transfer_browser_view(
                                                 cx,
                                             )),
                                     )
-                                    .child(div().relative().flex_1().min_h_0().child(rows)),
+                                    .child(
+                                        div().relative().flex_1().min_h_0()
+                                            .on_mouse_down(MouseButton::Middle, middle_click_path(Some(BrowserPath::Current), cx))
+                                            .child(rows),
+                                    ),
                             ),
                     )
                     .when(show_list_scrollbar, |this| {
