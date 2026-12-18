@@ -2,6 +2,7 @@ use rust_i18n::t;
 
 use gpui::{Context, div, prelude::*, px, rgb};
 use riftterm_core::truncate_preview;
+use riftterm_ui::{RiftDropdownMenu, RiftMenuItem};
 
 use crate::features::RiftTermApp;
 use crate::theme::ThemePalette;
@@ -19,16 +20,32 @@ impl RiftTermApp {
     ) -> gpui::Stateful<gpui::Div> {
         let compact = self.security_list_compact();
         let mut body = security_auth_body_base("security-keys-body");
-        body = body.child(security_tab_toolbar(
-            palette,
-            t!("securityAuth.keyManagement"),
-            "security-add-key",
-            t!("securityAuth.addKey"),
-            self.security.key_editor().is_none(),
-            cx.listener(|this, _, window, cx| {
-                this.open_security_key_editor(None, window, cx);
-            }),
-        ));
+        body = body.child(
+            div()
+                .flex()
+                .items_center()
+                .gap_1()
+                .child(div().flex_1().min_w_0().child(security_tab_toolbar(
+                    palette,
+                    t!("securityAuth.keyManagement"),
+                    "security-add-key",
+                    t!("securityAuth.addKey"),
+                    self.security.key_editor().is_none(),
+                    cx.listener(|this, _, window, cx| {
+                        this.open_security_key_editor(None, window, cx);
+                    }),
+                )))
+                .child(
+                    riftterm_ui::RiftIconButton::new(
+                        "security-generate-key",
+                        "icons/key-round.svg",
+                    )
+                    .tooltip(t!("securityAuth.generateKey"))
+                    .on_click(
+                        cx.listener(|this, _, window, cx| this.open_key_tools(None, window, cx)),
+                    ),
+                ),
+        );
         if self.security.ssh_keys().is_empty() {
             body = body.child(empty_panel(t!("securityAuth.noKeys"), self.theme_palette()));
         } else {
@@ -43,6 +60,7 @@ impl RiftTermApp {
                 let key_id = key.id.clone();
                 let view_id = key.id.clone();
                 let public_id = key.id.clone();
+                let export_id = key.id.clone();
                 let edit_id = key.id.clone();
                 let delete_id = key.id.clone();
                 rows = rows.child(security_sortable_row(
@@ -84,7 +102,9 @@ impl RiftTermApp {
                         .child(
                             div()
                                 .flex_none()
-                                .when(compact, |this| this.w_full().justify_end().pt_1())
+                                .when(compact, |this| {
+                                    this.w_full().flex_wrap().justify_end().pt_1()
+                                })
                                 .flex()
                                 .items_center()
                                 .gap_1()
@@ -98,22 +118,6 @@ impl RiftTermApp {
                                         move |this, _, window, cx| {
                                             this.copy_security_public_key(
                                                 public_id.clone(),
-                                                window,
-                                                cx,
-                                            );
-                                        },
-                                    )),
-                                )
-                                .child(
-                                    riftterm_ui::RiftIconButton::new(
-                                        format!("security-key-view-{key_id}"),
-                                        "icons/private-key.svg",
-                                    )
-                                    .tooltip(t!("settings.viewPrivateKey"))
-                                    .on_click(cx.listener(
-                                        move |this, _, window, cx| {
-                                            this.view_security_private_key(
-                                                view_id.clone(),
                                                 window,
                                                 cx,
                                             );
@@ -137,20 +141,45 @@ impl RiftTermApp {
                                     )),
                                 )
                                 .child(
-                                    riftterm_ui::RiftIconButton::new(
-                                        format!("security-key-del-{key_id}"),
-                                        "icons/delete.svg",
-                                    )
-                                    .tooltip(t!("common.delete"))
-                                    .on_click(cx.listener(
-                                        move |this, _, window, cx| {
-                                            this.request_delete_security_key(
-                                                delete_id.clone(),
-                                                window,
-                                                cx,
-                                            );
-                                        },
-                                    )),
+                                    RiftDropdownMenu::new(format!("security-key-more-{key_id}"))
+                                        .icon("icons/conn/more.svg")
+                                        .tooltip(t!("common.more"))
+                                        .items([
+                                            RiftMenuItem::action(t!("securityAuth.exportKey"))
+                                                .icon("icons/arrow-down.svg")
+                                                .on_click(cx.listener(
+                                                    move |this, _, window, cx| {
+                                                        this.open_key_export(
+                                                            export_id.clone(),
+                                                            window,
+                                                            cx,
+                                                        )
+                                                    },
+                                                )),
+                                            RiftMenuItem::action(t!("settings.viewPrivateKey"))
+                                                .icon("icons/private-key.svg")
+                                                .on_click(cx.listener(
+                                                    move |this, _, window, cx| {
+                                                        this.view_security_private_key(
+                                                            view_id.clone(),
+                                                            window,
+                                                            cx,
+                                                        )
+                                                    },
+                                                )),
+                                            RiftMenuItem::separator(),
+                                            RiftMenuItem::action(t!("common.delete"))
+                                                .danger()
+                                                .on_click(cx.listener(
+                                                    move |this, _, window, cx| {
+                                                        this.request_delete_security_key(
+                                                            delete_id.clone(),
+                                                            window,
+                                                            cx,
+                                                        )
+                                                    },
+                                                )),
+                                        ]),
                                 ),
                         ),
                     SecurityAuthTab::Keys,
