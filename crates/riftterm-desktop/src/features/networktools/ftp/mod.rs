@@ -230,6 +230,7 @@ mod tests {
     use gpui::{AppContext as _, Entity, TestAppContext};
     use riftterm_core::models::networktools::{FtpSettings, NetworkToolsSettings};
     use riftterm_core::test_support::TestTempDir;
+    use riftterm_transport::networktools::NetworkToolEvent;
 
     use super::KIND;
     use crate::features::RiftTermApp;
@@ -310,6 +311,31 @@ mod tests {
         let cleanup = cx.update_entity(app, |app, cx| app.shutdown_blocking_jobs(cx));
         cleanup.detach();
         cx.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn delayed_listener_events_preserve_a_newer_save_error(cx: &mut TestAppContext) {
+        let dir = TestTempDir::new("riftterm-networktools-ftp-late-events");
+        let app = app_with_visible_local_session(cx, dir.path(), "ftp-late-events");
+        cx.update_entity(&app, |app, cx| {
+            app.networktools
+                .set_status_message(KIND, Some("save failed".into()));
+            for event in [
+                NetworkToolEvent::Started {
+                    kind: KIND,
+                    generation: 1,
+                    addr: "127.0.0.1:2121".parse().unwrap(),
+                },
+                NetworkToolEvent::Stopped {
+                    kind: KIND,
+                    generation: 1,
+                },
+            ] {
+                app.apply_networktools_event(event, cx);
+                assert_eq!(app.networktools.status_message(KIND), Some("save failed"));
+            }
+        });
+        shutdown(cx, &app);
     }
 
     #[gpui::test]
