@@ -95,7 +95,7 @@ impl RiftTermApp {
                                         );
                                     }
                                     ConnectionEditorCredentialOverlay::Keys => {
-                                        this.open_security_key_editor(
+                                        this.open_connection_key_editor(
                                             Some(edit_id.clone()),
                                             window,
                                             cx,
@@ -180,7 +180,7 @@ impl RiftTermApp {
                                             this.open_connection_account_editor(None, window, cx);
                                         }
                                         ConnectionEditorCredentialOverlay::Keys => {
-                                            this.open_security_key_editor(None, window, cx);
+                                            this.open_connection_key_editor(None, window, cx);
                                         }
                                     },
                                 )),
