@@ -276,7 +276,10 @@ impl RiftTermApp {
                         } else if subscription_id.as_ref() == "ai.chat.prompt" {
                             if app.ai.chat_mention_is_open() {
                                 app.select_ai_mention_candidate(cx);
-                            } else if !app.ai.chat_or_agent_is_running() {
+                            } else if !app.ai.chat_or_agent_is_running()
+                                && !app.pick_note(None, cx)
+                                && !app.pick_skill(cx)
+                            {
                                 // The draft stays editable during a run; Enter
                                 // must neither start nor queue a second request.
                                 app.start_ai_ask(cx);
@@ -601,6 +604,8 @@ impl RiftTermApp {
             }
         } else if let Some(field) = id.strip_prefix("security.editor.") {
             self.apply_security_editor_input(field, text, cx);
+        } else if let Some(field) = id.strip_prefix("skill.") {
+            self.skill_input(field, text, cx);
         } else if id.as_ref() == "ai.chat.prompt" {
             self.apply_ai_prompt(text, cx);
         } else if id.as_ref() == "ai.model-search" {
