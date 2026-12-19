@@ -214,9 +214,6 @@ pub(crate) fn connections_panel(
                             item.bg(gpui::rgba((palette.primary << 8) | 0x12))
                         });
                         items.push(match row {
-                            ConnectionListRow::Separator => {
-                                item.child(div().mx_2().h(px(1.)).w_full().bg(rgb(palette.border)))
-                            }
                             ConnectionListRow::GroupHeader(section) => {
                                 item.child(div().w_full().child(connection_section(
                                     snapshot,

@@ -283,7 +283,6 @@ mod tests {
     #[test]
     fn actions_are_only_created_for_connection_rows() {
         let rows = vec![
-            ConnectionListRow::Separator,
             ConnectionListRow::EmptyGroup { depth: 0 },
             ConnectionListRow::Connection {
                 connection_id: "connection".to_string(),
@@ -296,7 +295,7 @@ mod tests {
         assert_eq!(
             hovered_connection(
                 &rows,
-                0..3,
+                0..2,
                 bounds,
                 offset,
                 px(34.),
@@ -307,24 +306,13 @@ mod tests {
         assert_eq!(
             hovered_connection(
                 &rows,
-                0..3,
+                0..2,
                 bounds,
                 offset,
                 px(34.),
-                point(px(20.), px(71.)),
+                point(px(20.), px(71.))
             ),
-            None
-        );
-        assert_eq!(
-            hovered_connection(
-                &rows,
-                0..3,
-                bounds,
-                offset,
-                px(34.),
-                point(px(20.), px(105.)),
-            ),
-            Some((2, "connection"))
+            Some((1, "connection"))
         );
     }
 
