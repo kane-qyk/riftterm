@@ -6,7 +6,6 @@ use crate::{Group, SavedConnection, natural_compare};
 
 #[derive(Clone)]
 pub enum ConnectionListRow {
-    Separator,
     GroupHeader(ConnectionSectionHeader),
     InlineGroupEditor {
         parent_id: Option<String>,
@@ -43,7 +42,6 @@ impl ConnectionListRow {
             Self::Connection { depth, .. }
             | Self::EmptyGroup { depth }
             | Self::InlineGroupEditor { depth, .. } => *depth,
-            Self::Separator => 0,
         }
     }
 }
@@ -57,10 +55,6 @@ pub fn apply_mixed_order(
     if !nodes.iter().any(|node| node.tree_order.is_some()) {
         return rows;
     }
-    let rows: Vec<_> = rows
-        .into_iter()
-        .filter(|row| !matches!(row, ConnectionListRow::Separator))
-        .collect();
     let index: HashMap<_, _> = nodes.iter().map(|node| (node.key.clone(), node)).collect();
     fn ordered(
         rows: &[ConnectionListRow],
@@ -99,7 +93,6 @@ pub fn flatten_connection_rows(
     expanded_groups: &HashSet<String>,
     group_editor: Option<&ConnectionGroupEditorState>,
 ) -> Vec<ConnectionListRow> {
-    let has_groups = sections.iter().any(|section| !section.is_root);
     let mut rows = Vec::new();
     let mut children_by_parent: HashMap<Option<&str>, Vec<&ConnectionSection>> = HashMap::new();
     let mut root_connections = Vec::new();
@@ -132,9 +125,6 @@ pub fn flatten_connection_rows(
             parent_id: None,
             depth: 0,
         });
-    }
-    if has_groups && !root_connections.is_empty() {
-        rows.push(ConnectionListRow::Separator);
     }
     for connection in root_connections {
         rows.push(ConnectionListRow::Connection {
@@ -849,7 +839,6 @@ mod tests {
                 ConnectionListRow::InlineGroupEditor { depth, .. } => {
                     format!("inline:{depth}")
                 }
-                ConnectionListRow::Separator => "separator".to_string(),
                 ConnectionListRow::EmptyGroup { depth } => format!("empty:{depth}"),
             })
             .collect::<Vec<_>>();
@@ -861,7 +850,6 @@ mod tests {
                 "group:Child:1",
                 "conn:child-conn:2",
                 "conn:parent-conn:1",
-                "separator",
                 "conn:root-conn:0",
             ]
         );
@@ -945,14 +933,13 @@ mod tests {
         );
         let rows = flatten_connection_rows(&sections, &HashSet::new(), None);
 
-        assert_eq!(rows.len(), 3);
+        assert_eq!(rows.len(), 2);
         assert!(matches!(
             rows.first(),
             Some(ConnectionListRow::GroupHeader(section)) if section.label == "Parent"
         ));
-        assert!(matches!(rows.get(1), Some(ConnectionListRow::Separator)));
         assert!(matches!(
-            rows.get(2),
+            rows.get(1),
             Some(ConnectionListRow::Connection { connection_id, depth: 0 })
                 if connection_id == "root-conn"
         ));
