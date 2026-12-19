@@ -128,6 +128,7 @@ impl RiftTermApp {
                         match result {
                             Ok(Ok(service)) => {
                                 let config = AndroidSessionConfig {
+                                    temporary: false,
                                     name: connection.name,
                                     device_key: connection.id,
                                     device,

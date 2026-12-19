@@ -272,7 +272,7 @@ async fn handle_connection(
         &mut writer,
         rpc_ok(
             request.id,
-            json!({ "authenticated": true, "features": ["client_resume", "mcp_lifecycle", "connection_targets", riftterm_mcp_protocol::transfers::FEATURE, riftterm_mcp_protocol::transfers::DOWNLOAD_FEATURE] }),
+            json!({ "authenticated": true, "features": ["client_resume", "mcp_lifecycle", "connection_targets", riftterm_mcp_protocol::transfers::FEATURE, riftterm_mcp_protocol::transfers::DOWNLOAD_FEATURE, riftterm_mcp_protocol::tool::SFTP_READ_IMAGE] }),
         ),
     )
     .await

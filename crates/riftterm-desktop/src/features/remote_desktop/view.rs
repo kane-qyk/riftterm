@@ -448,7 +448,7 @@ impl RiftTermApp {
             let detail = match session.state {
                 RemoteDesktopViewState::Connecting => t!("remoteDesktop.connecting"),
                 RemoteDesktopViewState::Disconnecting => {
-                    Cow::Borrowed("Disconnecting Remote Desktop session...")
+                    Cow::Borrowed("Disconnecting Remote Desktop session…")
                 }
                 RemoteDesktopViewState::Disconnected => {
                     Cow::Borrowed("Remote Desktop session is disconnected.")

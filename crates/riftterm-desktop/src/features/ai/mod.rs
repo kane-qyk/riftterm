@@ -14,9 +14,11 @@ pub(in crate::features) mod codex_runtime;
 mod harness_runtime;
 mod helper_resolver;
 mod native_jobs;
+mod notes;
 mod panel;
 pub(in crate::features) mod presentation;
 mod provider_runtime;
+mod skills;
 mod state;
 
 pub(in crate::features) use ai_jobs::ai_active_profile_drafts;
@@ -28,7 +30,7 @@ pub(in crate::features) use riftterm_core::ai::agent::is_agent_command_card;
 pub(in crate::features) use state::pending::AiPendingScope;
 pub(in crate::features) use state::{
     AiFeatureFocus, AiFeatureInit, AiFeatureState, AiFullAccessSetting, AiSettingsMutation,
-    ConnectionStatus, ProviderSettingsView,
+    ConnectionStatus, ProviderMessage, ProviderSettingsView,
 };
 
 pub(in crate::features) fn reasoning_effort_label(

@@ -851,13 +851,16 @@ mod tests {
     }
     #[test]
     fn local_selection_maps_to_real_paths_including_directories() {
+        let path = std::env::current_dir().unwrap().join("dir");
+        let mut directory = entry("dir", SftpFileType::Directory);
+        directory.path = path.to_str().unwrap().to_owned();
         let selection = TransferSelection {
             access_generation: None,
             session_id: "session".into(),
             source_service: None,
             transfer_options: riftterm_files::sftp_transfer_types::SftpTransferOptions::default(),
             backend: FileBrowserBackendKind::Local,
-            entries: vec![entry("dir", SftpFileType::Directory)],
+            entries: vec![directory],
         };
         let (sender, _) = futures::channel::mpsc::unbounded();
         let gpui::ExternalDragPayload::Files(paths) =
@@ -865,10 +868,7 @@ mod tests {
         else {
             panic!();
         };
-        assert_eq!(
-            paths.entries(),
-            &[(std::path::PathBuf::from("/remote/dir"), true)]
-        );
+        assert_eq!(paths.entries(), &[(path, true)]);
     }
 
     #[cfg(not(target_os = "linux"))]

@@ -72,6 +72,7 @@ zip.workspace = true
 zeroize.workspace = true
 
 [dev-dependencies]
+async-io = "2"
 riftterm-connections-gpui = { workspace = true, features = ["test-support"] }
 riftterm-android = { workspace = true, features = ["test-support"] }
 riftterm-agent-client = { workspace = true, features = ["test-support"] }
