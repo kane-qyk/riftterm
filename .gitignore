@@ -40,7 +40,7 @@ dist-ssr
 # Also holds read-only copies of the sources that used to be vendored. Not part
 # of the build: those dependencies come from pinned fork revisions in Cargo.toml.
 temp/
-
+nyaterm-*/
 # Python automation
 __pycache__/
 *.py[cod]
