@@ -250,14 +250,17 @@ codegen-units = 16
 # Work around the Rust 1.99.1 / LLVM SIGBUS in clearKillsForDef on macOS x64
 # while optimizing rust-i18n's large generated catalog initializer at level 3.
 # Revalidate on macOS x64 before removing this override (Actions job 134067038748).
-# codegen-units = 16 keeps the Linux glibc231 release build inside the 16GB
-# hosted-runner budget: at the global codegen-units = 1 the single LLVM module
-# materializing the generated catalog peaks near 15.4GB RSS and the kernel OOM
-# killer SIGKILLs rustc (deterministic on x64+arm64, run 50596046868 dmesg).
-# The initializer is data tables and lookups, so extra units cost nothing
-# meaningful.
+# opt-level = 0 keeps the Linux glibc231 release build inside the 16GB
+# hosted-runner budget: the generated catalog initializer is one huge item
+# that codegen-units cannot split, and at level 1 its LLVM materialization
+# peaks near 14.5GB RSS so the kernel OOM killer SIGKILLs rustc (both
+# arches, runs 50596046868 / 50599530470 dmesg; level 1 vs 0 differs by
+# ~6% only, since codegen-units = 16 did not help either). The dev-profile
+# test jobs compile the same crate at level 0 on the same hardware fine, so
+# the peak is optimization-pass driven. Lookup functions are simple and the
+# tables are data, so level 0 costs nothing meaningful.
 [profile.release.package.riftterm-i18n]
-opt-level = 1
+opt-level = 0
 codegen-units = 16
 
 [patch.crates-io]
