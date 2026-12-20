@@ -8,6 +8,7 @@ case "$(uname -m)" in
     conda_platform=linux-64
     runtime_lock=scripts/compat/linux-focal/opengl-lock.txt
     tools_lock=scripts/compat/linux-focal/opengl-tools-lock.txt
+    archive_checksum=9a97976244929bbae28fb1fae504e74a3e7e6d1932870e3a03321f01b7fbd07b
     mamba_checksum=701f39c06f8e6a670a0e186c8479b9e5c0502a2f0cda6cef65d83bdd2875e8bd
     ;;
   aarch64)
@@ -15,6 +16,7 @@ case "$(uname -m)" in
     conda_platform=linux-aarch64
     runtime_lock=scripts/compat/linux-focal/opengl-arm64-lock.txt
     tools_lock=scripts/compat/linux-focal/opengl-tools-arm64-lock.txt
+    archive_checksum=890bc4906e6ab17f1b393f0da21547f75e000078e573a156316ec925b92a4a4c
     mamba_checksum=3bb56786e21b9b24024f599fe9185b4a59dc3f9f59937a42311ee583adbbb23c
     ;;
   *) echo 'Unsupported focal OpenGL architecture.' >&2; exit 1 ;;
@@ -42,25 +44,20 @@ fi
 if [[ "$runtime_ready" != true || ! -x "$patchelf_bin" ]]; then
   mamba="$tools/micromamba"
   if [[ ! -x "$mamba" ]]; then
-    # conda-forge is the immutable source for micromamba: mamba-org
-    # bulk-replaced every asset of release 2.10.0-0 on 2026-12-18
-    # (sidecars included, all in the same second) with binaries that no
-    # longer match the official conda-forge package for the same version,
-    # breaking the pinned checksums below. Conda-forge never re-uploads a
-    # package version, and its bin/micromamba matches both pinned
-    # checksums exactly, so fetch the conda package from the channel and
-    # keep verifying the extracted binary.
-    archive="$tools/micromamba-$conda_platform.tar.bz2"
-    curl --proto '=https' --tlsv1.2 --fail --location --retry 3 \
-      "https://conda.anaconda.org/conda-forge/$conda_platform/micromamba-2.10.0-0.tar.bz2" \
-      -o "$archive"
-    # Stream the binary out of the package: on a checksum failure the
-    # redirect leaves a non-executable file, so the guard above
-    # re-downloads instead of trusting an unverified binary.
-    tar -xOf "$archive" bin/micromamba > "$mamba"
-    echo "$mamba_checksum  $mamba" | sha256sum -c -
-    chmod +x "$mamba"
-    rm -f "$archive"
+    # The standalone GitHub asset can be relocated in place for the same release.
+    (
+      staging="$(mktemp -d "$tools/micromamba.XXXXXXXX")"
+      trap 'rm -rf "$staging"' EXIT
+      archive="$staging/micromamba.tar.bz2"
+      curl --proto '=https' --tlsv1.2 --fail --location --retry 3 \
+        "https://conda.anaconda.org/conda-forge/$conda_platform/micromamba-2.10.0-0.tar.bz2" \
+        -o "$archive"
+      echo "$archive_checksum  $archive" | sha256sum -c -
+      tar -xOjf "$archive" bin/micromamba > "$staging/micromamba"
+      echo "$mamba_checksum  $staging/micromamba" | sha256sum -c -
+      chmod +x "$staging/micromamba"
+      mv "$staging/micromamba" "$mamba"
+    )
   fi
   export MAMBA_ROOT_PREFIX="$tools/mamba"
   export CONDA_OVERRIDE_GLIBC=2.31 CONDA_OVERRIDE_ARCHSPEC="$architecture"
