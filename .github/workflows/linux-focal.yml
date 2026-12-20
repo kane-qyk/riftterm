@@ -24,6 +24,10 @@ permissions:
 env:
   RIFTTERM_GITHUB_GIST_CLIENT_ID: ${{ vars.RIFTTERM_GITHUB_GIST_CLIENT_ID }}
   RIFTTERM_EXTENSION_PUBLIC_KEY: ${{ vars.RIFTTERM_EXTENSION_PUBLIC_KEY }}
+  # Hosted Linux runners are 4-core/16GB and the workspace release build with
+  # codegen-units=1 exhausts them at full parallelism; cap cargo jobs there.
+  # Empty on self-hosted runners so build.sh falls back to nproc.
+  FOCAL_BUILD_JOBS: ${{ inputs.self_hosted_linux && '' || '2' }}
 
 jobs:
   build:
@@ -74,6 +78,19 @@ jobs:
           --build-arg BUILDER_UID="$(id -u)" --build-arg BUILDER_GID="$(id -g)"
           --build-arg RUST_VERSION="$RUST_VERSION"
           -t riftterm-focal scripts/compat/linux-focal
+      - name: Start resource sampler
+        run: |
+          (
+            while true; do
+              echo "=== $(date -u '+%Y-%m-%dT%H:%M:%SZ') ==="
+              free -m | sed -n '1,2p'
+              df -m / | tail -1
+              sudo -n docker stats --no-stream --format '{{.Name}} mem={{.MemUsage}} cpu={{.PercCPU}}' 2>/dev/null || true
+              ps -eo pid,rss,comm --sort=-rss | head -8
+              sleep 15
+            done > /tmp/focal-resource-sampler.log 2>&1
+          ) &
+          echo $! > /tmp/focal-sampler.pid
       - name: Build, audit and test all runtime executables
         env:
           RIFTTERM_FOCAL_DEB: '1'
@@ -86,6 +103,7 @@ jobs:
           -e "RIFTTERM_FOCAL_DEB=$RIFTTERM_FOCAL_DEB"
           -e "RIFTTERM_GITHUB_GIST_CLIENT_ID=$RIFTTERM_GITHUB_GIST_CLIENT_ID"
           -e "RIFTTERM_EXTENSION_PUBLIC_KEY=$RIFTTERM_EXTENSION_PUBLIC_KEY"
+          -e "CARGO_BUILD_JOBS=$FOCAL_BUILD_JOBS"
           -v "$PWD:/src" -w /src riftterm-focal
       - name: Verify CPU fallback without Vulkan or NVIDIA
         run: >-
@@ -125,3 +143,21 @@ jobs:
           name: riftterm-focal-smoke-${{ matrix.arch }}
           path: target/linux-focal/smoke/
           if-no-files-found: ignore
+      - name: Dump resource diagnostics
+        if: always()
+        run: |
+          if [ -f /tmp/focal-sampler.pid ]; then
+            kill "$(cat /tmp/focal-sampler.pid)" 2>/dev/null || true
+          fi
+          mkdir -p ci-diagnostics
+          cp /tmp/focal-resource-sampler.log ci-diagnostics/resource-sampler.log 2>/dev/null || true
+          { sudo -n dmesg | grep -iE "out of memory|oom-kill|killed process"; echo "--- dmesg tail ---"; sudo -n dmesg | tail -200; } > ci-diagnostics/oom-traces.log 2>&1 || true
+          { echo "== df -h =="; df -h /; echo; echo "== free -m =="; free -m; echo; echo "== nproc =="; nproc; } > ci-diagnostics/host-state.log 2>&1 || true
+      - name: Upload resource diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: focal-diagnostics-${{ matrix.arch }}
+          path: ci-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 7
