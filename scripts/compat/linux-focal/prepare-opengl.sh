@@ -42,11 +42,25 @@ fi
 if [[ "$runtime_ready" != true || ! -x "$patchelf_bin" ]]; then
   mamba="$tools/micromamba"
   if [[ ! -x "$mamba" ]]; then
+    # conda-forge is the immutable source for micromamba: mamba-org
+    # bulk-replaced every asset of release 2.10.0-0 on 2026-12-18
+    # (sidecars included, all in the same second) with binaries that no
+    # longer match the official conda-forge package for the same version,
+    # breaking the pinned checksums below. Conda-forge never re-uploads a
+    # package version, and its bin/micromamba matches both pinned
+    # checksums exactly, so fetch the conda package from the channel and
+    # keep verifying the extracted binary.
+    archive="$tools/micromamba-$conda_platform.tar.bz2"
     curl --proto '=https' --tlsv1.2 --fail --location --retry 3 \
-      "https://github.com/mamba-org/micromamba-releases/releases/download/2.10.0-0/micromamba-$conda_platform" \
-      -o "$mamba"
+      "https://conda.anaconda.org/conda-forge/$conda_platform/micromamba-2.10.0-0.tar.bz2" \
+      -o "$archive"
+    # Stream the binary out of the package: on a checksum failure the
+    # redirect leaves a non-executable file, so the guard above
+    # re-downloads instead of trusting an unverified binary.
+    tar -xOf "$archive" bin/micromamba > "$mamba"
     echo "$mamba_checksum  $mamba" | sha256sum -c -
     chmod +x "$mamba"
+    rm -f "$archive"
   fi
   export MAMBA_ROOT_PREFIX="$tools/mamba"
   export CONDA_OVERRIDE_GLIBC=2.31 CONDA_OVERRIDE_ARCHSPEC="$architecture"
