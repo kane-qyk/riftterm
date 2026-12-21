@@ -6,7 +6,7 @@ use riftterm_core::updater::{
 use std::io::{Read as _, Write as _};
 use std::path::Path;
 
-const PUBLIC_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDgyQUYxQTA2NTYyQTNEOTkKUldTWlBTcFdCaHF2Z29pS0pEdE13U3ZUMVZVTlpGVmQ0YlU2cWlORkdNWU1BY005MU01YjFiU2IK";
+const PUBLIC_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEM1NEYwNDcwMjczOTMzODUKUldTRk16a25jQVJQeFUxdzZhMUs3TEJIaFlackRPVytmMGdrOTd4L0hxa0EwU3EvVGtoYW9pY2cK";
 
 /// Resolved off the UI thread, then retained for download and restart.
 #[derive(Clone, Debug)]
