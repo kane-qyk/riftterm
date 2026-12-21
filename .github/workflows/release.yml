@@ -73,12 +73,23 @@ jobs:
           name: release-candidate
           github-token: ${{ github.token }}
           run-id: ${{ inputs.source_run_id || '50759931376' }}
+      # build_config_digest hashes scripts/release and .github/workflows, which
+      # this recovery branch intentionally modifies; verify the candidate against
+      # an archive of the recorded build tree, never the branch checkout.
+      - name: Fetch original build contracts
+        run: |-
+          git fetch --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "$SOURCE_SHA"
+          rm -rf /tmp/src-orig
+          mkdir -p /tmp/src-orig
+          git archive FETCH_HEAD Cargo.toml Cargo.lock rust-toolchain.toml scripts/release scripts/compat/linux-focal .github/actions .github/workflows | tar -x -C /tmp/src-orig
+          test -f /tmp/src-orig/scripts/release/updater-public-key.txt
       - name: Verify reused signed candidate
         env:
           VERSION: ${{ inputs.version || '2.1.4' }}
           SOURCE_RUN_ID: ${{ inputs.source_run_id || '50759931376' }}
+          RIFTTERM_GITHUB_GIST_CLIENT_ID: ${{ vars.RIFTTERM_GITHUB_GIST_CLIENT_ID }}
         run: >-
-          python scripts/release/verify_candidate.py --version "$VERSION"
+          python /tmp/src-orig/scripts/release/verify_candidate.py --version "$VERSION"
           --source-sha "$SOURCE_SHA" --run-id "$SOURCE_RUN_ID"
       - name: Stage verified GitHub assets without publishing
         env:
