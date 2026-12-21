@@ -10,6 +10,10 @@ on:
         required: false
         default: false
         type: boolean
+      github_only:
+        required: false
+        default: false
+        type: boolean
       verify_release:
         required: false
         default: false
@@ -33,6 +37,11 @@ on:
         type: string
       upload_release:
         description: Publish GitHub and downstream release channels
+        required: false
+        default: false
+        type: boolean
+      github_only:
+        description: Publish the GitHub release only; skip the Cloudflare R2 channel (no auto-update publication)
         required: false
         default: false
         type: boolean
@@ -453,12 +462,19 @@ jobs:
         shell: bash
         env:
           BASE_URL: ${{ env.DOWNLOAD_BASE_URL }}
+          GITHUB_ONLY: ${{ inputs.github_only }}
           PUB_DATE: ${{ steps.metadata.outputs.published_at }}
           TAG: ${{ needs.preflight.outputs.tag }}
           VERSION: ${{ needs.preflight.outputs.version }}
         run: |
           set -euo pipefail
-          [[ -n "${BASE_URL:-}" ]] || { echo 'R2_PUBLIC_BASE_URL repository variable is required' >&2; exit 1; }
+          if [[ -z "${BASE_URL:-}" ]]; then
+            # GitHub-only publishing keeps the canonical updater base URL pinned
+            # by candidate validation; nothing serves these manifests when the
+            # R2 channel is skipped, so auto-update cannot reach the release.
+            [[ "${GITHUB_ONLY}" == 'true' ]] || { echo 'R2_PUBLIC_BASE_URL repository variable is required' >&2; exit 1; }
+            BASE_URL="https://downloads.riftterm.app"
+          fi
           python3 scripts/release/generate_release_metadata.py \
             --dist dist-release --version "${VERSION}" --tag "${TAG}" \
             --base-url "${BASE_URL}" --notes-file release-notes.md --pub-date "${PUB_DATE}" --include-focal
@@ -510,7 +526,8 @@ jobs:
     needs: [preflight, release]
     if: >-
       always() && needs.preflight.result == 'success' &&
-      needs.release.result == 'success' && needs.preflight.outputs.publish == 'true'
+      needs.release.result == 'success' && needs.preflight.outputs.publish == 'true' &&
+      inputs.github_only != true
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -543,8 +560,8 @@ jobs:
     needs: [preflight, release, r2]
     if: >-
       always() && needs.preflight.result == 'success' &&
-      needs.release.result == 'success' && needs.r2.result == 'success' &&
-      needs.preflight.outputs.publish == 'true'
+      needs.release.result == 'success' && needs.preflight.outputs.publish == 'true' &&
+      (needs.r2.result == 'success' || (inputs.github_only == true && needs.r2.result == 'skipped'))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     concurrency:
@@ -575,8 +592,10 @@ jobs:
         with:
           name: release-candidate
       - name: Save channel preimage and validate version progression
+        if: ${{ !inputs.github_only }}
         run: python scripts/release/release_channel.py backup --version "$VERSION"
       - name: Retain preimage before the first channel write
+        if: ${{ !inputs.github_only }}
         uses: actions/upload-artifact@v4
         with:
           name: channel-preimage-${{ github.run_attempt }}
@@ -584,7 +603,11 @@ jobs:
           if-no-files-found: error
           retention-days: 90
       - name: Commit channel and publish verified draft
+        if: ${{ !inputs.github_only }}
         run: python scripts/release/release_channel.py commit --version "$VERSION"
+      - name: Publish verified draft without a channel
+        if: ${{ inputs.github_only }}
+        run: python scripts/release/release_channel.py publish-github --version "$VERSION"
       - name: Create published release receipt
         run: >-
           python scripts/release/release_receipt.py create --version "$VERSION"

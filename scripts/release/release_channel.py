@@ -94,6 +94,29 @@ def stage_github(directory: Path, version: str) -> None:
                 raise ValueError(f"GitHub asset readback differs: {path.name}")
 
 
+def publish_github(directory: Path, version: str, *, source_sha: str | None = None,
+                   publish=gh, view=release) -> None:
+    """Publish the staged GitHub draft without writing any R2 channel.
+
+    GitHub-only mode keeps the same candidate validation, tag-freeze and
+    draft-metadata checks as commit(); it only skips channel backup, R2
+    writes and public CDN convergence.
+    """
+    validate_candidate(directory, version)
+    tag = f"v{version}"
+    if source_sha is not None:
+        from release_receipt import tag_sha
+        if tag_sha(tag) != source_sha:
+            raise ValueError("formal tag changed after preflight")
+    info = view(tag)
+    if info["tagName"] != tag or info["isPrerelease"] != bool(package_native.parse_version(version)["pre"]) or not info["body"].strip():
+        raise ValueError("release metadata does not match candidate")
+    if info["isDraft"]:
+        publish("release", "edit", tag, "--draft=false", f"--prerelease={str(info['isPrerelease']).lower()}")
+    if view(tag)["isDraft"]:
+        raise RuntimeError("GitHub release is not public")
+
+
 def backup(store, directory: Path, recovery: Path, version: str) -> dict:
     validate_candidate(directory, version)
     if (recovery / "state.json").exists():
@@ -237,13 +260,16 @@ def restore(store, recovery: Path, *, public=verify_restored_public) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("stage", "stage-github", "backup", "commit", "restore"))
+    parser.add_argument("operation", choices=("stage", "stage-github", "publish-github", "backup", "commit", "restore"))
     parser.add_argument("--dist", type=Path, default=Path("dist-release"))
     parser.add_argument("--recovery", type=Path, default=Path("channel-recovery"))
     parser.add_argument("--version", required=True)
     args = parser.parse_args()
     if args.operation == "stage-github":
         stage_github(args.dist, args.version)
+        return
+    if args.operation == "publish-github":
+        publish_github(args.dist, args.version, source_sha=os.environ["SOURCE_SHA"])
         return
     store = R2()
     if args.operation == "stage":

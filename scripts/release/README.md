@@ -368,6 +368,16 @@ provide a shared atomic transaction; the journal records completed stages.
 GitHub concurrency does not guarantee FIFO and can replace a pending job; rerun
 an affected candidate explicitly. The version guard still prevents regression.
 
+Set `github_only=true` on a publication dispatch to publish the GitHub release
+alone: the R2 staging job is skipped, no channel backup or commit runs, and the
+verified draft is published directly with `release_channel.py publish-github`.
+The `R2_PUBLIC_BASE_URL` repository variable is not required in this mode; the
+checksums and updater manifests keep the canonical `https://downloads.riftterm.app`
+base URL because candidate validation pins it, but nothing serves them, so
+in-app auto-update cannot reach these releases and users must update manually
+from GitHub Releases. Downstream receipt resolution stays GitHub-based and
+therefore keeps working for Homebrew, AUR, Nix and Gitee.
+
 A successful run uploads `published-release/release-receipt.json` with schema,
 tag, frozen source SHA, channel, run ID and `SHA256SUMS` digest. Homebrew, AUR, Nix
 and Gitee use the shared resolver and verify the actual published release. During

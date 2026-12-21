@@ -118,6 +118,7 @@ class ReleaseWorkflowTests(unittest.TestCase):
                     "needs.preflight.result": "success",
                     "needs.test.result": "skipped" if reuse else "success",
                     "needs.preflight.outputs.publish": str(publish).lower(),
+                    "inputs.github_only": False,
                     "inputs.verify_release": verify,
                     "needs.package.result": package,
                     "needs.focal.result": package,
@@ -275,10 +276,39 @@ class ReleaseWorkflowTests(unittest.TestCase):
             "needs.preflight.outputs.publish": "true",
             "needs.release.result": "success",
             "needs.r2.result": "success",
+            "inputs.github_only": False,
         }
         self.assertTrue(gate(blocks["publish"], values))
         values["needs.r2.result"] = "failure"
         self.assertFalse(gate(blocks["publish"], values))
+
+    def test_github_only_publication_skips_the_r2_channel(self) -> None:
+        blocks = jobs()
+        publication = blocks["publish"]
+        self.assertIn("release_channel.py publish-github", publication)
+        self.assertIn("if: ${{ !inputs.github_only }}", publication)
+        self.assertIn("if: ${{ inputs.github_only }}", publication)
+        preparation = blocks["prepare_release"]
+        self.assertIn("GITHUB_ONLY: ${{ inputs.github_only }}", preparation)
+        self.assertIn('BASE_URL="https://downloads.riftterm.app"', preparation)
+        values = {
+            "needs.preflight.result": "success",
+            "needs.preflight.outputs.publish": "true",
+            "needs.release.result": "success",
+            "needs.r2.result": "skipped",
+            "inputs.github_only": True,
+        }
+        self.assertFalse(gate(blocks["r2"], values))
+        self.assertTrue(gate(publication, values))
+        values["needs.r2.result"] = "success"
+        self.assertFalse(gate(blocks["r2"], values))
+        self.assertTrue(gate(publication, values))
+        values["inputs.github_only"] = False
+        values["needs.r2.result"] = "success"
+        self.assertTrue(gate(blocks["r2"], values))
+        self.assertTrue(gate(publication, values))
+        values["needs.r2.result"] = "skipped"
+        self.assertFalse(gate(publication, values))
 
     def test_recovery_lints_triggering_workflow_not_frozen_checkout(self) -> None:
         preflight = jobs()["preflight"]
