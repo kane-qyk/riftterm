@@ -1,0 +1,91 @@
+name: Release stage fixup
+
+# One-off recovery path: re-stage and publish a verified release candidate
+# from an earlier release run after the draft release staging failed. It
+# reuses the signed candidate artifact, re-verifies it against the frozen
+# source commit, stages every asset with readback repair, publishes the
+# draft and writes the downstream receipt. No rebuild and no tag movement.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to stage and publish
+        required: true
+        type: string
+      source_run_id:
+        description: Release run whose signed candidate is reused
+        required: true
+        type: string
+      source_sha:
+        description: Frozen source commit the formal tag must point at
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  stage-and-publish:
+    name: Stage assets and publish verified draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install signature verification tool
+        run: sudo apt-get update && sudo apt-get install -y minisign
+      - name: Download reused signed candidate
+        uses: actions/download-artifact@v4
+        with:
+          name: release-candidate
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.source_run_id }}
+      - name: Verify reused signed candidate
+        env:
+          VERSION: ${{ inputs.version }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+        run: >-
+          python scripts/release/verify_candidate.py --version "$VERSION"
+          --source-sha "$SOURCE_SHA" --run-id "$SOURCE_RUN_ID"
+      - name: Stage verified GitHub assets without publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: python scripts/release/release_channel.py stage-github --version "$VERSION"
+      - name: Publish verified draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: python scripts/release/release_channel.py publish-github --version "$VERSION"
+      - name: Create published release receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: >-
+          python scripts/release/release_receipt.py create --version "$VERSION"
+          --source-sha "$SOURCE_SHA" --run-id "$GITHUB_RUN_ID"
+      - name: Save downstream publication receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: published-release
+          path: release-receipt.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 90
+      - name: Save downstream release tag
+        uses: actions/upload-artifact@v4
+        with:
+          name: published-release-tag
+          path: published-release-tag.txt
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 90

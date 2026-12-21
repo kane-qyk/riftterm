@@ -23,6 +23,10 @@ def gh(*args: str) -> str:
     return command(["gh", *args, "--repo", os.environ["GITHUB_REPOSITORY"]])
 
 
+def api(path: str, *args: str) -> str:
+    return command(["gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/{path}", *args])
+
+
 def release(tag: str) -> dict:
     return json.loads(gh("release", "view", tag, "--json", "tagName,isDraft,isPrerelease,body,name,targetCommitish,assets"))
 

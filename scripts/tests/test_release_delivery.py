@@ -132,6 +132,87 @@ class DeliveryTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "readback differs"):
                 release_channel.stage_github(self.dist, self.version)
 
+    def test_github_staging_replaces_a_corrupt_draft_asset_with_a_fresh_upload(self):
+        assets = {}
+        ids = {}
+        uploads = {}
+        deletes = []
+        next_id = iter(range(101, 200))
+        deb = f"RiftTerm_{self.version}_linux_arm64.deb"
+        def gh(*args):
+            if args[1] == "upload":
+                path = Path(args[3])
+                uploads[path.name] = uploads.get(path.name, 0) + 1
+                ids.setdefault(path.name, next(next_id))
+                stored = path.read_bytes()
+                if path.name == deb and uploads[path.name] == 1:
+                    stored = b"corrupt"
+                assets[path.name] = stored
+            elif args[1] == "download":
+                name = args[args.index("--pattern") + 1]
+                out = Path(args[args.index("--dir") + 1])
+                (out / name).write_bytes(assets[name])
+            else:
+                raise AssertionError(args)
+        def api(path, *args):
+            self.assertEqual(("-X", "DELETE"), args)
+            asset_id = int(path.rsplit("/", 1)[-1])
+            name = next(item for item, value in ids.items() if value == asset_id)
+            deletes.append(name)
+            del assets[name]
+            del ids[name]
+        def view(tag):
+            return {**self.info, "assets": [{"name": name, "id": value} for name, value in ids.items()]}
+        with patch.object(release_channel, "gh", side_effect=gh), \
+             patch.object(release_channel, "release", side_effect=view), \
+             patch.object(release_channel, "api", side_effect=api):
+            release_channel.stage_github(self.dist, self.version)
+        self.assertEqual(deletes, [deb])
+        self.assertEqual(uploads[deb], 2)
+        self.assertEqual(assets, {p.name: p.read_bytes() for p in self.dist.iterdir()})
+        for name, count in uploads.items():
+            if name != deb:
+                self.assertEqual(count, 1)
+
+    def test_github_staging_gives_up_after_bounded_replacement_attempts(self):
+        assets = {}
+        ids = {}
+        uploads = {}
+        deletes = []
+        next_id = iter(range(101, 200))
+        deb = f"RiftTerm_{self.version}_linux_arm64.deb"
+        def gh(*args):
+            if args[1] == "upload":
+                path = Path(args[3])
+                uploads[path.name] = uploads.get(path.name, 0) + 1
+                ids.setdefault(path.name, next(next_id))
+                stored = path.read_bytes()
+                if path.name == deb:
+                    stored = b"corrupt"
+                assets[path.name] = stored
+            elif args[1] == "download":
+                name = args[args.index("--pattern") + 1]
+                out = Path(args[args.index("--dir") + 1])
+                (out / name).write_bytes(assets[name])
+            else:
+                raise AssertionError(args)
+        def api(path, *args):
+            self.assertEqual(("-X", "DELETE"), args)
+            asset_id = int(path.rsplit("/", 1)[-1])
+            name = next(item for item, value in ids.items() if value == asset_id)
+            deletes.append(name)
+            del assets[name]
+            del ids[name]
+        def view(tag):
+            return {**self.info, "assets": [{"name": name, "id": value} for name, value in ids.items()]}
+        with patch.object(release_channel, "gh", side_effect=gh), \
+             patch.object(release_channel, "release", side_effect=view), \
+             patch.object(release_channel, "api", side_effect=api):
+            with self.assertRaisesRegex(ValueError, "readback differs"):
+                release_channel.stage_github(self.dist, self.version, attempts=3)
+        self.assertEqual(deletes, [deb, deb])
+        self.assertEqual(uploads[deb], 3)
+
     @unittest.skipUnless(shutil.which("minisign"), "minisign is required for candidate signature integration tests")
     def test_reused_candidate_checks_signatures_for_every_manifest_alias(self):
         public, private = self.root / "test.pub", self.root / "test.key"

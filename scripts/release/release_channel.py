@@ -14,7 +14,7 @@ import urllib.request
 import artifact_catalog
 import generate_release_metadata
 import package_native
-from release_io import R2, gh, release, write_json
+from release_io import R2, api, gh, release, write_json
 import verify_release_metadata
 
 
@@ -73,7 +73,7 @@ def stage(store, directory: Path, version: str) -> None:
         store.put(f"releases/v{version}/{path.name}", path, immutable=True)
 
 
-def stage_github(directory: Path, version: str) -> None:
+def stage_github(directory: Path, version: str, *, attempts: int = 6) -> None:
     validate_candidate(directory, version)
     tag = f"v{version}"
     info = release(tag)
@@ -89,9 +89,26 @@ def stage_github(directory: Path, version: str) -> None:
                 if not info["isDraft"]:
                     raise ValueError("published release is missing candidate assets")
                 gh("release", "upload", tag, str(path))
-            gh("release", "download", tag, "--pattern", path.name, "--dir", folder, "--clobber")
-            if artifact_catalog.sha256(Path(folder) / path.name) != artifact_catalog.sha256(path):
-                raise ValueError(f"GitHub asset readback differs: {path.name}")
+            # A draft upload can store bytes that differ from the candidate,
+            # and the stored object then fails every later readback; only a
+            # delete followed by a fresh upload replaces a corrupt object, so
+            # retry inside the draft window instead of failing the whole run.
+            for attempt in range(attempts):
+                gh("release", "download", tag, "--pattern", path.name, "--dir", folder, "--clobber")
+                stored = Path(folder) / path.name
+                if artifact_catalog.sha256(stored) == artifact_catalog.sha256(path):
+                    break
+                if attempt + 1 == attempts or not info["isDraft"]:
+                    raise ValueError(f"GitHub asset readback differs: {path.name} "
+                                     f"(stored {stored.stat().st_size} bytes, candidate {path.stat().st_size} bytes)")
+                current = release(tag)
+                if not current["isDraft"]:
+                    raise ValueError(f"GitHub asset readback differs: {path.name} (release is no longer a draft)")
+                asset = next((item for item in current["assets"] if item["name"] == path.name), None)
+                if asset is None:
+                    raise ValueError(f"GitHub asset readback differs: {path.name}")
+                api(f"releases/assets/{asset['id']}", "-X", "DELETE")
+                gh("release", "upload", tag, str(path))
 
 
 def publish_github(directory: Path, version: str, *, source_sha: str | None = None,
