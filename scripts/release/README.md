@@ -342,7 +342,7 @@ reviewed candidate revision with `source_ref` set to that same full SHA,
 `verify_release=true`, `upload_release=false`, and `self_hosted_linux=true`.
 The runner choice covers preflight, tests, native packages and focal packages.
 A tag still automatically builds, verifies and publishes; rehearsals do not move
-tags, alter the existing draft or publish downstream channels. After a rehearsal
+tags or alter the existing draft. After a rehearsal
 passes, the existing `source_run_id` flow can publish the identical signed bytes.
 
 `python scripts/ci/test_scripts.py` discovers script tests. Real Cargo/WiX
@@ -375,29 +375,12 @@ The `R2_PUBLIC_BASE_URL` repository variable is not required in this mode; the
 checksums and updater manifests keep the canonical `https://downloads.riftterm.app`
 base URL because candidate validation pins it, but nothing serves them, so
 in-app auto-update cannot reach these releases and users must update manually
-from GitHub Releases. Downstream receipt resolution stays GitHub-based and
-therefore keeps working for Homebrew, AUR, Nix and Gitee.
+from GitHub Releases.
 
 A successful run uploads `published-release/release-receipt.json` with schema,
-tag, frozen source SHA, channel, run ID and `SHA256SUMS` digest. Homebrew, AUR, Nix
-and Gitee use the shared resolver and verify the actual published release. During
-migration the resolver also accepts the old `published-release-tag` artifact.
-Signing rehearsals and build-only runs have no publication receipt and cannot
-start distribution. Homebrew/AUR/Nix accept stable versions; Gitee also accepts
-previews. Each channel retains its manual retry input; no package rebuild is
-needed when just one distributor fails. Gitee's `upload_small_assets=false`
-remains false on manual runs.
-
-`Publish Nix update` dispatches `update.yml` on `nyakang/nix-riftterm`'s `main`
-branch after a stable publication. Configure the source repository secret
-`NIX_UPDATE_TOKEN` with a fine-grained token granting **Actions: write** on
-`nyakang/nix-riftterm`; the source repository's `GITHUB_TOKEN` cannot dispatch
-workflows in another repository. For retries, run `Publish Nix update` manually
-with the published version. The downstream updater selects the latest stable
-release in its supported major line, builds both Linux architectures and opens
-or refreshes an update PR. Follow that workflow for build results; dispatch
-success means the update was requested, and the PR still needs review and merge.
-Its weekly schedule remains a fallback.
+tag, frozen source SHA, channel, run ID and `SHA256SUMS` digest. Signing
+rehearsals and build-only runs have no publication receipt and cannot start
+distribution.
 
 ## Channel interruption and recovery
 
@@ -437,8 +420,8 @@ python scripts/release/release_channel.py restore --version 2.0.2 --recovery /pa
 Restore checks every backup before writing, preserves original absence, refuses
 to overwrite a newer channel, and verifies both origin bytes and public
 responses. It does not delete immutable versioned packages or change installed
-applications. GitHub Latest/publication state and downstream package-manager
-metadata must be recovered separately following the existing cutover runbook.
+applications. GitHub Latest/publication state must be recovered separately
+following the existing cutover runbook.
 
 ## Fixed Snapshot recovery
 
