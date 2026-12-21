@@ -163,6 +163,40 @@ class DeliveryTests(unittest.TestCase):
             with self.assertRaises(subprocess.CalledProcessError):
                 verify_candidate.verify(self.dist, records, version=self.version, source_sha=self.sha, run_id="123")
 
+    def publish(self, **overrides):
+        calls = []
+        def publish(*args):
+            calls.append(args)
+            self.info["isDraft"] = False
+        values = dict(publish=publish, view=lambda tag: self.info)
+        values.update(overrides)
+        release_channel.publish_github(self.dist, self.version, **values)
+        return calls
+
+    def test_github_only_publish_flips_the_draft_and_writes_no_channel(self):
+        calls = self.publish()
+        self.assertFalse(self.info["isDraft"])
+        self.assertEqual(calls, [("release", "edit", "v2.1.0", "--draft=false", "--prerelease=false")])
+        self.assertEqual(self.store.objects, {})
+        self.assertEqual(self.store.writes, [])
+
+    def test_github_only_publish_is_idempotent_for_an_already_public_release(self):
+        self.info["isDraft"] = False
+        self.assertEqual(self.publish(), [])
+        self.assertFalse(self.info["isDraft"])
+
+    def test_github_only_publish_refuses_moved_tags_and_unpublished_results(self):
+        with patch("release_receipt.tag_sha", return_value="b" * 40):
+            with self.assertRaisesRegex(ValueError, "formal tag changed after preflight"):
+                release_channel.publish_github(self.dist, self.version, source_sha="a" * 40,
+                                               publish=lambda *args: None, view=lambda tag: self.info)
+        stale = dict(self.info)
+        with self.assertRaisesRegex(RuntimeError, "not public"):
+            self.publish(view=lambda tag: stale)
+        self.info["body"] = " "
+        with self.assertRaisesRegex(ValueError, "release metadata does not match candidate"):
+            self.publish()
+
     def test_partial_channel_write_can_resume_and_restore_recorded_absence(self):
         release_channel.backup(self.store, self.dist, self.recovery, self.version)
         self.store.fail_on = "latest.json"
