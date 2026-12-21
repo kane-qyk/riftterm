@@ -155,14 +155,20 @@ class DeliveryTests(unittest.TestCase):
             else:
                 raise AssertionError(args)
         def api(path, *args):
-            self.assertEqual(("-X", "DELETE"), args)
-            asset_id = int(path.rsplit("/", 1)[-1])
-            name = next(item for item, value in ids.items() if value == asset_id)
-            deletes.append(name)
-            del assets[name]
-            del ids[name]
+            if args:
+                self.assertEqual(("-X", "DELETE"), args)
+                asset_id = int(path.rsplit("/", 1)[-1])
+                name = next(item for item, value in ids.items() if value == asset_id)
+                deletes.append(name)
+                del assets[name]
+                del ids[name]
+                return "{}"
+            self.assertEqual("releases?per_page=100", path)
+            return json.dumps([{"tag_name": f"v{self.version}", "draft": self.info["isDraft"],
+                                "assets": [{"id": value, "name": name} for name, value in ids.items()]}])
         def view(tag):
-            return {**self.info, "assets": [{"name": name, "id": value} for name, value in ids.items()]}
+            # gh release view projects GraphQL node ids, never REST numeric ones.
+            return {**self.info, "assets": [{"name": name, "id": f"RA_{name}"} for name in assets]}
         with patch.object(release_channel, "gh", side_effect=gh), \
              patch.object(release_channel, "release", side_effect=view), \
              patch.object(release_channel, "api", side_effect=api):
@@ -197,14 +203,20 @@ class DeliveryTests(unittest.TestCase):
             else:
                 raise AssertionError(args)
         def api(path, *args):
-            self.assertEqual(("-X", "DELETE"), args)
-            asset_id = int(path.rsplit("/", 1)[-1])
-            name = next(item for item, value in ids.items() if value == asset_id)
-            deletes.append(name)
-            del assets[name]
-            del ids[name]
+            if args:
+                self.assertEqual(("-X", "DELETE"), args)
+                asset_id = int(path.rsplit("/", 1)[-1])
+                name = next(item for item, value in ids.items() if value == asset_id)
+                deletes.append(name)
+                del assets[name]
+                del ids[name]
+                return "{}"
+            self.assertEqual("releases?per_page=100", path)
+            return json.dumps([{"tag_name": f"v{self.version}", "draft": self.info["isDraft"],
+                                "assets": [{"id": value, "name": name} for name, value in ids.items()]}])
         def view(tag):
-            return {**self.info, "assets": [{"name": name, "id": value} for name, value in ids.items()]}
+            # gh release view projects GraphQL node ids, never REST numeric ones.
+            return {**self.info, "assets": [{"name": name, "id": f"RA_{name}"} for name in assets]}
         with patch.object(release_channel, "gh", side_effect=gh), \
              patch.object(release_channel, "release", side_effect=view), \
              patch.object(release_channel, "api", side_effect=api):

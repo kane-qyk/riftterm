@@ -73,7 +73,7 @@ def stage(store, directory: Path, version: str) -> None:
         store.put(f"releases/v{version}/{path.name}", path, immutable=True)
 
 
-def stage_github(directory: Path, version: str, *, attempts: int = 6) -> None:
+def stage_github(directory: Path, version: str, *, attempts: int = 12) -> None:
     validate_candidate(directory, version)
     tag = f"v{version}"
     info = release(tag)
@@ -101,8 +101,14 @@ def stage_github(directory: Path, version: str, *, attempts: int = 6) -> None:
                 if attempt + 1 == attempts or not info["isDraft"]:
                     raise ValueError(f"GitHub asset readback differs: {path.name} "
                                      f"(stored {stored.stat().st_size} bytes, candidate {path.stat().st_size} bytes)")
-                current = release(tag)
-                if not current["isDraft"]:
+                # gh release view projects GraphQL node ids (RA_...) for assets;
+                # the delete endpoint needs the REST numeric id, so re-read the
+                # release through the API list, which also carries draft state.
+                current = next((item for item in json.loads(api("releases?per_page=100"))
+                                if item["tag_name"] == tag), None)
+                if current is None:
+                    raise ValueError(f"GitHub asset readback differs: {path.name} (release vanished)")
+                if not current["draft"]:
                     raise ValueError(f"GitHub asset readback differs: {path.name} (release is no longer a draft)")
                 asset = next((item for item in current["assets"] if item["name"] == path.name), None)
                 if asset is None:
