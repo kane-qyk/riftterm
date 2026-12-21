@@ -1,4 +1,4 @@
-"""Narrow subprocess adapters; never echo credentials or remote error bodies."""
+"""Narrow subprocess adapters; failures carry one short stderr summary line, never credentials or full bodies."""
 
 from __future__ import annotations
 
@@ -15,12 +15,18 @@ import artifact_catalog
 def command(args: list[str]) -> str:
     result = subprocess.run(args, capture_output=True, text=True, encoding="utf-8")
     if result.returncode:
-        raise RuntimeError(f"{args[0]} {args[1]} failed (exit {result.returncode})")
+        lines = [line.strip() for line in (result.stderr or "").splitlines() if line.strip()]
+        detail = f": {lines[-1][:300]}" if lines else ""
+        raise RuntimeError(f"{args[0]} {args[1]} failed (exit {result.returncode}){detail}")
     return result.stdout
 
 
 def gh(*args: str) -> str:
     return command(["gh", *args, "--repo", os.environ["GITHUB_REPOSITORY"]])
+
+
+def api(path: str, *args: str) -> str:
+    return command(["gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/{path}", *args])
 
 
 def release(tag: str) -> dict:
