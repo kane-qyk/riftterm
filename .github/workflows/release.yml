@@ -75,13 +75,16 @@ jobs:
           run-id: ${{ inputs.source_run_id || '50759931376' }}
       # build_config_digest hashes scripts/release and .github/workflows, which
       # this recovery branch intentionally modifies; verify the candidate against
-      # an archive of the recorded build tree, never the branch checkout.
-      - name: Fetch original build contracts
+      # an archive of the recorded source tree, never the branch checkout. The
+      # verification imports read module-level contract files across the tree
+      # (e.g. crates/riftterm-core/src/packaging/macos-bundle.json), so archive
+      # everything; the digest only hashes the build-contract paths.
+      - name: Fetch original source tree
         run: |-
           git fetch --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "$SOURCE_SHA"
           rm -rf /tmp/src-orig
           mkdir -p /tmp/src-orig
-          git archive FETCH_HEAD Cargo.toml Cargo.lock rust-toolchain.toml scripts/release scripts/compat/linux-focal .github/actions .github/workflows | tar -x -C /tmp/src-orig
+          git archive FETCH_HEAD | tar -x -C /tmp/src-orig
           test -f /tmp/src-orig/scripts/release/updater-public-key.txt
       - name: Verify reused signed candidate
         env:
