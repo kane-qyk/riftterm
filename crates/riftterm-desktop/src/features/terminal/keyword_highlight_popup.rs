@@ -3076,7 +3076,7 @@ mod native_probe {
                     let file = std::path::Path::new(&output).join("keyword-session-group.png");
                     cx.background_executor()
                         .spawn(async move {
-                            image.save(file).unwrap();
+                            crate::test_support::save_screenshot(image, file).unwrap();
                         })
                         .await;
 
@@ -3099,7 +3099,7 @@ mod native_probe {
                     let file = std::path::Path::new(&output).join("keyword-global-group.png");
                     cx.background_executor()
                         .spawn(async move {
-                            image.save(file).unwrap();
+                            crate::test_support::save_screenshot(image, file).unwrap();
                         })
                         .await;
 
@@ -3141,7 +3141,7 @@ mod native_probe {
                     let file = std::path::Path::new(&output).join("keyword-empty-session-drop.png");
                     cx.background_executor()
                         .spawn(async move {
-                            image.save(file).unwrap();
+                            crate::test_support::save_screenshot(image, file).unwrap();
                         })
                         .await;
 

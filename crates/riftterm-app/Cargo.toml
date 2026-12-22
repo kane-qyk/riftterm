@@ -12,6 +12,7 @@ futures.workspace = true
 gpui.workspace = true
 gpui-kit.workspace = true
 gpui_platform.workspace = true
+mio.workspace = true
 riftterm-core.workspace = true
 riftterm-desktop.workspace = true
 riftterm-store.workspace = true

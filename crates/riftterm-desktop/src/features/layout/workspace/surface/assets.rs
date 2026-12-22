@@ -678,6 +678,14 @@ impl RiftTermApp {
     }
 
     fn asset_workspace_state(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        self.asset_workspace_content(true, cx)
+    }
+
+    pub(in crate::features) fn asset_workspace_content(
+        &mut self,
+        include_start_padding: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let palette = self.theme_palette();
         self.start_workspace.sync_group_options_for_catalog(
             self.connection_state.catalog_revisions().1,
@@ -724,7 +732,7 @@ impl RiftTermApp {
             .flex_1()
             .min_h_0()
             .min_w_0()
-            .pt(px(54.))
+            .when(include_start_padding, |this| this.pt(px(54.)))
             .flex()
             .flex_col()
             .overflow_hidden()

@@ -42,6 +42,7 @@ pub(in crate::features) struct CommandFeatureState {
     completed_sensitive_submissions: std::collections::HashSet<String>,
     confirmed_submissions: std::collections::HashSet<String>,
     pub(in crate::features) staged: StagedQuickCommands,
+    pub(in crate::features) shortcut_registry: crate::shortcuts::CommandShortcutRegistry,
 }
 
 pub(in crate::features) struct CompletionSessionTransfer {
@@ -150,6 +151,7 @@ impl CommandFeatureState {
             completed_sensitive_submissions: std::collections::HashSet::new(),
             confirmed_submissions: std::collections::HashSet::new(),
             staged: StagedQuickCommands::default(),
+            shortcut_registry: Default::default(),
         }
     }
 
@@ -201,6 +203,20 @@ impl CommandFeatureState {
         self.completion.reload();
         self.catalog.replace(commands, categories);
         self.reconcile_quick_category();
+    }
+
+    pub(in crate::features) fn can_clear_quick_commands(&self) -> bool {
+        // The editor can save from a separate window and recreate a deleted command.
+        self.quick_editor().is_none()
+            && (!self.quick_commands().is_empty() || !self.quick_command_categories().is_empty())
+    }
+
+    pub(in crate::features) fn reset_cleared_quick_command_state(&mut self) {
+        self.clear_quick_filters();
+        self.clear_quick_details();
+        self.clear_quick_variable_prompt();
+        self.clear_quick_drop_target();
+        self.close_quick_command_bar_popup();
     }
 
     pub(in crate::features) fn quick_command_config(&self) -> QuickCommandsConfig {
@@ -1055,6 +1071,7 @@ impl CommandFeatureState {
         match field {
             QuickCommandEditorField::Label => editor.label = text,
             QuickCommandEditorField::Command => editor.command = text,
+            QuickCommandEditorField::Shortcut => editor.shortcut = text,
             QuickCommandEditorField::Description => editor.description = text,
             QuickCommandEditorField::SegmentedInterval => {
                 editor.segmented_send_interval_input = text
@@ -1659,6 +1676,7 @@ mod tests {
             id: id.to_string(),
             label: id.to_string(),
             command: "pwd".to_string(),
+            shortcut: None,
             category_id: Some("category-1".to_string()),
             description: None,
             color_tag: None,
@@ -1921,6 +1939,19 @@ mod tests {
             state.quick_editor().unwrap().segmented_send_interval_input,
             "2.50"
         );
+    }
+
+    #[test]
+    fn quick_command_clear_all_accepts_empty_categories_but_protects_open_editors() {
+        let dir = TestConfigDir::new("riftterm-command-clear-all");
+        let mut state = command_state(dir.path());
+        assert!(!state.can_clear_quick_commands());
+        state.replace_quick_command_catalog(Vec::new(), vec![category("empty", None, 0)]);
+        assert!(state.can_clear_quick_commands());
+        state.open_quick_editor(QuickCommandEditorState::blank());
+        assert!(!state.can_clear_quick_commands());
+        state.close_quick_editor();
+        assert!(state.can_clear_quick_commands());
     }
 
     #[test]

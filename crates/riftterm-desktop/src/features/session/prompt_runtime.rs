@@ -199,6 +199,13 @@ impl RiftTermApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if !self
+            .session
+            .prompt_active_keyboard_interactive()
+            .is_some_and(|state| state.can_submit())
+        {
+            return;
+        }
         let Some(state) = self.session.prompts.take_keyboard_interactive() else {
             return;
         };
@@ -581,6 +588,27 @@ impl RiftTermApp {
         }
         if let Some(request) = self.session.prompts.take_next_credential_request() {
             match request {
+                CredentialPromptRequest::Failed {
+                    host,
+                    port,
+                    messages,
+                    attempt,
+                    ..
+                } => {
+                    if !attempt.is_cancelled() {
+                        let detail = super::runtime_auth::server_message_text(&messages);
+                        self.notify_operation(
+                            format!("ssh-auth-failed-{host}-{port}"),
+                            riftterm_ui::notification::RiftNotificationKind::Error,
+                            format!(
+                                "{} · {host}:{port}\n{detail}",
+                                rust_i18n::t!("sshAuth.failed")
+                            ),
+                            cx,
+                        );
+                    }
+                    self.session.prompts.signal_wake();
+                }
                 CredentialPromptRequest::Authentication {
                     id,
                     request,

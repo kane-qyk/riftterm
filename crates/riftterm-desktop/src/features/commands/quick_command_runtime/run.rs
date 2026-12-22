@@ -134,6 +134,7 @@ impl RiftTermApp {
                         id: format!("ai-{}", uuid()),
                         label: label.clone(),
                         command: command_text,
+                        shortcut: None,
                         category_id: Some(category_id),
                         description,
                         color_tag: Some("blue".to_string()),
