@@ -536,7 +536,7 @@ pub fn save_status(status: SaveStatus, palette: ThemePalette, compact: bool) -> 
         .flex()
         .items_center()
         .gap_1()
-        .text_size(px(11.))
+        .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
         .text_color(rgb(color))
         .child(mono_icon(icon, rgb(color).into(), 14.))
         .when(!compact, |row| {
@@ -753,8 +753,8 @@ pub fn body_with_layout(
             .size_full()
             .min_w_0()
             .min_h_0()
-            .text_size(px(14.))
-            .line_height(px(22.));
+            .text_size(riftterm_ui::typography::UI_BODY_REMS)
+            .line_height(gpui::rems(1.375));
         let preview = if let Some(scroll) = &layout.preview_scroll {
             viewport
                 .child(

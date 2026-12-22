@@ -527,7 +527,7 @@ impl RiftTermApp {
             RiftButton::new(id, label)
                 .variant(RiftButtonVariant::Ghost)
                 .height(px(22.))
-                .text_size(px(12.))
+                .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
         };
         let mut actions = Vec::new();
         if editable {

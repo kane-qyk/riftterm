@@ -78,6 +78,7 @@ mod tests {
 
     #[test]
     fn absolute_breadcrumbs_stop_at_the_posix_root() {
+        riftterm_i18n::preload().expect("catalog");
         for kind in [FileBrowserBackendKind::Remote, FileBrowserBackendKind::Adb] {
             for (path, labels) in [
                 ("/", vec!["/"]),
@@ -102,6 +103,7 @@ mod tests {
 
     #[test]
     fn remote_breadcrumb_targets_preserve_raw_bytes_including_the_root() {
+        riftterm_i18n::preload().expect("catalog");
         let path = RemoteFilePath::from_raw("/data/�/work", b"/data/\xff/work");
         let segments = breadcrumbs(FileBrowserBackendKind::Remote, &path);
         let targets = segments
@@ -124,6 +126,7 @@ mod tests {
 
     #[test]
     fn relative_breadcrumbs_keep_the_current_directory_root() {
+        riftterm_i18n::preload().expect("catalog");
         let segments = breadcrumbs(
             FileBrowserBackendKind::Remote,
             &RemoteFilePath::new("work/src"),
@@ -140,6 +143,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn local_breadcrumbs_keep_drive_and_unc_roots() {
+        riftterm_i18n::preload().expect("catalog");
         for (path, root) in [
             (r"C:\Users\rift", r"C:\"),
             (r"\\server\share\folder", r"\\server\share\"),

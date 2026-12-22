@@ -76,6 +76,7 @@
       "security": "local",
       "display": "local",
       "redirection": "local",
+      "swap_control_command": "local",
       "clipboard": "local",
       "reconnect": "local",
       "shared": "local",
@@ -328,7 +329,8 @@
     "fields": {
       "enabled": "portable:post_login",
       "command": "portable:post_login",
-      "delay_ms": "portable:post_login"
+      "delay_ms": "portable:post_login",
+      "interpret_escapes": "portable:post_login"
     }
   },
   "TelnetAutoLoginConfig": {

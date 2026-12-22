@@ -312,6 +312,21 @@ def main() -> int:
     )
     errors.extend(check_budget("terminal_runtime_thread_builder", runtime_thread_builders, allowlist))
 
+    # The hex byte grid owns its cell geometry. Ordinary UI follows the window rem.
+    ui_crates = {"riftterm-ui", "riftterm-desktop", "riftterm-host-tools-gpui", *PRESENTATION_DEPENDENCIES}
+    ui_files = tuple(
+        path for path in RUST_FILES
+        if path.relative_to(ROOT / "crates").parts[0] in ui_crates
+        and "tests" not in path.parts
+        and path.stem != "tests" and not path.stem.endswith("_tests")
+        and relative(path) != "crates/riftterm-ui/src/hex_editor/view.rs"
+    )
+    fixed_sizes = matching_counts(
+        re.compile(r"\.text_size\s*\(\s*(?:gpui::)?px\s*\(\s*\d"), ui_files
+    )
+    for path, count in fixed_sizes.items():
+        errors.append(f"typography: use riftterm_ui::typography instead of fixed pixels in {path} ({count})")
+
     raw_scrolls = matching_counts(
         re.compile(r"\.overflow_(?:x_|y_)?scroll\s*\(\s*\)"), RUST_FILES
     )

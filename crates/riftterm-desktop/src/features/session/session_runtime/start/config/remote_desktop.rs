@@ -1,6 +1,7 @@
 use crate::features::RiftTermApp;
 use crate::features::session::session_runtime::start::config::credentials::inline_connection_password;
 use crate::models::SessionLaunchConfig;
+use crate::models::session::RdpLaunchConfig;
 use riftterm_core::{ConnectionType, SavedConnection};
 use riftterm_remote_desktop::{
     RdpClipboardConfig, RdpDisplayConfig, RdpReconnectConfig, RdpSessionConfig, VncClipboardConfig,
@@ -56,6 +57,7 @@ impl RiftTermApp {
                 clipboard,
                 redirection,
                 reconnect,
+                swap_control_command,
             } => {
                 let backend = parse_rdp_backend(&backend).map_err(|error| error.to_string())?;
                 let mut config = RdpSessionConfig {
@@ -91,7 +93,10 @@ impl RiftTermApp {
                     redirection: (&redirection).into(),
                 };
                 config.normalize_backend_settings();
-                Ok(SessionLaunchConfig::Rdp(config))
+                Ok(SessionLaunchConfig::Rdp(RdpLaunchConfig::new(
+                    config,
+                    swap_control_command,
+                )))
             }
             ConnectionType::Vnc {
                 username,

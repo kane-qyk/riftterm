@@ -1485,6 +1485,8 @@
     "rdpUseNlaDesc": "連線時要求 NLA/CredSSP。僅在明確需要使用不含 NLA 的 TLS 連線時關閉。",
     "rdpAdministrativeSession": "請求管理工作階段",
     "rdpAdministrativeSessionDesc": "請求管理工作階段，實際分配由伺服器決定。",
+    "rdpSwapControlCommand": "交換 Command 與 Control",
+    "rdpSwapControlCommandDesc": "RDP 工作階段期間將 Command 傳送為 Control，將 Control 傳送為 Windows 鍵。",
     "rdpWidth": "寬度",
     "vncClipboard": "啟用剪貼簿",
     "vncClipboardDesc": "同步 Latin-1 文字剪貼簿更新。",
@@ -1616,6 +1618,8 @@
     "portInvalid": "埠必須在 1 到 65535 之間",
     "postLoginCommand": "登入後執行命令",
     "postLoginCommandContent": "命令內容",
+    "interpretEscapes": "解析跳脫字元",
+    "escapeHint": "\\r 歸位、\\n 換行、\\t 定位、\\p 額外暫停 1 秒、\\\\ 反斜線",
     "postLoginCommandDesc": "SSH 登入並開啟 Shell 後自動傳送命令",
     "postLoginCommandRequired": "請輸入登入後要執行的命令",
     "postLoginDelay": "執行延遲",
@@ -2131,7 +2135,16 @@
     "uploadFolderContents": "上傳資料夾內容",
     "uploadFolderContentsEmpty": "所選資料夾中沒有可上傳的內容。",
     "uploadOnce": "上傳一次",
-    "uploadPrompt": "遠端檔案已修改，是否上傳變更？"
+    "uploadPrompt": "遠端檔案已修改，是否上傳變更？",
+    "uploadFilesHint": "將一個或多個檔案上傳到目前遠端目錄。",
+    "uploadFolderHint": "上傳所選資料夾及其內容。",
+    "uploadFolderContentsHint": "上傳所選資料夾內的所有內容（包括子資料夾），但不包含所選資料夾本身。",
+    "uploadSelectFiles": "選擇要上傳的檔案",
+    "uploadSelectDirectories": "選擇要上傳的資料夾",
+    "uploadSelectingFiles": "正在選擇要上傳的檔案…",
+    "uploadSelectingDirectories": "正在選擇要上傳的資料夾…",
+    "uploadSelectingDirectoryContents": "正在選擇要上傳的資料夾內容…",
+    "uploadSelectionCancelled": "已取消選取上傳項目。"
   },
   "fileManager": {
     "queueDetails": "傳輸詳情",
@@ -2464,8 +2477,160 @@
     "ungroupedConnections": "未分組"
   },
   "networktools": {
-    "common": {
+    "hostScan": {
+      "title": "網路掃描",
       "panel": {
+        "open": "網路掃描",
+        "openDesc": "找出網段內線上主機與開放服務"
+      },
+      "status": {
+        "running": "掃描中…",
+        "idle": "已停止"
+      },
+      "header": {
+        "addTargets": "+ 新增目標",
+        "start": "開始掃描",
+        "stop": "停止",
+        "alive": "存活",
+        "probed": "已探測",
+        "elapsed": "%{ms} ms",
+        "worstCase": "最壞耗時 %{seconds} 秒"
+      },
+      "params": {
+        "pingFirst": "同時以 ICMP 探測",
+        "timeout": "連接埠逾時 (ms)",
+        "targetTimeout": "ICMP 逾時 (ms)",
+        "concurrency": "並行數"
+      },
+      "drawer": {
+        "formTarget": "請輸入位址清單（一行一筆）\n支援 CIDR / 範圍 / 單一 IP",
+        "insertLocalIps": "插入本機網卡 IP",
+        "start": "開始",
+        "cancel": "取消"
+      },
+      "columns": {
+        "ip": "IP 位址",
+        "mac": "MAC",
+        "name": "名稱",
+        "deepScan": "深度掃描"
+      },
+      "cell": {
+        "closed": "連接埠拒絕連線（RST），主機線上",
+        "filtered": "無回應：被防火牆過濾或無法到達",
+        "pending": "正在探測…"
+      },
+      "name": {
+        "unresolved": "無法解析主機名稱"
+      },
+      "mac": {
+        "unresolved": "鄰居表中沒有此位址",
+        "hint": "第二層下一跳位址：同網段即主機本身，跨網段時為閘道的 MAC"
+      },
+      "addConnection": "新增 %{protocol} 連線",
+      "openExisting": "開啟既有連線 %{name}",
+      "openedExisting": "已開啟既有連線 %{name}",
+      "deepScan": {
+        "open": "深度掃描"
+      },
+      "empty": "尚無存活主機。若網段內確實有裝置，可能被防火牆過濾，請確認目標與 ICMP／連接埠設定。"
+    },
+    "portScan": {
+      "title": "連接埠掃描",
+      "panel": {
+        "open": "連接埠掃描",
+        "openDesc": "對單一主機掃描可編輯的連接埠分組"
+      },
+      "status": {
+        "running": "掃描中…",
+        "idle": "已停止"
+      },
+      "header": {
+        "start": "開始掃描",
+        "stop": "停止",
+        "editPorts": "編輯連接埠",
+        "newGroup": "新增分組",
+        "ports": "連接埠 %{count}",
+        "open": "開放",
+        "closed": "關閉",
+        "filtered": "過濾",
+        "probed": "已探測",
+        "elapsed": "%{ms} ms",
+        "worstCase": "最壞耗時 %{seconds} 秒",
+        "deadline": "已達 %{seconds} 秒時限，未掃完"
+      },
+      "params": {
+        "timeout": "連接埠逾時 (ms)",
+        "concurrency": "並行數",
+        "customPorts": "連接埠",
+        "showClosed": "顯示關閉與過濾"
+      },
+      "group": {
+        "common": "常用連接埠",
+        "web": "Web 連接埠",
+        "database": "資料庫連接埠",
+        "remoteAdmin": "遠端管理",
+        "all": "全部連接埠",
+        "custom": "自訂",
+        "fixedHint": "此分組的連接埠無法編輯：全部連接埠是固定的 1-65535 範圍，自訂於每次掃描時輸入。"
+      },
+      "hostPlaceholder": "主機名稱或 IPv4 位址",
+      "custom": {
+        "placeholder": "80, 443, 8000-8100"
+      },
+      "state": {
+        "noPorts": "無連接埠"
+      },
+      "stateLabel": {
+        "open": "開放",
+        "closed": "關閉",
+        "filtered": "過濾"
+      },
+      "columns": {
+        "port": "連接埠",
+        "service": "服務",
+        "state": "狀態",
+        "action": "操作"
+      },
+      "cell": {
+        "open": "開放：主機完成握手",
+        "closed": "關閉：主機回傳 RST",
+        "filtered": "無回應：被防火牆過濾或無法連線",
+        "connect": "連線"
+      },
+      "editor": {
+        "title": "編輯連接埠",
+        "createTitle": "新增連接埠分組",
+        "body": "僅修改 %{group} 分組，其他分組不受影響。",
+        "createBody": "新分組會排在預設分組之後，之後可以刪除。",
+        "nameLabel": "名稱",
+        "namePlaceholder": "分組名稱",
+        "add": "新增",
+        "addPlaceholder": "連接埠或範圍，例如 8080, 9000-9010",
+        "save": "儲存",
+        "cancel": "取消",
+        "restoreDefaults": "恢復預設",
+        "deleteGroup": "刪除分組",
+        "deleteFailed": "此分組無法刪除",
+        "nameRequired": "分組需要一個名稱",
+        "nameTaken": "已有同名分組",
+        "empty": "分組至少需要一個連接埠",
+        "notANumber": "不是連接埠號：%{token}",
+        "outOfRange": "連接埠必須介於 1-65535：%{token}",
+        "reversed": "連接埠範圍 %{start}-%{end} 的結束值小於起始值"
+      },
+      "all": {
+        "confirmTitle": "掃描全部 65535 個連接埠",
+        "confirmBody": "共 %{count} 個連接埠，最壞耗時約 %{seconds} 秒。每個連接埠都是一次真實連線，目標主機與防火牆可能記錄這些連線。",
+        "start": "掃描全部連接埠"
+      },
+      "empty": "尚無開放的連接埠。開始掃描，或開啟「顯示關閉與過濾」檢視全部已探測連接埠。"
+    },
+    "common": {
+      "targetsTooMany": "目標數量超過上限 %{limit}",
+      "targetsInvalid": "無法識別的目標：%{line}",
+      "panel": {
+        "servicesSection": "檔案服務",
+        "toolsSection": "網路診斷",
         "listening": "正在監聽 %{addr}",
         "notRunning": "未執行",
         "configure": "設定",
@@ -2591,6 +2756,50 @@
         "timeout": "讀寫逾時必須介於 1 到 255 秒之間",
         "idleTimeout": "閒置逾時必須介於 1 到 65535 秒之間",
         "maxConnections": "連線數必須介於 1 到 %{max} 之間"
+      }
+    },
+    "ping": {
+      "title": "Ping",
+      "panel": {
+        "open": "Ping",
+        "openDesc": "批次掃描網段可達性",
+        "running": "執行中…",
+        "stopped": "已停止"
+      },
+      "header": {
+        "addSubnet": "+ 新增網段",
+        "start": "Ping",
+        "stop": "停止",
+        "continuous": "連續模式",
+        "reachable": "可達",
+        "timeout": "逾時",
+        "total": "總數",
+        "elapsed": "%{ms} ms"
+      },
+      "params": {
+        "count": "次數",
+        "interval": "間隔 (ms)",
+        "timeout": "逾時 (ms)",
+        "concurrency": "並發數",
+        "packetSize": "封包大小 (位元組)"
+      },
+      "drawer": {
+        "formTarget": "請輸入位址清單（每行一條）\n支援 CIDR / 範圍 / 單一 IP",
+        "insertLocalIps": "插入本機網卡 IP",
+        "start": "開始",
+        "cancel": "取消"
+      },
+      "grid": {
+        "pending": "待檢測",
+        "reachableLow": "< 50 ms",
+        "reachableMid": "50–200 ms",
+        "reachableHigh": "200–500 ms",
+        "unreachable": "不可達",
+        "error": "探測失敗：%{reason}"
+      },
+      "menu": {
+        "networkScan": "網路掃描",
+        "portScan": "埠掃描"
       }
     }
   },
@@ -3447,11 +3656,22 @@
     "unlockAction": "點選解鎖",
     "unlockTitle": "驗證主密碼",
     "unlockDescription": "輸入主密碼後可檢視或複製明文。",
+    "viewPassword": "檢視密碼",
+    "copyPassword": "複製密碼",
+    "saveAccount": "儲存帳戶",
+    "deletePassword": "刪除密碼",
+    "toggleCredential": "啟用或停用認證資訊",
+    "viewCredential": "檢視認證資訊密碼",
+    "deleteCredential": "刪除認證資訊",
+    "actionDescription": "請輸入主密碼以繼續。",
+    "deleteDescription": "請輸入主密碼。驗證通過後，仍需確認刪除。",
     "unlockedDesc": "明文僅在目前面板開啟期間顯示。",
     "unlockedTitle": "明文已顯示",
     "wrongPassword": "主密碼錯誤，請重試。"
   },
   "securityAuth": {
+    "search": "搜尋 %{title}…",
+    "noMatches": "無符合項目",
     "generateKey": "產生 SSH 金鑰組",
     "exportKey": "匯出 SSH 金鑰",
     "keyComment": "公開金鑰註解（選填）",
@@ -3916,8 +4136,8 @@
     "privateKeyLoadFailed": "私鑰載入失敗。",
     "showPassphrase": "顯示密碼片語",
     "viewPrivateKey": "檢視私鑰",
-    "commandSuggestions": "聯想補全",
-    "commandSuggestionsDesc": "輸入命令時顯示基於歷史記錄和內建命令的聯想補全建議。",
+    "commandSuggestions": "自動聯想補全",
+    "commandSuggestionsDesc": "輸入命令時自動顯示補全建議。關閉後仍可透過快捷鍵開啟命令建議面板。",
     "credentialAutofill": "憑證聯想",
     "credentialAutofillDesc": "當終端提示輸入憑證時，提供已儲存的憑證建議。",
     "commandSuggestionsMaxChars": "歷史記錄最大字數限制",
@@ -4250,16 +4470,21 @@
     "keywordHighlightBuiltinNote": "可單獨開啟或關閉，隨目前主題自動切換配色。自訂規則可覆蓋內建規則的顏色。",
     "keywordHighlightBuiltinRules": "內建規則",
     "keywordHighlightDarkPalette": "夜間主題配色",
+    "keywordHighlightEnhancedEngineBadge": "增強引擎",
+    "keywordHighlightEnhancedEngineBadgeHint": "該模式使用了標準引擎不支援的語法，因此由速度較慢的增強引擎配對。",
     "keywordHighlightImport": "匯入",
+    "keywordHighlightImportCancelled": "已取消匯入",
     "keywordHighlightImportDesc": "從 RiftTerm JSON 檔案匯入自訂高亮規則。",
     "keywordHighlightImportDocs": "文件",
     "keywordHighlightImportFailed": "匯入高亮規則失敗：%{error}",
     "keywordHighlightImportJson": "JSON",
     "keywordHighlightImportJsonHint": ".json",
     "keywordHighlightImportMergeHint": "相同 id 的規則會更新，新 id 會追加。",
+    "keywordHighlightImportSkipped": "略過 %{count} 條",
     "keywordHighlightImportSuccess": "已匯入 %{imported} 條規則，更新 %{updated} 條，共 %{total} 條。",
     "keywordHighlightImportTitle": "匯入高亮規則",
     "keywordHighlightImporting": "正在匯入…",
+    "keywordHighlightInvalidRegex": "正規表示式無效",
     "keywordHighlightLightPalette": "日間主題配色",
     "keywordHighlightNewRule": "新增規則",
     "keywordHighlightNoRules": "暫無自訂規則，點選 + 新增。",
@@ -4267,6 +4492,10 @@
     "keywordHighlightPatternCount_one": "%{count} 個模式",
     "keywordHighlightPatternCount_other": "%{count} 個模式",
     "keywordHighlightPickColor": "點選開啟取色板",
+    "keywordHighlightRegexEngine": "正則引擎",
+    "keywordHighlightRegexEngineAuto": "自動（建議）",
+    "keywordHighlightRegexEngineHint": "自動模式優先使用線性引擎，僅在線性引擎不支援的語法上回退到增強引擎。增強引擎支援環視（如 (?<=ERROR)）與反向引用，但比對速度較慢。",
+    "keywordHighlightRegexEngineLinearOnly": "僅標準引擎",
     "keywordHighlightRuleColor": "顏色",
     "keywordHighlightRuleName": "規則名稱",
     "keywordHighlightRuleNamePlaceholder": "例如：我的關鍵詞",
@@ -4460,7 +4689,7 @@
     "terminalTaskbarFlash": "背景響鈴時閃爍工作列圖示",
     "terminalTaskbarFlashDesc": "視窗位於背景時，終端機響鈴會讓工作列圖示閃爍。",
     "scrollbackLines": "捲動緩衝區 (行)",
-    "scrollbackLinesDesc": "保留在記憶體中以供向上滾動的行數。",
+    "scrollbackLinesDesc": "設為 inf (∞) 表示無限制。持續輸出會增加記憶體用量。",
     "search": "搜尋",
     "searchEngineActions": "更多操作",
     "security": "安全",
@@ -5230,6 +5459,7 @@
     "readHistoryChanged": "歷史內容已變更，閱讀位置已調整；輸入仍暫停。",
     "ruleConflict": "規則已被其他視窗修改。請重新載入後再編輯。",
     "invalidRulePattern": "規則「%{name}」的第 %{line} 行模式無效：%{error}",
+    "invalidRulePatternNeedsEnhanced": "該模式需要增強引擎，但目前的引擎策略僅允許標準引擎。",
     "invalidRuleColor": "色彩必須為 6 位十六進位值。",
     "ruleSessionClosed": "目標工作階段已關閉，無法儲存工作階段規則。",
     "ruleInherited": "繼承自全域",
@@ -5413,7 +5643,16 @@
     "reconnectPasswordFailed": "遠端桌面重新連線時無法載入已儲存的密碼：%{error}",
     "viewOnlyNoInput": "VNC 僅檢視模式不接受輸入",
     "rdpRouteUnavailable": "原始 RDP 路由已無法使用；請透過已儲存的連線重新連線，以重建代理或 SSH 路由",
-    "reconnectingAfterSleep": "系統喚醒後正在重新連線遠端工作階段"
+    "reconnectingAfterSleep": "系統喚醒後正在重新連線遠端工作階段",
+    "nativeTakenOver": "遠端工作階段已被另一個連線接管。",
+    "nativeTimedOut": "遠端工作階段已逾時。",
+    "nativeLoggedOff": "遠端工作階段已登出。",
+    "nativeDenied": "伺服器拒絕了遠端連線。",
+    "nativeTakenOverByServer": "伺服器結束了遠端工作階段，可能已被另一個連線接管。",
+    "nativeEndedByRemoteUser": "遠端工作階段已被遠端使用者結束。",
+    "nativeEndedUnexpectedly": "遠端工作階段意外結束。",
+    "nativeDisconnectedReason": "遠端工作階段已中斷（原因 %{code}）。",
+    "nativeEndedReason": "遠端工作階段已結束（原因 %{code}）。"
   },
   "updater": {
     "packageAuthorizing": "正在等待系統授權或安裝更新…",
@@ -5993,6 +6232,7 @@
     "helperExited": "瀏覽器程序意外結束。",
     "addressPlaceholder": "輸入網址",
     "addressInvalid": "無法開啟此網址：%{error}",
+    "noAddress": "目前沒有可開啟的網址，請先重試頁面或輸入網址。",
     "find": "在頁面中尋找",
     "findPlaceholder": "在此頁面尋找",
     "findNext": "下一個符合項",
@@ -6010,6 +6250,7 @@
     "usageBudget": "預算 %{budget}",
     "budgetEvicted": "為控制內嵌頁面數量，已停止最久未使用的頁面。",
     "errorCertificate": "此站點的憑證不受信任（自簽、已過期或網域名稱不符），頁面被封鎖。若這是內網設備，請在連線設定勾選「信任不受信任的憑證」，儲存後回到分頁按重試。",
+    "errorCertificateSystemTrust": "Linux 版內嵌瀏覽器使用系統憑證信任庫驗證伺服器憑證。此憑證不受信任或與位址不符，且目前平台無法為單一網站新增例外。請改用名稱相符且由受信任 CA 簽發的憑證，或在系統瀏覽器中開啟。",
     "errorHostNotFound": "網域名稱解析失敗：找不到這台主機。請檢查位址拼寫、DNS 或代理設定。",
     "errorCannotConnect": "無法連線到伺服器：連線被拒絕、重設或已中斷。請確認設備在線、埠可存取，並核對協定——只輸入主機名稱時按 https 開啟，設備只有 80 埠時請寫 http://。",
     "errorTimeout": "連線逾時：伺服器沒有在預期時間內回應。",

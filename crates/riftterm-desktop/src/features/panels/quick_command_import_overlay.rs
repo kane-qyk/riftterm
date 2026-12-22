@@ -107,8 +107,8 @@ impl RiftTermApp {
                             )
                             .child(
                                 div()
-                                    .text_size(px(11.))
-                                    .line_height(px(16.))
+                                    .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
+                                    .line_height(gpui::rems(1.0))
                                     .text_color(rgb(palette.text_muted))
                                     .child(t!("quickCommands.importMergeHint")),
                             ),

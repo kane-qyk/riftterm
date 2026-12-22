@@ -159,19 +159,22 @@ impl RiftTermApp {
                         .child(t!("authForm.passwordOptional")),
                 )
                 .child(
-                    div().w_full().h(px(32.)).child(
-                        RiftInputShell::new("account-password-input", &input)
-                            .height(px(32.))
-                            .metrics(self.effective_ui_metrics())
-                            .on_mask_toggle(cx.listener(|this, _, window, cx| {
-                                this.toggle_account_password_visibility(window, cx);
-                            }))
-                            .on_plain_enter(move |window, cx| {
-                                let _ = submit_app.update(cx, |app, cx| {
-                                    app.save_security_password_editor(window, cx);
-                                });
-                            }),
-                    ),
+                    div()
+                        .w_full()
+                        .h(px(self.effective_ui_metrics().form_control_height()))
+                        .child(
+                            RiftInputShell::new("account-password-input", &input)
+                                .height(px(self.effective_ui_metrics().form_control_height()))
+                                .metrics(self.effective_ui_metrics())
+                                .on_mask_toggle(cx.listener(|this, _, window, cx| {
+                                    this.toggle_account_password_visibility(window, cx);
+                                }))
+                                .on_plain_enter(move |window, cx| {
+                                    let _ = submit_app.update(cx, |app, cx| {
+                                        app.save_security_password_editor(window, cx);
+                                    });
+                                }),
+                        ),
                 ),
         );
         if editor.error_field.is_none()
@@ -179,6 +182,6 @@ impl RiftTermApp {
         {
             body = body.child(div().text_xs().text_color(rgb(palette.danger)).child(error));
         }
-        body.text_size(px(12.))
+        body.text_size(riftterm_ui::typography::UI_CAPTION_REMS)
     }
 }

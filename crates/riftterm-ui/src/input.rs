@@ -970,7 +970,7 @@ impl Render for RiftInputState {
 #[derive(IntoElement)]
 pub struct RiftInput {
     state: Entity<RiftInputState>,
-    font_size: Option<gpui::Pixels>,
+    font_size: Option<gpui::AbsoluteLength>,
     on_mask_toggle: Option<MaskToggleHandler>,
     on_enter: Option<EnterHandler>,
 }
@@ -986,8 +986,8 @@ impl RiftInput {
     }
 
     /// Override the compact component size for fields that follow the UI font.
-    pub fn text_size(mut self, font_size: gpui::Pixels) -> Self {
-        self.font_size = Some(font_size);
+    pub fn text_size(mut self, font_size: impl Into<gpui::AbsoluteLength>) -> Self {
+        self.font_size = Some(font_size.into());
         self
     }
 
@@ -1059,13 +1059,14 @@ impl RenderOnce for RiftInput {
             prepare_input_component(&self.state, window, cx);
         let kind = self.state.read(cx).kind;
         let masked = self.state.read(cx).masked;
+        let font_size = self.font_size.map(|size| size.to_pixels(window.rem_size()));
         let focus_state = state.clone();
         let composition_state = state.clone();
         let input = match state {
             ComponentState::Input(state) => configure_single_line_input(
                 Input::new(&state)
                     .xsmall()
-                    .when_some(self.font_size, |this, font_size| {
+                    .when_some(font_size, |this, font_size| {
                         this.text_size(font_size)
                             .line_height(font_size * 1.5)
                             .h_full()
@@ -1093,7 +1094,7 @@ impl RenderOnce for RiftInput {
                 .readonly(readonly)
                 .h_full()
                 .text_xs()
-                .when_some(self.font_size, |this, font_size| this.text_size(font_size))
+                .when_some(font_size, |this, font_size| this.text_size(font_size))
                 .into_any_element(),
             ComponentState::Editor(state) => Editor::new(&state)
                 .appearance(false)
@@ -1102,7 +1103,7 @@ impl RenderOnce for RiftInput {
                 .readonly(readonly)
                 .h_full()
                 .text_xs()
-                .when_some(self.font_size, |this, font_size| this.text_size(font_size))
+                .when_some(font_size, |this, font_size| this.text_size(font_size))
                 .into_any_element(),
         };
         let container = protect_input_composition(
@@ -1632,7 +1633,7 @@ impl RenderOnce for RiftInputShell {
                 } else {
                     height.unwrap_or(px(168.)).into()
                 })
-                .text_size(px(14.))
+                .text_size(crate::typography::UI_BODY_REMS)
                 .into_any_element(),
         };
 
@@ -1935,6 +1936,43 @@ mod tests {
     use gpui_kit::component::highlighter::LanguageRegistry;
 
     use super::{ComponentState, RiftInputShell, RiftInputState, component_placeholder};
+
+    #[gpui::test]
+    fn inline_input_resolves_its_own_line_height_after_zoom(cx: &mut TestAppContext) {
+        struct Inline(gpui::Entity<RiftInputState>);
+        impl Render for Inline {
+            fn render(
+                &mut self,
+                window: &mut gpui::Window,
+                _: &mut gpui::Context<Self>,
+            ) -> impl IntoElement {
+                let metrics = crate::sizing::UiMetrics::default()
+                    .with_ui_font_size(f32::from(window.rem_size()) as u16);
+                div().w(px(220.)).h(px(metrics.tree_input_height())).child(
+                    super::RiftInput::new(&self.0).text_size(crate::typography::UI_COMPACT_REMS),
+                )
+            }
+        }
+        cx.update(gpui_kit::init);
+        let (fixture, cx) =
+            cx.add_window_view(|_, cx| Inline(cx.new(|cx| RiftInputState::new(cx, "Group"))));
+        let field = fixture.read_with(cx, |view, _| view.0.clone());
+        cx.update(|window, cx| {
+            field.update(cx, |field, cx| field.focus_with_cursor_at_end(window, cx));
+            for size in [12., 14., 16., 18., 20., 24., 16.] {
+                window.set_rem_size(px(size));
+                window.refresh();
+                window.draw(cx).clear(cx);
+                let Some(ComponentState::Input(input)) = field.read(cx).state.as_ref() else {
+                    panic!("expected an inline input");
+                };
+                let (_, line) = input.read(cx).cursor_layout().expect("caret layout");
+                let expected = crate::typography::UI_COMPACT_REMS.to_pixels(px(size)) * 1.5;
+                assert!((f32::from(line - expected)).abs() <= 1., "{size}: {line:?}");
+                assert!(line <= input.read(cx).input_bounds().size.height + px(1.));
+            }
+        });
+    }
 
     struct SecretInputFixture {
         field: gpui::Entity<RiftInputState>,

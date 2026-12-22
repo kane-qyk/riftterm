@@ -262,7 +262,7 @@ impl RiftTermApp {
                     .rounded_md()
                     .bg(rgb(palette.bg))
                     .font_family(gpui_code_font_family())
-                    .text_size(px(13.))
+                    .text_size(riftterm_ui::typography::UI_COMPACT_REMS)
                     .child(
                         RiftSelectableText::from_state(&current.text)
                             .style(RiftTextStyle::default().foreground(palette.text)),

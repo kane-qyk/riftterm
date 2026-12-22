@@ -13,7 +13,6 @@ use riftterm_remote_desktop::{
     VncRuntimeEvent, VncServerCapabilities, VncSessionState,
 };
 use riftterm_store::StoreDomain;
-#[cfg(windows)]
 use riftterm_ui::RiftDialogWindowExt as _;
 use std::time::{Duration, Instant};
 
@@ -389,13 +388,19 @@ impl RiftTermApp {
         };
         #[cfg(not(windows))]
         let mut dirty = false;
-        // Browser tabs drive on every platform that can host a webview; the
-        // RDP overlay above is Windows-only, so other platforms never obscure.
+        // Browser tabs drive on every platform that can host a webview. The RDP
+        // overlay above is Windows-only, so everyone else asks the shared root
+        // state: a dialog, a popup, or an overlay that blocks workspace focus
+        // (quick switch, screen lock, the quit confirmation) covers the page,
+        // and a native child window cannot be painted over, so it has to go.
         #[cfg(not(windows))]
         if riftterm_core::browser::platform_supports_embedded(
             riftterm_core::browser::host_platform(),
         ) {
-            dirty |= self.drive_browser_tabs(window, false, cx);
+            let dialog =
+                window.has_active_rift_dialog(cx) || riftterm_ui::rift_popup_is_active(window, cx);
+            let obscured = self.browser_surface_obscured(dialog, cx);
+            dirty |= self.drive_browser_tabs(window, obscured, cx);
         }
         dirty |= self.drive_deferred_rdp_starts(cx);
         dirty |= self.drive_rdp_resize_debounce();

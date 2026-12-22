@@ -107,8 +107,8 @@ impl RiftTermApp {
                     .child(riftterm_app_icon(palette, 96.))
                     .child(
                         div()
-                            .text_size(px(18.))
-                            .font_weight(FontWeight(700.))
+                            .text_size(riftterm_ui::typography::UI_PAGE_TITLE_REMS)
+                            .font_weight(FontWeight::SEMIBOLD)
                             .text_color(rgb(palette.text))
                             .child(
                                 riftterm_core::app_identity::AppFlavor::current().display_name(),
@@ -125,7 +125,7 @@ impl RiftTermApp {
                 div()
                     .px_3()
                     .text_xs()
-                    .line_height(px(18.))
+                    .line_height(riftterm_ui::typography::UI_CAPTION_LINE)
                     .text_center()
                     .text_color(rgb(palette.text_muted))
                     .child(t!("about.description")),
@@ -185,7 +185,7 @@ impl RiftTermApp {
                                 .items_start()
                                 .gap_4()
                                 .text_xs()
-                                .line_height(px(18.))
+                                .line_height(riftterm_ui::typography::UI_CAPTION_LINE)
                                 .child(
                                     div()
                                         .flex_shrink_0()

@@ -330,7 +330,7 @@ impl RiftTermApp {
                                     palette.text,
                                 )
                                 .flex_1()
-                                .text_size(px(12.))
+                                .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
                                 .font_weight(FontWeight(600.)),
                             )
                             .child(
@@ -339,7 +339,7 @@ impl RiftTermApp {
                                     .px_1()
                                     .rounded_sm()
                                     .bg(rgb(palette.hover))
-                                    .text_size(px(10.))
+                                    .text_size(riftterm_ui::typography::UI_MICRO_REMS)
                                     .text_color(rgb(palette.text_muted))
                                     .child(session_kind_label(session.kind).to_ascii_uppercase()),
                             ),
@@ -536,8 +536,8 @@ fn recording_text_line(id: String, text: String, color: u32) -> gpui::Stateful<g
         .min_w_0()
         .h(px(16.))
         .flex_none()
-        .line_height(px(16.))
-        .text_size(px(10.))
+        .line_height(gpui::rems(1.0))
+        .text_size(riftterm_ui::typography::UI_MICRO_REMS)
         .text_color(rgb(color))
         .truncate()
         .child(recording_single_line(&text))

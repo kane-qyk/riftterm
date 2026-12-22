@@ -836,7 +836,7 @@ impl RiftTermApp {
         let icon_rows = (CONNECTION_ICON_OPTIONS.len() + custom_icons.len()).div_ceil(7);
         // Every icon cell is 28 px, with a 4 px gap between rows.
         let icon_grid_height = icon_rows * 28 + icon_rows.saturating_sub(1) * 4;
-        // The default grid uses nine rows; leave one more row for custom icons.
+        // Show up to ten rows before scrolling.
         let icon_viewport_height = icon_grid_height.min(316) as f32;
         let mut icon_grid = div()
             .grid()
@@ -1033,7 +1033,7 @@ impl RiftTermApp {
                                 )
                                 .child(
                                     div()
-                                        .text_size(px(10.))
+                                        .text_size(riftterm_ui::typography::UI_MICRO_REMS)
                                         .text_color(rgb(palette.text_dimmed))
                                         .child(icon_auto_detect_hint),
                                 ),
@@ -1097,7 +1097,7 @@ impl RiftTermApp {
                     .track_focus(&section_focus)
                     .tab_index(-1)
                     .debug_selector(|| "connection-editor-section-title".to_string())
-                    .text_size(px(15.))
+                    .text_size(riftterm_ui::typography::UI_SUBTITLE_REMS)
                     .font_weight(FontWeight(600.))
                     .child(editor.section.label()),
             )

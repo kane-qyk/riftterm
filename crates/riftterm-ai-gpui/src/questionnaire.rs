@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use gpui::{App, Entity, FontWeight, IntoElement, Window, div, prelude::*, px, rgb};
+use gpui::{App, Entity, FontWeight, IntoElement, Window, div, prelude::*, rgb};
 use riftterm_ui::questionnaire::{
     RiftQuestionnaire, RiftQuestionnaireLabels, RiftQuestionnaireState,
 };
@@ -27,7 +27,7 @@ pub fn native_questionnaire_card(
         .border_1()
         .border_color(rgb(palette.border))
         .bg(rgb(palette.surface))
-        .text_size(px(12.))
+        .text_size(riftterm_ui::typography::UI_COMPACT_REMS)
         .child(
             div()
                 .text_color(rgb(palette.text_muted))

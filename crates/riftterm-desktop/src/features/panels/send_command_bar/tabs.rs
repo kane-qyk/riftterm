@@ -295,8 +295,8 @@ impl RiftTermApp {
                         .max_w(px(if collapsed { 72. } else { 116. }))
                         .min_w_0()
                         .truncate()
-                        .text_size(px(12.))
-                        .line_height(px(16.))
+                        .text_size(riftterm_ui::typography::UI_COMPACT_REMS)
+                        .line_height(gpui::rems(1.0))
                         .text_color(rgb(if id == active {
                             palette.text
                         } else {

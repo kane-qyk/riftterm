@@ -16,6 +16,7 @@ fn highlighter(rules: &[ResolvedKeywordHighlightRule], roles: bool) -> TerminalK
         riftterm_terminal_gpui::TerminalKeywordHighlightConfig {
             line_roles: roles,
             ansi: riftterm_ui::theme_palette("github-dark").terminal_ansi,
+            ..Default::default()
         },
     )
 }
