@@ -427,6 +427,7 @@ fn full_queue_rejection_cleans_every_lane_and_cancelled_reads_can_recover() {
 
 #[test]
 fn hidden_action_failure_cannot_restore_authorization_or_retry_state() {
+    riftterm_i18n::preload().expect("catalog");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let (_app, panel) = setup(&mut cx, Arc::new(ControlledExecutor::default()));

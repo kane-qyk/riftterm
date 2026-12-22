@@ -4,7 +4,7 @@ use rust_i18n::t;
 
 use std::borrow::Cow;
 
-use gpui::{Context, IntoElement, KeyDownEvent, div, prelude::*, px, rgb};
+use gpui::{Context, IntoElement, KeyDownEvent, div, prelude::*, rgb};
 use riftterm_core::models::credentials::CredentialAuthSource;
 use riftterm_core::validate_prompt_regex;
 use riftterm_ui::RiftSelectOption;
@@ -125,7 +125,7 @@ impl RiftTermApp {
             .when(!username_regex_valid, |this| {
                 this.child(
                     div()
-                        .text_size(px(10.))
+                        .text_size(riftterm_ui::typography::UI_MICRO_REMS)
                         .text_color(rgb(palette.danger))
                         .child(t!("credentialManager.invalidRegex")),
                 )
@@ -141,7 +141,7 @@ impl RiftTermApp {
             .when(!password_regex_valid, |this| {
                 this.child(
                     div()
-                        .text_size(px(10.))
+                        .text_size(riftterm_ui::typography::UI_MICRO_REMS)
                         .text_color(rgb(palette.danger))
                         .child(t!("credentialManager.invalidRegex")),
                 )
@@ -149,7 +149,7 @@ impl RiftTermApp {
             .when_some(editor.error.clone(), |this, error| {
                 this.child(
                     div()
-                        .text_size(px(10.))
+                        .text_size(riftterm_ui::typography::UI_MICRO_REMS)
                         .text_color(rgb(palette.danger))
                         .child(error),
                 )

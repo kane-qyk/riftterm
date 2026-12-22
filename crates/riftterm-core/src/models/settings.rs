@@ -34,6 +34,7 @@ use serde::{Deserialize, Serialize};
 use super::default_true;
 use super::window_decoration::WindowDecoration;
 use super::window_material::{WindowMaterial, default_window_background_opacity};
+use crate::regex_engine::RegexEnginePolicy;
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "lowercase")]
@@ -808,6 +809,12 @@ fn is_true(value: &bool) -> bool {
     *value
 }
 
+/// Skip an engine policy that still holds its default, so configurations
+/// written before the policy existed keep their original shape on disk.
+fn is_default_engine_policy(value: &RegexEnginePolicy) -> bool {
+    *value == RegexEnginePolicy::default()
+}
+
 impl Default for KeywordHighlightRule {
     fn default() -> Self {
         Self {
@@ -837,6 +844,14 @@ pub struct KeywordHighlightConfig {
     /// Per built-in rule enable map (Tauri `keyword_highlight_builtin_rules`).
     #[serde(default)]
     pub builtin_rules: std::collections::HashMap<String, bool>,
+    /// Which engines a user pattern may use. The default falls back to the
+    /// enhanced engine for the patterns the linear engine rejects, so a rule
+    /// with a look-around keeps working.
+    ///
+    /// The default policy is left out of the serialized form, so a config
+    /// written before the policy existed still round trips unchanged.
+    #[serde(default, skip_serializing_if = "is_default_engine_policy")]
+    pub engine_policy: RegexEnginePolicy,
     #[serde(default)]
     pub rules: Vec<KeywordHighlightRule>,
 }
@@ -846,6 +861,43 @@ pub struct KeywordHighlightImportResult {
     pub imported_rules: usize,
     pub updated_rules: usize,
     pub total_rules: usize,
+    /// Rules the import path refused because a pattern does not compile.
+    pub skipped_rules: usize,
+    /// The first refused rule, so the user learns why it was skipped.
+    pub first_rejection: Option<KeywordHighlightImportRejection>,
+}
+
+/// A rule the import path refused.
+///
+/// The pattern does not compile on the current engine policy, so the rule
+/// would have landed in the settings as a rule that never matches.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KeywordHighlightImportRejection {
+    pub rule_name: String,
+    pub pattern: String,
+    pub message: String,
+    /// The pattern needs the enhanced engine, which the policy disabled.
+    pub needs_enhanced: bool,
+}
+
+// Grid line indices are signed 32-bit values. Leave room for the visible rows.
+pub const MAX_TERMINAL_SCROLLBACK_LINES: u32 = i32::MAX as u32 - u16::MAX as u32;
+
+pub fn normalize_terminal_scrollback_lines(lines: u32) -> u32 {
+    match lines {
+        0 => 0,
+        _ => lines.clamp(100, MAX_TERMINAL_SCROLLBACK_LINES),
+    }
+}
+
+impl AppSettingsSummary {
+    /// Zero requests unlimited history. The grid grows on demand up to its index limit.
+    pub fn terminal_scrollback_limit(&self) -> usize {
+        match normalize_terminal_scrollback_lines(self.terminal_scrollback_lines) {
+            0 => MAX_TERMINAL_SCROLLBACK_LINES as usize,
+            lines => lines as usize,
+        }
+    }
 }
 
 impl Default for AppSettingsSummary {

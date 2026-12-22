@@ -47,7 +47,7 @@ impl RiftTermApp {
                     .justify_between()
                     .child(
                         div()
-                            .text_size(px(11.))
+                            .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
                             .text_color(rgb(palette.text_muted))
                             .child(t!("settings.privateKey")),
                     )
@@ -75,7 +75,7 @@ impl RiftTermApp {
                     .border_color(rgb(palette.border))
                     .bg(rgb(palette.input))
                     .font_family(crate::features::shell::gpui_code_font_family())
-                    .text_size(px(11.))
+                    .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
                     .text_color(rgb(palette.text_muted))
                     .when_else(
                         loading,
@@ -414,7 +414,7 @@ impl RiftTermApp {
                             .when(!protected, |card| {
                                 card.child(
                                     div()
-                                        .text_size(px(11.))
+                                        .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
                                         .text_color(rgb(palette.text_muted))
                                         .child(t!("securityAuth.keyFileWarning")),
                                 )
@@ -477,7 +477,7 @@ impl RiftTermApp {
                         })
                         .child(
                             div()
-                                .text_size(px(11.))
+                                .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
                                 .text_color(rgb(palette.text_muted))
                                 .child(t!("sshAuth.securityKeyImportHelp")),
                         ),
@@ -682,7 +682,7 @@ impl RiftTermApp {
                     .child(
                         div()
                             .font_family(crate::features::shell::gpui_code_font_family())
-                            .text_size(px(11.))
+                            .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
                             .text_color(rgb(palette.text_muted))
                             .child(RiftSelectableText::new(
                                 "ssh-fingerprint",
@@ -732,7 +732,7 @@ impl RiftTermApp {
                             .p_2p5()
                             .bg(rgb(palette.input))
                             .font_family(crate::features::shell::gpui_code_font_family())
-                            .text_size(px(11.))
+                            .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
                             .text_color(rgb(palette.text))
                             .child(RiftSelectableText::new("ssh-public", summary.public_key)),
                     ),
@@ -762,7 +762,7 @@ impl RiftTermApp {
                     )
                     .child(
                         div()
-                            .text_size(px(11.))
+                            .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
                             .text_color(rgb(palette.text_muted))
                             .child(t!("securityAuth.keyFileWarning")),
                     ),

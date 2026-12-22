@@ -98,7 +98,7 @@ impl PluginPanel {
             body = body
                 .child(
                     div()
-                        .text_size(px(16.))
+                        .text_size(riftterm_ui::typography::UI_TITLE_REMS)
                         .font_weight(FontWeight::SEMIBOLD)
                         .child(t!("plugins.about")),
                 )
@@ -232,7 +232,7 @@ impl PluginPanel {
                             .gap_2()
                             .child(
                                 div()
-                                    .text_size(px(24.))
+                                    .text_size(riftterm_ui::typography::UI_PAGE_TITLE_REMS)
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .child(entry.name.clone()),
                             )
@@ -270,9 +270,13 @@ fn detail_field(label: String, value: String, palette: ThemePalette) -> Div {
         .gap_1()
         .child(
             div()
-                .text_size(px(12.))
+                .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
                 .text_color(rgb(palette.text_muted))
                 .child(label),
         )
-        .child(div().text_size(px(14.)).child(value))
+        .child(
+            div()
+                .text_size(riftterm_ui::typography::UI_BODY_REMS)
+                .child(value),
+        )
 }

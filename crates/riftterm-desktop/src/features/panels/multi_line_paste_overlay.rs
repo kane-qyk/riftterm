@@ -68,7 +68,7 @@ impl RiftTermApp {
                     .child(
                         div()
                             .text_sm()
-                            .font_weight(FontWeight(800.))
+                            .font_weight(FontWeight::SEMIBOLD)
                             .text_color(rgb(palette.text))
                             .child(if history_review {
                                 t!("panel.historyPreview")

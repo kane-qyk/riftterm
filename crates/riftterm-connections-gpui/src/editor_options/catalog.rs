@@ -316,6 +316,7 @@ mod tests {
 
     #[test]
     fn account_metadata_keeps_a_missing_reference_visible() {
+        riftterm_i18n::preload().expect("catalog");
         let accounts = [AccountOption {
             id: "account".into(),
             name: "Server".into(),

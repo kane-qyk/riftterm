@@ -194,7 +194,7 @@ impl RiftTermApp {
             .bg(rgb(palette.surface))
             .border_b_1()
             .border_color(rgb(palette.border))
-            .text_size(px(12.))
+            .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
             .text_color(rgb(palette.text))
             .child(header);
         if expanded && !details.is_empty() {

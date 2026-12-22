@@ -41,14 +41,14 @@ impl RiftTermApp {
                     .text_center()
                     .child(
                         div()
-                            .text_size(px(13.))
+                            .text_size(riftterm_ui::typography::UI_COMPACT_REMS)
                             .font_weight(FontWeight(600.))
                             .text_color(rgb(palette.text))
                             .child(t!("tabCtx.reconnecting")),
                     )
                     .child(
                         div()
-                            .text_size(px(11.))
+                            .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
                             .text_color(rgb(palette.text_dimmed))
                             .child(detail),
                     ),

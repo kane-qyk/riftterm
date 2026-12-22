@@ -654,7 +654,7 @@ impl RiftTermApp {
             .items_center()
             .justify_center()
             .cursor_pointer()
-            .text_size(px(11.))
+            .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
             .font_weight(FontWeight(if active { 600. } else { 500. }))
             .text_color(rgb(if active {
                 palette.primary
@@ -710,7 +710,7 @@ impl RiftTermApp {
                 .flex()
                 .items_center()
                 .justify_center()
-                .text_size(px(12.))
+                .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
                 .text_color(rgb(palette.text_muted))
                 .child(t!("assets.noResults"))
                 .into_any_element()
@@ -801,7 +801,7 @@ impl RiftTermApp {
                                         .gap_2()
                                         .child(
                                             div()
-                                                .text_size(px(11.))
+                                                .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
                                                 .text_color(rgb(palette.text))
                                                 .child(t!(
                                                     "assets.selectedCount",
@@ -841,7 +841,7 @@ impl RiftTermApp {
                             })
                             .child(
                                 div()
-                                    .text_size(px(11.))
+                                    .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
                                     .text_color(rgb(palette.text_muted))
                                     .child(t!("assets.items", count = count)),
                             ),
@@ -939,7 +939,7 @@ impl RiftTermApp {
             .cursor_pointer()
             .flex()
             .items_center()
-            .text_size(px(11.))
+            .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
             .text_color(rgb(if active {
                 palette.primary
             } else {
@@ -981,7 +981,7 @@ impl RiftTermApp {
             .overflow_hidden()
             .whitespace_nowrap()
             .text_ellipsis()
-            .text_size(px(11.))
+            .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
             .text_color(rgb(palette.text))
             .child(names)
             .into_any_element()
@@ -1123,7 +1123,7 @@ impl RiftTermApp {
                         .border_b_1()
                         .border_color(rgb(palette.border))
                         .bg(rgb(palette.section_header))
-                        .text_size(px(11.))
+                        .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
                         .text_color(rgb(palette.text_muted))
                         .child(t!("assets.actions")),
                 )
@@ -1191,7 +1191,7 @@ impl RiftTermApp {
             .flex()
             .items_center()
             .cursor_pointer()
-            .text_size(px(11.))
+            .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
             .font_weight(FontWeight(500.))
             .text_color(rgb(if active {
                 palette.primary
@@ -1305,7 +1305,7 @@ impl RiftTermApp {
                                     .overflow_hidden()
                                     .whitespace_nowrap()
                                     .text_ellipsis()
-                                    .text_size(px(11.))
+                                    .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
                                     .text_color(rgb(palette.text))
                                     .child(connection.name.clone()),
                             )
@@ -1315,7 +1315,7 @@ impl RiftTermApp {
                                     .overflow_hidden()
                                     .whitespace_nowrap()
                                     .text_ellipsis()
-                                    .text_size(px(10.))
+                                    .text_size(riftterm_ui::typography::UI_MICRO_REMS)
                                     .text_color(rgb(palette.text_dimmed))
                                     .child(record.group_path.clone()),
                             ),
@@ -1331,7 +1331,7 @@ impl RiftTermApp {
                     .overflow_hidden()
                     .whitespace_nowrap()
                     .text_ellipsis()
-                    .text_size(px(11.))
+                    .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
                     .text_color(rgb(palette.text))
                     .child(value),
             );
@@ -1538,7 +1538,7 @@ impl RiftTermApp {
                                 .overflow_hidden()
                                 .child(
                                     div()
-                                        .text_size(px(13.))
+                                        .text_size(riftterm_ui::typography::UI_COMPACT_REMS)
                                         .font_weight(FontWeight(600.))
                                         .whitespace_nowrap()
                                         .overflow_hidden()
@@ -1548,14 +1548,14 @@ impl RiftTermApp {
                                 .child(
                                     div()
                                         .mt_1()
-                                        .text_size(px(10.))
+                                        .text_size(riftterm_ui::typography::UI_MICRO_REMS)
                                         .text_color(rgb(palette.text_muted))
                                         .child(format_asset_address(&connection, labels)),
                                 )
                                 .child(
                                     div()
                                         .mt_1()
-                                        .text_size(px(10.))
+                                        .text_size(riftterm_ui::typography::UI_MICRO_REMS)
                                         .text_color(rgb(palette.text_dimmed))
                                         .child(record.group_path),
                                 ),
@@ -1570,7 +1570,7 @@ impl RiftTermApp {
                     .grid()
                     .grid_cols(2)
                     .gap_2()
-                    .text_size(px(10.))
+                    .text_size(riftterm_ui::typography::UI_MICRO_REMS)
                     .text_color(rgb(palette.text_muted))
                     .child(format!(
                         "{}  {}",

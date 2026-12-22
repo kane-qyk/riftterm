@@ -127,7 +127,7 @@ pub(crate) fn stats_panel(
                 .when(stats_state.error, |body| {
                     body.child(
                         div()
-                            .text_size(px(11.))
+                            .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
                             .text_color(rgb(palette.text_muted))
                             .child(t!("resourceMonitor.networkRefreshFailed")),
                     )
@@ -514,7 +514,7 @@ fn accelerator_summary_grid(
                 .min_w_0()
                 .child(
                     div()
-                        .text_size(px(10.))
+                        .text_size(riftterm_ui::typography::UI_MICRO_REMS)
                         .text_color(rgb(palette.text_muted))
                         .child(label.to_string()),
                 )
@@ -524,8 +524,8 @@ fn accelerator_summary_grid(
                         .min_w_0()
                         .overflow_hidden()
                         .font_family(gpui_code_font_family())
-                        .text_size(px(14.))
-                        .font_weight(FontWeight(700.))
+                        .text_size(riftterm_ui::typography::UI_BODY_REMS)
+                        .font_weight(FontWeight::SEMIBOLD)
                         .text_color(rgb(palette.text))
                         .whitespace_normal()
                         .child(value),
@@ -581,8 +581,8 @@ fn gpu_card(
                                 .min_w_0()
                                 .overflow_hidden()
                                 .font_family(gpui_code_font_family())
-                                .font_weight(FontWeight(700.))
-                                .text_size(px(13.))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_size(riftterm_ui::typography::UI_COMPACT_REMS)
                                 .text_color(rgb(palette.text))
                                 .whitespace_normal()
                                 .child(if gpu.name.trim().is_empty() {
@@ -685,8 +685,8 @@ fn npu_card(
                                 .min_w_0()
                                 .overflow_hidden()
                                 .font_family(gpui_code_font_family())
-                                .font_weight(FontWeight(700.))
-                                .text_size(px(13.))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_size(riftterm_ui::typography::UI_COMPACT_REMS)
                                 .text_color(rgb(palette.text))
                                 .whitespace_normal()
                                 .child(if npu.name.trim().is_empty() {
@@ -808,8 +808,8 @@ fn accelerator_badge(
         .px_1()
         .py(px(2.))
         .font_family(gpui_code_font_family())
-        .text_size(px(10.))
-        .font_weight(FontWeight(700.))
+        .text_size(riftterm_ui::typography::UI_MICRO_REMS)
+        .font_weight(FontWeight::MEDIUM)
         .text_color(if primary {
             rgb(palette.link)
         } else {
@@ -850,7 +850,7 @@ fn accelerator_metric_bar(
                 .items_start()
                 .justify_between()
                 .gap_2()
-                .text_size(px(11.))
+                .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
                 .child(
                     div()
                         .text_color(rgb(palette.text_muted))
@@ -987,7 +987,7 @@ fn accelerator_detail_grid(
                 .py_1()
                 .child(
                     div()
-                        .text_size(px(10.))
+                        .text_size(riftterm_ui::typography::UI_MICRO_REMS)
                         .text_color(rgb(palette.text_muted))
                         .whitespace_normal()
                         .child(label.to_string()),
@@ -999,7 +999,7 @@ fn accelerator_detail_grid(
                         .w_full()
                         .whitespace_normal()
                         .font_family(gpui_code_font_family())
-                        .text_size(px(11.))
+                        .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
                         .text_color(rgb(palette.text))
                         .child(value),
                 ),
@@ -1033,7 +1033,7 @@ fn accelerator_process_section(
                 .border_color(rgb(palette.border))
                 .p_4()
                 .text_center()
-                .text_size(px(12.))
+                .text_size(riftterm_ui::typography::UI_COMPACT_REMS)
                 .text_color(rgb(palette.text_muted))
                 .child(empty_message.to_string()),
         );
@@ -1155,7 +1155,7 @@ fn accelerator_process_row(
                         .id(SharedString::from(format!("accelerator-process-{meta}")))
                         .min_w_0()
                         .truncate()
-                        .text_size(px(12.))
+                        .text_size(riftterm_ui::typography::UI_COMPACT_REMS)
                         .text_color(rgb(palette.text))
                         .tooltip(move |window, cx| {
                             RiftTooltip::new(full_name.clone()).build(window, cx)
@@ -1170,7 +1170,7 @@ fn accelerator_process_row(
                         .justify_between()
                         .gap_x_2()
                         .font_family(gpui_code_font_family())
-                        .text_size(px(10.))
+                        .text_size(riftterm_ui::typography::UI_MICRO_REMS)
                         .text_color(rgb(palette.text_muted))
                         .child(meta)
                         .child(memory),
@@ -1462,7 +1462,7 @@ fn login_users_action(
     .small()
     .compact()
     .height(px(22.))
-    .text_size(px(11.))
+    .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
     .tooltip(summary.clone());
     let (row_count, row_height) = if stats.login_sessions.is_empty() {
         (stats.users.len(), 24.)
@@ -1499,7 +1499,7 @@ fn login_users_action(
                 .flex_col()
                 .gap(px(2.))
                 .py(px(6.))
-                .line_height(px(16.))
+                .line_height(gpui::rems(1.0))
                 .when(index > 0, |row| {
                     row.border_t_1().border_color(rgb(palette.border))
                 })
@@ -1533,7 +1533,7 @@ fn login_users_action(
                         .items_center()
                         .gap_1()
                         .min_w_0()
-                        .text_size(px(11.))
+                        .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
                         .text_color(rgb(palette.text_muted))
                         .child(
                             login_session_value(format!("stats-login-time-{index}"), login_time)
@@ -1562,7 +1562,7 @@ fn login_users_action(
             div()
                 .flex_none()
                 .h(px(row_height))
-                .line_height(px(16.))
+                .line_height(gpui::rems(1.0))
                 .py_1()
                 .flex()
                 .items_center()
@@ -1591,11 +1591,11 @@ fn login_users_action(
         .flex()
         .flex_col()
         .gap_2()
-        .text_size(px(12.))
+        .text_size(riftterm_ui::typography::UI_COMPACT_REMS)
         .text_color(rgb(palette.text))
         .child(
             div()
-                .font_weight(FontWeight(700.))
+                .font_weight(FontWeight::SEMIBOLD)
                 .child(t!("resourceMonitor.loginSessions").to_string()),
         )
         .child(div().text_color(rgb(palette.text_muted)).child(summary))
@@ -1656,8 +1656,8 @@ fn resource_section_card_with_action(
                     div()
                         .min_w_0()
                         .flex_1()
-                        .text_size(px(11.))
-                        .font_weight(FontWeight(700.))
+                        .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
+                        .font_weight(FontWeight::MEDIUM)
                         .text_color(rgb(palette.text))
                         .child(title),
                 )
@@ -1675,14 +1675,14 @@ fn resource_info_cell(
         .min_w_0()
         .child(
             div()
-                .text_size(px(10.))
+                .text_size(riftterm_ui::typography::UI_MICRO_REMS)
                 .text_color(rgb(palette.text_dimmed))
                 .child(label),
         )
         .child(
             div()
                 .font_family(riftterm_ui::presentation::gpui_code_font_family())
-                .text_size(px(12.))
+                .text_size(riftterm_ui::typography::UI_COMPACT_REMS)
                 .font_weight(FontWeight(600.))
                 .text_color(rgb(palette.text))
                 .overflow_hidden()
@@ -1717,8 +1717,8 @@ fn resource_ring_gauge(
         .child(
             div()
                 .font_family(riftterm_ui::presentation::gpui_code_font_family())
-                .text_size(px(12.))
-                .font_weight(FontWeight(700.))
+                .text_size(riftterm_ui::typography::UI_COMPACT_REMS)
+                .font_weight(FontWeight::MEDIUM)
                 .text_color(usage_color(palette, ratio))
                 .child(label),
         )
@@ -1737,8 +1737,8 @@ fn resource_load_badge(palette: riftterm_ui::ThemePalette, label: String, value:
         .child(
             div()
                 .font_family(riftterm_ui::presentation::gpui_code_font_family())
-                .text_size(px(12.))
-                .font_weight(FontWeight(700.))
+                .text_size(riftterm_ui::typography::UI_COMPACT_REMS)
+                .font_weight(FontWeight::MEDIUM)
                 .text_color(rgb(palette.text))
                 .overflow_hidden()
                 .child(format!("{value:.2}")),
@@ -1746,7 +1746,7 @@ fn resource_load_badge(palette: riftterm_ui::ThemePalette, label: String, value:
         .child(
             div()
                 .mt(px(2.))
-                .text_size(px(9.))
+                .text_size(riftterm_ui::typography::UI_MICRO_REMS)
                 .text_color(rgb(palette.text_dimmed))
                 .overflow_hidden()
                 .child(label),
@@ -1764,14 +1764,14 @@ fn resource_metric_chip(
         .gap_1()
         .child(
             div()
-                .text_size(px(10.))
+                .text_size(riftterm_ui::typography::UI_MICRO_REMS)
                 .text_color(rgb(palette.text_dimmed))
                 .child(label),
         )
         .child(
             div()
                 .font_family(riftterm_ui::presentation::gpui_code_font_family())
-                .text_size(px(11.))
+                .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
                 .text_color(rgb(palette.text_muted))
                 .child(value),
         )
@@ -1780,7 +1780,7 @@ fn resource_metric_chip(
 fn resource_empty_value(palette: riftterm_ui::ThemePalette) -> gpui::Div {
     div()
         .py_2()
-        .text_size(px(12.))
+        .text_size(riftterm_ui::typography::UI_COMPACT_REMS)
         .text_color(rgb(palette.text_dimmed))
         .child("-")
 }
@@ -1798,7 +1798,7 @@ fn resource_details_toggle(
         .small()
         .compact()
         .height(px(24.))
-        .text_size(px(11.))
+        .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
         .text_color(rgb(palette.text_muted))
         .icon(if expanded {
             "icons/chevron-down.svg"
@@ -1874,7 +1874,7 @@ fn memory_details(palette: riftterm_ui::ThemePalette, memory: &MemoryInfo) -> gp
                 .items_center()
                 .justify_between()
                 .gap_2()
-                .text_size(px(11.))
+                .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
                 .text_color(rgb(palette.text_muted))
                 .child(label)
                 .child(
@@ -1896,7 +1896,7 @@ fn memory_details(palette: riftterm_ui::ThemePalette, memory: &MemoryInfo) -> gp
                         .items_center()
                         .justify_between()
                         .gap_2()
-                        .text_size(px(11.))
+                        .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
                         .text_color(rgb(palette.text_muted))
                         .child(t!("resourceMonitor.memorySwap").to_string())
                         .child(
@@ -1921,16 +1921,16 @@ fn memory_details(palette: riftterm_ui::ThemePalette, memory: &MemoryInfo) -> gp
 fn cpu_core_row(palette: riftterm_ui::ThemePalette, index: u32, usage: f64) -> gpui::Div {
     let ratio = (usage / 100.).clamp(0., 1.);
     div()
-        .h(px(22.))
+        .h(gpui::rems(1.375))
         .flex()
         .items_center()
         .gap_1()
         .child(
             div()
-                .w(px(24.))
+                .w(gpui::rems(2.75))
                 .text_right()
                 .font_family(riftterm_ui::presentation::gpui_code_font_family())
-                .text_size(px(10.))
+                .text_size(riftterm_ui::typography::UI_MICRO_REMS)
                 .text_color(rgb(palette.text_muted))
                 .child(format!("cpu{index}")),
         )
@@ -1943,10 +1943,10 @@ fn cpu_core_row(palette: riftterm_ui::ThemePalette, index: u32, usage: f64) -> g
         .child(div().flex_1().child(resource_progress_bar(palette, ratio)))
         .child(
             div()
-                .w(px(44.))
+                .w(gpui::rems(3.))
                 .text_right()
                 .font_family(riftterm_ui::presentation::gpui_code_font_family())
-                .text_size(px(10.))
+                .text_size(riftterm_ui::typography::UI_MICRO_REMS)
                 .text_color(rgb(palette.text_muted))
                 .child(format!("{usage:.1}%")),
         )

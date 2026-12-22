@@ -1,8 +1,6 @@
 use rust_i18n::t;
 
-use gpui::{
-    App, ClickEvent, FontWeight, IntoElement, SharedString, Window, div, prelude::*, px, rgb,
-};
+use gpui::{App, ClickEvent, IntoElement, SharedString, Window, div, prelude::*, px, rgb};
 use riftterm_core::ai::AiCommandCard;
 use riftterm_core::{AgentCommandExecutionMode, AiAgentKind};
 use riftterm_ui::{RiftButton, RiftButtonVariant};
@@ -101,14 +99,14 @@ pub fn ai_setup_step(
                 .flex()
                 .items_center()
                 .justify_center()
-                .text_size(px(10.))
-                .font_weight(FontWeight(800.))
+                .text_size(riftterm_ui::typography::UI_MICRO_REMS)
+                .font_weight(riftterm_ui::typography::UI_WEIGHT_HEADING)
                 .text_color(rgb(palette.link))
                 .child(index),
         )
         .child(
             div()
-                .text_size(px(11.))
+                .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
                 .text_color(rgb(palette.text))
                 .child(label),
         )

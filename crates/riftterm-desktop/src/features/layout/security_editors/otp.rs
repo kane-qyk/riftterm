@@ -104,7 +104,7 @@ impl RiftTermApp {
             .when(!prompt_regex_valid, |this| {
                 this.child(
                     div()
-                        .text_size(px(10.))
+                        .text_size(riftterm_ui::typography::UI_MICRO_REMS)
                         .text_color(rgb(palette.danger))
                         .child(t!("credentialManager.invalidRegex")),
                 )
@@ -161,7 +161,7 @@ impl RiftTermApp {
             .when_some(editor.error.clone(), |this, error| {
                 this.child(
                     div()
-                        .text_size(px(10.))
+                        .text_size(riftterm_ui::typography::UI_MICRO_REMS)
                         .text_color(rgb(palette.danger))
                         .child(error),
                 )

@@ -96,6 +96,7 @@ fn unavailable_default_keeps_temporary_run_and_insert_actions(cx: &mut TestAppCo
 
 #[test]
 fn disconnected_target_can_be_cleared_without_any_available_sessions() {
+    riftterm_i18n::preload().expect("catalog");
     let view = RunbookView {
         selected_key: Some("disconnected".into()),
         selected_label: Some("Production".into()),
@@ -110,6 +111,7 @@ fn disconnected_target_can_be_cleared_without_any_available_sessions() {
 
 #[test]
 fn python_tooltip_uses_the_selected_shell_and_preserves_target_details() {
+    riftterm_i18n::preload().expect("catalog");
     use riftterm_core::terminal::script::ScriptEnvironment;
     let mut view = RunbookView {
         selected_label: Some("Target".into()),
