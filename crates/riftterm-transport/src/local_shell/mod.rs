@@ -134,6 +134,24 @@ mod tests {
     use std::path::Path;
 
     #[test]
+    fn missing_local_shell_never_falls_back_or_exposes_arguments() {
+        let root = riftterm_core::test_support::TestTempDir::new("riftterm-missing-shell");
+        let marker = "shell-argument-fixture";
+        let config = LocalSessionConfig {
+            shell_path: Some(root.path().join("missing.exe").display().to_string()),
+            shell_args: vec![marker.into()],
+            ..Default::default()
+        };
+        assert!(!format!("{config:?}").contains(marker));
+        let error = crate::SessionManager::new()
+            .create_local_session(config)
+            .unwrap_err();
+        assert!(matches!(error, crate::SessionError::Spawn(_)));
+        assert!(!format!("{error:?}").contains(marker));
+        assert!(!error.to_string().contains(marker));
+    }
+
+    #[test]
     fn validates_host_directories_before_spawning_a_terminal() {
         let root = riftterm_core::test_support::TestTempDir::new("riftterm-local-directory");
         let directory = root.path().join("中文 directory ; literal");

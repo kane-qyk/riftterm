@@ -172,7 +172,7 @@ impl RiftTermApp {
         if config.session.backend == RdpBackend::Windows {
             if let Some(session) = self.remote_desktop.sessions.get_mut(session_id) {
                 session.native_rdp_config = Some(config.session);
-                session.state = riftterm_remote_desktop::RemoteDesktopViewState::Connecting;
+                session.set_state(riftterm_remote_desktop::RemoteDesktopViewState::Connecting);
                 session.error = None;
             }
             if let Some(metadata) = self.session.metadata_mut(session_id) {

@@ -165,11 +165,7 @@ impl RiftTermApp {
                     .min_w_0()
                     .flex_1()
                     .text_size(riftterm_ui::typography::UI_COMPACT_REMS)
-                    .font_weight(if active {
-                        riftterm_ui::typography::UI_WEIGHT_ACTIVE
-                    } else {
-                        FontWeight::NORMAL
-                    })
+                    .font_weight(FontWeight::NORMAL)
                     .text_color(if active {
                         rgb(palette.text)
                     } else {
@@ -372,11 +368,7 @@ impl RiftTermApp {
                     .min_w_0()
                     .flex_1()
                     .text_size(riftterm_ui::typography::UI_COMPACT_REMS)
-                    .font_weight(if active {
-                        riftterm_ui::typography::UI_WEIGHT_ACTIVE
-                    } else {
-                        FontWeight::NORMAL
-                    })
+                    .font_weight(FontWeight::NORMAL)
                     .text_color(rgb(accent))
                     .overflow_hidden()
                     .whitespace_nowrap()
@@ -507,10 +499,18 @@ impl RiftTermApp {
                     riftterm_transport::SessionKind::Spice => "SPICE",
                     riftterm_transport::SessionKind::AdbShell
                     | riftterm_transport::SessionKind::AdbFiles
-                    | riftterm_transport::SessionKind::AdbScreen => "Android",
+                    | riftterm_transport::SessionKind::AdbScreen => "ADB",
                     riftterm_transport::SessionKind::Ftp => "FTP",
                 };
                 resolve_connection_icon(Some(icon), kind)
+            })
+            .or_else(|| {
+                use riftterm_transport::SessionKind;
+                matches!(
+                    session.kind,
+                    SessionKind::AdbShell | SessionKind::AdbFiles | SessionKind::AdbScreen
+                )
+                .then(|| resolve_connection_icon(None, "ADB"))
             });
         let is_locked = self.tab_tree_is_locked(&session.id);
         let drop_target_session_id = session.id.clone();
@@ -792,11 +792,7 @@ impl RiftTermApp {
                         .flex_1()
                         .max_w(px(160.))
                         .text_size(riftterm_ui::typography::UI_COMPACT_REMS)
-                        .font_weight(if is_active {
-                            riftterm_ui::typography::UI_WEIGHT_ACTIVE
-                        } else {
-                            FontWeight::NORMAL
-                        })
+                        .font_weight(FontWeight::NORMAL)
                         .text_color(if is_disconnected {
                             rgb(palette.text_dimmed)
                         } else if is_active {
@@ -1089,6 +1085,9 @@ impl RiftTermApp {
                 }
                 SessionStripTabId::Workspace(crate::models::WorkspaceTabId::Settings) => {
                     self.settings_strip_tab(index, index + 1, group_active.as_deref(), cx)
+                }
+                SessionStripTabId::Workspace(crate::models::WorkspaceTabId::Assets) => {
+                    self.assets_strip_tab(index, index + 1, group_active.as_deref(), cx)
                 }
                 SessionStripTabId::Workspace(crate::models::WorkspaceTabId::Session(id)) => {
                     let Some(session) = self.session.session_info(&id) else {

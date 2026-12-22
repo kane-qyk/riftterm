@@ -1365,7 +1365,11 @@ pub(super) fn editor_field_seeds(
             ConnectionEditorField::WorkingDir,
             draft.working_dir.clone(),
             false,
-            I18n("dialog.workingDirPlaceholder"),
+            match draft.kind {
+                ConnectionKindTab::Adb if draft.android_mtp => Literal("/"),
+                ConnectionKindTab::Adb => I18n("android.directoryPlaceholder"),
+                _ => I18n("dialog.workingDirPlaceholder"),
+            },
         ),
         (
             ConnectionEditorField::SerialPort,

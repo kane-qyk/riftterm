@@ -1,5 +1,3 @@
-use riftterm_ui::RIFT_FORM_CONTROL_HEIGHT_PX as EDITOR_CONTROL_HEIGHT_PX;
-
 use crate::models::{ConnectionEditorSection, ConnectionKindTab};
 use gpui::{
     AnyElement, Context, Entity, IntoElement, KeyDownEvent, SharedString, Window, div,
@@ -225,7 +223,7 @@ pub fn connection_editor_frame<H: EditorFrameHost>(
                             this.child(
                                 div()
                                     .w_full()
-                                    .h(px(EDITOR_CONTROL_HEIGHT_PX))
+                                    .flex_shrink_0()
                                     .child(RiftSelect::new(&protocol_select)),
                             )
                         }),

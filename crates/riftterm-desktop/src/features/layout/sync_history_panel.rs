@@ -68,7 +68,7 @@ impl RiftTermApp {
                 conflict,
                 div()
                     .w_full()
-                    .h(px(riftterm_ui::RIFT_FORM_CONTROL_HEIGHT_PX))
+                    .h(px(self.effective_ui_metrics().form_control_height()))
                     .child(riftterm_ui::RiftSelect::new(&select)),
             )
         });

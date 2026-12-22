@@ -290,10 +290,14 @@ fn telnet_compatibility(
                         cx,
                     ))
                     .child(
-                        div()
-                            .text_size(riftterm_ui::typography::UI_MICRO_REMS)
-                            .text_color(rgb(palette.text_muted))
-                            .child(t!("dialog.telnetKeepAliveIntervalDesc")),
+                        riftterm_ui::presentation::forms::caption_with_help(
+                            palette,
+                            "connection-telnet-keepalive-help",
+                            t!("dialog.telnetKeepAliveIntervalHint"),
+                            t!("dialog.telnetKeepAliveIntervalDesc"),
+                        )
+                        .text_size(riftterm_ui::typography::UI_MICRO_REMS)
+                        .text_color(rgb(palette.text_muted)),
                     ),
             )
             .child(

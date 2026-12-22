@@ -21,9 +21,7 @@ use riftterm_core::{
     McpTerminalDisplayMode, RecordingMode, RecordingRotationPolicy, RiskLevel,
 };
 use riftterm_files::sftp_transfer_types::SftpDuplicatePolicy;
-use riftterm_ui::{
-    RIFT_FORM_CONTROL_HEIGHT_PX, RiftSelect, RiftSelectEvent, RiftSelectOption, RiftSelectState,
-};
+use riftterm_ui::{RiftSelect, RiftSelectEvent, RiftSelectOption, RiftSelectState};
 use std::collections::HashMap;
 
 pub(in crate::features) const FOLLOW_UI_THEME_VALUE: &str = "__rift_follow_ui_theme__";
@@ -234,7 +232,7 @@ impl RiftTermApp {
         div()
             .id(id)
             .w_full()
-            .h(px(RIFT_FORM_CONTROL_HEIGHT_PX))
+            .h(px(self.effective_ui_metrics().form_control_height()))
             .child(RiftSelect::new(&select))
     }
 
@@ -459,6 +457,7 @@ impl RiftTermApp {
                 riftterm_core::models::settings::TerminalWrapMode::from_compat_value(value),
                 cx,
             ),
+            "settings.terminal.local-shell-preset" => self.select_default_local_shell(value, cx),
             "settings.terminal.x11-mode" => {
                 self.set_x11_mode(riftterm_core::x11::X11Mode::parse(value), cx)
             }

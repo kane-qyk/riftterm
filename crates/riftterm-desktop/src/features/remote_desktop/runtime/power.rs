@@ -207,7 +207,7 @@ impl RiftTermApp {
                         session.reconnect_attempts = 0;
                         session.reconnect_at = None;
                         session.resume_probe_at = Some(Instant::now() + RESUME_PROBE_GRACE);
-                        session.state = RemoteDesktopViewState::Connected;
+                        session.set_state(RemoteDesktopViewState::Connected);
                         session.error = None;
                     }
                     resumed = true;
@@ -219,7 +219,7 @@ impl RiftTermApp {
                         // which the regular reconnect driver enforces.
                         session.reconnect_at = Some(Instant::now());
                         session.resume_reconnect = true;
-                        session.state = RemoteDesktopViewState::Reconnecting;
+                        session.set_state(RemoteDesktopViewState::Reconnecting);
                     }
                     resumed = true;
                 }
