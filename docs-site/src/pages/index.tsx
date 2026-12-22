@@ -183,7 +183,7 @@ function CapabilitySection() {
       icon: 'script',
       title: translate({message: '终端自动化'}),
       description: translate({message: '用 RiftScript 调用连接、终端和凭据，运行交互式任务。'}),
-      to: '/docs/guide/nyascript',
+      to: '/docs/guide/riftscript',
     },
     {
       icon: 'translate',

@@ -79,8 +79,13 @@ pub fn color_icon(path: &'static str, size_px: f32) -> Img {
     img(path).size(px(size_px)).flex_none()
 }
 
-/// Theme-colored RiftTerm application icon, matching the Tauri logo composition.
-pub fn riftterm_app_icon(palette: ThemePalette, size_px: f32) -> impl IntoElement {
+/// The same two gradient stops are used by native window and tray artwork.
+pub fn riftterm_app_icon(
+    palette: ThemePalette,
+    color: &riftterm_core::themes::appearance::AppIconColor,
+    size_px: f32,
+) -> impl IntoElement + use<> {
+    let [start, end] = color.gradient([palette.primary, palette.primary_hover]);
     div()
         .size(px(size_px))
         .flex_none()
@@ -91,8 +96,8 @@ pub fn riftterm_app_icon(palette: ThemePalette, size_px: f32) -> impl IntoElemen
         .justify_center()
         .bg(linear_gradient(
             135.,
-            linear_color_stop(rgb(palette.primary), 0.),
-            linear_color_stop(rgb(palette.primary_hover), 1.),
+            linear_color_stop(rgb(start), 0.),
+            linear_color_stop(rgb(end), 1.),
         ))
         .child(
             svg()

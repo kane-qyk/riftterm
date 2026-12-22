@@ -102,7 +102,7 @@ impl ConnectionMenus {
         let copy_label = if selected_count > 1 {
             t!("savedConnections.copySelected")
         } else {
-            t!("savedConnections.copy")
+            t!("savedConnections.duplicate")
         };
         let connect_ids = target_ids.clone();
         let copy_ids = target_ids.clone();
@@ -347,6 +347,7 @@ mod tests {
 
     #[test]
     fn file_manager_menu_is_only_offered_for_single_ssh_targets() {
+        riftterm_i18n::preload().expect("catalog");
         let mut menus = ConnectionMenus::new(Vec::new(), Rc::new(|_, _, _| {}));
         for (kind, enabled, ids, present) in [
             ("ssh", true, vec!["first"], true),
@@ -381,6 +382,7 @@ mod tests {
 
     #[gpui::test]
     fn menu_click_keeps_its_original_targets_and_copy_selection_policy(cx: &mut TestAppContext) {
+        riftterm_i18n::preload().expect("catalog");
         let received = Rc::new(RefCell::new(Vec::new()));
         let sink = received.clone();
         let mut menus = ConnectionMenus::new(
@@ -400,7 +402,7 @@ mod tests {
         );
         let copy = original
             .iter()
-            .find(|item| item.test_label() == rust_i18n::t!("savedConnections.copy"))
+            .find(|item| item.test_label() == rust_i18n::t!("savedConnections.duplicate"))
             .unwrap();
         let (_, vcx) = cx.add_window_view(|_, _| MenuHost);
         vcx.update(|window, cx| {

@@ -244,6 +244,7 @@ mod hover_card_tests {
 
     #[gpui::test]
     fn connection_hover_card_stays_open_and_copy_and_share_buttons_work(cx: &mut TestAppContext) {
+        riftterm_i18n::preload().expect("catalog");
         cx.update(|cx| {
             apply_component_theme(
                 theme_palette("github-dark"),
@@ -364,6 +365,7 @@ mod hover_card_tests {
 
     #[gpui::test]
     fn connection_hover_card_flips_at_right_window_edge(cx: &mut TestAppContext) {
+        riftterm_i18n::preload().expect("catalog");
         cx.update(|cx| {
             apply_component_theme(
                 theme_palette("github-dark"),

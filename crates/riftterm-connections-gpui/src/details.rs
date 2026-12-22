@@ -349,6 +349,7 @@ mod tests {
 
     #[test]
     fn saved_connection_tooltip_and_share_use_protocol_fields_for_every_session_type() {
+        riftterm_i18n::preload().expect("catalog");
         let cases = [
             (
                 serde_json::json!({
@@ -523,6 +524,7 @@ mod tests {
 
     #[test]
     fn saved_connection_tooltip_uses_tauri_missing_value_rules() {
+        riftterm_i18n::preload().expect("catalog");
         let mut local = connection("local", "Local", None, 0);
         local.config = serde_json::from_value(serde_json::json!({
             "type": "local_terminal",
@@ -598,6 +600,7 @@ mod tests {
 
     #[test]
     fn saved_connection_share_preserves_full_values_and_multiline_description() {
+        riftterm_i18n::preload().expect("catalog");
         let connection: SavedConnection = serde_json::from_value(serde_json::json!({
             "name": "Production host",
             "type": "ssh",
@@ -624,6 +627,7 @@ mod tests {
 
     #[test]
     fn saved_connection_share_excludes_credentials_and_opaque_fields() {
+        riftterm_i18n::preload().expect("catalog");
         let connection: SavedConnection = serde_json::from_value(serde_json::json!({
             "name": "Production host",
             "type": "ssh",
@@ -648,6 +652,7 @@ mod tests {
 
     #[test]
     fn saved_connection_share_includes_jump_chain_and_missing_or_cyclic_markers() {
+        riftterm_i18n::preload().expect("catalog");
         let mut target: SavedConnection = serde_json::from_value(serde_json::json!({
             "id": "target", "name": "Target", "type": "ssh", "host": "target.example.com",
             "network": { "proxy_jump_id": "jump" }
