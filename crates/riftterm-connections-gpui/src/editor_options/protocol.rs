@@ -626,6 +626,7 @@ mod tests {
     use super::password_auth_choices_with_none_label;
     #[test]
     fn ftp_anonymous_login_leads_the_password_tab() {
+        riftterm_i18n::preload().expect("catalog");
         let choices =
             password_auth_choices_with_none_label("password", false, Some("Anonymous login"));
         assert_eq!(choices[0].value.as_deref(), Some("none"));

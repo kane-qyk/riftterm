@@ -7,6 +7,8 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 #[cfg(any(windows, test))]
+mod nsis;
+#[cfg(any(windows, test))]
 mod portable;
 #[cfg(windows)]
 use portable::{PortableUpdateError, commit_portable_files_with, extract_windows_portable};
@@ -499,7 +501,8 @@ fn run_windows_installed_helper(
     report(UpdateStage::Installing);
     let status = Command::new(&installer)
         .arg("/S")
-        .arg(format!("/D={}", target_dir.display()))
+        // NSIS requires /D= last and unquoted, even for paths containing spaces.
+        .raw_arg(nsis::directory_argument(target_dir))
         .creation_flags(0x08000000)
         .stdin(Stdio::null())
         .stdout(Stdio::null())

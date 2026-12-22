@@ -389,6 +389,7 @@ impl RiftTermApp {
                 focus: QuickCommandFeatureFocus {
                     editor: cx.focus_handle(),
                     category_trigger: cx.focus_handle(),
+                    shortcut_recorder: cx.focus_handle(),
                     details: cx.focus_handle(),
                     variable: cx.focus_handle(),
                 },

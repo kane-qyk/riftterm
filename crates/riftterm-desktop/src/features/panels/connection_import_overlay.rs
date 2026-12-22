@@ -414,7 +414,11 @@ impl RiftTermApp {
                                     cx,
                                 );
                             }))
-                            .child(riftterm_app_icon(palette, 32.))
+                            .child(riftterm_app_icon(
+                                palette,
+                                &self.settings.summary().app_icon_color,
+                                32.,
+                            ))
                             .child(
                                 div()
                                     .min_w_0()

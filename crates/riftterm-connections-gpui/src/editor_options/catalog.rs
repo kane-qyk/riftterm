@@ -333,6 +333,7 @@ mod tests {
 
     #[test]
     fn deferred_serial_choice_preserves_busy_ports_without_selecting_a_device() {
+        riftterm_i18n::preload().expect("catalog");
         let ports = [SerialPortOption {
             name: "COM4".into(),
             detail: Some("USB adapter".into()),
