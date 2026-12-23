@@ -7,9 +7,12 @@ use url::Url;
 
 use crate::app_identity::AppFlavor;
 
-pub const STABLE_MANIFEST_URL: &str = "https://downloads.riftterm.app/latest.json";
-pub const PREVIEW_MANIFEST_URL: &str =
-    "https://downloads.riftterm.app/channels/preview/latest.json";
+/// GitHub Releases is the sole update channel. The `/releases/latest/download/`
+/// prefix redirects to the `latest.json` asset of the newest stable release, so
+/// checks need no API authentication. Both flavors read this one manifest; the
+/// download-time flavor guard in `AppFlavor::accepts_update` still applies.
+pub const GITHUB_MANIFEST_URL: &str =
+    "https://github.com/kane-qyk/riftterm/releases/latest/download/latest.json";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UpdateChannel {
@@ -23,10 +26,8 @@ impl UpdateChannel {
     }
 
     pub fn manifest_url(self) -> &'static str {
-        match self {
-            Self::Stable => STABLE_MANIFEST_URL,
-            Self::Preview => PREVIEW_MANIFEST_URL,
-        }
+        // Single GitHub channel for both flavors; see GITHUB_MANIFEST_URL.
+        GITHUB_MANIFEST_URL
     }
 }
 
@@ -334,8 +335,8 @@ mod tests {
     use semver::Version;
 
     use super::{
-        PREVIEW_MANIFEST_URL, STABLE_MANIFEST_URL, UpdateChannel, UpdateManifest,
-        UpdatePackageKind, UpdateTarget, UpdaterError, parse_update_manifest,
+        GITHUB_MANIFEST_URL, UpdateChannel, UpdateManifest, UpdatePackageKind, UpdateTarget,
+        UpdaterError, parse_update_manifest,
     };
 
     fn manifest(version: &str, platform: &str, url: &str, signature: &str) -> String {
@@ -360,8 +361,8 @@ mod tests {
 
         assert_eq!(UpdateChannel::for_version(&stable), UpdateChannel::Stable);
         assert_eq!(UpdateChannel::for_version(&preview), UpdateChannel::Preview);
-        assert_eq!(UpdateChannel::Stable.manifest_url(), STABLE_MANIFEST_URL);
-        assert_eq!(UpdateChannel::Preview.manifest_url(), PREVIEW_MANIFEST_URL);
+        assert_eq!(UpdateChannel::Stable.manifest_url(), GITHUB_MANIFEST_URL);
+        assert_eq!(UpdateChannel::Preview.manifest_url(), GITHUB_MANIFEST_URL);
     }
 
     #[test]

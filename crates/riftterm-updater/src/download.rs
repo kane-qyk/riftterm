@@ -120,7 +120,9 @@ pub fn download_signed_update(
         .timeout(std::time::Duration::from_secs(300))
         .build()
         .map_err(UpdateError::download)?;
-    let manifest_url = format!("https://downloads.riftterm.app/releases/v{version}/latest.json");
+    // The per-version manifest is the latest.json asset of the tagged GitHub release.
+    let manifest_url =
+        format!("https://github.com/kane-qyk/riftterm/releases/download/v{version}/latest.json");
     let mut manifest_body = String::new();
     client
         .get(&manifest_url)
