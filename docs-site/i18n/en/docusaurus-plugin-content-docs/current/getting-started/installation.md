@@ -20,7 +20,7 @@ RiftTerm is a desktop client, not a terminal multiplexer, so it is not applicabl
 
 ### From releases
 
-Visit the [Releases](https://github.com/nyakang/riftterm/releases) page and download the installer for your OS:
+Visit the [Releases](https://github.com/kane-qyk/riftterm/releases) page and download the installer for your OS:
 
 | Platform | Format |
 |----------|--------|

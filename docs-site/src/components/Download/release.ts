@@ -24,7 +24,7 @@ export type LatestRelease = {
 
 export type Remote<T> = {status: 'loading'} | {status: 'failed'} | {status: 'ready'; data: T};
 
-export const releasesUrl = 'https://github.com/nyakang/riftterm/releases';
+export const releasesUrl = 'https://github.com/kane-qyk/riftterm/releases';
 export const latestReleaseUrl = `${releasesUrl}/latest`;
 
 export const packageKeys: PackageKey[] = [

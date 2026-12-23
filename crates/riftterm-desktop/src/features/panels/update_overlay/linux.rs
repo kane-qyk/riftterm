@@ -129,7 +129,7 @@ impl RiftTermApp {
                                     t!("updater.viewRelease"),
                                     cx.listener(|app, _, _, cx| {
                                         app.open_external_url_for_ui(
-                                            "https://github.com/nyakang/riftterm/releases",
+                                            "https://github.com/kane-qyk/riftterm/releases",
                                             cx,
                                         )
                                     }),

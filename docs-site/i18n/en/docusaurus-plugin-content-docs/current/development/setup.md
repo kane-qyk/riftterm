@@ -51,7 +51,7 @@ Running the desktop application also requires a working Vulkan driver and an X11
 ## Clone the repository
 
 ```bash
-git clone https://github.com/nyakang/riftterm.git
+git clone https://github.com/kane-qyk/riftterm.git
 cd riftterm
 ```
 
@@ -196,7 +196,7 @@ Unclassified paths, new crates, Cargo manifests/lockfiles, and shared build conf
 
 Regular CI and packaging share Rust 1.99.1 pinned in the root `rust-toolchain.toml`. `python scripts/ci/test_scripts.py` discovers script regressions automatically. Windows resource, WiX and diagnostic native tests use `--suite windows-resources`, `--suite windows-msi` and `--suite diagnostic`; a selected suite fails if required tools are missing. Job Summary records skipped test counts.
 
-Release and Snapshot share six-platform packaging. Provenance binds actual source, target/variant, compiler, lockfile, build configuration and package hashes. `release_provenance.py verify --legacy` supports old records; new publication requires complete v2 provenance and compatibility packages, otherwise all packages must be rebuilt. Gitee, AUR and Homebrew share structured publication receipts and support independent retries. See the [Release tooling runbook](https://github.com/nyakang/riftterm/blob/main/scripts/release/README.md) for recovery.
+Release and Snapshot share six-platform packaging. Provenance binds actual source, target/variant, compiler, lockfile, build configuration and package hashes. `release_provenance.py verify --legacy` supports old records; new publication requires complete v2 provenance and compatibility packages, otherwise all packages must be rebuilt. Gitee, AUR and Homebrew share structured publication receipts and support independent retries. See the [Release tooling runbook](https://github.com/kane-qyk/riftterm/blob/main/scripts/release/README.md) for recovery.
 
 Stable releases, prereleases and signed rehearsals with `verify_release=true` all include glibc 2.31; ordinary Linux packages retain a glibc 2.35 baseline. Download `_linux_x64_glibc231.tar.gz` or `.deb` from the corresponding GitHub Release assets or the R2 `releases/v<version>/` directory and verify `SHA256SUMS`. Compatibility packages continue to require manual upgrades and leave existing updater channels intact. Snapshot builds only the six native platforms by default and retains fixed `main-snapshot` download links. Stable releases generate Windows MSI packages; prereleases and Snapshots do not.
 

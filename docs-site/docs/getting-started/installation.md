@@ -20,7 +20,7 @@ RiftTerm 是桌面客户端而不是终端复用器，在纯 SSH 的无头服务
 
 ### 从发布页面下载
 
-前往 [Releases](https://github.com/nyakang/riftterm/releases) 页面，按操作系统下载安装包：
+前往 [Releases](https://github.com/kane-qyk/riftterm/releases) 页面，按操作系统下载安装包：
 
 | 平台 | 安装包格式 |
 |------|-----------|
