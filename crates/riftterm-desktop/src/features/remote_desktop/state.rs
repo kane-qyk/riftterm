@@ -24,6 +24,7 @@ use riftterm_remote_desktop::{
     RdpServerCapabilities, RdpSessionManager, RemoteDesktopError, RemoteDesktopViewState,
     VncServerCapabilities, VncSessionManager,
 };
+#[cfg(windows)]
 use riftterm_transport::SessionKind;
 
 pub(in crate::features) struct RemoteDesktopFeatureState {
