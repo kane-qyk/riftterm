@@ -6,7 +6,7 @@ Thank you for your interest in contributing to RiftTerm.
 
 1. Read `AGENTS.md` and `CONTRIBUTING.md` at the repository root.
 2. Follow [Development Setup](./setup) to configure Rust and platform dependencies.
-3. Check [Issues](https://github.com/nyakang/riftterm/issues) for the expected behavior and current work.
+3. Check [Issues](https://github.com/kane-qyk/riftterm/issues) for the expected behavior and current work.
 
 ## Choose the owning crate
 
@@ -106,4 +106,4 @@ Never commit or log passwords, private keys, OTP values, API secrets, or unredac
 
 ## License
 
-Contributions are licensed under the project's [Apache License 2.0](https://github.com/nyakang/riftterm/blob/main/LICENSE).
+Contributions are licensed under the project's [Apache License 2.0](https://github.com/kane-qyk/riftterm/blob/main/LICENSE).

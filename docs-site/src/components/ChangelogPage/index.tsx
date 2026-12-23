@@ -9,7 +9,7 @@ import type {ChangelogRelease} from '@site/src/plugins/changelog';
 
 import styles from './styles.module.css';
 
-const repositoryUrl = 'https://github.com/nyakang/riftterm';
+const repositoryUrl = 'https://github.com/kane-qyk/riftterm';
 
 type ReleaseView = ChangelogRelease & {
   id: string;

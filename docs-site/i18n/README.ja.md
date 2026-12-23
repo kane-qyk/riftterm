@@ -20,9 +20,9 @@
 
 <p align="center">
   <br/>
-  <a href="https://riftterm.app"><img alt="バージョン" src="https://img.shields.io/github/v/release/nyakang/riftterm?style=flat-square&logo=github&color=0EA5E9&labelColor=334155"></a>
+  <a href="https://riftterm.app"><img alt="バージョン" src="https://img.shields.io/github/v/release/kane-qyk/riftterm?style=flat-square&logo=github&color=0EA5E9&labelColor=334155"></a>
   &nbsp;
-  <a href="https://github.com/nyakang/riftterm/releases"><img alt="GitHub ダウンロード数" src="https://img.shields.io/github/downloads/nyakang/riftterm/total?style=flat-square&logo=github&color=0EA5E9&label=Downloads&labelColor=334155"></a>
+  <a href="https://github.com/kane-qyk/riftterm/releases"><img alt="GitHub ダウンロード数" src="https://img.shields.io/github/downloads/kane-qyk/riftterm/total?style=flat-square&logo=github&color=0EA5E9&label=Downloads&labelColor=334155"></a>
   &nbsp;
   <a href="#"><img alt="プラットフォーム" src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-0EA5E9?style=flat-square&logo=linux&labelColor=334155"></a>
   &nbsp;
@@ -253,7 +253,7 @@ WebDAV や S3 互換ストレージを使って、暗号化されたポータブ
 システム／GPU を優先するランチャー、明示的に選択する専用 CPU OpenGL フォールバックが含まれます。
 対象マシンには正常に動作する X11 セッションが必要です。
 
-インストーラーは [riftterm.app](https://riftterm.app) または [Releases](https://github.com/nyakang/riftterm/releases) ページからダウンロードできます。
+インストーラーは [riftterm.app](https://riftterm.app) または [Releases](https://github.com/kane-qyk/riftterm/releases) ページからダウンロードできます。
 
 ---
 
@@ -274,7 +274,7 @@ WebDAV や S3 互換ストレージを使って、暗号化されたポータブ
 
 ## ダウンロード
 
-お使いのプラットフォーム向けの最新版を [riftterm.app](https://riftterm.app) または [Releases](https://github.com/nyakang/riftterm/releases) からダウンロードしてください。
+お使いのプラットフォーム向けの最新版を [riftterm.app](https://riftterm.app) または [Releases](https://github.com/kane-qyk/riftterm/releases) からダウンロードしてください。
 
 | プラットフォーム | 形式 |
 |----------|--------|
@@ -337,7 +337,7 @@ AUR パッケージ：[`riftterm-bin`](https://aur.archlinux.org/packages/riftte
 ## 開発
 
 ```bash
-git clone https://github.com/nyakang/riftterm.git
+git clone https://github.com/kane-qyk/riftterm.git
 cd riftterm
 cargo run -p riftterm-app --bin riftterm
 ```

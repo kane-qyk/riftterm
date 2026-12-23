@@ -43,7 +43,7 @@ const config: Config = {
       {
         docs: {
           sidebarPath: './sidebars.ts',
-          editUrl: 'https://github.com/nyakang/riftterm/edit/main/docs-site/',
+          editUrl: 'https://github.com/kane-qyk/riftterm/edit/main/docs-site/',
         },
         blog: false,
         theme: {
@@ -127,7 +127,7 @@ const config: Config = {
           position: 'right',
         },
         {
-          href: 'https://github.com/nyakang/riftterm',
+          href: 'https://github.com/kane-qyk/riftterm',
           label: 'GitHub',
           position: 'right',
         },
@@ -183,11 +183,11 @@ const config: Config = {
           items: [
             {
               label: 'GitHub',
-              href: 'https://github.com/nyakang/riftterm',
+              href: 'https://github.com/kane-qyk/riftterm',
             },
             {
               label: '问题反馈',
-              href: 'https://github.com/nyakang/riftterm/issues',
+              href: 'https://github.com/kane-qyk/riftterm/issues',
             },
             {
               label: '贡献指南',

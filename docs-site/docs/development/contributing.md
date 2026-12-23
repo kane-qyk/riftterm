@@ -6,7 +6,7 @@
 
 1. 阅读仓库根目录的 `AGENTS.md` 和 `CONTRIBUTING.md`。
 2. 按照 [开发环境搭建](./setup) 配置 Rust 和平台依赖。
-3. 查看 [Issues](https://github.com/nyakang/riftterm/issues)，确认问题和预期行为。
+3. 查看 [Issues](https://github.com/kane-qyk/riftterm/issues)，确认问题和预期行为。
 
 ## 选择正确的 crate
 
@@ -106,4 +106,4 @@ pnpm --dir docs-site build
 
 ## 许可证
 
-贡献代码遵循项目的 [Apache License 2.0](https://github.com/nyakang/riftterm/blob/main/LICENSE)。
+贡献代码遵循项目的 [Apache License 2.0](https://github.com/kane-qyk/riftterm/blob/main/LICENSE)。

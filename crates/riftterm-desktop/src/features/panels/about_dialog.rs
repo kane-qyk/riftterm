@@ -231,7 +231,7 @@ impl RiftTermApp {
                                 .full_width()
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.open_external_url_for_ui(
-                                        "https://github.com/nyakang/riftterm/issues",
+                                        "https://github.com/kane-qyk/riftterm/issues",
                                         cx,
                                     );
                                 })),

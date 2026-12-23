@@ -20,9 +20,9 @@
 
 <p align="center">
   <br/>
-  <a href="https://riftterm.app"><img alt="Versão" src="https://img.shields.io/github/v/release/nyakang/riftterm?style=flat-square&logo=github&color=0EA5E9&labelColor=334155"></a>
+  <a href="https://riftterm.app"><img alt="Versão" src="https://img.shields.io/github/v/release/kane-qyk/riftterm?style=flat-square&logo=github&color=0EA5E9&labelColor=334155"></a>
   &nbsp;
-  <a href="https://github.com/nyakang/riftterm/releases"><img alt="Downloads no GitHub" src="https://img.shields.io/github/downloads/nyakang/riftterm/total?style=flat-square&logo=github&color=0EA5E9&label=Downloads&labelColor=334155"></a>
+  <a href="https://github.com/kane-qyk/riftterm/releases"><img alt="Downloads no GitHub" src="https://img.shields.io/github/downloads/kane-qyk/riftterm/total?style=flat-square&logo=github&color=0EA5E9&label=Downloads&labelColor=334155"></a>
   &nbsp;
   <a href="#"><img alt="Plataforma" src="https://img.shields.io/badge/Plataforma-Windows%20%7C%20macOS%20%7C%20Linux-0EA5E9?style=flat-square&logo=linux&labelColor=334155"></a>
   &nbsp;
@@ -253,7 +253,7 @@ uma versão mais nova do glibc. O build de compatibilidade inclui todos os auxil
 runtime, um relatório ABI, um inicializador que prioriza sistema/GPU e uma opção explícita
 de fallback CPU OpenGL privativo; a máquina de destino precisa de uma sessão X11 funcional.
 
-Baixe os instaladores em [riftterm.app](https://riftterm.app) ou na página de [Releases](https://github.com/nyakang/riftterm/releases).
+Baixe os instaladores em [riftterm.app](https://riftterm.app) ou na página de [Releases](https://github.com/kane-qyk/riftterm/releases).
 
 ---
 
@@ -274,7 +274,7 @@ Baixe os instaladores em [riftterm.app](https://riftterm.app) ou na página de [
 
 ## Download
 
-Baixe a versão mais recente para sua plataforma em [riftterm.app](https://riftterm.app) ou em [Releases](https://github.com/nyakang/riftterm/releases).
+Baixe a versão mais recente para sua plataforma em [riftterm.app](https://riftterm.app) ou em [Releases](https://github.com/kane-qyk/riftterm/releases).
 
 | Plataforma | Formato |
 |------------|---------|
@@ -336,7 +336,7 @@ Pacote da AUR: [`riftterm-bin`](https://aur.archlinux.org/packages/riftterm-bin)
 ## Desenvolvimento
 
 ```bash
-git clone https://github.com/nyakang/riftterm.git
+git clone https://github.com/kane-qyk/riftterm.git
 cd riftterm
 cargo run -p riftterm-app --bin riftterm
 ```
