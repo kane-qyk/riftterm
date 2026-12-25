@@ -127,7 +127,6 @@ pub struct ConnectionBatchEdit {
     pub sftp_filename_encoding: BatchField<String>,
     pub sftp_pipeline_depth: BatchField<u32>,
 
-    pub x11_forwarding: BatchField<bool>,
     pub agent_forwarding_enabled: BatchField<bool>,
 
     pub post_login_enabled: BatchField<bool>,
@@ -273,7 +272,6 @@ impl ConnectionBatchEdit {
             && self.sftp_shell_detection_timeout_ms.is_unchanged()
             && self.sftp_filename_encoding.is_unchanged()
             && self.sftp_pipeline_depth.is_unchanged()
-            && self.x11_forwarding.is_unchanged()
             && self.agent_forwarding_enabled.is_unchanged()
             && self.post_login_enabled.is_unchanged()
             && self.post_login_command.is_unchanged()
@@ -870,12 +868,6 @@ pub fn apply_connection_batch_edit(
         }
     }
 
-    if !edit.x11_forwarding.is_unchanged() {
-        apply(is_ssh_terminal, true, &mut report);
-        if let ConnectionType::Ssh { x11_forwarding, .. } = &mut connection.config {
-            *x11_forwarding = flag_value(&edit.x11_forwarding, false);
-        }
-    }
     if !edit.agent_forwarding_enabled.is_unchanged() {
         apply(is_ssh_terminal, true, &mut report);
         if let ConnectionType::Ssh {

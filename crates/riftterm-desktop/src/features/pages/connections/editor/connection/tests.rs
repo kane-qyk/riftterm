@@ -12,8 +12,8 @@ use crate::entities::{OverlayStore, StartupRestoreStore, UiStoreHandles};
 use crate::features::RiftTermApp;
 use crate::features::selects::PENDING_CONNECTION_GROUP_VALUE;
 use crate::models::{
-    ConnectionEditorCredentialOverlay, ConnectionEditorField, ConnectionEditorForwardingTab,
-    ConnectionEditorPasswordSource, ConnectionEditorState, ConnectionKindTab,
+    ConnectionEditorCredentialOverlay, ConnectionEditorField, ConnectionEditorPasswordSource,
+    ConnectionEditorState, ConnectionKindTab,
 };
 use crate::test_support::TestConfigDir;
 
@@ -509,8 +509,6 @@ fn editor(group_id: Option<&str>, pending_group_name: Option<&str>) -> Connectio
         post_login_interpret_escapes: false,
         post_login_command: String::new(),
         post_login_delay_ms: "0".to_string(),
-
-        forwarding_tab: ConnectionEditorForwardingTab::Agent,
 
         connect_after_save: false,
         section: crate::models::ConnectionEditorSection::Basic,

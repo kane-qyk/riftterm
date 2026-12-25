@@ -6,7 +6,6 @@ use super::terminal;
 use super::values::sftp_cwd_follow_mode_value;
 use super::values::ssh_algorithm_mode_value;
 use crate::models::ConnectionEditorField;
-use crate::models::ConnectionEditorForwardingTab;
 use crate::models::ConnectionEditorPasswordSource;
 use crate::models::ConnectionEditorSshAlgorithmTab;
 use crate::models::ConnectionEditorState;
@@ -237,8 +236,6 @@ pub(in crate::features::connections::connection_runtime) fn connection_editor_fr
         post_login_command: post_login.command,
         post_login_delay_ms: post_login.delay_ms.to_string(),
         recording: connection.recording.clone(),
-
-        forwarding_tab: ConnectionEditorForwardingTab::Agent,
 
         connect_after_save,
         section: crate::models::ConnectionEditorSection::Basic,

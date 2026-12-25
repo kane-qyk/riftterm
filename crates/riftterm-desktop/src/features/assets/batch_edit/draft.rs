@@ -270,7 +270,6 @@ impl BatchScopeDraft {
                     BatchFieldKey::SftpPipelineDepth => {
                         edit.sftp_pipeline_depth = BatchField::Clear
                     }
-                    BatchFieldKey::X11 => edit.x11_forwarding = BatchField::Clear,
                     BatchFieldKey::AgentForwarding => {
                         edit.agent_forwarding_enabled = BatchField::Clear
                     }
@@ -697,9 +696,6 @@ impl BatchScopeDraft {
                         }
                         BatchField::Set(value)
                     };
-                }
-                BatchFieldKey::X11 => {
-                    edit.x11_forwarding = self.bool_field(field);
                 }
                 BatchFieldKey::AgentForwarding => {
                     edit.agent_forwarding_enabled = self.bool_field(field);

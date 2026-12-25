@@ -500,7 +500,6 @@ forward_app_action!(
     toggle_terminal_tab_activity,
     toggle_terminal_taskbar_flash,
     toggle_terminal_zebra_stripes,
-    toggle_x11_clipboard,
     toggle_terminal_zebra_stripes_by_row,
     toggle_terminal_zoom_enabled,
     toggle_file_manager_auto_collapse,

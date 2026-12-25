@@ -235,7 +235,6 @@ pub(in crate::features) fn batch_field_in_kind(
                 | BatchFieldKey::SshProfile
                 | BatchFieldKey::SshCompatibility
                 | BatchFieldKey::TerminalType
-                | BatchFieldKey::X11
                 | BatchFieldKey::AgentForwarding
                 | BatchFieldKey::AgentExternal
                 | BatchFieldKey::AgentStoredKeys
@@ -363,7 +362,6 @@ pub(in crate::features) fn batch_field_in_kind(
         | BatchFieldKey::SftpShellTimeout
         | BatchFieldKey::SftpFilenameEncoding
         | BatchFieldKey::SftpPipelineDepth
-        | BatchFieldKey::X11
         | BatchFieldKey::AgentForwarding
         | BatchFieldKey::PostLoginEnabled
         | BatchFieldKey::PostLoginInterpretEscapes
@@ -1196,10 +1194,6 @@ pub(in crate::features) fn field_display_value(
                     .unwrap_or_default(),
             )
         }
-        BatchFieldKey::X11 => match &connection.config {
-            ConnectionType::Ssh { x11_forwarding, .. } => Some(bool_text(*x11_forwarding)),
-            _ => None,
-        },
         BatchFieldKey::AgentForwarding => match &connection.config {
             ConnectionType::Ssh {
                 agent_forwarding_config,

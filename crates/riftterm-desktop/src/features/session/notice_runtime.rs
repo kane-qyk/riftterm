@@ -48,10 +48,9 @@ pub(in crate::features) fn session_notice_text(kind: &SessionNoticeKind) -> (Str
                     t!("mosh.waiting", seconds = seconds).to_string()
                 },
             ),
-            SessionNotice::X11PreparationFailed { error } => (
-                "x11.unavailableTitle",
-                crate::features::session::x11_service::error_message(*error),
-            ),
+            SessionNotice::X11PreparationFailed { error } => {
+                ("x11.unavailableTitle", x11_error_message(*error))
+            }
             SessionNotice::X11ForwardingDenied => (
                 "sessionNotice.x11Denied",
                 t!("sessionNotice.x11DeniedHelp").to_string(),
@@ -103,6 +102,23 @@ fn x11_platform_hint_key(platform: X11Platform) -> &'static str {
         X11Platform::Macos => "sessionNotice.x11MacosHelp",
         X11Platform::Linux => "sessionNotice.x11LinuxHelp",
     }
+}
+
+/// Transport can still surface X11 forwarding errors on SSH sessions, so the
+/// notice rendering keeps its own message mapping after the desktop X11
+/// provisioning service was removed.
+fn x11_error_message(error: riftterm_core::x11::X11Error) -> String {
+    t!(match error {
+        riftterm_core::x11::X11Error::Cancelled => "x11.cancelled",
+        riftterm_core::x11::X11Error::Timeout => "x11.waitTimeout",
+        riftterm_core::x11::X11Error::NoDisplay => "x11.noDisplay",
+        riftterm_core::x11::X11Error::XQuartzUnavailable => "x11.xquartzUnavailable",
+        riftterm_core::x11::X11Error::Unsupported => "x11.unsupported",
+        riftterm_core::x11::X11Error::Authentication => "x11.authentication",
+        riftterm_core::x11::X11Error::Startup => "x11.startup",
+        riftterm_core::x11::X11Error::Protocol => "x11.protocol",
+    })
+    .to_string()
 }
 
 #[cfg(test)]

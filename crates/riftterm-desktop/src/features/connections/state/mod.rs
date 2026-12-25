@@ -28,12 +28,12 @@ use super::connection_runtime::ConnectionEditorToggle;
 use super::interaction::ConnectionDropTarget;
 use crate::features::RiftTermApp;
 use crate::models::{
-    ConnectionEditorCredentialOverlay, ConnectionEditorField, ConnectionEditorForwardingTab,
-    ConnectionEditorPasswordSource, ConnectionEditorSelect, ConnectionEditorSshAlgorithmTab,
-    ConnectionEditorState, ConnectionGroupEditorMode, ConnectionGroupEditorState,
-    ConnectionImportSource, ConnectionKindTab, ConnectionListContextTarget, ConnectionSortMode,
-    NetworkGroupEditorState, NetworkProxyEditorField, NetworkProxyEditorState, NetworkTab,
-    NetworkTunnelEditorField, NetworkTunnelEditorState,
+    ConnectionEditorCredentialOverlay, ConnectionEditorField, ConnectionEditorPasswordSource,
+    ConnectionEditorSelect, ConnectionEditorSshAlgorithmTab, ConnectionEditorState,
+    ConnectionGroupEditorMode, ConnectionGroupEditorState, ConnectionImportSource,
+    ConnectionKindTab, ConnectionListContextTarget, ConnectionSortMode, NetworkGroupEditorState,
+    NetworkProxyEditorField, NetworkProxyEditorState, NetworkTab, NetworkTunnelEditorField,
+    NetworkTunnelEditorState,
 };
 use riftterm_ui::{
     RiftInputEvent, RiftInputState, RiftNumberInputEvent, RiftNumberInputOptions,
@@ -1117,7 +1117,7 @@ impl ConnectionFeatureState {
         location: super::connection_runtime::validation::ConnectionEditorValidationLocation,
         message: String,
     ) {
-        use crate::models::{ConnectionEditorFocusTarget, ConnectionEditorSection};
+        use crate::models::ConnectionEditorFocusTarget;
         if let ConnectionEditorFocusTarget::Field(field) = location.target {
             self.set_editor_field_error(field, message.clone());
         }
@@ -1134,9 +1134,6 @@ impl ConnectionFeatureState {
             }
             if let Some(tab) = location.algorithm_tab {
                 editor.ssh_algorithm_tab = tab;
-            }
-            if location.section == ConnectionEditorSection::Forwarding {
-                editor.forwarding_tab = ConnectionEditorForwardingTab::Agent;
             }
         }
     }
@@ -1184,16 +1181,6 @@ impl ConnectionFeatureState {
         self.set_editor_agent_identity_picker_open(false);
         self.editor.credential_overlay = None;
         true
-    }
-
-    pub fn select_editor_forwarding_tab(&mut self, x11: bool) {
-        if let Some(editor) = self.editor.draft.as_mut() {
-            editor.forwarding_tab = if x11 {
-                ConnectionEditorForwardingTab::X11
-            } else {
-                ConnectionEditorForwardingTab::Agent
-            };
-        }
     }
 
     pub fn editor_focus_handle(&self) -> FocusHandle {

@@ -2,7 +2,6 @@
 pub(in crate::features) enum ConnectionEditorToggle {
     AutoFillOtp,
     DynamicTabTitle,
-    X11,
     AgentForwarding,
     AgentExternal,
     AgentStoredKeys,

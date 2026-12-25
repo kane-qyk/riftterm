@@ -112,12 +112,6 @@ pub(crate) enum ConnectionPasswordEdit {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum ConnectionEditorForwardingTab {
-    Agent,
-    X11,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ConnectionEditorSshAlgorithmTab {
     KeyExchange,
     Ciphers,
@@ -481,8 +475,6 @@ pub(crate) struct ConnectionEditorState {
     pub(crate) post_login_delay_ms: String,
     pub(crate) recording: Option<riftterm_core::ConnectionRecordingSettings>,
 
-    pub(crate) forwarding_tab: ConnectionEditorForwardingTab,
-
     pub(crate) connect_after_save: bool,
     pub(crate) focused_field: ConnectionEditorField,
     pub(crate) error: Option<String>,
@@ -503,7 +495,6 @@ impl ConnectionEditorState {
         snapshot.agent_preview = None;
         snapshot.agent_preview_loading = false;
         snapshot.ssh_algorithm_tab = ConnectionEditorSshAlgorithmTab::KeyExchange;
-        snapshot.forwarding_tab = ConnectionEditorForwardingTab::Agent;
         snapshot
     }
 

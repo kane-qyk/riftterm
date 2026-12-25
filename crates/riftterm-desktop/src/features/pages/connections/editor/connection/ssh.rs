@@ -17,8 +17,8 @@ use riftterm_ui::{RiftCheckbox, RiftScrollable, RiftSelect, RiftTabItem, RiftTab
 
 use crate::features::{RiftTermApp, connections::ConnectionEditorToggle};
 use crate::models::{
-    ConnectionEditorCredentialOverlay, ConnectionEditorField, ConnectionEditorForwardingTab,
-    ConnectionEditorSelect, ConnectionEditorSshAlgorithmTab,
+    ConnectionEditorCredentialOverlay, ConnectionEditorField, ConnectionEditorSelect,
+    ConnectionEditorSshAlgorithmTab,
 };
 
 use super::super::super::list::{
@@ -674,455 +674,413 @@ fn ssh_forwarding(
         fields,
         ..
     } = section;
-    div().flex().flex_col().gap_3()
-.child(RiftTabs::new("connection-forwarding-tabs")
-        .items([RiftTabItem::new(t!("dialog.sshAgentForwardingTab")), RiftTabItem::new(t!("dialog.x11Forwarding"))])
-        .selected_index(usize::from(editor.forwarding_tab == ConnectionEditorForwardingTab::X11))
-        .on_select(cx.listener(|this, index, _, cx| {
-           this.set_connection_editor_forwarding_tab(*index == 1, cx);
-        })))
-.when(
-                        editor.forwarding_tab != ConnectionEditorForwardingTab::X11,
-                        |this| {
-                            let endpoints = &editor
-                                .agent_forwarding_config
-                                .sources
-                                .external_agent_endpoints;
-                            let endpoint_rows = div()
+    div().flex().flex_col().gap_3().child({
+        let endpoints = &editor
+            .agent_forwarding_config
+            .sources
+            .external_agent_endpoints;
+        let endpoint_rows =
+            div()
+                .flex()
+                .flex_col()
+                .gap_2()
+                .children(endpoints.iter().enumerate().map(|(index, endpoint)| {
+                    let remove = cx.listener(move |this, _, _, cx| {
+                        this.remove_connection_editor_agent_endpoint(index, cx);
+                    });
+                    let move_up = cx.listener(move |this, _, _, cx| {
+                        this.move_connection_editor_agent_endpoint(index, -1, cx);
+                    });
+                    let move_down = cx.listener(move |this, _, _, cx| {
+                        this.move_connection_editor_agent_endpoint(index, 1, cx);
+                    });
+                    let select_endpoint = cx.listener(move |this, _, _, cx| {
+                        this.select_connection_editor_agent_endpoint(index, cx);
+                    });
+                    div()
+                        .id(SharedString::from(format!(
+                            "connection-agent-endpoint-{index}"
+                        )))
+                        .flex()
+                        .flex_col()
+                        .gap_1()
+                        .border_1()
+                        .border_color(rgb(palette.border))
+                        .rounded_md()
+                        .p_2()
+                        .on_click(select_endpoint)
+                        .child(
+                            div()
+                                .items_center()
                                 .flex()
-                                .flex_col()
-                                .gap_2()
-                                .children(endpoints.iter().enumerate().map(|(index, endpoint)| {
-                                    let remove = cx.listener(move |this, _, _, cx| {
-                                        this.remove_connection_editor_agent_endpoint(index, cx);
-                                    });
-                                    let move_up = cx.listener(move |this, _, _, cx| {
-                                        this.move_connection_editor_agent_endpoint(index, -1, cx);
-                                    });
-                                    let move_down = cx.listener(move |this, _, _, cx| {
-                                        this.move_connection_editor_agent_endpoint(index, 1, cx);
-                                    });
-                                    let select_endpoint = cx.listener(move |this, _, _, cx| {
-                                        this.select_connection_editor_agent_endpoint(index, cx);
-                                    });
+                                .gap_1()
+                                .child(div().min_w_0().flex_1().h(px(fields.control_height)).child(
+                                    RiftSelect::new(&fields.forwarding_endpoint_select(index)),
+                                ))
+                                .child(
                                     div()
-                                        .id(SharedString::from(format!(
-                                            "connection-agent-endpoint-{index}"
-                                        )))
+                                        .flex_none()
                                         .flex()
-                                        .flex_col()
+                                        .items_center()
                                         .gap_1()
-                                        .border_1()
-                                        .border_color(rgb(palette.border))
-                                        .rounded_md()
-                                        .p_2()
-                                        .on_click(select_endpoint)
                                         .child(
                                             div()
-                                                .items_center()
-                                                .flex()
-                                                .gap_1()
-                                                .child(
-                                                    div()
-                                                        .min_w_0()
-                                                        .flex_1()
-                                                        .h(px(fields.control_height))
-                                                        .child(RiftSelect::new(
-                                                            &fields.forwarding_endpoint_select(index),
-                                                        )),
-                                                )
-                                                .child(
-                                                    div()
-                                                        .flex_none()
-                                                        .flex()
-                                                        .items_center()
-                                                        .gap_1()
-                                                        .child(
-                                                            div()
-                                                                .id(format!(
-                                                                    "connection-agent-up-{index}"
-                                                                ))
-                                                                .px_2()
-                                                                .py_1()
-                                                                .text_xs()
-                                                                .cursor_pointer()
-                                                                .child("↑")
-                                                                .on_click(move_up),
-                                                        )
-                                                        .child(
-                                                            div()
-                                                                .id(format!(
-                                                                    "connection-agent-down-{index}"
-                                                                ))
-                                                                .px_2()
-                                                                .py_1()
-                                                                .text_xs()
-                                                                .cursor_pointer()
-                                                                .child("↓")
-                                                                .on_click(move_down),
-                                                        )
-                                                        .child(
-                                                            div()
-                                                                .id(format!(
-                                                                    "connection-agent-remove-{index}"
-                                                                ))
-                                                                .px_2()
-                                                                .py_1()
-                                                                .text_xs()
-                                                                .cursor_pointer()
-                                                                .child("×")
-                                                                .on_click(remove),
-                                                        ),
-                                                ),
+                                                .id(format!("connection-agent-up-{index}"))
+                                                .px_2()
+                                                .py_1()
+                                                .text_xs()
+                                                .cursor_pointer()
+                                                .child("↑")
+                                                .on_click(move_up),
                                         )
-                                        .when(
-                                            matches!(
-                                                endpoint,
-                                                riftterm_core::SshAgentEndpoint::Environment { .. }
-                                            ),
-                                            |this| {
-                                                this.child(forwarding_endpoint_editor_field(
-                                                    palette,
-                                                    t!("dialog.sshAgentEnvironmentVariable"),
-                                                    index,
-                                                    ConnectionEditorField::AgentForwardingEnvironmentVariable,
-                                                    fields,
-                                                    cx,
-                                                ))
-                                            },
+                                        .child(
+                                            div()
+                                                .id(format!("connection-agent-down-{index}"))
+                                                .px_2()
+                                                .py_1()
+                                                .text_xs()
+                                                .cursor_pointer()
+                                                .child("↓")
+                                                .on_click(move_down),
                                         )
-                                        .when(
-                                            matches!(
-                                                endpoint,
-                                                riftterm_core::SshAgentEndpoint::UnixSocket { .. }
-                                            ),
-                                            |this| {
-                                                this.child(forwarding_endpoint_editor_field(
-                                                    palette,
-                                                    t!("dialog.sshAgentSocketPath"),
-                                                    index,
-                                                    ConnectionEditorField::AgentForwardingSocketPath,
-                                                    fields,
-                                                    cx,
-                                                ))
-                                            },
-                                        )
-                                }));
-                            let add_endpoint = cx.listener(|this, _, _, cx| {
-                                this.add_connection_editor_agent_endpoint(cx);
-                            });
-                            let allowlist_fingerprints = match &editor.agent_forwarding_config.policy {
-                                riftterm_core::SshAgentForwardingPolicy::Allowlist { fingerprints } => {
-                                    fingerprints.clone()
-                                }
-                                riftterm_core::SshAgentForwardingPolicy::All => Vec::new(),
-                            };
-                            let allowlist_mode = matches!(
-                                editor.agent_forwarding_config.policy,
-                                riftterm_core::SshAgentForwardingPolicy::Allowlist { .. }
+                                        .child(
+                                            div()
+                                                .id(format!("connection-agent-remove-{index}"))
+                                                .px_2()
+                                                .py_1()
+                                                .text_xs()
+                                                .cursor_pointer()
+                                                .child("×")
+                                                .on_click(remove),
+                                        ),
+                                ),
+                        )
+                        .when(
+                            matches!(
+                                endpoint,
+                                riftterm_core::SshAgentEndpoint::Environment { .. }
+                            ),
+                            |this| {
+                                this.child(forwarding_endpoint_editor_field(
+                                    palette,
+                                    t!("dialog.sshAgentEnvironmentVariable"),
+                                    index,
+                                    ConnectionEditorField::AgentForwardingEnvironmentVariable,
+                                    fields,
+                                    cx,
+                                ))
+                            },
+                        )
+                        .when(
+                            matches!(endpoint, riftterm_core::SshAgentEndpoint::UnixSocket { .. }),
+                            |this| {
+                                this.child(forwarding_endpoint_editor_field(
+                                    palette,
+                                    t!("dialog.sshAgentSocketPath"),
+                                    index,
+                                    ConnectionEditorField::AgentForwardingSocketPath,
+                                    fields,
+                                    cx,
+                                ))
+                            },
+                        )
+                }));
+        let add_endpoint = cx.listener(|this, _, _, cx| {
+            this.add_connection_editor_agent_endpoint(cx);
+        });
+        let allowlist_fingerprints = match &editor.agent_forwarding_config.policy {
+            riftterm_core::SshAgentForwardingPolicy::Allowlist { fingerprints } => {
+                fingerprints.clone()
+            }
+            riftterm_core::SshAgentForwardingPolicy::All => Vec::new(),
+        };
+        let allowlist_mode = matches!(
+            editor.agent_forwarding_config.policy,
+            riftterm_core::SshAgentForwardingPolicy::Allowlist { .. }
+        );
+        let external_agent = editor.agent_forwarding_config.sources.external_agent;
+        let stored_keys = editor.agent_forwarding_config.sources.stored_keys;
+        let allowlist_count = allowlist_fingerprints.len();
+        let can_choose_identity = external_agent || stored_keys;
+        let mut choose_identity = div()
+            .id("connection-agent-choose-identity")
+            .h(px(32.))
+            .px_3()
+            .rounded_sm()
+            .border_1()
+            .border_color(rgb(palette.border))
+            .bg(rgb(palette.input))
+            .flex()
+            .items_center()
+            .gap_2()
+            .text_xs()
+            .font_weight(FontWeight(600.))
+            .text_color(rgb(palette.text))
+            .child(
+                svg()
+                    .size(px(14.))
+                    .path("icons/settings.svg")
+                    .text_color(rgb(palette.text_muted)),
+            )
+            .child(t!("dialog.sshAgentManageAllowlist"));
+        if can_choose_identity {
+            choose_identity = choose_identity
+                .cursor_pointer()
+                .hover(|this| this.bg(rgb(palette.hover)))
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.set_connection_editor_agent_identity_picker_open(true, cx);
+                    this.refresh_connection_editor_agent_preview(cx);
+                }));
+        } else {
+            choose_identity = choose_identity.opacity(0.5);
+        }
+        div()
+            .rounded_md()
+            .border_1()
+            .border_color(rgb(palette.border))
+            .bg(rgb(palette.bg))
+            .p_3()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .child(
+                div()
+                    .flex()
+                    .items_start()
+                    .justify_between()
+                    .gap_3()
+                    .child(
+                        div()
+                            .min_w_0()
+                            .flex()
+                            .flex_col()
+                            .gap_1()
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .font_weight(FontWeight(600.))
+                                    .text_color(rgb(palette.text))
+                                    .child(t!("dialog.sshAgentForwarding")),
+                            )
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .text_color(rgb(palette.text_muted))
+                                    .child(t!("dialog.sshAgentForwardingDescription")),
+                            ),
+                    )
+                    .child(crate::features::pages::settings::settings_switch(
+                        palette,
+                        "connection-agent-forwarding-switch",
+                        editor.agent_forwarding_config.enabled,
+                        cx.listener(|this, _, _, cx| {
+                            this.toggle_connection_editor_flag(
+                                ConnectionEditorToggle::AgentForwarding,
+                                cx,
                             );
-                            let external_agent = editor.agent_forwarding_config.sources.external_agent;
-                            let stored_keys = editor.agent_forwarding_config.sources.stored_keys;
-                            let allowlist_count = allowlist_fingerprints.len();
-                            let can_choose_identity = external_agent || stored_keys;
-                            let mut choose_identity = div()
-                                .id("connection-agent-choose-identity")
-                                .h(px(32.))
-                                .px_3()
-                                .rounded_sm()
-                                .border_1()
-                                .border_color(rgb(palette.border))
-                                .bg(rgb(palette.input))
-                                .flex()
-                                .items_center()
-                                .gap_2()
-                                .text_xs()
+                        }),
+                    )),
+            )
+            .when(editor.agent_forwarding_config.enabled, |this| {
+                this.child(
+                    div()
+                        .border_t_1()
+                        .border_color(rgb(palette.border))
+                        .pt_3()
+                        .flex()
+                        .flex_col()
+                        .gap_2()
+                        .child(
+                            div()
+                                .text_sm()
                                 .font_weight(FontWeight(600.))
                                 .text_color(rgb(palette.text))
+                                .child(t!("dialog.sshAgentForwardingSources")),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .gap_3()
                                 .child(
-                                    svg()
-                                        .size(px(14.))
-                                        .path("icons/settings.svg")
-                                        .text_color(rgb(palette.text_muted)),
+                                    div()
+                                        .min_w_0()
+                                        .text_xs()
+                                        .text_color(rgb(palette.text))
+                                        .child(format!(
+                                            "{} ({})",
+                                            t!("dialog.sshAgentExternalSource"),
+                                            t!("dialog.sshAgentEndpointList"),
+                                        )),
                                 )
-                                .child(t!("dialog.sshAgentManageAllowlist"));
-                            if can_choose_identity {
-                                choose_identity = choose_identity
-                                    .cursor_pointer()
-                                    .hover(|this| this.bg(rgb(palette.hover)))
-                                    .on_click(cx.listener(|this, _, _, cx| {
-                                        this.set_connection_editor_agent_identity_picker_open(true, cx);
-                                        this.refresh_connection_editor_agent_preview(cx);
-                                    }));
-                            } else {
-                                choose_identity = choose_identity.opacity(0.5);
-                            }
+                                .child(crate::features::pages::settings::settings_switch(
+                                    palette,
+                                    "connection-agent-external-switch",
+                                    external_agent,
+                                    cx.listener(|this, _, _, cx| {
+                                        this.toggle_connection_editor_flag(
+                                            ConnectionEditorToggle::AgentExternal,
+                                            cx,
+                                        );
+                                    }),
+                                )),
+                        )
+                        .when(external_agent, |this| {
                             this.child(
                                 div()
-                                    .rounded_md()
+                                    .rounded_sm()
                                     .border_1()
                                     .border_color(rgb(palette.border))
-                                    .bg(rgb(palette.bg))
-                                    .p_3()
+                                    .bg(rgb(palette.surface))
+                                    .p_2()
                                     .flex()
                                     .flex_col()
-                                    .gap_3()
+                                    .gap_2()
                                     .child(
                                         div()
                                             .flex()
                                             .items_start()
                                             .justify_between()
-                                            .gap_3()
+                                            .gap_2()
                                             .child(
                                                 div()
                                                     .min_w_0()
-                                                    .flex()
-                                                    .flex_col()
-                                                    .gap_1()
-                                                    .child(
-                                                        div()
-                                                            .text_sm()
-                                                            .font_weight(FontWeight(600.))
-                                                            .text_color(rgb(palette.text))
-                                                            .child(t!("dialog.sshAgentForwarding")),
-                                                    )
-                                                    .child(
-                                                        div()
-                                                            .text_xs()
-                                                            .text_color(rgb(palette.text_muted))
-                                                            .child(t!("dialog.sshAgentForwardingDescription")),
-                                                    ),
+                                                    .flex_1()
+                                                    .text_xs()
+                                                    .text_color(rgb(palette.text_muted))
+                                                    .child(t!(
+                                                        "dialog.sshAgentEndpointListDescription"
+                                                    )),
                                             )
-                                            .child(crate::features::pages::settings::settings_switch(
-                                                palette,
-                                                "connection-agent-forwarding-switch",
-                                                editor.agent_forwarding_config.enabled,
-                                                cx.listener(|this, _, _, cx| {
-                                                    this.toggle_connection_editor_flag(
-                                                        ConnectionEditorToggle::AgentForwarding,
-                                                        cx,
-                                                    );
-                                                }),
-                                            )),
+                                            .child(
+                                                div()
+                                                    .id("connection-agent-add-endpoint")
+                                                    .px_2()
+                                                    .py_1()
+                                                    .rounded_sm()
+                                                    .border_1()
+                                                    .border_color(rgb(palette.border))
+                                                    .text_xs()
+                                                    .text_color(rgb(palette.text))
+                                                    .cursor_pointer()
+                                                    .hover(|this| this.bg(rgb(palette.hover)))
+                                                    .child(t!("dialog.sshAgentAddEndpoint"))
+                                                    .on_click(add_endpoint),
+                                            ),
                                     )
-                                    .when(editor.agent_forwarding_config.enabled, |this| {
+                                    .when(endpoints.is_empty(), |this| {
                                         this.child(
                                             div()
-                                                .border_t_1()
-                                            .border_color(rgb(palette.border))
-                                            .pt_3()
-                                            .flex()
-                                            .flex_col()
-                                            .gap_2()
-                                            .child(
-                                                div()
-                                                    .text_sm()
-                                                    .font_weight(FontWeight(600.))
-                                                    .text_color(rgb(palette.text))
-                                                    .child(t!("dialog.sshAgentForwardingSources")),
-                                            )
-                                            .child(
-                                                div()
-                                                    .flex()
-                                                    .items_center()
-                                                    .justify_between()
-                                                    .gap_3()
-                                                    .child(
-                                                        div()
-                                                            .min_w_0()
-                                                            .text_xs()
-                                                            .text_color(rgb(palette.text))
-                                                            .child(format!(
-                                                                "{} ({})",
-                                                                t!("dialog.sshAgentExternalSource"),
-                                                                t!("dialog.sshAgentEndpointList"),
-                                                            )),
-                                                    )
-                                                    .child(crate::features::pages::settings::settings_switch(
-                                                        palette,
-                                                        "connection-agent-external-switch",
-                                                        external_agent,
-                                                        cx.listener(|this, _, _, cx| {
-                                                            this.toggle_connection_editor_flag(
-                                                                ConnectionEditorToggle::AgentExternal,
-                                                                cx,
-                                                            );
-                                                        }),
-                                                    )),
-                                            )
-                                            .when(external_agent, |this| {
-                                                this.child(
-                                                    div()
-                                                        .rounded_sm()
-                                                        .border_1()
-                                                        .border_color(rgb(palette.border))
-                                                        .bg(rgb(palette.surface))
-                                                        .p_2()
-                                                        .flex()
-                                                        .flex_col()
-                                                        .gap_2()
-                                                        .child(
-                                                            div()
-                                                                .flex()
-                                                                .items_start()
-                                                                .justify_between()
-                                                                .gap_2()
-                                                                .child(
-                                                                    div()
-                                                                        .min_w_0()
-                                                                        .flex_1()
-                                                                        .text_xs()
-                                                                        .text_color(rgb(palette.text_muted))
-                                                                        .child(t!("dialog.sshAgentEndpointListDescription")),
-                                                                )
-                                                                .child(
-                                                                    div()
-                                                                        .id("connection-agent-add-endpoint")
-                                                                        .px_2()
-                                                                        .py_1()
-                                                                        .rounded_sm()
-                                                                        .border_1()
-                                                                        .border_color(rgb(palette.border))
-                                                                        .text_xs()
-                                                                        .text_color(rgb(palette.text))
-                                                                        .cursor_pointer()
-                                                                        .hover(|this| this.bg(rgb(palette.hover)))
-                                                                        .child(t!("dialog.sshAgentAddEndpoint"))
-                                                                        .on_click(add_endpoint),
-                                                                ),
-                                                        )
-                                                        .when(endpoints.is_empty(), |this| {
-                                                            this.child(
-                                                                div()
-                                                                    .rounded_sm()
-                                                                    .border_1()
-                                                                    .border_color(rgb(palette.border))
-                                                                    .px_2()
-                                                                    .py_2()
-                                                                    .text_xs()
-                                                                    .text_color(rgb(palette.text_muted))
-                                                                    .child(t!("dialog.sshAgentEndpointListEmpty")),
-                                                            )
-                                                        })
-                                                        .child(endpoint_rows),
-                                                )
-                                            })
-                                            .child(
-                                                div()
-                                                    .flex()
-                                                    .items_center()
-                                                    .justify_between()
-                                                    .gap_3()
-                                                    .child(
-                                                        div()
-                                                            .min_w_0()
-                                                            .text_xs()
-                                                            .text_color(rgb(palette.text))
-                                                            .child(t!("dialog.sshAgentStoredKeysSource"))
-                                                            .child(div().text_xs().text_color(rgb(palette.text_muted)).child(t!("sshAuth.securityKeyForwardingHelp"))),
-                                                    )
-                                                    .child(crate::features::pages::settings::settings_switch(
-                                                        palette,
-                                                        "connection-agent-stored-keys-switch",
-                                                        stored_keys,
-                                                        cx.listener(|this, _, _, cx| {
-                                                            this.toggle_connection_editor_flag(
-                                                                ConnectionEditorToggle::AgentStoredKeys,
-                                                                cx,
-                                                            );
-                                                        }),
-                                                    )),
-                                            ),
+                                                .rounded_sm()
+                                                .border_1()
+                                                .border_color(rgb(palette.border))
+                                                .px_2()
+                                                .py_2()
+                                                .text_xs()
+                                                .text_color(rgb(palette.text_muted))
+                                                .child(t!("dialog.sshAgentEndpointListEmpty")),
                                         )
-                                    .child(
-                                        div()
-                                            .border_t_1()
-                                            .border_color(rgb(palette.border))
-                                            .pt_3()
-                                            .flex()
-                                            .flex_col()
-                                            .gap_2()
-                                            .child(
-                                                div()
-                                                    .text_sm()
-                                                    .font_weight(FontWeight(600.))
-                                                    .text_color(rgb(palette.text))
-                                                    .child(t!("dialog.sshAgentForwardingPolicy")),
-                                            )
-                                            .child(
-                                                div()
-                                                    .w(px(190.))
-                                                    .child(connection_editor_select(
-                                                        ConnectionEditorRenderContext { palette, fields, cx },
-                                                        "connection-editor-ssh-agent-policy",
-                                                        "",
-                                                        ConnectionEditorSelect::SshAgentForwardingPolicy,
-                                                    )),
-                                            )
-                                            .when(allowlist_mode, |this| {
-                                                this.child(
-                                                    div()
-                                                        .flex()
-                                                        .flex_col()
-                                                        .gap_2()
-                                                        .child(
-                                                            div()
-                                                                .text_xs()
-                                                                .text_color(if allowlist_count == 0 {
-                                                                    rgb(palette.warning)
-                                                                } else {
-                                                                    rgb(palette.text_muted)
-                                                                })
-                                                                .child(if allowlist_count == 0 {
-                                                                    t!("dialog.sshAgentAllowlistEmpty")
-                                                                        .to_string()
-                                                                } else {
-                                                                    format!(
-                                                                        "{} {}",
-                                                                        allowlist_count,
-                                                                        t!("dialog.sshAgentAllowlistCount"),
-                                                                    )
-                                                                }),
-                                                        )
-                                                        .child(choose_identity),
-                                                )
-                                            })
-                                    )
-                                })
-                                    .child(
-                                        div()
-                                            .border_t_1()
-                                            .border_color(rgb(palette.border))
-                                            .pt_3()
-                                            .text_xs()
-                                            .text_color(rgb(palette.warning))
-                                            .child(t!("dialog.sshAgentForwardingWarning")),
-                                    ),
+                                    })
+                                    .child(endpoint_rows),
                             )
-                        },
-                    )
-.when(
-                        editor.forwarding_tab == ConnectionEditorForwardingTab::X11,
-                        |this| {
-                            this.child(ssh_advanced_content(
-                                palette,
-                                t!("dialog.x11Forwarding"),
-                                t!("dialog.x11ForwardingDesc"),
-                                editor_switch_row(
+                        })
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .gap_3()
+                                .child(
+                                    div()
+                                        .min_w_0()
+                                        .text_xs()
+                                        .text_color(rgb(palette.text))
+                                        .child(t!("dialog.sshAgentStoredKeysSource"))
+                                        .child(
+                                            div()
+                                                .text_xs()
+                                                .text_color(rgb(palette.text_muted))
+                                                .child(t!("sshAuth.securityKeyForwardingHelp")),
+                                        ),
+                                )
+                                .child(crate::features::pages::settings::settings_switch(
                                     palette,
-                                    "connection-editor-x11-forwarding",
-                                    t!("dialog.enabled"),
-                                    editor.x11_forwarding,
+                                    "connection-agent-stored-keys-switch",
+                                    stored_keys,
                                     cx.listener(|this, _, _, cx| {
                                         this.toggle_connection_editor_flag(
-                                            ConnectionEditorToggle::X11,
+                                            ConnectionEditorToggle::AgentStoredKeys,
                                             cx,
                                         );
                                     }),
-                                ),
-                            ))
-                        },
-                    )
+                                )),
+                        ),
+                )
+                .child(
+                    div()
+                        .border_t_1()
+                        .border_color(rgb(palette.border))
+                        .pt_3()
+                        .flex()
+                        .flex_col()
+                        .gap_2()
+                        .child(
+                            div()
+                                .text_sm()
+                                .font_weight(FontWeight(600.))
+                                .text_color(rgb(palette.text))
+                                .child(t!("dialog.sshAgentForwardingPolicy")),
+                        )
+                        .child(div().w(px(190.)).child(connection_editor_select(
+                            ConnectionEditorRenderContext {
+                                palette,
+                                fields,
+                                cx,
+                            },
+                            "connection-editor-ssh-agent-policy",
+                            "",
+                            ConnectionEditorSelect::SshAgentForwardingPolicy,
+                        )))
+                        .when(allowlist_mode, |this| {
+                            this.child(
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .gap_2()
+                                    .child(
+                                        div()
+                                            .text_xs()
+                                            .text_color(if allowlist_count == 0 {
+                                                rgb(palette.warning)
+                                            } else {
+                                                rgb(palette.text_muted)
+                                            })
+                                            .child(if allowlist_count == 0 {
+                                                t!("dialog.sshAgentAllowlistEmpty").to_string()
+                                            } else {
+                                                format!(
+                                                    "{} {}",
+                                                    allowlist_count,
+                                                    t!("dialog.sshAgentAllowlistCount"),
+                                                )
+                                            }),
+                                    )
+                                    .child(choose_identity),
+                            )
+                        }),
+                )
+            })
+            .child(
+                div()
+                    .border_t_1()
+                    .border_color(rgb(palette.border))
+                    .pt_3()
+                    .text_xs()
+                    .text_color(rgb(palette.warning))
+                    .child(t!("dialog.sshAgentForwardingWarning")),
+            )
+    })
 }
 
 fn ssh_post_login(

@@ -804,7 +804,6 @@ pub(super) fn toggle_connection_editor_flag(
         ConnectionEditorToggle::SshCompatibilityMode => {
             editor.ssh_compatibility_mode = !editor.ssh_compatibility_mode;
         }
-        ConnectionEditorToggle::X11 => editor.x11_forwarding = !editor.x11_forwarding,
         ConnectionEditorToggle::AgentForwarding => {
             editor.agent_forwarding_config.enabled = !editor.agent_forwarding_config.enabled;
             if editor.agent_forwarding_config.enabled

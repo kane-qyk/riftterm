@@ -30,7 +30,6 @@ fn test_ssh_build_context(root: &Path) -> SshSessionConfigBuildContext {
         store: store.clone(),
         host_key_policy: "accept".to_string(),
         persist_known_hosts: true,
-        x11_display: String::new(),
         default_encoding: "UTF-8".to_string(),
         terminal_shell_integration: true,
         keep_alive_interval_secs: 30,

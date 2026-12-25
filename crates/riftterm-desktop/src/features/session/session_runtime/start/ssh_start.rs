@@ -108,7 +108,6 @@ impl RiftTermApp {
                 .for_attempt(build_context.attempt.clone()),
         );
         let request_id_for_worker = request_id.clone();
-        let x11 = self.x11_startup(cx);
         submit_session_start_job(
             &self.blocking_jobs,
             "ssh-session-start",
@@ -161,7 +160,6 @@ impl RiftTermApp {
                 }
                 config.deferred_pty = true;
                 config.apply_runtime_policy()?;
-                x11.prepare(&mut config)?;
                 if let Some(geometry) = desired_geometry {
                     config.cols = geometry.cols;
                     config.rows = geometry.rows;
@@ -212,8 +210,6 @@ impl RiftTermApp {
                 let session_info = session_manager
                     .create_ssh_session_with_multiplex(config.clone(), connection.handle())
                     .map_err(|error| error.to_string())?;
-                config.x11_connection = None;
-                config.x11_provider = None;
                 Ok(SessionStartSuccess::ssh(
                     Arc::clone(&session_manager),
                     session_info,

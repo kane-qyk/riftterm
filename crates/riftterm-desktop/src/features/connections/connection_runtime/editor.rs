@@ -16,9 +16,9 @@ use super::helpers::{
 };
 use crate::features::RiftTermApp;
 use crate::models::{
-    ConnectionEditorCredentialOverlay, ConnectionEditorField, ConnectionEditorForwardingTab,
-    ConnectionEditorPasswordSource, ConnectionEditorSelect, ConnectionEditorSshAlgorithmTab,
-    ConnectionEditorState, ConnectionKindTab,
+    ConnectionEditorCredentialOverlay, ConnectionEditorField, ConnectionEditorPasswordSource,
+    ConnectionEditorSelect, ConnectionEditorSshAlgorithmTab, ConnectionEditorState,
+    ConnectionKindTab,
 };
 
 fn save_editor_connection(
@@ -388,8 +388,6 @@ impl RiftTermApp {
             post_login_command: String::new(),
             post_login_delay_ms: "1000".to_string(),
             recording: None,
-
-            forwarding_tab: ConnectionEditorForwardingTab::Agent,
 
             connect_after_save,
             section: crate::models::ConnectionEditorSection::Basic,
@@ -1497,15 +1495,6 @@ impl RiftTermApp {
             self.dismiss_connection_editor_menus(cx);
             cx.notify();
         }
-    }
-
-    pub(in crate::features) fn set_connection_editor_forwarding_tab(
-        &mut self,
-        x11: bool,
-        cx: &mut Context<Self>,
-    ) {
-        self.connection_state.select_editor_forwarding_tab(x11);
-        cx.notify();
     }
 
     pub(in crate::features) fn handle_connection_editor_key_down(
