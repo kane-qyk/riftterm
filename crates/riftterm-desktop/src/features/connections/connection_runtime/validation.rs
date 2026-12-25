@@ -182,8 +182,6 @@ impl ConnectionEditorValidationError {
                 _ => ConnectionEditorField::SpiceCaPem,
             },
             ConnectionEditorValidationError::PortInvalid => ConnectionEditorField::Port,
-            // The URL box sits in the basic tab on every platform.
-            ConnectionEditorValidationError::BrowserUrl(_) => ConnectionEditorField::BrowserUrl,
             ConnectionEditorValidationError::UsernameRequired
             | ConnectionEditorValidationError::MissingAccount => ConnectionEditorField::Username,
             ConnectionEditorValidationError::VncPasswordTooLong => ConnectionEditorField::Password,

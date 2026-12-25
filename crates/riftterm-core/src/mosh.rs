@@ -134,11 +134,10 @@ mod tests {
         edit.mosh.udp_port_start = BatchField::Set(60001);
         edit.username = BatchField::Set("alice".into());
         edit.agent_forwarding_external = BatchField::Set(true);
-        edit.x11_forwarding = BatchField::Set(true);
         edit.encoding = BatchField::Set("GBK".into());
         let report = apply_connection_batch_edit(&mut connection, &edit);
         assert_eq!(report.applied_fields, 2);
-        assert_eq!(report.skipped_fields, 3);
+        assert_eq!(report.skipped_fields, 2);
         let ConnectionType::Mosh { username, mosh, .. } = connection.config else {
             panic!()
         };

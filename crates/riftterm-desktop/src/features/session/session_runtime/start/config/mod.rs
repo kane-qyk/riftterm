@@ -15,7 +15,6 @@ pub(in crate::features) struct SshSessionConfigBuildContext {
     pub(in crate::features) host_key_policy: String,
     /// Connection tests may validate trust but never change it, including on jump hosts.
     pub(in crate::features) persist_known_hosts: bool,
-    pub(in crate::features) x11_display: String,
     pub(in crate::features) default_encoding: String,
     pub(in crate::features) keep_alive_interval_secs: u32,
     pub(in crate::features) keep_alive_mode:
@@ -43,7 +42,6 @@ impl RiftTermApp {
             store: self.store_blocking_client(),
             host_key_policy: self.settings.summary().host_key_policy.clone(),
             persist_known_hosts: true,
-            x11_display: self.settings.summary().x11_display.clone(),
             default_encoding: self.settings.summary().interaction_default_encoding.clone(),
             keep_alive_interval_secs,
             keep_alive_mode: riftterm_core::terminal::connection_input::KeepaliveMode::parse(

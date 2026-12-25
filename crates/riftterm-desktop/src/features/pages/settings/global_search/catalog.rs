@@ -108,9 +108,6 @@ pub(super) fn build_index(locale: &str, settings: &AppSettingsSummary) -> Vec<Se
     let mut entries = Vec::new();
     for &tab in TABS {
         for def in DEFINITIONS.iter().filter(|def| def.tab == tab) {
-            if def.key == "x11.clipboard" && !cfg!(all(windows, target_arch = "x86_64")) {
-                continue;
-            }
             if def.key == "settings.windowDecorations" && !cfg!(target_os = "linux") {
                 continue;
             }
@@ -535,30 +532,6 @@ pub(super) const DEFINITIONS: &[Definition] = &[
         tab: SettingsTab::TerminalGeneral,
         key: "settings.keepAliveInterval",
         description: Some("settings.keepAliveIntervalDesc"),
-        parent: "settings.sessionBehavior",
-        anchor: None,
-        aliases: "",
-    },
-    Definition {
-        tab: SettingsTab::TerminalGeneral,
-        key: "x11.mode",
-        description: Some("x11.sharedDescription"),
-        parent: "settings.sessionBehavior",
-        anchor: None,
-        aliases: "",
-    },
-    Definition {
-        tab: SettingsTab::TerminalGeneral,
-        key: "x11.clipboard",
-        description: Some("x11.clipboardDescription"),
-        parent: "settings.sessionBehavior",
-        anchor: None,
-        aliases: "",
-    },
-    Definition {
-        tab: SettingsTab::TerminalGeneral,
-        key: "settings.x11Display",
-        description: Some("settings.x11DisplayDesc"),
         parent: "settings.sessionBehavior",
         anchor: None,
         aliases: "",

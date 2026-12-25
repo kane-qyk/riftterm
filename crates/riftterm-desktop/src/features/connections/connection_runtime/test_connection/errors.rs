@@ -8,6 +8,7 @@ pub(super) enum ConnectionTestError {
     TrustRequired,
     TrustRejected,
     TrustUnavailable,
+    Unsupported,
     Failure(String),
 }
 
@@ -19,6 +20,7 @@ impl ConnectionTestError {
             Self::TrustRequired => t!("dialog.testConnectionTrustRequired").to_string(),
             Self::TrustRejected => t!("dialog.testConnectionTrustRejected").to_string(),
             Self::TrustUnavailable => t!("dialog.testConnectionTrustUnavailable").to_string(),
+            Self::Unsupported => t!("dialog.connectionTypeNoLongerSupported").to_string(),
             Self::Failure(message) => message.clone(),
         }
     }

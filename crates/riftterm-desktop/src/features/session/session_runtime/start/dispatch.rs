@@ -107,10 +107,9 @@ impl RiftTermApp {
     ) {
         let external_rdp =
             matches!(&connection.config, ConnectionType::Rdp { backend, .. } if backend == "mstsc");
-        // Both of these hand the user to another application. Pulling focus back
+        // This hands the user to another application. Pulling focus back
         // to a terminal input would take it away from the window that just opened.
-        let opens_outside_app =
-            external_rdp || matches!(&connection.config, ConnectionType::Browser { .. });
+        let opens_outside_app = external_rdp;
         let focus_target = session_start_focus_target(&connection.config);
         // A connect-time serial dialog owns focus until it resolves.
         if self.continue_saved_connection_start(connection, options, cx) && !opens_outside_app {
@@ -191,6 +190,21 @@ impl RiftTermApp {
         + 'static,
         cx: &mut Context<Self>,
     ) -> bool {
+        // Removed connection types keep their frozen records, but this build
+        // can no longer start them; surface the notice instead of reaching a
+        // transport that no longer exists.
+        if connection.config.is_unsupported_in_this_build() {
+            let message = t!("dialog.connectionTypeNoLongerSupported").to_string();
+            self.fail_start_preparation(&options, message.clone(), cx);
+            self.complete_mcp_session_open_failure(
+                options.mcp_open_operation_id.as_deref().unwrap_or(""),
+                &message,
+            );
+            self.shell.set_status(message);
+            cx.notify();
+            return false;
+        }
+
         if !matches!(connection.config, ConnectionType::LocalTerminal { .. })
             && self.remote_start_blocked_by_configuration_replacement(cx)
         {
@@ -246,12 +260,6 @@ impl RiftTermApp {
         // External clients own no application tab, credential request, or Relay.
         if matches!(&connection.config, ConnectionType::Rdp { backend, .. } if backend == "mstsc") {
             self.start_mstsc_connection(connection, launcher, cx);
-            return true;
-        }
-        // Same for a browser connection: the page opens in another application,
-        // so there is no tab to place and no pending entry to show.
-        if matches!(connection.config, ConnectionType::Browser { .. }) {
-            self.open_browser_connection(&connection, &options, cx);
             return true;
         }
         self.continue_saved_connection_start_in_app(connection, options, cx);

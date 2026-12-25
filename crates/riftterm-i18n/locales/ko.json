@@ -1381,6 +1381,7 @@
     "connectionRecording": "로깅 및 녹화",
     "connectionRecordingDesc": "이 저장된 연결의 전역 로깅 설정을 재정의합니다.",
     "connectionSaved": "연결이 저장되었습니다.",
+    "connectionTypeNoLongerSupported": "이 연결 형식은 더 이상 지원되지 않습니다.",
     "testConnection": "연결 테스트",
     "testingConnection": "연결을 테스트하는 중…",
     "testConnectionSshOk": "SSH 인증에 성공했습니다.",

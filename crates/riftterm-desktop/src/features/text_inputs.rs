@@ -701,8 +701,6 @@ impl RiftTermApp {
         } else if id.as_ref() == "settings.terminal.local-shell-args" {
             self.settings.set_default_local_shell_args(text);
             self.save_terminal_settings(cx);
-        } else if id.as_ref() == "settings.terminal.x11-display" {
-            self.apply_terminal_x11_display(text, cx);
         } else if id.as_ref() == "settings.terminal.timestamp-format" {
             self.apply_terminal_timestamp_format(text, cx);
         } else if id.as_ref() == "settings.security.master-password" {

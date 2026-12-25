@@ -1,6 +1,5 @@
 //! Session lifecycle, prompts, recording and file-transfer session runtimes.
 mod transfer_wire;
-pub(crate) mod x11_service;
 
 use crate::app_shell::session_hub::ssh_connections::SshConnectionLease;
 use remote_files::RemoteFilesSession;
@@ -21,7 +20,7 @@ mod session_lifecycle;
 mod session_order;
 mod session_runtime;
 pub(in crate::features) use session_runtime::{
-    SessionStartFocusTarget, SshSessionConfigBuildContext, load_proxy_jump_config_with_context,
+    SessionStartFocusTarget, SshSessionConfigBuildContext,
 };
 pub(in crate::features) mod serial_connect_prompt;
 mod session_state;

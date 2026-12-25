@@ -393,12 +393,6 @@ impl RiftTermApp {
             cx,
         );
         self.ensure_text_input(
-            "settings.terminal.x11-display",
-            &summary.x11_display,
-            TextInputSetup::placeholder(t!("settings.x11DisplayPlaceholder")),
-            cx,
-        );
-        self.ensure_text_input(
             "settings.terminal.timestamp-format",
             &summary.terminal_timestamp_format,
             TextInputSetup::placeholder("[HH:mm:ss]"),

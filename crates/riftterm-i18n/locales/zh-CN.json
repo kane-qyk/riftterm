@@ -1381,6 +1381,7 @@
     "connectionRecording": "日志与录制",
     "connectionRecordingDesc": "为此保存连接覆盖全局日志设置。",
     "connectionSaved": "连接保存成功！",
+    "connectionTypeNoLongerSupported": "此连接类型不再受支持。",
     "testConnection": "测试连接",
     "testingConnection": "正在测试连接…",
     "testConnectionSshOk": "SSH 认证成功。",

@@ -172,9 +172,6 @@ impl RiftTermApp {
 
     pub(crate) fn shutdown_blocking_jobs(&mut self, cx: &mut Context<Self>) -> Task<()> {
         self.close_note_hosts_for_shutdown(cx);
-        // Webviews own processes; they must go before the window does, or a
-        // browser would outlive the application it was opened from.
-        self.shutdown_browser_tabs();
         let networktools_worker = self.networktools.take_shutdown();
         let diagnostic_cleanup = self.networktools.take_cleanup();
         self.stop_mcp_background_operations(cx);
@@ -304,13 +301,6 @@ impl RiftTermApp {
                         // flush inside `apply_loaded_sessions` could not promise.
                         this.flush_connection_panel_snapshot(cx);
                         this.flush_transfer_panel_snapshot(cx);
-                        // A proxy entry, a connection's network settings or a vault
-                        // password may just have changed in local state. Re-resolve
-                        // open browser tabs against it: the fingerprint makes this a
-                        // no-op for unrelated replies, and an unchanged route is
-                        // never restarted. This runs before the deferred shared
-                        // refresh, so the tab does not keep a stale relay meanwhile.
-                        this.refresh_browser_proxy_tabs(cx);
                         if let Some(domain) = shared_domain {
                             this.request_shared_state_refresh(domain, cx);
                         }

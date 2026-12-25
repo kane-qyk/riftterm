@@ -16,9 +16,9 @@ use super::helpers::{
 };
 use crate::features::RiftTermApp;
 use crate::models::{
-    ConnectionEditorCredentialOverlay, ConnectionEditorField, ConnectionEditorForwardingTab,
-    ConnectionEditorPasswordSource, ConnectionEditorSelect, ConnectionEditorSshAlgorithmTab,
-    ConnectionEditorState, ConnectionKindTab,
+    ConnectionEditorCredentialOverlay, ConnectionEditorField, ConnectionEditorPasswordSource,
+    ConnectionEditorSelect, ConnectionEditorSshAlgorithmTab, ConnectionEditorState,
+    ConnectionKindTab,
 };
 
 fn save_editor_connection(
@@ -119,9 +119,6 @@ impl RiftTermApp {
                 t!("android.errors.directoryInvalid").into()
             }
             ConnectionEditorValidationError::HostRequired => t!("dialog.hostRequired").into(),
-            // The core error already reads as a user-facing sentence such as
-            // "scheme `javascript` is not allowed; only http and https ...".
-            ConnectionEditorValidationError::BrowserUrl(reason) => reason.clone(),
             ConnectionEditorValidationError::SpiceInvalid(reason) => {
                 let key = format!("spice.validation.{reason}");
                 t!(&key).to_string()
@@ -274,9 +271,6 @@ impl RiftTermApp {
             icon_auto_detect: true,
             group_id: parent_group_id.filter(|value| !value.trim().is_empty()),
             new_group_name: String::new(),
-            browser_url: String::new(),
-            browser_open_mode: riftterm_core::browser::BrowserOpenMode::STORED_AUTO.to_string(),
-            browser_allow_invalid_certificates: false,
             pending_group_name: None,
             pending_group_parent_id: None,
             host: String::new(),
@@ -395,8 +389,6 @@ impl RiftTermApp {
             post_login_delay_ms: "1000".to_string(),
             recording: None,
 
-            forwarding_tab: ConnectionEditorForwardingTab::Agent,
-
             connect_after_save,
             section: crate::models::ConnectionEditorSection::Basic,
             focused_field: ConnectionEditorField::Name,
@@ -465,6 +457,14 @@ impl RiftTermApp {
                 cx.notify();
                 return;
             };
+            // The record still decodes, but this build has no editor for a
+            // removed type.
+            if connection.config.is_unsupported_in_this_build() {
+                self.shell
+                    .set_status(t!("dialog.connectionTypeNoLongerSupported").to_string());
+                cx.notify();
+                return;
+            }
             connection_editor_from_saved(connection, connect_after_save)
         } else {
             self.new_preferred_connection_editor_state(parent_group_id, connect_after_save, cx)
@@ -525,6 +525,15 @@ impl RiftTermApp {
         seed: crate::models::ConnectionEditorSeed,
         cx: &mut Context<Self>,
     ) {
+        // A host-scan seed can carry a removed kind. The core unsupported
+        // check does not apply here because a seed carries a presentation
+        // kind tab, not a saved ConnectionType.
+        if matches!(seed.kind, ConnectionKindTab::Browser) {
+            self.shell
+                .set_status(t!("dialog.connectionTypeNoLongerSupported").to_string());
+            cx.notify();
+            return;
+        }
         self.refresh_connection_auth_catalog(cx);
         let connect_after_save = self.connection_editor_connect_after_save(None, false);
         let base = self.new_connection_editor_state(None, connect_after_save);
@@ -537,9 +546,6 @@ impl RiftTermApp {
         editor.kind = seed.kind;
         if let Some(host) = seed.host {
             editor.host = host;
-        }
-        if let Some(url) = seed.url {
-            editor.browser_url = url;
         }
         if let Some(port) = seed.port {
             editor.port = port.to_string();
@@ -1506,15 +1512,6 @@ impl RiftTermApp {
             self.dismiss_connection_editor_menus(cx);
             cx.notify();
         }
-    }
-
-    pub(in crate::features) fn set_connection_editor_forwarding_tab(
-        &mut self,
-        x11: bool,
-        cx: &mut Context<Self>,
-    ) {
-        self.connection_state.select_editor_forwarding_tab(x11);
-        cx.notify();
     }
 
     pub(in crate::features) fn handle_connection_editor_key_down(

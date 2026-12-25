@@ -102,8 +102,7 @@ impl RiftTermApp {
             | WorkspaceTabId::Settings
             | WorkspaceTabId::Assets
             | WorkspaceTabId::Plugin(_)
-            | WorkspaceTabId::Note(_)
-            | WorkspaceTabId::Browser(_) => None,
+            | WorkspaceTabId::Note(_) => None,
         }
     }
 
@@ -162,7 +161,6 @@ impl RiftTermApp {
             WorkspaceTabId::Assets => self.activate_assets_workspace_tab(cx),
             WorkspaceTabId::Plugin(id) => self.activate_plugin_tab(&id, cx),
             WorkspaceTabId::Note(id) => self.activate_note_tab(&id, cx),
-            WorkspaceTabId::Browser(id) => self.activate_browser_tab(&id, cx),
         }
     }
 
@@ -439,7 +437,6 @@ impl RiftTermApp {
                     WorkspaceTabId::Assets => self.remove_assets_workspace_tab(cx),
                     WorkspaceTabId::Plugin(id) => self.close_plugin_details(&id, cx),
                     WorkspaceTabId::Note(id) => self.remove_note_editor(&id, cx),
-                    WorkspaceTabId::Browser(id) => self.close_browser_tab(&id, cx),
                 }
             }
             self.release_unreferenced_editor_sessions(cx);

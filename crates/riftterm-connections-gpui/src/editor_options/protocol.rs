@@ -368,37 +368,6 @@ pub fn ftp_tls_version_choices(selected: &str) -> Vec<ConnectionEditorChoice> {
     .collect()
 }
 
-pub fn browser_open_mode_choices(selected: &str) -> Vec<ConnectionEditorChoice> {
-    use riftterm_core::browser::BrowserOpenMode;
-    // The parsed enum decides the selection, but the stored string is what the
-    // draft keeps: an unknown value from a newer build still reads as `auto`
-    // here without being rewritten.
-    let effective = BrowserOpenMode::from_stored(selected);
-    [
-        (
-            BrowserOpenMode::STORED_AUTO,
-            t!("dialog.browserOpenModeAuto"),
-        ),
-        (
-            BrowserOpenMode::STORED_EMBEDDED,
-            t!("dialog.browserOpenModeEmbedded"),
-        ),
-        (
-            BrowserOpenMode::STORED_EXTERNAL,
-            t!("dialog.browserOpenModeExternal"),
-        ),
-    ]
-    .into_iter()
-    .map(|(value, label)| {
-        ConnectionEditorChoice::new(
-            Some(value.to_string()),
-            label,
-            effective.as_stored() == value,
-        )
-    })
-    .collect()
-}
-
 pub fn ftp_filename_encoding_choices(selected: &str) -> Vec<ConnectionEditorChoice> {
     let selected = CharacterEncoding::parse(selected)
         .map(|encoding| encoding.label().to_string())

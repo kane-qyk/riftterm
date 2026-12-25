@@ -12,7 +12,6 @@ use super::actions::{
     ZoomIn, ZoomOut,
 };
 use super::binding::ShortcutChord;
-use super::browser_accelerators::BrowserBindings;
 use super::registry::{SHORTCUT_REGISTRY, ShortcutId, ShortcutKind, ShortcutScope};
 use super::resolution::{ResolvedKeymap, ShortcutInvocation, resolve_invocation};
 use gpui::{
@@ -28,7 +27,6 @@ pub(crate) fn keymap_revision(cx: &App) -> u64 {
 struct ShortcutKeymapGlobal {
     baseline: Vec<KeyBinding>,
     revision: u64,
-    browser: BrowserBindings,
     resolved: ResolvedKeymap,
 }
 
@@ -47,7 +45,6 @@ fn ensure_global(cx: &mut App) {
         baseline,
         resolved: ResolvedKeymap::default(),
         revision: 0,
-        browser: BrowserBindings::default(),
     });
 }
 
@@ -61,11 +58,9 @@ pub(crate) fn rebuild_keymap(overrides: &HashMap<String, String>, cx: &mut App) 
     cx.bind_keys(bindings);
     crate::features::init_protection_key_bindings(cx);
     let revision = keymap_revision(cx).wrapping_add(1);
-    let browser = BrowserBindings::new(&resolved);
     cx.set_global(ShortcutKeymapGlobal {
         baseline,
         resolved,
-        browser,
         revision,
     });
     crate::app_shell::native_menu::keymap_changed(cx);
@@ -78,11 +73,6 @@ pub(crate) fn resolve_shortcut_invocation(
 ) -> Option<ShortcutInvocation> {
     let keymap = cx.try_global::<ShortcutKeymapGlobal>()?;
     resolve_invocation(&keymap.resolved, keystroke, context_stack)
-}
-
-pub(super) fn browser_bindings(cx: &App) -> Option<&BrowserBindings> {
-    cx.try_global::<ShortcutKeymapGlobal>()
-        .map(|keymap| &keymap.browser)
 }
 
 pub(super) fn gpui_bindings(resolved: &ResolvedKeymap, cx: &App) -> Vec<KeyBinding> {

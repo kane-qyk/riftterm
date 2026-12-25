@@ -42,7 +42,6 @@ pub(in crate::features::session::session_runtime::start) fn build_ssh_session_co
         username,
         backspace_mode,
         ai_execution_profile: _,
-        x11_forwarding,
         auth_agent_endpoint,
         auth_agent_policy,
         agent_forwarding_config,
@@ -105,8 +104,10 @@ pub(in crate::features::session::session_runtime::start) fn build_ssh_session_co
         term: resolve_ssh_terminal_type(connection.ssh_profile, connection.terminal_type)
             .as_str()
             .to_string(),
-        x11_forwarding,
-        x11_display: context.x11_display.clone(),
+        // The frozen x11_forwarding field stays in saved data but is ignored:
+        // X11 provisioning was removed, so sessions never enable it.
+        x11_forwarding: false,
+        x11_display: String::new(),
         x11_provider: None,
         x11_connection: None,
         encoding,

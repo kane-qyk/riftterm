@@ -297,7 +297,6 @@ const SSH_FORWARDING: &[BatchRowSpec] = &[
         &[spec(BatchFieldKey::AgentStoredKeys)],
     ),
     row(BatchRowLayout::Stack, &[spec(BatchFieldKey::AgentPolicy)]),
-    row(BatchRowLayout::Stack, &[spec(BatchFieldKey::X11)]),
 ];
 
 const SSH_POST_LOGIN: &[BatchRowSpec] = &[

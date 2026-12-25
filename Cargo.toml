@@ -11,7 +11,6 @@ members = [
     "crates/riftterm-ai-client",
     "crates/riftterm-android",
     "crates/riftterm-app",
-    "crates/riftterm-browser",
     "crates/riftterm-automation-runtime",
     "crates/riftterm-cloud-storage",
     "crates/riftterm-completion-runtime",
@@ -31,7 +30,6 @@ members = [
     "crates/riftterm-mcp-protocol",
     "crates/riftterm-mosh",
     "crates/riftterm-otp",
-    "crates/riftterm-x11",
     "crates/riftterm-plugin-api",
     "crates/riftterm-plugin-host",
     "crates/riftterm-preview",
@@ -65,8 +63,6 @@ repository = "https://github.com/kane-qyk/riftterm"
 [workspace.dependencies]
 riftterm-et = { path = "crates/riftterm-et" }
 riftterm-mosh = { path = "crates/riftterm-mosh" }
-riftterm-browser = { path = "crates/riftterm-browser" }
-riftterm-x11 = { path = "crates/riftterm-x11" }
 nyaterm-native-protocol = { git = "https://github.com/nyakang/nyaterm-plugins", rev = "5ee34927b306d0141d6ca91b5eb9f1bb67df86ab" }
 agent-client-protocol = { version = "=5.5.1", features = ["unstable_auth_status"] }
 blocking = "1"

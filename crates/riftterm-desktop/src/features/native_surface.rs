@@ -25,19 +25,16 @@ use crate::features::RiftTermApp;
 pub(in crate::features) enum NativeSurfaceOwner {
     /// RDP ActiveX child windows.
     RemoteDesktop,
-    /// Embedded browser views.
-    Browser,
 }
 
 impl NativeSurfaceOwner {
-    const ALL: [Self; 2] = [Self::RemoteDesktop, Self::Browser];
+    const ALL: [Self; 1] = [Self::RemoteDesktop];
 }
 
 /// The set of owners currently requiring the presentation scope.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(in crate::features) struct NativeSurfaceOwners {
     remote_desktop: bool,
-    browser: bool,
 }
 
 impl NativeSurfaceOwners {
@@ -48,7 +45,6 @@ impl NativeSurfaceOwners {
     fn slot(&mut self, owner: NativeSurfaceOwner) -> &mut bool {
         match owner {
             NativeSurfaceOwner::RemoteDesktop => &mut self.remote_desktop,
-            NativeSurfaceOwner::Browser => &mut self.browser,
         }
     }
 
@@ -59,7 +55,6 @@ impl NativeSurfaceOwners {
     pub(in crate::features) fn is_needed(&self, owner: NativeSurfaceOwner) -> bool {
         match owner {
             NativeSurfaceOwner::RemoteDesktop => self.remote_desktop,
-            NativeSurfaceOwner::Browser => self.browser,
         }
     }
 
@@ -89,10 +84,6 @@ impl RiftTermApp {
             NativeSurfaceOwner::RemoteDesktop,
             self.remote_desktop.native_presentation_needed(),
         );
-        owners.set(
-            NativeSurfaceOwner::Browser,
-            self.browser.native_surface_needed(),
-        );
         owners
     }
 
@@ -119,21 +110,16 @@ mod tests {
         owners.set(NativeSurfaceOwner::RemoteDesktop, true);
         assert!(owners.any());
         assert!(owners.is_needed(NativeSurfaceOwner::RemoteDesktop));
-        assert!(!owners.is_needed(NativeSurfaceOwner::Browser));
         assert_eq!(owners.count(), 1);
     }
 
     #[test]
-    fn scope_is_released_only_after_the_last_owner_leaves() {
+    fn scope_is_released_when_the_last_owner_leaves() {
         let mut owners = NativeSurfaceOwners::new();
         owners.set(NativeSurfaceOwner::RemoteDesktop, true);
-        owners.set(NativeSurfaceOwner::Browser, true);
-        assert_eq!(owners.count(), 2);
+        assert_eq!(owners.count(), 1);
 
         owners.set(NativeSurfaceOwner::RemoteDesktop, false);
-        assert!(owners.any(), "browser still owns a native surface");
-
-        owners.set(NativeSurfaceOwner::Browser, false);
         assert!(!owners.any(), "last owner must release the scope");
     }
 }

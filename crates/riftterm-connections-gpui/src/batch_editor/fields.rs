@@ -60,7 +60,6 @@ pub enum BatchFieldKey {
     SftpShellTimeout,
     SftpFilenameEncoding,
     SftpPipelineDepth,
-    X11,
     AgentForwarding,
     PostLoginEnabled,
     PostLoginInterpretEscapes,
@@ -218,7 +217,6 @@ impl BatchFieldKey {
             Self::SftpShellTimeout => "sftp-shell-timeout",
             Self::SftpFilenameEncoding => "sftp-filename-encoding",
             Self::SftpPipelineDepth => "sftp-pipeline-depth",
-            Self::X11 => "x11",
             Self::AgentForwarding => "agent-forwarding",
             Self::PostLoginEnabled => "post-login-enabled",
             Self::PostLoginInterpretEscapes => "post-login-interpret-escapes",
@@ -388,7 +386,6 @@ impl BatchFieldKey {
             Self::SftpShellTimeout => "dialog.sftpShellDetectionTimeout",
             Self::SftpFilenameEncoding => "dialog.sftpFilenameEncoding",
             Self::SftpPipelineDepth => "dialog.sftpPipelineDepth",
-            Self::X11 => "dialog.x11Forwarding",
             Self::AgentForwarding => "dialog.sshAgentForwarding",
             Self::PostLoginEnabled => "dialog.enabled",
             Self::PostLoginInterpretEscapes => "dialog.interpretEscapes",
@@ -518,7 +515,6 @@ impl BatchFieldKey {
                 | Self::AllowShortRsaHostKeys
                 | Self::SftpEnabled
                 | Self::SftpCompatibility
-                | Self::X11
                 | Self::AgentForwarding
                 | Self::PostLoginEnabled
                 | Self::PostLoginInterpretEscapes
@@ -565,7 +561,7 @@ impl BatchFieldKey {
 
 /// Fields the batch editor writes. Each one keeps its connection-editor
 /// position; the connection editor labels stay in place for the rest.
-pub const EDITABLE_FIELDS: [BatchFieldKey; 146] = [
+pub const EDITABLE_FIELDS: [BatchFieldKey; 145] = [
     BatchFieldKey::EtServerPath,
     BatchFieldKey::MoshServerPath,
     BatchFieldKey::EtTcpHost,
@@ -606,7 +602,6 @@ pub const EDITABLE_FIELDS: [BatchFieldKey; 146] = [
     BatchFieldKey::SftpShellTimeout,
     BatchFieldKey::SftpFilenameEncoding,
     BatchFieldKey::SftpPipelineDepth,
-    BatchFieldKey::X11,
     BatchFieldKey::AgentForwarding,
     BatchFieldKey::PostLoginEnabled,
     BatchFieldKey::PostLoginInterpretEscapes,
@@ -808,8 +803,7 @@ impl BatchFieldKey {
             | Self::SftpShellTimeout
             | Self::SftpFilenameEncoding
             | Self::SftpPipelineDepth => ConnectionEditorSection::Sftp,
-            Self::X11
-            | Self::AgentForwarding
+            Self::AgentForwarding
             | Self::AgentExternal
             | Self::AgentStoredKeys
             | Self::AgentPolicy

@@ -1,7 +1,6 @@
 //! Protocol conversion preserves the existing editor and saved-data contracts.
 mod android;
 mod auth;
-mod browser;
 mod ftp;
 mod remote_desktop;
 mod restore;

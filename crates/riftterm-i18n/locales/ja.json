@@ -1381,6 +1381,7 @@
     "connectionRecording": "ログと記録",
     "connectionRecordingDesc": "この保存接続に対してグローバルなログ設定を上書きします。",
     "connectionSaved": "接続を保存しました。",
+    "connectionTypeNoLongerSupported": "この接続タイプはサポートされなくなりました。",
     "testConnection": "接続テスト",
     "testingConnection": "接続をテストしています…",
     "testConnectionSshOk": "SSH 認証に成功しました。",

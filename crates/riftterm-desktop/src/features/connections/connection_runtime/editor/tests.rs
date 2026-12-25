@@ -1,3 +1,4 @@
+use gpui::{Entity, IntoElement, Render, div};
 use riftterm_core::{Group, SavedConnection, test_support::TestTempDir};
 use riftterm_store::ConnectionStore;
 use serde_json::json;
@@ -1207,82 +1208,103 @@ fn et_editor_save_preserves_credentials_settings_and_unknown_extensions() {
     ));
 }
 
-#[test]
-fn browser_connection_stores_a_normalized_address_and_its_open_mode() {
-    let root = TestTempDir::new("riftterm-browser-round-trip");
-    let store = ConnectionStore::open(&root).unwrap();
-    // A stored connection can carry a value written by any build, so the editor
-    // reads the raw string and only normalizes what it writes back.
-    let original: SavedConnection = serde_json::from_value(json!({
-        "id":"web", "name":"ESXi", "type":"browser",
-        "url":"https://esxi.lan:8443/ui", "open_mode":"external"
-    }))
-    .unwrap();
-    store.save_connection(&original).unwrap();
-    let mut editor =
-        connection_editor_from_saved(store.get_connection("web").unwrap().unwrap(), false);
-    assert_eq!(editor.browser_url, "https://esxi.lan:8443/ui");
-    assert_eq!(editor.browser_open_mode, "external");
-
-    // A bare host is what a user actually types; the scheme is added on save and
-    // the path after it survives untouched.
-    editor.browser_url = "esxi.lan/ui".into();
-    editor.browser_open_mode = riftterm_core::browser::BrowserOpenMode::STORED_EMBEDDED.into();
-    let saved = build_saved_connection_from_editor(&editor).unwrap();
-    let stored_url = saved.config.browser_url().unwrap().to_string();
-    assert_eq!(stored_url, "https://esxi.lan/ui");
-    save_editor_connection(&store, saved, None, Some(ConnectionPasswordEdit::Keep)).unwrap();
-
-    let reopened =
-        connection_editor_from_saved(store.get_connection("web").unwrap().unwrap(), false);
-    assert_eq!(reopened.browser_url, "https://esxi.lan/ui");
-    assert_eq!(reopened.browser_open_mode, "embedded");
+struct NoticeHost {
+    app: Entity<crate::features::RiftTermApp>,
 }
 
-#[test]
-fn browser_network_settings_survive_edit_save_reload() {
-    let root = TestTempDir::new("riftterm-browser-network");
-    let store = ConnectionStore::open(&root).unwrap();
-    // A browser connection shares the same network block as the other
-    // connection types, so an imported or synced proxy reference must not be
-    // dropped when the connection is edited.
-    let original: SavedConnection = serde_json::from_value(json!({
-        "id":"web", "name":"BMC", "type":"browser",
-        "url":"https://bmc.internal",
-        "network":{"proxy_id":"proxy", "proxy_jump_id":"jump", "host_key_alias":"retained-alias"}
-    }))
-    .unwrap();
-    store.save_connection(&original).unwrap();
-    let editor = connection_editor_from_saved(store.get_connection("web").unwrap().unwrap(), false);
-    assert_eq!(editor.proxy_id.as_deref(), Some("proxy"));
-    let built = build_saved_connection_from_editor(&editor).unwrap();
-    assert_eq!(built.network, original.network);
-    save_editor_connection(&store, built, None, Some(ConnectionPasswordEdit::Keep)).unwrap();
-    let reloaded = store.get_connection("web").unwrap().unwrap();
-    assert_eq!(reloaded.network, original.network);
-}
-
-#[test]
-fn browser_connection_rejects_an_address_it_could_not_open() {
-    let editor_source: SavedConnection = serde_json::from_value(json!({
-        "id":"web", "name":"Web", "type":"browser", "url":"https://example.com"
-    }))
-    .unwrap();
-    for (candidate, reason) in [
-        ("", "URL is empty"),
-        ("javascript:alert(1)", "scheme `javascript` is not allowed"),
-        ("https://user:pass@example.com", "url embeds credentials"),
-    ] {
-        let mut editor = connection_editor_from_saved(editor_source.clone(), false);
-        editor.browser_url = candidate.into();
-        match build_saved_connection_from_editor(&editor) {
-            Err(crate::features::connections::connection_runtime::helpers::ConnectionEditorValidationError::BrowserUrl(message)) => {
-                assert!(
-                    message.to_lowercase().contains(&reason.to_lowercase()),
-                    "{candidate:?} produced {message:?}"
-                );
-            }
-            other => panic!("{candidate:?} was accepted: {other:?}"),
-        }
+impl Render for NoticeHost {
+    fn render(
+        &mut self,
+        _window: &mut gpui::Window,
+        cx: &mut gpui::Context<Self>,
+    ) -> impl IntoElement {
+        let _ = self.app.read(cx).shell.main_window();
+        div()
     }
+}
+
+#[test]
+fn opening_a_removed_connection_type_shows_the_notice_instead_of_the_editor() {
+    riftterm_i18n::preload().expect("catalog");
+    use crate::features::test_support::app_with_visible_local_session;
+    use crate::test_support::{TestAppCleanup, TestConfigDir};
+    use gpui::TestAppContext;
+
+    let config_dir = TestConfigDir::new("riftterm-removed-type-editor");
+    let mut cx = TestAppContext::single();
+    let _cleanup = TestAppCleanup::new(&cx);
+    let app = app_with_visible_local_session(&mut cx, config_dir.path(), "local");
+    app.update(&mut cx, |app, cx| app.sync_component_theme(cx));
+    let host_app = app.clone();
+    let (_, cx) = cx.add_window_view(move |_, _| NoticeHost { app: host_app });
+    cx.update(|window, cx| {
+        app.update(cx, |app, cx| {
+            let saved: SavedConnection = serde_json::from_value(json!({
+                "id": "browser-1",
+                "name": "Browser console",
+                "type": "browser",
+                "url": "https://console.example.test"
+            }))
+            .unwrap();
+            app.connection_state.replace_loaded(vec![saved], Vec::new());
+            app.open_connection_editor(Some("browser-1".into()), None, false, window, cx);
+        });
+    });
+    cx.run_until_parked();
+    let (editor_open, status) = app.read_with(cx, |app, _| {
+        (
+            app.connection_state.active_editor_draft().is_some(),
+            app.shell.status().to_string(),
+        )
+    });
+    assert!(
+        !editor_open,
+        "a removed connection type must not open the editor"
+    );
+    assert_eq!(
+        status,
+        rust_i18n::t!("dialog.connectionTypeNoLongerSupported").to_string()
+    );
+}
+
+#[test]
+fn prefilled_editor_for_a_removed_kind_shows_the_notice_instead_of_opening() {
+    riftterm_i18n::preload().expect("catalog");
+    use crate::features::test_support::app_with_visible_local_session;
+    use crate::models::{ConnectionEditorSeed, ConnectionKindTab};
+    use crate::test_support::{TestAppCleanup, TestConfigDir};
+    use gpui::TestAppContext;
+
+    let config_dir = TestConfigDir::new("riftterm-removed-type-prefilled");
+    let mut cx = TestAppContext::single();
+    let _cleanup = TestAppCleanup::new(&cx);
+    let app = app_with_visible_local_session(&mut cx, config_dir.path(), "local");
+    app.update(&mut cx, |app, cx| app.sync_component_theme(cx));
+    app.update(&mut cx, |app, cx| {
+        // Host scan "create connection" cells seed the editor with the
+        // scanned endpoint's kind; a removed kind must not open it.
+        let seed = ConnectionEditorSeed {
+            kind: ConnectionKindTab::Browser,
+            host: None,
+            url: Some("https://console.example.test".into()),
+            port: None,
+            name: Some("Scanned console".into()),
+        };
+        app.open_connection_editor_prefilled(seed, cx);
+    });
+    cx.run_until_parked();
+    let (editor_open, status) = app.read_with(&cx, |app, _| {
+        (
+            app.connection_state.active_editor_draft().is_some(),
+            app.shell.status().to_string(),
+        )
+    });
+    assert!(
+        !editor_open,
+        "a removed connection kind must not open the prefilled editor"
+    );
+    assert_eq!(
+        status,
+        rust_i18n::t!("dialog.connectionTypeNoLongerSupported").to_string()
+    );
 }

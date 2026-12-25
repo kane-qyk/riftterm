@@ -1,5 +1,4 @@
 mod android;
-mod browser;
 mod credentials;
 mod defaults;
 mod ftp;

@@ -458,9 +458,6 @@ impl RiftTermApp {
                 cx,
             ),
             "settings.terminal.local-shell-preset" => self.select_default_local_shell(value, cx),
-            "settings.terminal.x11-mode" => {
-                self.set_x11_mode(riftterm_core::x11::X11Mode::parse(value), cx)
-            }
             "settings.terminal.keep-alive-mode" => match value {
                 "strict" => self.set_terminal_keep_alive_mode("strict", cx),
                 "disabled" => self.set_terminal_keep_alive_mode("disabled", cx),
@@ -767,9 +764,6 @@ impl RiftTermApp {
                         ConnectionEditorSelect::FtpSecurityMode
                     }
                     "connection-editor-ftp-tls-version" => ConnectionEditorSelect::FtpTlsVersion,
-                    "connection-editor-browser-open-mode" => {
-                        ConnectionEditorSelect::BrowserOpenMode
-                    }
                     _ => return,
                 };
                 if select == ConnectionEditorSelect::Group

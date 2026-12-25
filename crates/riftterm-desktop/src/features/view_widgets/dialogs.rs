@@ -129,33 +129,6 @@ impl RiftTermApp {
             .into()
     }
 
-    pub(in crate::features) fn open_x11_install_dialog(
-        &mut self,
-        message: String,
-        on_choice: impl Fn(riftterm_core::x11::X11PreparationChoice) + 'static,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> RiftDialogHandle {
-        use riftterm_core::x11::X11PreparationChoice;
-        let on_choice = Rc::new(on_choice);
-        let on_cancel = on_choice.clone();
-        self.open_tracked_form_dialog(
-            (
-                t!("x11.installTitle").to_string(),
-                460.,
-                t!("x11.installAction").to_string(),
-                move |_, _, _| div().child(message.clone()).into_any_element(),
-                move |_, _, _| {
-                    on_choice(X11PreparationChoice::Install);
-                    true
-                },
-                move |_, _| on_cancel(X11PreparationChoice::Cancel),
-            ),
-            window,
-            cx,
-        )
-    }
-
     pub(in crate::features) fn open_content_dialog(
         &mut self,
         title: String,

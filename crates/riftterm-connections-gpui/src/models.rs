@@ -19,7 +19,7 @@ impl ConnectionKindTab {
     pub fn is_ssh_backed(self) -> bool {
         matches!(self, Self::Ssh | Self::Mosh | Self::Et)
     }
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 11] = [
         Self::Ssh,
         Self::Mosh,
         Self::Et,
@@ -31,7 +31,6 @@ impl ConnectionKindTab {
         Self::Spice,
         Self::Adb,
         Self::Ftp,
-        Self::Browser,
     ];
 
     pub const fn persistence_id(self) -> &'static str {
@@ -80,13 +79,6 @@ impl ConnectionKindTab {
                     .find(|kind| kind.persistence_id() == id)
             })
             .filter(|kind| {
-                // Default session settings are per-protocol parameters other
-                // connections inherit. A browser connection has none, and its
-                // single tab is the connection itself, so it is not offered
-                // there.
-                if defaults_mode && *kind == Self::Browser {
-                    return false;
-                }
                 defaults_mode || visible.contains(&kind.persistence_id()) || retained.contains(kind)
             })
             .collect()
@@ -190,10 +182,7 @@ mod connection_type_layout_tests {
                 ConnectionKindTab::Mosh,
                 ConnectionKindTab::Et,
                 ConnectionKindTab::Rdp,
-                ConnectionKindTab::Spice,
-                // Not named by the stored layout, so it keeps the catalog order
-                // and lands last.
-                ConnectionKindTab::Browser
+                ConnectionKindTab::Spice
             ]
         );
         assert_eq!(
@@ -210,15 +199,12 @@ mod connection_type_layout_tests {
                 ConnectionKindTab::Mosh,
                 ConnectionKindTab::Et,
                 ConnectionKindTab::Rdp,
-                ConnectionKindTab::Spice,
-                ConnectionKindTab::Browser
+                ConnectionKindTab::Spice
             ]
         );
         let defaults = ConnectionKindTab::editor_types(&layout, true, &[]);
-        // Every protocol but Browser offers reusable defaults; a browser
-        // connection has nothing to share.
-        assert_eq!(defaults.len(), ConnectionKindTab::ALL.len() - 1);
-        assert!(!defaults.contains(&ConnectionKindTab::Browser));
+        // Every protocol in the catalog offers reusable defaults.
+        assert_eq!(defaults.len(), ConnectionKindTab::ALL.len());
         assert_eq!(defaults[0], ConnectionKindTab::Ftp);
     }
 

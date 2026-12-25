@@ -95,17 +95,6 @@ impl RiftTermApp {
     ) {
         if let Some(key) = self.active_workspace_tab() {
             match crate::models::WorkspaceTabId::from_layout_key(&key) {
-                // The page owns the keyboard inside its own child window, so
-                // returning to it means asking the host to take the platform
-                // focus back; a terminal needs nothing beyond the GPUI focus the
-                // caller installs. A tab without a live helper keeps the old
-                // fallthrough, so its own chrome can still be typed into.
-                crate::models::WorkspaceTabId::Browser(id) => {
-                    if self.request_browser_focus(&id) {
-                        self.request_browser_surface_sync(window, true, cx);
-                        return;
-                    }
-                }
                 crate::models::WorkspaceTabId::Editor(id) => {
                     if let Some(view) = self.transfer.workspace_editor_view(&id) {
                         view.update(cx, |view, cx| view.focus(window, cx));
@@ -267,15 +256,6 @@ impl RiftTermApp {
                             .map(|(_, _, title)| title)
                             .unwrap_or_else(|| t!("panel.notes").to_string()),
                         subtitle: t!("panel.notes").to_string(),
-                        endpoint: None,
-                    });
-                }
-                crate::models::WorkspaceTabId::Browser(id) => {
-                    session_items.push(QuickSwitchItem::Session {
-                        active: active_tab.as_deref() == Some(&key),
-                        id: key,
-                        title: self.browser_tab_title(&id),
-                        subtitle: t!("browser.openExternal").to_string(),
                         endpoint: None,
                     });
                 }

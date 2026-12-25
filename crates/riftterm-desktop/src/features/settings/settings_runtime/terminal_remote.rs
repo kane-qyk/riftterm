@@ -53,46 +53,6 @@ impl RiftTermApp {
         .detach();
     }
 
-    pub(in crate::features) fn set_x11_mode(
-        &mut self,
-        mode: riftterm_core::x11::X11Mode,
-        cx: &mut Context<Self>,
-    ) {
-        self.settings.set_x11_mode(mode);
-        self.save_terminal_settings(cx);
-        cx.notify();
-    }
-    pub(in crate::features) fn toggle_x11_clipboard(&mut self, cx: &mut Context<Self>) {
-        self.settings.toggle_x11_clipboard();
-        self.save_terminal_settings(cx);
-        if let Some(controller) = self
-            .desktop_controller
-            .as_ref()
-            .and_then(|controller| controller.upgrade())
-        {
-            let service = controller.read(cx).x11_service();
-            if service.manager.is_running() {
-                self.notify_operation_at(
-                    self.shell.main_window().map(Into::into),
-                    "x11-clipboard-next-start",
-                    riftterm_ui::notification::RiftNotificationKind::Warning,
-                    rust_i18n::t!("x11.clipboardNextStart").to_string(),
-                    cx,
-                );
-            }
-        }
-        cx.notify();
-    }
-    /// Apply an edit from the X11 display box.
-    pub(in crate::features) fn apply_terminal_x11_display(
-        &mut self,
-        text: String,
-        cx: &mut Context<Self>,
-    ) {
-        self.settings.set_terminal_x11_display(text);
-        cx.notify();
-    }
-
     pub(in crate::features) fn toggle_terminal_bell(&mut self, cx: &mut Context<Self>) {
         self.settings.toggle_terminal_bell();
         self.save_terminal_settings(cx);

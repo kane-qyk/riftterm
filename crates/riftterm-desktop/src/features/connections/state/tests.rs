@@ -32,11 +32,11 @@ use crate::features::{
     connections::ConnectionDropTarget, connections::ConnectionEditorToggle,
 };
 use crate::models::{
-    ConnectionEditorCredentialOverlay, ConnectionEditorField, ConnectionEditorForwardingTab,
-    ConnectionEditorPasswordSource, ConnectionEditorSelect, ConnectionEditorSshAlgorithmTab,
-    ConnectionEditorState, ConnectionGroupEditorMode, ConnectionGroupEditorState,
-    ConnectionKindTab, ConnectionSortMode, NetworkGroupEditorState, NetworkProxyEditorField,
-    NetworkProxyEditorState, NetworkTab, NetworkTunnelEditorField, NetworkTunnelEditorState,
+    ConnectionEditorCredentialOverlay, ConnectionEditorField, ConnectionEditorPasswordSource,
+    ConnectionEditorSelect, ConnectionEditorSshAlgorithmTab, ConnectionEditorState,
+    ConnectionGroupEditorMode, ConnectionGroupEditorState, ConnectionKindTab, ConnectionSortMode,
+    NetworkGroupEditorState, NetworkProxyEditorField, NetworkProxyEditorState, NetworkTab,
+    NetworkTunnelEditorField, NetworkTunnelEditorState,
 };
 use gpui::{AppContext as _, TestAppContext};
 use riftterm_core::{
@@ -2542,9 +2542,6 @@ fn connection_editor_state_with_secret_draft() -> ConnectionEditorState {
         pending_group_parent_id: None,
         host: "example.test".to_string(),
         port: "22".to_string(),
-        browser_url: String::new(),
-        browser_open_mode: "auto".to_string(),
-        browser_allow_invalid_certificates: false,
         username: "root".to_string(),
         domain: String::new(),
         auth_mode: "password".to_string(),
@@ -2651,8 +2648,6 @@ fn connection_editor_state_with_secret_draft() -> ConnectionEditorState {
         post_login_command: String::new(),
         post_login_delay_ms: "1000".to_string(),
         recording: None,
-
-        forwarding_tab: ConnectionEditorForwardingTab::Agent,
 
         connect_after_save: false,
         section: crate::models::ConnectionEditorSection::Basic,
@@ -3088,13 +3083,12 @@ fn locking_connection_editor_clears_plaintext_but_keeps_the_existing_ciphertext_
 
 #[test]
 fn connection_editor_navigation_preserves_every_draft_field_and_rejects_unavailable_sections() {
-    use crate::models::{ConnectionEditorForwardingTab, ConnectionEditorSection};
+    use crate::models::ConnectionEditorSection;
     let mut editor = connection_editor_state_with_secret_draft();
     editor.error = Some("retained validation".into());
     editor
         .field_errors
         .insert(ConnectionEditorField::Host, "host error".into());
-    editor.forwarding_tab = ConnectionEditorForwardingTab::X11;
     for section in ConnectionEditorSection::for_kind(editor.kind, editor.defaults_mode) {
         let mut expected = editor.clone();
         expected.section = *section;

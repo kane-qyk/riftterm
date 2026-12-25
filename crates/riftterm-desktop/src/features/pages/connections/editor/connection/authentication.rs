@@ -22,19 +22,6 @@ pub(super) fn login_identity(
     login_identity_rows(section, true, cx)
 }
 
-/// The username field and its account-following hints, without the saved-account
-/// picker.
-///
-/// A browser connection draws that picker next to the password instead, because
-/// its identity and its secret are chosen together; drawing it here too is what
-/// put two identical "账户" dropdowns in one form.
-pub(super) fn login_identity_without_account(
-    section: ConnectionEditorSectionContext<'_>,
-    cx: &mut Context<RiftTermApp>,
-) -> Div {
-    login_identity_rows(section, false, cx)
-}
-
 fn login_identity_rows(
     section: ConnectionEditorSectionContext<'_>,
     show_account: bool,
@@ -209,10 +196,6 @@ fn account_password_prompt(fields: &ConnectionEditorFields, has_password: bool) 
 }
 
 /// The saved-password picker and its manage button, on their own.
-///
-/// Shared by the forms that draw the picker next to the password field and by
-/// the browser form, which draws it above the username and must not draw it a
-/// second time below.
 pub(super) fn saved_password_account(
     section: ConnectionEditorSectionContext<'_>,
     cx: &mut Context<RiftTermApp>,
@@ -379,15 +362,6 @@ pub(super) fn password_authentication(
     cx: &mut Context<RiftTermApp>,
 ) -> Div {
     password_authentication_with_none_label(section, None, cx)
-}
-
-/// Authentication mode and password for a form that already drew the account
-/// picker itself, so the password block does not draw a second one.
-pub(super) fn password_authentication_after_account(
-    section: ConnectionEditorSectionContext<'_>,
-    cx: &mut Context<RiftTermApp>,
-) -> Div {
-    password_authentication_rows(section, None, false, cx)
 }
 
 pub(super) fn password_authentication_with_none_label(

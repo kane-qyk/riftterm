@@ -969,53 +969,6 @@ impl RiftTermApp {
         }
     }
 
-    /// Puts the keyboard back in the application on any press it receives.
-    ///
-    /// A native child window - a page, an RDP or VNC surface - keeps the
-    /// platform keyboard focus even when the press lands on the application's
-    /// own pixels: no window system moves focus off a focused child because its
-    /// parent was clicked. The pane the user just clicked then receives nothing
-    /// and every keystroke keeps landing in the page's own input box.
-    ///
-    /// The listener has to be registered while an element paints, and GPUI only
-    /// delivers a press to it when the press was the application's own: one a
-    /// native child received is dispatched with `native_child_dispatch` and
-    /// skipped here, so a page being clicked in cannot lose the keyboard to it.
-    fn keyboard_press_probe(cx: &mut Context<Self>) -> impl IntoElement {
-        let app = cx.weak_entity();
-        canvas(
-            |_, _, _| {},
-            move |_, _, window, _| {
-                let app = app.clone();
-                window.on_mouse_event(move |_: &MouseDownEvent, phase, window, cx| {
-                    if !phase.bubble() {
-                        return;
-                    }
-                    let _ = app.update(cx, |this, cx| {
-                        this.reclaim_keyboard_from_native_children(window, cx);
-                    });
-                });
-            },
-        )
-        .absolute()
-        .inset_0()
-    }
-
-    fn reclaim_keyboard_from_native_children(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let focused = self.active_workspace_tab();
-        // The page the press belongs to is the one whose pane is focused; every
-        // other page has to hand the keyboard back.
-        let released = self.browser.release_keyboards_except(focused.as_deref());
-        crate::features::browser::focus_browser_chrome(window);
-        if released {
-            cx.notify();
-        }
-    }
-
     fn dismiss_workspace_menus_on_left_press(
         &mut self,
         window: &mut Window,
@@ -1090,7 +1043,6 @@ impl RiftTermApp {
         self.schedule_mcp_approval_dialog(window, cx);
 
         content
-            .child(Self::keyboard_press_probe(cx))
             .when(overlay.tab_actions_open, |this| {
                 this.child(regional_overlay_layer(
                     "tab-actions-input-layer",
@@ -1582,7 +1534,6 @@ impl Render for RiftTermApp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         riftterm_ui::sizing::publish_window_metrics(window, self.effective_ui_metrics(), cx);
         self.reconcile_spice_pointer(window, cx);
-        self.schedule_browser_surface_sync(window, cx);
         self.sync_android_visibility(window, cx);
         for texture in self.android.retired_textures.drain(..) {
             texture.remove(window);
