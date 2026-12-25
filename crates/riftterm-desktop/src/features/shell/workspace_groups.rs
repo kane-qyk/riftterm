@@ -97,7 +97,6 @@ impl RiftTermApp {
         cx: &mut Context<Self>,
     ) {
         match crate::models::WorkspaceTabId::from_layout_key(session) {
-            crate::models::WorkspaceTabId::Browser(_) => return,
             crate::models::WorkspaceTabId::Editor(id) => {
                 if let Some(view) = self.transfer.workspace_editor_view(&id) {
                     view.update(cx, |view, cx| view.focus(window, cx));

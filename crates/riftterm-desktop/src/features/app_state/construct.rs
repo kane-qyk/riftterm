@@ -4,7 +4,6 @@ use crate::features::ai::{
     AiFeatureFocus, AiFeatureInit, AiFeatureState, AiPanel, ai_active_profile_drafts,
 };
 use crate::features::assets::StartWorkspaceFeatureState;
-use crate::features::browser::BrowserFeature;
 use crate::features::commands::{
     CommandFeatureInit, CommandFeatureState, QuickCommandFeatureFocus,
     quick_command_sort_mode_from_setting, quick_command_view_mode_from_setting,
@@ -466,7 +465,6 @@ impl RiftTermApp {
             host_tool_panels,
             networktools,
             remote_desktop: RemoteDesktopFeatureState::new(cx.focus_handle()),
-            browser: BrowserFeature::default(),
             android: crate::features::android::AndroidFeatureState::new(android_devices),
             ftp: crate::features::ftp::FtpFeatureState::default(),
             translation: TranslationFeatureState::new(translation_settings),

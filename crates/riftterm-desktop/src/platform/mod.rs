@@ -1,5 +1,4 @@
 pub(crate) mod app_icon;
-pub(crate) mod external;
 pub(crate) mod mstsc;
 
 #[cfg(target_os = "linux")]

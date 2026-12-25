@@ -1,5 +1,4 @@
 use super::android;
-use super::browser;
 use super::ftp;
 use super::remote_desktop;
 use super::ssh;
@@ -76,13 +75,6 @@ pub(in crate::features::connections::connection_runtime) fn connection_editor_fr
         ConnectionEditorPasswordSource::Ask
     };
     let icon_auto_detect = connection.icon_auto_detect_enabled();
-    let (browser_url, browser_open_mode) = match &connection.config {
-        ConnectionType::Browser { url, open_mode, .. } => (url.clone(), open_mode.clone()),
-        _ => (
-            String::new(),
-            riftterm_core::browser::BrowserOpenMode::STORED_AUTO.to_string(),
-        ),
-    };
     let mut editor = ConnectionEditorState {
         et: Default::default(),
         mosh: Default::default(),
@@ -105,10 +97,6 @@ pub(in crate::features::connections::connection_runtime) fn connection_editor_fr
         pending_group_parent_id: None,
         host: String::new(),
         port: String::new(),
-        browser_url,
-        browser_open_mode,
-        // Restored from the connection below, when there is one.
-        browser_allow_invalid_certificates: false,
         username: "root".to_string(),
         domain: String::new(),
         auth_mode: auth.mode.clone(),
@@ -270,7 +258,9 @@ pub(in crate::features::connections::connection_runtime) fn connection_editor_fr
         | ConnectionType::Vnc { .. }) => remote_desktop::restore(&mut editor, config),
         config @ ConnectionType::Adb { .. } => android::restore(&mut editor, config),
         config @ ConnectionType::Ftp { .. } => ftp::restore(&mut editor, config),
-        config @ ConnectionType::Browser { .. } => browser::restore(&mut editor, config),
+        // Saved browser connections carry no editable fields anymore; the
+        // unsupported notice keeps this draft off the editor surface.
+        ConnectionType::Browser { .. } => {}
     }
     editor.normalize_rdp_backend_settings();
     editor

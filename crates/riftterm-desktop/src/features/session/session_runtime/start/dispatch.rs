@@ -248,12 +248,6 @@ impl RiftTermApp {
             self.start_mstsc_connection(connection, launcher, cx);
             return true;
         }
-        // Same for a browser connection: the page opens in another application,
-        // so there is no tab to place and no pending entry to show.
-        if matches!(connection.config, ConnectionType::Browser { .. }) {
-            self.open_browser_connection(&connection, &options, cx);
-            return true;
-        }
         self.continue_saved_connection_start_in_app(connection, options, cx);
         true
     }

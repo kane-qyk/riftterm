@@ -45,7 +45,6 @@ impl RiftTermApp {
                 .map(|key| crate::models::WorkspaceTabId::Plugin(key).layout_key()),
         );
         live_ids.extend(self.notes.workspace_keys());
-        live_ids.extend(self.browser.tab_keys());
         let preferred = self.current_terminal_group();
         let active = self.active_workspace_tab();
         self.shell
@@ -89,7 +88,6 @@ impl RiftTermApp {
                 .map(|key| crate::models::WorkspaceTabId::Plugin(key).layout_key()),
         );
         tab_ids.extend(self.notes.workspace_keys());
-        tab_ids.extend(self.browser.tab_keys());
         let active = self.active_workspace_tab();
         self.shell.ensure_terminal_windows_root(tab_ids, active);
     }

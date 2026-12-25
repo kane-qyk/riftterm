@@ -1,4 +1,3 @@
-mod browser_open;
 mod catalog;
 mod connection_import_runtime;
 mod connection_runtime;

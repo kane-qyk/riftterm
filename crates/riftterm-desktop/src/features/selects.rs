@@ -767,9 +767,6 @@ impl RiftTermApp {
                         ConnectionEditorSelect::FtpSecurityMode
                     }
                     "connection-editor-ftp-tls-version" => ConnectionEditorSelect::FtpTlsVersion,
-                    "connection-editor-browser-open-mode" => {
-                        ConnectionEditorSelect::BrowserOpenMode
-                    }
                     _ => return,
                 };
                 if select == ConnectionEditorSelect::Group

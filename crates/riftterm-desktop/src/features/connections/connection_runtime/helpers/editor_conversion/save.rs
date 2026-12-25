@@ -2,7 +2,6 @@ use super::super::text::non_empty_optional;
 use super::super::validation::ConnectionEditorValidationError;
 use super::android;
 use super::auth;
-use super::browser;
 use super::ftp;
 use super::remote_desktop;
 use super::ssh;
@@ -117,7 +116,9 @@ pub(in crate::features::connections::connection_runtime) fn build_saved_connecti
         }
         ConnectionKindTab::Adb => android::build(editor)?,
         ConnectionKindTab::Ftp => ftp::build(editor)?,
-        ConnectionKindTab::Browser => browser::build(editor)?,
+        // Saved browser connections are no longer editable. The unsupported
+        // notice keeps their editor unreachable; this arm asserts that.
+        ConnectionKindTab::Browser => unreachable!("browser connections are no longer supported"),
     };
 
     ssh::validate(editor)?;
@@ -164,7 +165,6 @@ pub(in crate::features::connections::connection_runtime) fn build_saved_connecti
         | ConnectionKindTab::Rdp
         | ConnectionKindTab::Vnc
         | ConnectionKindTab::Spice
-        | ConnectionKindTab::Browser
         | ConnectionKindTab::Ftp => {
             let proxy_id = editor
                 .proxy_id

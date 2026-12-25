@@ -13,8 +13,6 @@ pub(in crate::features::connections::connection_runtime) enum ConnectionEditorVa
     MoshInvalid(&'static str),
     SpiceInvalid(&'static str),
     AndroidSettings(riftterm_core::models::android::AndroidScreenValidationError),
-    /// A browser start address that is empty or uses a disallowed scheme.
-    BrowserUrl(String),
     AndroidDeviceRequired,
     AndroidUnsupported,
     AndroidHostInvalid,

@@ -61,6 +61,4 @@ mod serial_prompt_tests;
 #[cfg(test)]
 mod serial_reconnect_tests;
 
-pub(in crate::features) use start::{
-    SshSessionConfigBuildContext, load_proxy_jump_config_with_context,
-};
+pub(in crate::features) use start::SshSessionConfigBuildContext;

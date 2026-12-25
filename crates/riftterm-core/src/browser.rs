@@ -1,9 +1,11 @@
 //! Pure browser-connection policy: URL normalization and open-mode resolution.
 //!
-//! Nothing here starts a webview, spawns a process or calls a platform API. The
-//! editor, the open path and the import path all call these functions, so a URL
-//! the editor accepts can never be rejected at open time for a different reason,
-//! and the decision "embedded or system browser" is testable on every platform.
+//! Compatibility note: the embedded browser feature has been removed. This
+//! module remains as a frozen data contract: persisted `ConnectionType::Browser`
+//! documents still carry URLs and `open_mode` strings, so URL normalization,
+//! host extraction and open-mode resolution stay available for loading and
+//! converting saved connections. Nothing here starts a webview, spawns a
+//! process or calls a platform API.
 
 /// Upper bound for a stored start URL. Longer values are almost always a pasted
 /// document rather than an address, and some platforms truncate them silently.

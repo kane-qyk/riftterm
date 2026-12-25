@@ -226,23 +226,16 @@ impl RiftTermApp {
     /// waits out a backoff, and the clipboard and metrics report on intervals.
     /// All of that is genuinely time-based, so it stays a poll rather than
     /// becoming event-driven.
-    ///
-    /// An embedded browser needs the same tick — its helper is spawned from a
-    /// layout pass and its viewport is corrected there — so the clock belongs to
-    /// whichever feature still has a native surface. Gating it on RDP sessions
-    /// alone left a browser-only window with no tick at all: the tab appeared,
-    /// and nothing ever started the webview behind it.
     pub(in crate::features) fn presentation_clock_needed(&self) -> bool {
-        self.remote_desktop.has_sessions() || !self.browser.is_empty()
+        self.remote_desktop.has_sessions()
     }
 
     /// Arms the frame clock if a feature needs it and it is not running.
     ///
-    /// Armed from the remote-desktop event drain and from opening a browser tab.
+    /// Armed from the remote-desktop event drain.
     /// A reconnect is scheduled by an event handler and a connecting session
     /// always reports a state change, so an event is a reliable point to start
-    /// from; a browser tab has no such event, which is why its open path calls
-    /// this directly.
+    /// from.
     pub(in crate::features) fn ensure_presentation_clock(&mut self, cx: &mut Context<Self>) {
         if self.remote_desktop.periodic_clock_is_armed() || !self.presentation_clock_needed() {
             return;
@@ -381,27 +374,10 @@ impl RiftTermApp {
                 window.has_active_rift_dialog(cx) || riftterm_ui::rift_popup_is_active(window, cx);
             let overlay = self.native_rdp_overlay_state(dialog_open, cx);
             let visible_tab_roots = self.native_rdp_visible_tab_roots();
-            let mut dirty =
-                self.drive_native_rdp_sessions(window, &visible_tab_roots, overlay.obscured, cx);
-            dirty |= self.drive_browser_tabs(window, overlay.obscured, cx);
-            dirty
+            self.drive_native_rdp_sessions(window, &visible_tab_roots, overlay.obscured, cx)
         };
         #[cfg(not(windows))]
         let mut dirty = false;
-        // Browser tabs drive on every platform that can host a webview. The RDP
-        // overlay above is Windows-only, so everyone else asks the shared root
-        // state: a dialog, a popup, or an overlay that blocks workspace focus
-        // (quick switch, screen lock, the quit confirmation) covers the page,
-        // and a native child window cannot be painted over, so it has to go.
-        #[cfg(not(windows))]
-        if riftterm_core::browser::platform_supports_embedded(
-            riftterm_core::browser::host_platform(),
-        ) {
-            let dialog =
-                window.has_active_rift_dialog(cx) || riftterm_ui::rift_popup_is_active(window, cx);
-            let obscured = self.browser_surface_obscured(dialog, cx);
-            dirty |= self.drive_browser_tabs(window, obscured, cx);
-        }
         dirty |= self.drive_deferred_rdp_starts(cx);
         dirty |= self.drive_rdp_resize_debounce();
         self.drive_spice_resize();

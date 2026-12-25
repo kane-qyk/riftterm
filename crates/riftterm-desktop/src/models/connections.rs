@@ -95,7 +95,6 @@ pub(crate) enum ConnectionEditorSelect {
     Parity,
     StopBits,
     FlowControl,
-    BrowserOpenMode,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -146,9 +145,6 @@ pub(crate) enum ConnectionEditorField {
     NewGroupName,
     Description,
     Host,
-    /// Start address of a browser connection. Kept apart from `Host` so a URL
-    /// never lands in a field the transport layer reads as a hostname.
-    BrowserUrl,
     Port,
     Username,
     AgentEnvironmentVariable,
@@ -220,7 +216,6 @@ impl ConnectionEditorField {
             | Self::NewGroupName
             | Self::Description
             | Self::Host
-            | Self::BrowserUrl
             | Self::Port
             | Self::Username
             | Self::Domain
@@ -371,14 +366,6 @@ pub(crate) struct ConnectionEditorState {
     pub(crate) pending_group_parent_id: Option<String>,
     pub(crate) host: String,
     pub(crate) port: String,
-    /// Start address of a browser connection, kept unnormalized while editing so
-    /// the user's own spelling survives until save.
-    pub(crate) browser_url: String,
-    /// `auto` | `embedded` | `external`; stored verbatim.
-    pub(crate) browser_open_mode: String,
-    /// Whether this page may load over a certificate the platform rejects, as
-    /// appliance consoles with self-signed certificates require.
-    pub(crate) browser_allow_invalid_certificates: bool,
     pub(crate) username: String,
     pub(crate) domain: String,
     pub(crate) auth_mode: String,

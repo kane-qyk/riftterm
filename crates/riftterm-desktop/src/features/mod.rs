@@ -3,7 +3,6 @@ mod ai;
 mod android;
 mod app_state;
 mod assets;
-mod browser;
 mod capability_runtime;
 mod commands;
 mod connections;

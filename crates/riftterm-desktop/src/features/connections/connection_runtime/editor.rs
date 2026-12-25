@@ -119,9 +119,6 @@ impl RiftTermApp {
                 t!("android.errors.directoryInvalid").into()
             }
             ConnectionEditorValidationError::HostRequired => t!("dialog.hostRequired").into(),
-            // The core error already reads as a user-facing sentence such as
-            // "scheme `javascript` is not allowed; only http and https ...".
-            ConnectionEditorValidationError::BrowserUrl(reason) => reason.clone(),
             ConnectionEditorValidationError::SpiceInvalid(reason) => {
                 let key = format!("spice.validation.{reason}");
                 t!(&key).to_string()
@@ -274,9 +271,6 @@ impl RiftTermApp {
             icon_auto_detect: true,
             group_id: parent_group_id.filter(|value| !value.trim().is_empty()),
             new_group_name: String::new(),
-            browser_url: String::new(),
-            browser_open_mode: riftterm_core::browser::BrowserOpenMode::STORED_AUTO.to_string(),
-            browser_allow_invalid_certificates: false,
             pending_group_name: None,
             pending_group_parent_id: None,
             host: String::new(),
@@ -537,9 +531,6 @@ impl RiftTermApp {
         editor.kind = seed.kind;
         if let Some(host) = seed.host {
             editor.host = host;
-        }
-        if let Some(url) = seed.url {
-            editor.browser_url = url;
         }
         if let Some(port) = seed.port {
             editor.port = port.to_string();
