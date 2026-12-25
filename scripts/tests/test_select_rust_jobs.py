@@ -48,7 +48,7 @@ class PathSelectionTests(unittest.TestCase):
             ("crates/riftterm-transport/src/ssh/worker.rs", {"run_rust", "run_tmux"}),
             ("crates/riftterm-mosh/src/lib.rs", {"run_rust", "run_tmux"}),
             ("crates/riftterm-et/src/lib.rs", {"run_rust", "run_tmux"}),
-            ("crates/riftterm-x11/src/lib.rs", {"run_rust"}),
+            ("crates/riftterm-ai-client/src/lib.rs", {"run_rust"}),
             ("crates/riftterm-terminal/src/lib.rs", {"run_rust", "run_tmux"}),
             ("crates/riftterm-terminal-runtime/src/lib.rs", {"run_rust"}),
             ("crates/riftterm-core/src/lib.rs", {"run_rust", "run_tmux", "run_plugin_sdk"}),

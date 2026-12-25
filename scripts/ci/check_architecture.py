@@ -98,7 +98,6 @@ def dependency_errors() -> list[str]:
         "riftterm-completion-runtime",
         "riftterm-automation-runtime",
         "riftterm-android",
-        "riftterm-x11",
         "riftterm-mosh", "riftterm-et",
         "riftterm-transport",
         "riftterm-files",
@@ -131,8 +130,6 @@ def dependency_errors() -> list[str]:
         ("riftterm-completion-runtime", set()),
         ("riftterm-automation-runtime", set()),
         ("riftterm-android", set()),
-        ("riftterm-x11", set()),
-        ("riftterm-browser", set()),
         ("riftterm-ai-client", set()),
         ("riftterm-agent-client", set()),
         ("riftterm-mcp-host", set()),
@@ -167,15 +164,15 @@ def dependency_errors() -> list[str]:
                 and package != "riftterm-core"
             )
             wrong_adapter_direction = (
-                crate in {"riftterm-completion-runtime", "riftterm-automation-runtime", "riftterm-android", "riftterm-x11", "riftterm-browser", "riftterm-agent-client", "riftterm-ai-client", "riftterm-cloud-storage", "riftterm-updater", "riftterm-preview", "riftterm-translation-client"}
+                crate in {"riftterm-completion-runtime", "riftterm-automation-runtime", "riftterm-android", "riftterm-agent-client", "riftterm-ai-client", "riftterm-cloud-storage", "riftterm-updater", "riftterm-preview", "riftterm-translation-client"}
                 # nyaterm-native-protocol keeps its pre-rename name; without
                 # listing it explicitly the prefix guard would let non-wire
                 # adapters depend on the helper wire contract unnoticed.
                 and (package.startswith("riftterm-") or package == "nyaterm-native-protocol")
                 and package != "riftterm-core"
-                # Shared Android/X11/Browser wire contracts live in the independent
+                # Shared Android wire contracts live in the independent
                 # helper repository, not in this application's workspace.
-                and not (crate in {"riftterm-android", "riftterm-x11", "riftterm-browser"} and package == "nyaterm-native-protocol")
+                and not (crate == "riftterm-android" and package == "nyaterm-native-protocol")
             )
             wrong_mcp_direction = (
                 crate == "riftterm-mcp-host"

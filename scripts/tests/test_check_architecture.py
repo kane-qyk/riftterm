@@ -20,7 +20,7 @@ class PluginDependencyTests(unittest.TestCase):
                 "riftterm-terminal-gpui", "riftterm-terminal-runtime",
                 "riftterm-i18n", "riftterm-completion-runtime", "riftterm-automation-runtime",
                 "riftterm-files", "riftterm-recording", "riftterm-remote-ops",
-                "riftterm-core", "riftterm-android", "riftterm-x11", "riftterm-browser", "riftterm-mosh", "riftterm-et",
+                "riftterm-core", "riftterm-android", "riftterm-mosh", "riftterm-et",
                 "riftterm-transport", "riftterm-terminal", "riftterm-store", "riftterm-sync",
                 "riftterm-remote-desktop", "riftterm-desktop", "riftterm-plugin-api", "riftterm-plugin-host",
                 "riftterm-mcp-host", "riftterm-agent-client",
@@ -145,7 +145,7 @@ class PluginDependencyTests(unittest.TestCase):
 
     def test_native_adapters_accept_external_wire_contract_but_reject_application_dependencies(self):
         allowed = {"riftterm-core", "nyaterm-native-protocol"}
-        for source in ["riftterm-android", "riftterm-x11", "riftterm-browser"]:
+        for source in ["riftterm-android"]:
             self.check_native_wire_dependencies(source, allowed)
 
         self.assertEqual(self.check_dependencies("", "", {"riftterm-ai-client":

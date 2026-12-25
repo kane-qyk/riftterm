@@ -9,7 +9,6 @@ repository.workspace = true
 [dependencies]
 arboard = { version = "3.7", features = ["wayland-data-control"] }
 semver.workspace = true
-riftterm-x11.workspace = true
 riftterm-remote-monitor-gpui.workspace = true
 riftterm-connections-gpui.workspace = true
 riftterm-file-browser-gpui.workspace = true
@@ -36,7 +35,6 @@ riftterm-core.workspace = true
 riftterm-android.workspace = true
 riftterm-mcp-protocol.workspace = true
 riftterm-mcp-host.workspace = true
-riftterm-browser.workspace = true
 riftterm-otp.workspace = true
 riftterm-preview.workspace = true
 riftterm-translation-client.workspace = true
