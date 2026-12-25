@@ -12,7 +12,7 @@ from typing import Iterable, Mapping
 
 
 ROOT = Path(__file__).resolve().parents[2]
-OUTPUTS = ("run_rust", "run_tmux", "run_plugin_sdk", "run_python", "run_workflows", "run_docs")
+OUTPUTS = ("run_rust", "run_tmux", "run_python", "run_workflows", "run_docs")
 
 # Explicit registration makes a new crate fail closed until its CI impact is reviewed.
 KNOWN_CRATES = frozenset({
@@ -28,22 +28,18 @@ KNOWN_CRATES = frozenset({
     "riftterm-android", "riftterm-desktop", "riftterm-mcp",
     "riftterm-mosh", "riftterm-et",
     "riftterm-files", "riftterm-recording", "riftterm-remote-ops",
-    "riftterm-mcp-host", "riftterm-mcp-protocol", "riftterm-otp", "riftterm-plugin-api",
-    "riftterm-plugin-host", "riftterm-windows-rdp",
+    "riftterm-mcp-host", "riftterm-mcp-protocol", "riftterm-otp",
+    "riftterm-windows-rdp",
     "riftterm-remote-desktop", "riftterm-store", "riftterm-sync", "riftterm-terminal",
     "riftterm-terminal-gpui", "riftterm-terminal-runtime", "riftterm-transport", "riftterm-ui",
 })
 
 # Include transitive local dependencies, not reverse dependencies. The real tmux
-# tests exercise transport; the SDK job also builds the host and tests the store.
-# Manifest-closure tests guard both sets against dependency drift.
+# tests exercise transport. Manifest-closure tests guard the set against
+# dependency drift.
 TMUX_CRATES = frozenset({
     "riftterm-transport", "riftterm-terminal", "riftterm-core", "riftterm-android",
-    "riftterm-plugin-api", "riftterm-mcp-protocol", "riftterm-mosh", "riftterm-et",
-})
-PLUGIN_SDK_CRATES = frozenset({
-    "riftterm-plugin-api", "riftterm-plugin-host", "riftterm-core",
-    "riftterm-store", "riftterm-sync", "riftterm-mcp-protocol",
+    "riftterm-mcp-protocol", "riftterm-mosh", "riftterm-et",
 })
 GLOBAL_CONFIG_NAMES = frozenset({
     "Cargo.toml", "Cargo.lock", "rust-toolchain", "rust-toolchain.toml",
@@ -98,17 +94,11 @@ def select_paths(paths: Iterable[str]) -> Selection:
             jobs = {"run_rust"}
             if parts[1] in TMUX_CRATES:
                 jobs.add("run_tmux")
-            if parts[1] in PLUGIN_SDK_CRATES:
-                jobs.add("run_plugin_sdk")
             if path == "crates/riftterm-app/build.rs" or path.startswith("crates/riftterm-app/resources/"):
                 jobs.add("run_python")
             selection.enable(jobs, f"Workspace crate: {description}")
-        elif path.startswith("examples/plugins/"):
-            selection.enable({"run_plugin_sdk"}, f"Plugin example: {description}")
         elif path.startswith("scripts/"):
             jobs = {"run_python"}
-            if path.startswith("scripts/plugins/"):
-                jobs.add("run_plugin_sdk")
             if path in {"scripts/tests/test_windows_resources.py", "scripts/tests/test_windows_msi.py", "scripts/tests/test_package_diagnostic.py",
                         "scripts/tests/test_prepare_android.py", "scripts/release/prepare_android.py"}:
                 jobs.add("run_rust")
