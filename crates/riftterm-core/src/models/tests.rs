@@ -1738,3 +1738,54 @@ fn quick_command_shortcut_round_trips_and_legacy_data_defaults() {
     .expect("legacy config parses");
     assert_eq!(legacy.commands[0].shortcut, None);
 }
+
+#[test]
+fn removed_connection_type_variants_still_decode_and_round_trip() {
+    // Removal phases keep these variants as frozen serde contracts: records
+    // written by older RiftTerm versions must keep decoding, and the desktop
+    // unsupported-notice intercepts rely on decoding succeeding first.
+    let fixtures = [
+        (
+            "adb",
+            serde_json::json!({"type": "adb", "device": {"kind": "usb", "serial": "SERIAL1"}}),
+        ),
+        (
+            "rdp",
+            serde_json::json!({"type": "rdp", "host": "rdp.example.test"}),
+        ),
+        (
+            "vnc",
+            serde_json::json!({"type": "vnc", "host": "vnc.example.test"}),
+        ),
+        (
+            "spice",
+            serde_json::json!({"type": "spice", "endpoint": {"host": "spice.example.test"}}),
+        ),
+        (
+            "browser",
+            serde_json::json!({"type": "browser", "url": "https://console.example.test"}),
+        ),
+    ];
+    for (expected, input) in fixtures {
+        let decoded: ConnectionType = serde_json::from_value(input).unwrap();
+        // The round trip alone would also pass if every fixture decoded to the
+        // same wrong variant, so pin the decoded variant as well.
+        assert!(
+            matches!(
+                (expected, &decoded),
+                ("adb", ConnectionType::Adb { .. })
+                    | ("rdp", ConnectionType::Rdp { .. })
+                    | ("vnc", ConnectionType::Vnc { .. })
+                    | ("spice", ConnectionType::Spice { .. })
+                    | ("browser", ConnectionType::Browser { .. })
+            ),
+            "{expected} decoded to the wrong variant"
+        );
+        let encoded = serde_json::to_value(&decoded).unwrap();
+        assert_eq!(
+            serde_json::from_value::<ConnectionType>(encoded).unwrap(),
+            decoded,
+            "{expected} round trip"
+        );
+    }
+}

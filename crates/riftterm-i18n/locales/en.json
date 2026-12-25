@@ -1381,6 +1381,7 @@
     "connectionRecording": "Logging & Recording",
     "connectionRecordingDesc": "Override global logging for this saved connection.",
     "connectionSaved": "Connection saved.",
+    "connectionTypeNoLongerSupported": "This connection type is no longer supported.",
     "testConnection": "Test connection",
     "testingConnection": "Testing connection…",
     "testConnectionSshOk": "SSH authentication succeeded.",

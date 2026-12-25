@@ -457,6 +457,14 @@ impl RiftTermApp {
                 cx.notify();
                 return;
             };
+            // The record still decodes, but this build has no editor for a
+            // removed type.
+            if connection.config.is_unsupported_in_this_build() {
+                self.shell
+                    .set_status(t!("dialog.connectionTypeNoLongerSupported").to_string());
+                cx.notify();
+                return;
+            }
             connection_editor_from_saved(connection, connect_after_save)
         } else {
             self.new_preferred_connection_editor_state(parent_group_id, connect_after_save, cx)
@@ -517,6 +525,15 @@ impl RiftTermApp {
         seed: crate::models::ConnectionEditorSeed,
         cx: &mut Context<Self>,
     ) {
+        // A host-scan seed can carry a removed kind. The core unsupported
+        // check does not apply here because a seed carries a presentation
+        // kind tab, not a saved ConnectionType.
+        if matches!(seed.kind, ConnectionKindTab::Browser) {
+            self.shell
+                .set_status(t!("dialog.connectionTypeNoLongerSupported").to_string());
+            cx.notify();
+            return;
+        }
         self.refresh_connection_auth_catalog(cx);
         let connect_after_save = self.connection_editor_connect_after_save(None, false);
         let base = self.new_connection_editor_state(None, connect_after_save);

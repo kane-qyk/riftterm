@@ -28,6 +28,11 @@ pub(super) fn run_connection_test(
     attempt: ConnectionAttempt,
     native_launch: Option<riftterm_core::plugins::native::NativeLaunch>,
 ) -> Result<ConnectionTestSuccess, ConnectionTestError> {
+    // A removed type has no transport left to authenticate against; the
+    // typed error keeps the notice localized instead of a hardcoded string.
+    if connection.config.is_unsupported_in_this_build() {
+        return Err(ConnectionTestError::Unsupported);
+    }
     let mut context = context.clone();
     context.persist_known_hosts = false;
     context.attempt = attempt.clone();

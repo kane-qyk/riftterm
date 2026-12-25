@@ -1102,6 +1102,16 @@ impl ConnectionType {
         matches!(self, Self::Ssh { .. } | Self::Mosh { .. } | Self::Et { .. })
     }
 
+    /// Whether this build can no longer open a saved record of this type.
+    ///
+    /// Removed types stay in the serde contract so records written by older
+    /// RiftTerm versions keep decoding; desktop intercepts query this to
+    /// surface an unsupported notice instead of starting or editing them.
+    /// Later removal phases extend the match as more types are retired.
+    pub fn is_unsupported_in_this_build(&self) -> bool {
+        matches!(self, Self::Browser { .. })
+    }
+
     /// Authentication view only; never serialize this in place of the saved protocol.
     pub fn ssh_bootstrap_config(&self) -> Self {
         if let Self::Et {

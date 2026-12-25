@@ -1381,6 +1381,7 @@
     "connectionRecording": "Journalisation et enregistrement",
     "connectionRecordingDesc": "Remplacer la journalisation globale pour cette connexion enregistrée.",
     "connectionSaved": "Connexion enregistrée.",
+    "connectionTypeNoLongerSupported": "Ce type de connexion n’est plus pris en charge.",
     "testConnection": "Tester la connexion",
     "testingConnection": "Test de la connexion…",
     "testConnectionSshOk": "Authentification SSH réussie.",

@@ -1,3 +1,4 @@
+use gpui::{Entity, IntoElement, Render, div};
 use riftterm_core::{Group, SavedConnection, test_support::TestTempDir};
 use riftterm_store::ConnectionStore;
 use serde_json::json;
@@ -1205,4 +1206,105 @@ fn et_editor_save_preserves_credentials_settings_and_unknown_extensions() {
         build_saved_connection_from_editor(&editor),
         Err(crate::features::connections::connection_runtime::helpers::ConnectionEditorValidationError::EtInvalid(_))
     ));
+}
+
+struct NoticeHost {
+    app: Entity<crate::features::RiftTermApp>,
+}
+
+impl Render for NoticeHost {
+    fn render(
+        &mut self,
+        _window: &mut gpui::Window,
+        cx: &mut gpui::Context<Self>,
+    ) -> impl IntoElement {
+        let _ = self.app.read(cx).shell.main_window();
+        div()
+    }
+}
+
+#[test]
+fn opening_a_removed_connection_type_shows_the_notice_instead_of_the_editor() {
+    riftterm_i18n::preload().expect("catalog");
+    use crate::features::test_support::app_with_visible_local_session;
+    use crate::test_support::{TestAppCleanup, TestConfigDir};
+    use gpui::TestAppContext;
+
+    let config_dir = TestConfigDir::new("riftterm-removed-type-editor");
+    let mut cx = TestAppContext::single();
+    let _cleanup = TestAppCleanup::new(&cx);
+    let app = app_with_visible_local_session(&mut cx, config_dir.path(), "local");
+    app.update(&mut cx, |app, cx| app.sync_component_theme(cx));
+    let host_app = app.clone();
+    let (_, cx) = cx.add_window_view(move |_, _| NoticeHost { app: host_app });
+    cx.update(|window, cx| {
+        app.update(cx, |app, cx| {
+            let saved: SavedConnection = serde_json::from_value(json!({
+                "id": "browser-1",
+                "name": "Browser console",
+                "type": "browser",
+                "url": "https://console.example.test"
+            }))
+            .unwrap();
+            app.connection_state.replace_loaded(vec![saved], Vec::new());
+            app.open_connection_editor(Some("browser-1".into()), None, false, window, cx);
+        });
+    });
+    cx.run_until_parked();
+    let (editor_open, status) = app.read_with(cx, |app, _| {
+        (
+            app.connection_state.active_editor_draft().is_some(),
+            app.shell.status().to_string(),
+        )
+    });
+    assert!(
+        !editor_open,
+        "a removed connection type must not open the editor"
+    );
+    assert_eq!(
+        status,
+        rust_i18n::t!("dialog.connectionTypeNoLongerSupported").to_string()
+    );
+}
+
+#[test]
+fn prefilled_editor_for_a_removed_kind_shows_the_notice_instead_of_opening() {
+    riftterm_i18n::preload().expect("catalog");
+    use crate::features::test_support::app_with_visible_local_session;
+    use crate::models::{ConnectionEditorSeed, ConnectionKindTab};
+    use crate::test_support::{TestAppCleanup, TestConfigDir};
+    use gpui::TestAppContext;
+
+    let config_dir = TestConfigDir::new("riftterm-removed-type-prefilled");
+    let mut cx = TestAppContext::single();
+    let _cleanup = TestAppCleanup::new(&cx);
+    let app = app_with_visible_local_session(&mut cx, config_dir.path(), "local");
+    app.update(&mut cx, |app, cx| app.sync_component_theme(cx));
+    app.update(&mut cx, |app, cx| {
+        // Host scan "create connection" cells seed the editor with the
+        // scanned endpoint's kind; a removed kind must not open it.
+        let seed = ConnectionEditorSeed {
+            kind: ConnectionKindTab::Browser,
+            host: None,
+            url: Some("https://console.example.test".into()),
+            port: None,
+            name: Some("Scanned console".into()),
+        };
+        app.open_connection_editor_prefilled(seed, cx);
+    });
+    cx.run_until_parked();
+    let (editor_open, status) = app.read_with(&cx, |app, _| {
+        (
+            app.connection_state.active_editor_draft().is_some(),
+            app.shell.status().to_string(),
+        )
+    });
+    assert!(
+        !editor_open,
+        "a removed connection kind must not open the prefilled editor"
+    );
+    assert_eq!(
+        status,
+        rust_i18n::t!("dialog.connectionTypeNoLongerSupported").to_string()
+    );
 }

@@ -1381,6 +1381,7 @@
     "connectionRecording": "Registro e Gravação",
     "connectionRecordingDesc": "Substitua o registro global desta conexão salva.",
     "connectionSaved": "Conexão salva.",
+    "connectionTypeNoLongerSupported": "Este tipo de conexão não é mais compatível.",
     "testConnection": "Testar conexão",
     "testingConnection": "Testando conexão…",
     "testConnectionSshOk": "Autenticação SSH bem-sucedida.",

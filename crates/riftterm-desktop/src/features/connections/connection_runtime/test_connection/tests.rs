@@ -533,3 +533,40 @@ fn ssh_test_uses_the_selected_agent() {
         assert_eq!(config.agent_endpoint, expected);
     });
 }
+
+#[test]
+fn removed_connection_type_test_reports_the_localized_unsupported_error() {
+    riftterm_i18n::preload().expect("catalog");
+    use crate::features::test_support::app_with_visible_local_session;
+    use crate::test_support::{TestAppCleanup, TestConfigDir};
+
+    let config_dir = TestConfigDir::new("riftterm-connection-test-removed-type");
+    let mut cx = gpui::TestAppContext::single();
+    let _cleanup = TestAppCleanup::new(&cx);
+    let app = app_with_visible_local_session(&mut cx, config_dir.path(), "local");
+    app.update(&mut cx, |app, _cx| {
+        let connection: riftterm_core::SavedConnection =
+            serde_json::from_value(serde_json::json!({
+                "id": "browser",
+                "name": "Browser",
+                "type": "browser",
+                "url": "https://console.example.test"
+            }))
+            .unwrap();
+        let context = app.ssh_session_config_build_context();
+        let result = super::runtime::run_connection_test(
+            &connection,
+            &context,
+            ConnectionAttempt::default(),
+            None,
+        );
+        let error = match result {
+            Err(error) => error,
+            Ok(_) => panic!("a removed connection type has no connection test to run"),
+        };
+        assert_eq!(
+            error.message(),
+            rust_i18n::t!("dialog.connectionTypeNoLongerSupported").to_string()
+        );
+    });
+}
