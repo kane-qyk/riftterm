@@ -28,7 +28,7 @@ struct ServerSlot {
 
 struct OwnedServer(
     Option<Child>,
-    Option<riftterm_core::plugins::native::NativeLaunch>,
+    Option<riftterm_core::native_protocol::NativeLaunch>,
 );
 
 impl OwnedServer {

@@ -433,7 +433,7 @@ impl EventQueue {
 
 struct SessionRecord {
     presentation_worker: Option<PresentationWorker>,
-    _component: Option<riftterm_core::plugins::native::NativeLaunch>,
+    _component: Option<riftterm_core::native_protocol::NativeLaunch>,
     state: Arc<Mutex<RdpSessionState>>,
     capabilities: Arc<Mutex<Option<RdpServerCapabilities>>>,
     queue: Arc<EventQueue>,
@@ -555,7 +555,7 @@ impl RdpSessionManager {
         &self,
         session_id: String,
         config: RdpSessionConfig,
-        component: riftterm_core::plugins::native::NativeLaunch,
+        component: riftterm_core::native_protocol::NativeLaunch,
     ) -> Result<String, RdpError> {
         self.create_session_with_component(session_id, config, Some(component))
     }
@@ -564,7 +564,7 @@ impl RdpSessionManager {
         &self,
         session_id: String,
         mut config: RdpSessionConfig,
-        component: Option<riftterm_core::plugins::native::NativeLaunch>,
+        component: Option<riftterm_core::native_protocol::NativeLaunch>,
     ) -> Result<String, RdpError> {
         config.normalize_backend_settings();
         config.backend.validate_config(&config)?;

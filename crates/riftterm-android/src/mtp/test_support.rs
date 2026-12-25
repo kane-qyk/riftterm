@@ -1,5 +1,5 @@
 //! Unix integration fixture; never enabled by application builds.
-use riftterm_core::plugins::native::NativeLaunch;
+use riftterm_core::native_protocol::NativeLaunch;
 use std::os::unix::fs::symlink;
 use std::path::Path;
 use std::sync::Arc;

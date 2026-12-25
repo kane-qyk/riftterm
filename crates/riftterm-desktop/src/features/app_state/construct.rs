@@ -64,7 +64,6 @@ impl RiftTermApp {
         let RiftTermProcessEntities {
             process_state,
             update,
-            plugins,
             sync_operations,
         } = process_entities;
         let completion_specs_dir = Some(runtime.config_dir().join("completions"));
@@ -174,7 +173,6 @@ impl RiftTermApp {
             hidden_items: settings.ui_activity_bar_hidden_items.clone(),
             show_labels: settings.ui_activity_bar_show_labels,
         };
-        activity_bar_layout.ensure_plugin_entry();
         activity_bar_layout.ensure_remote_monitor_entries();
         activity_bar_layout.ensure_host_tool_entries();
         settings.ui_activity_bar_left_top = activity_bar_layout.left_top.clone();
@@ -345,11 +343,7 @@ impl RiftTermApp {
         cx.observe(&send_command.presentation(cx).hex, |_, _, cx| cx.notify())
             .detach();
         let mut app = Self {
-            plugins: crate::features::plugins::PluginFeatureState::new(
-                app_entity.downgrade(),
-                plugins,
-                cx,
-            ),
+            native_launch_fixture: None,
             workspace_id,
             workspace_revision: 0,
             desktop_controller: None,
@@ -631,12 +625,7 @@ impl RiftTermApp {
         let mut app = Self::from_bootstrap(
             runtime,
             stores,
-            RiftTermProcessEntities::new(
-                process_state,
-                update,
-                cx.new(|_| crate::features::plugins::PluginProcess::empty()),
-                Default::default(),
-            ),
+            RiftTermProcessEntities::new(process_state, update, Default::default()),
             workspace_init,
             RiftTermStoreClients::new(store_ui, store_blocking),
             SessionHub::new(),

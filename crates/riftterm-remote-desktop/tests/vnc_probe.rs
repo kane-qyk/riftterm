@@ -8,7 +8,7 @@ use std::sync::{
 };
 use std::time::{Duration, Instant};
 
-use riftterm_core::plugins::native::NativeLaunch;
+use riftterm_core::native_protocol::NativeLaunch;
 use riftterm_remote_desktop::probe::ProbeError;
 use riftterm_remote_desktop::vnc_helper_probe::probe_vnc_connection_with_launch;
 use riftterm_remote_desktop::{VncSecurityMode, VncSessionConfig};

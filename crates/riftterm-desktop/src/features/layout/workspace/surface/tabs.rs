@@ -1077,9 +1077,6 @@ impl RiftTermApp {
                 SessionStripTabId::Workspace(crate::models::WorkspaceTabId::Note(id)) => {
                     self.note_strip_tab(id, index, index + 1, group_active.as_deref(), cx)
                 }
-                SessionStripTabId::Workspace(crate::models::WorkspaceTabId::Plugin(key)) => {
-                    self.plugin_strip_tab(key, index, group_active.as_deref(), cx)
-                }
                 SessionStripTabId::Workspace(crate::models::WorkspaceTabId::Settings) => {
                     self.settings_strip_tab(index, index + 1, group_active.as_deref(), cx)
                 }

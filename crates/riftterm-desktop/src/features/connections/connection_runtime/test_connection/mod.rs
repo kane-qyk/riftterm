@@ -158,7 +158,7 @@ impl RiftTermApp {
         built: SavedConnection,
         context: SshSessionConfigBuildContext,
         attempt: ConnectionAttempt,
-        native_launch: Option<riftterm_core::plugins::native::NativeLaunch>,
+        native_launch: Option<riftterm_core::native_protocol::NativeLaunch>,
         cx: &mut Context<Self>,
     ) {
         let timeout_attempt = attempt.clone();

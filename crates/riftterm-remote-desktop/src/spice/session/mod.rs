@@ -34,7 +34,7 @@ pub enum SpiceEvent {
 }
 
 struct Record {
-    _component: Option<riftterm_core::plugins::native::NativeLaunch>,
+    _component: Option<riftterm_core::native_protocol::NativeLaunch>,
     queue: Arc<EventQueue>,
     writer: Arc<IpcWriter>,
     child: Arc<Mutex<Option<Child>>>,
@@ -167,7 +167,7 @@ impl SpiceSessionManager {
     pub fn create_session_with_launch(
         &self,
         config: SpiceSessionConfig,
-        component: riftterm_core::plugins::native::NativeLaunch,
+        component: riftterm_core::native_protocol::NativeLaunch,
     ) -> Result<String, SpiceErrorKind> {
         let path = component.executable.clone();
         self.create_session_with_component(config, &path, Some(component))
@@ -176,7 +176,7 @@ impl SpiceSessionManager {
         &self,
         config: SpiceSessionConfig,
         path: &Path,
-        component: Option<riftterm_core::plugins::native::NativeLaunch>,
+        component: Option<riftterm_core::native_protocol::NativeLaunch>,
     ) -> Result<String, SpiceErrorKind> {
         config
             .validate()

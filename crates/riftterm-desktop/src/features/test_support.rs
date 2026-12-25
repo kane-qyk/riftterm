@@ -175,7 +175,7 @@ fn app_with_visible_session(
     cx.update_entity(&app, |app, _| {
         // Session lifecycle fixtures model an already acquired component. The
         // nonexistent helper prevents network/process work if a job escapes its gate.
-        app.plugins.native_launch_fixture = Some(riftterm_core::plugins::native::NativeLaunch {
+        app.native_launch_fixture = Some(riftterm_core::native_protocol::NativeLaunch {
             executable: root.join("fixture-helper-does-not-exist"),
             root: root.to_path_buf(),
             lease: std::sync::Arc::new(()),

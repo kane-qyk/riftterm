@@ -36,7 +36,6 @@ pub mod natural_order;
 pub mod network_cli_prompt;
 pub mod note_export;
 pub mod packaging;
-pub mod plugins;
 pub mod portable_snapshot;
 pub mod quick_command_import;
 pub mod quick_command_script;
@@ -260,6 +259,6 @@ pub use translation::{
 };
 pub use updater::NativeUpdateInfo;
 
-mod native_protocol;
+pub mod native_protocol;
 
 pub mod x11;

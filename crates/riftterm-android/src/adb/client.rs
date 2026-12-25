@@ -38,7 +38,7 @@ pub use nyaterm_native_protocol::android::settings::DeviceBinding;
 
 #[derive(Clone, Debug)]
 pub struct AdbClient {
-    pub component: Option<riftterm_core::plugins::native::NativeLaunch>,
+    pub component: Option<riftterm_core::native_protocol::NativeLaunch>,
     pub executable: PathBuf,
     pub server: SocketAddr,
     servers: crate::adb::server::AdbServerManager,
@@ -56,7 +56,7 @@ impl AdbClient {
 
     pub fn with_component(
         mut self,
-        component: riftterm_core::plugins::native::NativeLaunch,
+        component: riftterm_core::native_protocol::NativeLaunch,
     ) -> Self {
         self.component = Some(component);
         self

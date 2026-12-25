@@ -11,7 +11,6 @@ use futures::StreamExt as _;
 use gpui::AnyWindowHandle;
 use gpui::AppContext as _;
 use gpui::Context;
-use gpui::Task;
 use gpui::WeakEntity;
 use riftterm_core::ACTIVATION_QUEUE_CAPACITY;
 use riftterm_core::ActivationOpenBehavior;
@@ -135,7 +134,6 @@ pub struct DesktopController {
     bootstrap_in_flight: bool,
     process_state: Option<gpui::Entity<ProcessStateStore>>,
     update_store: gpui::Entity<UpdateStore>,
-    plugin_process: gpui::Entity<crate::features::plugins::PluginProcess>,
     shared_refresh_generation: u64,
     applied_shared_refresh_generation: u64,
     auto_sync: AutoSyncCoordinator,
@@ -168,8 +166,6 @@ impl DesktopController {
             system_power_observer: None,
             #[cfg(target_os = "macos")]
             mcp_attention: Default::default(),
-            plugin_process: cx
-                .new(|cx| crate::features::plugins::PluginProcess::new(runtime.clone(), cx)),
             runtime,
             session_hub: cx.new(|_| SessionHub::new()),
             most_recent_workspace_id: startup
@@ -331,24 +327,5 @@ impl DesktopController {
 
     pub(crate) fn update_store(&self) -> gpui::Entity<UpdateStore> {
         self.update_store.clone()
-    }
-
-    pub(crate) fn plugin_process(&self) -> gpui::Entity<crate::features::plugins::PluginProcess> {
-        self.plugin_process.clone()
-    }
-
-    pub(crate) fn shutdown_plugins(&self, cx: &mut gpui::App) -> Task<()> {
-        let service = self.plugin_process.read(cx).service();
-        cx.background_executor().spawn(async move {
-            if let Some(service) = service {
-                service.shutdown();
-            }
-        })
-    }
-    #[cfg(test)]
-    pub(crate) fn restart_plugins(&mut self, cx: &mut gpui::App) {
-        let runtime = self.runtime.clone();
-        self.plugin_process
-            .update(cx, |process, cx| process.restart(runtime, cx));
     }
 }

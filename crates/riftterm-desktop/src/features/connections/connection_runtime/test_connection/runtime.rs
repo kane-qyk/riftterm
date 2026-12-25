@@ -26,7 +26,7 @@ pub(super) fn run_connection_test(
     connection: &SavedConnection,
     context: &SshSessionConfigBuildContext,
     attempt: ConnectionAttempt,
-    native_launch: Option<riftterm_core::plugins::native::NativeLaunch>,
+    native_launch: Option<riftterm_core::native_protocol::NativeLaunch>,
 ) -> Result<ConnectionTestSuccess, ConnectionTestError> {
     // A removed type has no transport left to authenticate against; the
     // typed error keeps the notice localized instead of a hardcoded string.
@@ -383,8 +383,8 @@ pub(super) fn run_connection_test(
 
 pub(super) fn needed_native_component(
     connection: &SavedConnection,
-) -> Option<riftterm_core::plugins::native::NativeComponentId> {
-    use riftterm_core::plugins::native::NativeComponentId;
+) -> Option<riftterm_core::native_protocol::NativeComponentId> {
+    use riftterm_core::native_protocol::NativeComponentId;
 
     match &connection.config {
         ConnectionType::Rdp { backend, .. }
@@ -403,9 +403,9 @@ pub(super) fn needed_native_component(
 }
 
 pub(super) fn helper_available_beside_exe(
-    component: riftterm_core::plugins::native::NativeComponentId,
+    component: riftterm_core::native_protocol::NativeComponentId,
 ) -> bool {
-    use riftterm_core::plugins::native::NativeComponentId;
+    use riftterm_core::native_protocol::NativeComponentId;
 
     match component {
         NativeComponentId::Rdp => riftterm_remote_desktop::resolve_helper_path().is_ok(),

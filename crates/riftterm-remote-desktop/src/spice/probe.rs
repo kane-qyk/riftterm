@@ -8,7 +8,7 @@
 
 use std::time::{Duration, Instant};
 
-use riftterm_core::plugins::native::NativeLaunch;
+use riftterm_core::native_protocol::NativeLaunch;
 
 use super::protocol::{SpiceControl, SpiceErrorKind, SpiceSessionConfig, SpiceSessionState};
 use super::session::{SpiceEvent, SpiceSessionManager};

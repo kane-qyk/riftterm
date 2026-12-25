@@ -213,7 +213,6 @@ impl ActionSurface {
                 "highlight",
                 "local_mode",
                 "encoding",
-                "extensions",
             ],
             Self::FileBrowserToolbar => &[
                 "new_file",

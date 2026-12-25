@@ -4,7 +4,6 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use gpui::{App, Entity};
-use riftterm_core::command_draft::{DraftOrigin, DraftProvenance};
 use riftterm_core::hex_document::{HexCopyFormat, format_hex};
 use riftterm_core::send_command::{SendCommandStatistics, TextSendStatistics};
 use riftterm_transport::SessionKind;
@@ -65,7 +64,6 @@ struct SendCommandComposerState {
             SendCommandStatistics,
         )>,
     >,
-    provenance: DraftProvenance,
     hex: Entity<RiftHexEditorState>,
 }
 
@@ -134,7 +132,6 @@ struct SendCommandProgressState {
 pub(in crate::features) struct SendCommandPresentationState {
     pub tab_id: SendCommandTabId,
     pub draft: String,
-    pub provenance: DraftProvenance,
     pub hex: Entity<RiftHexEditorState>,
     pub viewport_width: f32,
     pub data_type: SendCommandDataType,
@@ -205,11 +202,6 @@ impl SendCommandFeatureState {
             } else {
                 String::new()
             },
-            provenance: if self.active().options.data_type == SendCommandDataType::Text {
-                self.active().composer.provenance.clone()
-            } else {
-                DraftProvenance::default()
-            },
             hex: self.active().composer.hex.clone(),
             viewport_width: self.viewport_width,
             data_type: self.active().options.data_type,
@@ -265,7 +257,6 @@ impl SendCommandFeatureState {
             .map_err(|_| ())?
             .to_owned();
         self.active_mut().composer.set_text(text);
-        self.active_mut().composer.provenance = DraftProvenance::default();
         self.set_data_type(SendCommandDataType::Text);
         Ok(())
     }
@@ -315,7 +306,6 @@ impl SendCommandFeatureState {
         match self.active_mut().options.data_type {
             SendCommandDataType::Text => {
                 self.active_mut().composer.set_text(String::new());
-                self.active_mut().composer.provenance = DraftProvenance::default();
             }
             SendCommandDataType::Hex => self
                 .active_mut()
@@ -355,23 +345,6 @@ impl SendCommandFeatureState {
 
     #[cfg(test)]
     pub(in crate::features) fn apply_draft(&mut self, text: String) {
-        if self.active_mut().composer.text_draft != text {
-            self.active_mut().composer.provenance.edit(text.is_empty());
-        }
-        self.active_mut().composer.set_text(text);
-    }
-
-    pub(in crate::features) fn fill_plugin_draft(
-        &mut self,
-        text: String,
-        origin: DraftOrigin,
-        replace: bool,
-    ) {
-        let empty = self.active().composer.text_draft.is_empty();
-        self.active_mut()
-            .composer
-            .provenance
-            .fill(origin, replace, empty);
         self.active_mut().composer.set_text(text);
     }
 

@@ -4,7 +4,7 @@ use nyaterm_native_protocol::mtp::{
     self, CHUNK_BYTES, MAX_ENTRIES, MTP_PROTOCOL_VERSION, Request, Response,
 };
 pub use nyaterm_native_protocol::mtp::{Device, Entry, ErrorCode, ObjectId};
-use riftterm_core::plugins::native::NativeLaunch;
+use riftterm_core::native_protocol::NativeLaunch;
 use std::io::{Read, Write};
 use std::process::{ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::{
