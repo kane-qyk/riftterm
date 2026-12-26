@@ -1,5 +1,3 @@
-mod spice;
-mod spice_file;
 mod state;
 mod view;
 
@@ -106,14 +104,12 @@ impl RiftTermApp {
             || !self.shell.terminal_windows_restore_is_complete()
             || self.session.external_start_is_busy()
             || window.has_active_rift_dialog(cx)
-            || self.activation.spice_loading.is_some()
         {
             return true;
         }
         self.activation.waiting_for_start = false;
         if let Some(dialog) = self.activation.dialog.clone() {
             match dialog {
-                ExternalDialog::Spice { .. } => self.open_spice_import_dialog(window, cx),
                 ExternalDialog::Choose { .. } => self.open_external_match_dialog(window, cx),
                 ExternalDialog::Confirm { connection, mode } => {
                     self.open_confirm_dialog_with_cancel(
@@ -258,8 +254,10 @@ impl RiftTermApp {
                 );
             }
 
-            ExternalConnectionRequest::SpiceFile { path } => {
-                self.load_spice_file(path, cx);
+            // SPICE launch support is removed; the frozen core variant stays
+            // parseable until the core pruning task, so the request is dropped.
+            ExternalConnectionRequest::SpiceFile { .. } => {
+                self.activation.waiting_for_start = false;
                 return;
             }
             ExternalConnectionRequest::Local { shell, cwd } => {

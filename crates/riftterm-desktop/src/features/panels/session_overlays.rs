@@ -533,42 +533,26 @@ impl RiftTermApp {
 mod tests {
     use std::path::Path;
 
-    use gpui::{
-        AppContext as _, Entity, Modifiers, MouseButton, TestAppContext, VisualTestContext, px,
-        size,
-    };
-    use riftterm_remote_desktop::RdpSessionConfig;
-
     use crate::features::RiftTermApp;
     use crate::features::test_support::app_with_visible_local_session;
     use crate::models::SessionLaunchConfig;
     use crate::test_support::{TestAppCleanup, TestConfigDir};
+    use gpui::{
+        AppContext as _, Entity, Modifiers, MouseButton, TestAppContext, VisualTestContext, px,
+        size,
+    };
 
-    fn rdp_session_app(cx: &mut TestAppContext, root: &Path) -> Entity<RiftTermApp> {
+    fn telnet_session_app(cx: &mut TestAppContext, root: &Path) -> Entity<RiftTermApp> {
         let app = app_with_visible_local_session(cx, root, "remote");
         cx.update_entity(&app, |app, cx| {
             app.sync_component_theme(cx);
-            app.session.metadata_mut("remote").unwrap().launch_config = SessionLaunchConfig::Rdp(
-                RdpSessionConfig {
-                    relay: None,
-                    backend: Default::default(),
-                    windows_authentication: None,
+            app.session.metadata_mut("remote").unwrap().launch_config =
+                SessionLaunchConfig::Telnet(riftterm_transport::TelnetSessionConfig {
                     name: "103".into(),
                     host: "10.168.10.103".into(),
                     port: 3389,
-                    username: String::new(),
-                    domain: String::new(),
-                    password: None,
-                    use_nla: true,
-                    certificate_policy: Default::default(),
-                    administrative_session: false,
-                    display: Default::default(),
-                    clipboard: Default::default(),
-                    reconnect: Default::default(),
-                    redirection: Default::default(),
-                }
-                .into(),
-            );
+                    ..Default::default()
+                });
         });
         app
     }
@@ -631,7 +615,7 @@ mod tests {
         let root = TestConfigDir::new("riftterm-session-info-drag-bounds");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = TestAppCleanup::new(&cx);
-        let app = rdp_session_app(&mut cx, root.path());
+        let app = telnet_session_app(&mut cx, root.path());
         let vcx = host_app(&mut cx, app.clone(), 360.);
         draw(vcx);
 
@@ -690,14 +674,14 @@ mod tests {
         let root = TestConfigDir::new("riftterm-session-info-layout");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = TestAppCleanup::new(&cx);
-        let app = rdp_session_app(&mut cx, root.path());
+        let app = telnet_session_app(&mut cx, root.path());
         let vcx = host_app(&mut cx, app.clone(), 560.);
         draw(vcx);
 
         open_session_info(vcx, &app);
         let dialog = vcx.debug_bounds("session-info-dialog").expect("dialog");
         let footer = vcx.debug_bounds("session-info-footer").expect("footer");
-        let rows = vcx.debug_bounds("session-info-rows").expect("rows");
+        vcx.debug_bounds("session-info-rows").expect("rows");
 
         assert!(
             f32::from(dialog.size.height) <= 560. - 32. + 1.,
@@ -708,31 +692,6 @@ mod tests {
         assert!(
             footer_gap <= 24.,
             "dialog left {footer_gap}px of empty space below its footer: {dialog:?}"
-        );
-        assert!(
-            rows.size.height > footer.top() - rows.top(),
-            "the RDP report should overflow the dialog body: rows {:?}, dialog {:?}",
-            rows,
-            dialog
-        );
-
-        let body = vcx
-            .debug_bounds("session-info-body-frame")
-            .expect("body frame");
-        let scroll = vcx.update(|_, cx| app.read(cx).session.dialog_session_info_scroll());
-        assert_eq!(scroll.offset().y, px(0.));
-        vcx.simulate_event(gpui::ScrollEvent {
-            position: body.center(),
-            delta: gpui::ScrollDelta::Lines(gpui::point(0., -3.)),
-            modifiers: Modifiers::none(),
-            touch_phase: gpui::TouchPhase::Moved,
-            source: gpui::ScrollSource::Pointer,
-        });
-        draw(vcx);
-        assert!(
-            scroll.offset().y < px(0.),
-            "the report should scroll inside the capped body: {:?}",
-            scroll.offset()
         );
 
         let header = vcx.debug_bounds("session-info-header").expect("header");
@@ -783,7 +742,7 @@ mod tests {
         let root = TestConfigDir::new("riftterm-session-info-wide");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = TestAppCleanup::new(&cx);
-        let app = rdp_session_app(&mut cx, root.path());
+        let app = telnet_session_app(&mut cx, root.path());
         let vcx = host_app_sized(&mut cx, app.clone(), 1400., 800.);
         draw(vcx);
 
@@ -832,7 +791,7 @@ mod tests {
         let root = TestConfigDir::new("riftterm-session-info-selection");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = TestAppCleanup::new(&cx);
-        let app = rdp_session_app(&mut cx, root.path());
+        let app = telnet_session_app(&mut cx, root.path());
         let vcx = host_app(&mut cx, app.clone(), 700.);
         draw(vcx);
 
@@ -873,7 +832,7 @@ mod tests {
         let root = TestConfigDir::new("riftterm-session-info-narrow-resize");
         let mut cx = TestAppContext::single();
         let _cleanup = TestAppCleanup::new(&cx);
-        let app = rdp_session_app(&mut cx, root.path());
+        let app = telnet_session_app(&mut cx, root.path());
         let vcx = host_app(&mut cx, app.clone(), 560.);
         draw(vcx);
         open_session_info(vcx, &app);

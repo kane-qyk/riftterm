@@ -7,9 +7,8 @@ use super::actions::{
     ShowCommandSuggestions, SwitchToTab, TemporarySshLink, TerminalClear, TerminalClearAll,
     TerminalCommandNext, TerminalCommandPrevious, TerminalCommandSelect, TerminalCopy,
     TerminalCopyOrInterrupt, TerminalFind, TerminalLocalMode, TerminalPaste, TerminalPasteSelected,
-    TerminalSelectAll, ToggleLeftSidebar, ToggleNativeFullscreen, TogglePaneFocus,
-    ToggleRdpFullscreen, ToggleRecording, ToggleRightSidebar, ToggleWorkspaceFocus, UploadFile,
-    ZoomIn, ZoomOut,
+    TerminalSelectAll, ToggleLeftSidebar, ToggleNativeFullscreen, TogglePaneFocus, ToggleRecording,
+    ToggleRightSidebar, ToggleWorkspaceFocus, UploadFile, ZoomIn, ZoomOut,
 };
 use super::binding::ShortcutChord;
 use super::registry::{SHORTCUT_REGISTRY, ShortcutId, ShortcutKind, ShortcutScope};
@@ -95,11 +94,7 @@ pub(super) fn gpui_bindings(resolved: &ResolvedKeymap, cx: &App) -> Vec<KeyBindi
                     bindings.push(binding_for_action(
                         definition.action,
                         chord,
-                        if definition.id == ShortcutId::ToggleRdpFullscreen {
-                            // The detached host owns only this workspace action. Keep its
-                            // binding in the same rebuildable keymap as the main window.
-                            Some("(RiftWorkspace || RiftRdpFullscreen) && !Dialog && !RiftModal && !ScreenLocked")
-                        } else if definition.preserves_remote_input(chord) {
+                        if definition.preserves_remote_input(chord) {
                             Some("RiftWorkspace && !RemoteDesktop && !Dialog && !RiftModal && !ScreenLocked")
                         } else {
                             definition.scope.context()
@@ -203,7 +198,6 @@ fn binding_for_action(
         ShortcutId::SetCompactLayout => binding!(SetCompactLayout),
         ShortcutId::OpenLayoutMenu => binding!(OpenLayoutMenu),
         ShortcutId::ToggleNativeFullscreen => binding!(ToggleNativeFullscreen),
-        ShortcutId::ToggleRdpFullscreen => binding!(ToggleRdpFullscreen),
         ShortcutId::ZoomIn => binding!(ZoomIn),
         ShortcutId::ZoomOut => binding!(ZoomOut),
         ShortcutId::ResetZoom => binding!(ResetZoom),

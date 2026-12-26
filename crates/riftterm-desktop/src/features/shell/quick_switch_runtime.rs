@@ -7,23 +7,6 @@ use crate::entities::{OverlayStore, QuickSwitchState};
 use crate::features::{RiftTermApp, formatting::session_kind_label, formatting::short_id};
 use crate::models::{QuickSwitchItem, SessionLaunchConfig};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum WorkspaceSurfaceFocusTarget {
-    Terminal,
-    RemoteDesktop,
-}
-
-fn workspace_surface_focus_target(
-    active_session_id: Option<&str>,
-    is_remote_desktop: impl FnOnce(&str) -> bool,
-) -> WorkspaceSurfaceFocusTarget {
-    if active_session_id.is_some_and(is_remote_desktop) {
-        WorkspaceSurfaceFocusTarget::RemoteDesktop
-    } else {
-        WorkspaceSurfaceFocusTarget::Terminal
-    }
-}
-
 impl RiftTermApp {
     pub(in crate::features) fn quick_switch_state(
         &self,
@@ -122,14 +105,7 @@ impl RiftTermApp {
                 crate::models::WorkspaceTabId::Session(_) => {}
             }
         }
-        match workspace_surface_focus_target(self.session.active_id(), |session_id| {
-            self.remote_desktop.is_session(session_id)
-        }) {
-            WorkspaceSurfaceFocusTarget::RemoteDesktop => {
-                window.focus(self.remote_desktop.focus(), cx)
-            }
-            WorkspaceSurfaceFocusTarget::Terminal => window.focus(self.terminal.input_focus(), cx),
-        }
+        window.focus(self.terminal.input_focus(), cx);
     }
 
     pub(in crate::features) fn quick_switch_session_items(&self) -> Vec<QuickSwitchItem> {
@@ -167,13 +143,6 @@ impl RiftTermApp {
                             Some((config.host.as_str(), config.port))
                         }
                         SessionLaunchConfig::Telnet(config) => {
-                            Some((config.host.as_str(), config.port))
-                        }
-                        SessionLaunchConfig::Rdp(config) => {
-                            Some((config.session.host.as_str(), config.session.port))
-                        }
-                        SessionLaunchConfig::Spice(config) => config.public_endpoint(),
-                        SessionLaunchConfig::Vnc(config) => {
                             Some((config.host.as_str(), config.port))
                         }
                         SessionLaunchConfig::Ftp(config) => {
@@ -430,10 +399,7 @@ fn quick_switch_transient_insert_index(
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        WorkspaceSurfaceFocusTarget, filter_quick_switch_items,
-        quick_switch_transient_insert_index, workspace_surface_focus_target,
-    };
+    use super::{filter_quick_switch_items, quick_switch_transient_insert_index};
     use crate::models::QuickSwitchItem;
 
     fn session_item(
@@ -541,21 +507,5 @@ mod tests {
         assert_eq!(quick_switch_transient_insert_index(3, None, Some(0)), 1);
         assert_eq!(quick_switch_transient_insert_index(3, Some(2), Some(0)), 2);
         assert_eq!(quick_switch_transient_insert_index(3, Some(99), None), 3);
-    }
-
-    #[test]
-    fn workspace_focus_targets_terminal_or_remote_desktop_by_active_session() {
-        assert_eq!(
-            workspace_surface_focus_target(None, |_| true),
-            WorkspaceSurfaceFocusTarget::Terminal
-        );
-        assert_eq!(
-            workspace_surface_focus_target(Some("ssh"), |_| false),
-            WorkspaceSurfaceFocusTarget::Terminal
-        );
-        assert_eq!(
-            workspace_surface_focus_target(Some("rdp-or-vnc"), |_| true),
-            WorkspaceSurfaceFocusTarget::RemoteDesktop
-        );
     }
 }

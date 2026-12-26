@@ -438,8 +438,7 @@ impl RiftTermApp {
         let can_reconnect = !is_busy
             && !self
                 .session
-                .start_reconnect_is_pending(reconnect_session_id.as_str())
-            && !self.remote_desktop.start_is_pending(&reconnect_session_id);
+                .start_reconnect_is_pending(reconnect_session_id.as_str());
         let can_disconnect = !is_busy && !is_disconnected;
         let reconnect_label = if busy_action.as_deref() == Some("reconnect") {
             t!("tabCtx.reconnecting").to_string()

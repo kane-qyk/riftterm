@@ -36,7 +36,7 @@ impl ConnectionEditorValidationError {
                     ConnectionEditorFocusTarget::Field(field),
                 );
             }
-            Self::RdpRelayUnsupported | Self::RdpMstscRelayUnsupported => {
+            Self::RdpRelayUnsupported => {
                 return location(
                     ConnectionEditorSection::Network,
                     ConnectionEditorFocusTarget::Heading,
@@ -173,14 +173,7 @@ impl ConnectionEditorValidationError {
             ConnectionEditorValidationError::AndroidUnsupported
             | ConnectionEditorValidationError::AndroidDeviceRequired
             | ConnectionEditorValidationError::AndroidHostInvalid
-            | ConnectionEditorValidationError::HostRequired
-            | ConnectionEditorValidationError::RdpMstscHostInvalid => ConnectionEditorField::Host,
-            ConnectionEditorValidationError::SpiceInvalid(reason) => match *reason {
-                "ports" => ConnectionEditorField::SpiceTcpPort,
-                "reconnect" => ConnectionEditorField::SpiceReconnectAttempts,
-                "identity" => ConnectionEditorField::Host,
-                _ => ConnectionEditorField::SpiceCaPem,
-            },
+            | ConnectionEditorValidationError::HostRequired => ConnectionEditorField::Host,
             ConnectionEditorValidationError::PortInvalid => ConnectionEditorField::Port,
             ConnectionEditorValidationError::UsernameRequired
             | ConnectionEditorValidationError::MissingAccount => ConnectionEditorField::Username,
@@ -222,7 +215,6 @@ impl ConnectionEditorValidationError {
             ConnectionEditorValidationError::RdpWindowsAuthenticationRequired
             | ConnectionEditorValidationError::RdpRelayUnsupported
             | ConnectionEditorValidationError::AndroidSettings(_)
-            | ConnectionEditorValidationError::RdpMstscRelayUnsupported
             | ConnectionEditorValidationError::SshAgentAuthPolicy
             | ConnectionEditorValidationError::SshAgentEndpoint(_)
             | ConnectionEditorValidationError::SshAgentForwarding { .. }
@@ -492,7 +484,7 @@ mod tests {
 
     #[test]
     fn navigating_every_protocol_category_preserves_the_saved_configuration() {
-        for kind in ["ssh", "telnet", "rdp", "vnc", "serial", "local_terminal"] {
+        for kind in ["ssh", "telnet", "serial", "local_terminal"] {
             let saved: SavedConnection = serde_json::from_value(serde_json::json!({
                 "id": "navigation", "name": "Navigation", "type": kind, "host": "example.test",
                 "username": "root", "shell_path": "bash", "port_name": "COM1"

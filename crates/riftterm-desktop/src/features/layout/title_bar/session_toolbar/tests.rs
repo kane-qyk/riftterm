@@ -1,10 +1,9 @@
 use gpui::TestAppContext;
-use riftterm_remote_desktop::{RdpBackend, RdpDisplayMode, RdpSessionConfig};
 
-use super::policy::{SessionToolbarAction, SessionToolbarContext, ToolbarCapabilities};
-use crate::features::layout::title_bar::definition::{TitleMenuCommand, TitleMenuKind};
+use super::policy::{SessionToolbarContext, ToolbarCapabilities};
+use crate::features::layout::title_bar::definition::TitleMenuCommand;
 use crate::features::test_support::{app_with_visible_ssh_session, session_focus_test_window};
-use crate::models::{HeaderStatusMode, SessionLaunchConfig};
+use crate::models::HeaderStatusMode;
 use crate::test_support::{TestAppCleanup, TestConfigDir};
 
 fn context(capabilities: ToolbarCapabilities, mode: HeaderStatusMode) -> SessionToolbarContext {
@@ -13,7 +12,6 @@ fn context(capabilities: ToolbarCapabilities, mode: HeaderStatusMode) -> Session
         capabilities,
         preferred_mode: mode,
         visible: true,
-        fullscreen_active: false,
     }
 }
 
@@ -71,147 +69,14 @@ fn unsupported_modes_are_hidden_and_accelerators_can_be_restricted_separately() 
 }
 
 #[test]
-fn refit_action_is_offered_only_for_fit_window_rdp_sessions() {
-    let root = TestConfigDir::new("riftterm-session-toolbar-refit");
-    let mut cx = TestAppContext::single();
-    let _cleanup = TestAppCleanup::new(&cx);
-    let app = app_with_visible_ssh_session(&mut cx, root.path(), "ssh");
-    app.update(&mut cx, |app, _| {
-        // The default RDP display mode is fit_window: the action shows, but a
-        // disconnected session only offers it disabled.
-        let mut remote = app.session.metadata("ssh").unwrap().clone();
-        remote.ssh_config = None;
-        remote.launch_config = SessionLaunchConfig::Rdp(rdp_config().into());
-        app.session.register_session_metadata("rdp", remote);
-        app.remote_desktop.insert_disconnected("rdp".into());
-        app.session.select_active_session("rdp");
-        let context = app.session_toolbar_context();
-        assert_eq!(
-            context.action_enabled(SessionToolbarAction::RefitWindow),
-            Some(false)
-        );
-        assert!(!context.accepts_action("ssh", SessionToolbarAction::RefitWindow));
-        let menu = app.session_toolbar_menu_definitions();
-        assert!(menu.iter().any(|item| item.disabled
-            && matches!(
-                &item.kind,
-                TitleMenuKind::Action(Some(TitleMenuCommand::SessionToolbarAction {
-                    action: SessionToolbarAction::RefitWindow,
-                    ..
-                }))
-            )));
-
-        // A fixed-size session hides the action entirely.
-        let mut fixed = rdp_config();
-        fixed.display.mode = RdpDisplayMode::Fixed;
-        let mut remote = app.session.metadata("ssh").unwrap().clone();
-        remote.ssh_config = None;
-        remote.launch_config = SessionLaunchConfig::Rdp(fixed.into());
-        app.session.register_session_metadata("rdp-fixed", remote);
-        app.remote_desktop.insert_disconnected("rdp-fixed".into());
-        app.session.select_active_session("rdp-fixed");
-        let context = app.session_toolbar_context();
-        assert_eq!(
-            context.action_enabled(SessionToolbarAction::RefitWindow),
-            None
-        );
-        assert!(
-            app.session_toolbar_menu_definitions()
-                .iter()
-                .all(|item| !matches!(
-                    &item.kind,
-                    TitleMenuKind::Action(Some(TitleMenuCommand::SessionToolbarAction {
-                        action: SessionToolbarAction::RefitWindow,
-                        ..
-                    }))
-                ))
-        );
-
-        // Non-RDP sessions never carry the capability.
-        app.session.select_active_session("ssh");
-        assert_eq!(
-            app.session_toolbar_context()
-                .action_enabled(SessionToolbarAction::RefitWindow),
-            None
-        );
-    });
-}
-
-#[test]
-fn narrow_layout_folds_fullscreen_action() {
-    let mut context = context(
-        ToolbarCapabilities {
-            fullscreen: Some(true),
-            ..Default::default()
-        },
-        HeaderStatusMode::Session,
-    );
-    assert!(context.shortcut_actions(1023.).is_empty());
-    assert_eq!(
-        context.shortcut_actions(1024.),
-        vec![SessionToolbarAction::Fullscreen]
-    );
-    context.capabilities.fullscreen = Some(false);
-    assert_eq!(
-        context.shortcut_actions(1200.),
-        vec![SessionToolbarAction::Fullscreen]
-    );
-    context.capabilities.fullscreen = None;
-    assert!(context.shortcut_actions(1200.).is_empty());
-}
-
-fn rdp_config() -> RdpSessionConfig {
-    RdpSessionConfig {
-        relay: None,
-        backend: RdpBackend::Builtin,
-        windows_authentication: None,
-        name: "RDP fixture".into(),
-        host: "127.0.0.1".into(),
-        port: 1,
-        username: String::new(),
-        domain: String::new(),
-        password: None,
-        use_nla: false,
-        certificate_policy: Default::default(),
-        administrative_session: false,
-        display: Default::default(),
-        clipboard: Default::default(),
-        reconnect: Default::default(),
-        redirection: Default::default(),
-    }
-}
-
-#[test]
-fn ssh_rdp_switch_restores_monitor_preference_and_demand() {
+fn header_status_demand_and_preference_survive_connection_changes() {
     let root = TestConfigDir::new("riftterm-session-toolbar-switch");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app_with_visible_ssh_session(&mut cx, root.path(), "ssh");
     app.update(&mut cx, |app, _| {
         app.settings.set_header_status_mode("resources".into());
-        let mut remote = app.session.metadata("ssh").unwrap().clone();
-        remote.ssh_config = None;
-        remote.launch_config = SessionLaunchConfig::Rdp(rdp_config().into());
-        remote.disconnected = true;
-        app.session.register_session_metadata("rdp", remote);
-        app.remote_desktop.insert_disconnected("rdp".into());
         assert!(app.header_status_needs_stats());
-        app.session.select_active_session("rdp");
-        let context = app.session_toolbar_context();
-        assert_eq!(context.effective_mode(), HeaderStatusMode::Session);
-        assert_eq!(
-            context.action_enabled(SessionToolbarAction::Fullscreen),
-            Some(false)
-        );
-        assert!(!app.header_status_needs_stats());
-        assert!(!context.accepts_action("ssh", SessionToolbarAction::Fullscreen));
-        assert_eq!(app.settings.summary().ui_header_status_mode, "resources");
-        app.session.select_active_session("ssh");
-        assert!(app.header_status_needs_stats());
-        assert_eq!(
-            app.session_toolbar_context().effective_mode(),
-            HeaderStatusMode::Resources
-        );
         app.session.metadata_mut("ssh").unwrap().disconnected = true;
         assert!(!app.header_status_needs_stats());
         assert!(
@@ -275,61 +140,11 @@ fn dates_survive_context_changes_and_hidden_toolbar_has_no_clock_demand() {
     app.update(&mut cx, |app, _| {
         app.settings.set_header_status_mode("datetime".into());
         assert!(app.header_status_clock_should_run());
-        app.session.metadata_mut("ssh").unwrap().launch_config =
-            SessionLaunchConfig::Rdp(rdp_config().into());
-        assert!(app.header_status_clock_should_run());
         app.session.select_active_session("missing");
         assert!(app.header_status_clock_should_run());
         assert!(app.session_toolbar_context().session_id.is_none());
         app.settings.set_header_status_visible(false);
         assert!(!app.header_status_clock_should_run());
-    });
-}
-
-#[test]
-fn menu_and_dispatch_reject_unsupported_targets_and_unavailable_fullscreen() {
-    let root = TestConfigDir::new("riftterm-session-toolbar-stale-action");
-    let mut cx = TestAppContext::single();
-    let _cleanup = TestAppCleanup::new(&cx);
-    let app = app_with_visible_ssh_session(&mut cx, root.path(), "ssh");
-    let vcx = session_focus_test_window(&mut cx, &app);
-    vcx.update(|window, cx| {
-        app.update(cx, |app, cx| {
-            let command = TitleMenuCommand::SessionToolbarAction {
-                session_id: "ssh".into(),
-                action: SessionToolbarAction::Fullscreen,
-            };
-            assert!(!app.title_menu_command_enabled(&command, cx));
-            let mut other = app.session.metadata("ssh").unwrap().clone();
-            other.ssh_config = None;
-            other.launch_config = SessionLaunchConfig::Rdp(rdp_config().into());
-            app.session.register_session_metadata("other", other);
-            app.remote_desktop.insert_disconnected("other".into());
-            app.session.select_active_session("other");
-            assert!(!app.title_menu_command_enabled(&command, cx));
-            app.execute_session_toolbar_action("ssh", SessionToolbarAction::Fullscreen, window, cx);
-            assert!(!app.is_remote_desktop_fullscreen("ssh"));
-            assert_eq!(app.session.active_id(), Some("other"));
-            app.session.begin_reconnect_action("other".into());
-            let context = app.session_toolbar_context();
-            assert!(!context.accepts_action("other", SessionToolbarAction::Fullscreen));
-            let menu = app.session_toolbar_menu_definitions();
-            assert!(menu.iter().any(|item| item.disabled
-                && matches!(
-                    &item.kind,
-                    TitleMenuKind::Action(Some(TitleMenuCommand::SessionToolbarAction {
-                        action: SessionToolbarAction::Fullscreen,
-                        ..
-                    }))
-                )));
-            app.execute_session_toolbar_action(
-                "other",
-                SessionToolbarAction::Fullscreen,
-                window,
-                cx,
-            );
-            assert!(!app.is_remote_desktop_fullscreen("other"));
-        });
     });
 }
 
@@ -363,7 +178,7 @@ fn show_command_restores_saved_preference_without_selecting_fallback() {
 }
 
 #[test]
-fn split_pane_focus_and_settings_tab_cannot_inherit_another_panes_actions() {
+fn split_pane_focus_and_settings_tab_cannot_inherit_another_panes_session() {
     use crate::models::{WorkspacePaneNode, WorkspaceSplitDirection};
 
     let root = TestConfigDir::new("riftterm-session-toolbar-panes");
@@ -372,11 +187,8 @@ fn split_pane_focus_and_settings_tab_cannot_inherit_another_panes_actions() {
     let app = app_with_visible_ssh_session(&mut cx, root.path(), "ssh");
     app.update(&mut cx, |app, cx| {
         app.settings.set_header_status_mode("resources".into());
-        let mut remote = app.session.metadata("ssh").unwrap().clone();
-        remote.ssh_config = None;
-        remote.launch_config = SessionLaunchConfig::Rdp(rdp_config().into());
-        app.session.register_session_metadata("rdp", remote);
-        app.remote_desktop.insert_disconnected("rdp".into());
+        let second = app.session.metadata("ssh").unwrap().clone();
+        app.session.register_session_metadata("ssh2", second);
         app.shell.insert_workspace_pane_root(
             "ssh".into(),
             WorkspacePaneNode::Split {
@@ -384,25 +196,19 @@ fn split_pane_focus_and_settings_tab_cannot_inherit_another_panes_actions() {
                 direction: WorkspaceSplitDirection::Vertical,
                 ratio_percent: 50,
                 first: Box::new(WorkspacePaneNode::leaf("ssh")),
-                second: Box::new(WorkspacePaneNode::leaf("rdp")),
+                second: Box::new(WorkspacePaneNode::leaf("ssh2")),
             },
         );
         app.rebuild_session_tab_owners();
-        app.activate_workspace_pane("rdp".into(), cx);
-        assert_eq!(app.tab_root_for_session("rdp"), "ssh");
-        let context = app.session_toolbar_context();
-        assert_eq!(context.session_id.as_deref(), Some("rdp"));
+        app.activate_workspace_pane("ssh2".into(), cx);
+        assert_eq!(app.tab_root_for_session("ssh2"), "ssh");
         assert_eq!(
-            context.action_enabled(SessionToolbarAction::Fullscreen),
-            Some(false)
+            app.session_toolbar_context().session_id.as_deref(),
+            Some("ssh2")
         );
-        assert!(!context.accepts_action("ssh", SessionToolbarAction::Fullscreen));
-        assert!(!app.header_status_needs_stats());
         app.activate_workspace_pane("ssh".into(), cx);
-        assert!(app.header_status_needs_stats());
         app.open_settings_workspace_tab(cx);
         assert!(app.session_toolbar_context().session_id.is_none());
-        assert!(!app.header_status_needs_stats());
         assert_eq!(app.settings.summary().ui_header_status_mode, "resources");
     });
 }

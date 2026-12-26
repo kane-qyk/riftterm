@@ -73,22 +73,6 @@ pub(in crate::features) struct OverlayFlags {
 }
 
 impl OverlayFlags {
-    /// Whether an overlay has to hide a native child painted in this window.
-    ///
-    /// This is [`Self::blocks_workspace_focus`] without the inline suggestion
-    /// popups. Those are anchored to the terminal caret, take no workspace
-    /// focus, and are usually nowhere near a page, so stepping the page aside
-    /// for them makes it blink away on every keystroke and come back when the
-    /// popup closes.
-    pub(in crate::features) fn obscures_native_surface(self) -> bool {
-        Self {
-            command_suggestions_open: false,
-            credential_suggestions_open: false,
-            ..self
-        }
-        .blocks_workspace_focus()
-    }
-
     pub(in crate::features) fn blocks_workspace_focus(self) -> bool {
         let Self {
             tab_actions_open,
@@ -300,7 +284,6 @@ impl RiftTermApp {
     }
 
     pub(crate) fn start_after_window_open(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.shell.capture_renderer(window);
         if let Some(handle) = window.window_handle().downcast::<riftterm_ui::RiftRoot>() {
             self.shell.remember_main_window(handle);
         }
@@ -342,8 +325,6 @@ impl RiftTermApp {
         self.start_recording_event_drain(cx);
         self.start_session_start_event_drain(cx);
         self.start_credential_autofill_match_drain(cx);
-        self.start_remote_desktop_event_drain(cx);
-        self.observe_remote_desktop_window_visibility(window, cx);
         self.start_prompt_activation_drain(window, cx);
         self.start_shell_persistence_debounce(cx);
         // The restored panel width decides which process-table sort columns exist, and
@@ -363,7 +344,6 @@ impl RiftTermApp {
         self.observe_startup_restore_focus_activation(window, cx);
 
         self.ensure_terminal_focus_reporting(window, cx);
-        self.ensure_rdp_focus_reporting(window, cx);
     }
 
     /// Occluding panels also hide the root hitbox. Share pointer lifecycle
@@ -497,7 +477,6 @@ impl RiftTermApp {
             .font(self.gpui_ui_font().font())
             .text_size(px(self.settings.summary().ui_font_size.clamp(12, 24) as f32))
             .child(self.session_tab_drag_listener_layer(cx))
-            .child(self.spice_pointer_listener_layer(cx))
             .capture_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
                 this.cancel_internal_drag_on_escape(event, window, cx);
             }))
@@ -605,16 +584,6 @@ impl RiftTermApp {
             // Floating selections are transient and independent from the
             // persisted docked active/open stacks.
             let floating_mode = self.shell.panel_is_floating();
-            // While a native presentation scope exists a native child window is
-            // composed above the owner's GPUI scene and owns the pointer inside
-            // its rectangle. Panels that overlap it must join the owned overlay
-            // popup instead of the owner scene, or they are both invisible and
-            // unclickable. Every native child host registers in
-            // `features::native_surface`; this reads that single answer.
-            #[cfg(windows)]
-            let native_presentation = self.native_surface_needed();
-            #[cfg(not(windows))]
-            let native_presentation = false;
             let left_floating = floating_mode
                 .then(|| self.shell.floating_panel(PanelSide::Left))
                 .flatten();
@@ -737,7 +706,7 @@ impl RiftTermApp {
                     .child(self.bottom_panel_resize_handle(cx))
                     .child(self.bottom_panel_view(cx))
                     .into_any_element();
-                surface = surface.child(floating_panel_layer(native_presentation, bottom));
+                surface = surface.child(floating_panel_layer(bottom));
             }
 
             if let Some(panel) =
@@ -767,7 +736,7 @@ impl RiftTermApp {
                     )))
                     .child(self.panel_resize_handle(PanelResizeSide::Left, cx))
                     .into_any_element();
-                surface = surface.child(floating_panel_layer(native_presentation, panel));
+                surface = surface.child(floating_panel_layer(panel));
             }
 
             if let Some(panel) =
@@ -797,7 +766,7 @@ impl RiftTermApp {
                         cx,
                     )))
                     .into_any_element();
-                surface = surface.child(floating_panel_layer(native_presentation, panel));
+                surface = surface.child(floating_panel_layer(panel));
             }
 
             if left_drawer_open || right_drawer_open {
@@ -1483,22 +1452,12 @@ impl RiftTermApp {
     }
 }
 
-/// Presents a floating workspace panel above a native child window.
+/// Defers a floating workspace panel behind the app overlays.
 ///
-/// The panel keeps its layout slot, ids, focus handles and event tree; only its
-/// primitives and input regions move into the owned overlay popup, which is the
-/// only GPUI surface composed above the ActiveX RDP child. Painting it in the
-/// owner scene instead would leave it behind the child window: invisible, and
-/// with every click inside the RDP rectangle going to the remote session.
-fn floating_panel_layer(present_above_native: bool, panel: AnyElement) -> AnyElement {
-    // Main-surface dividers are deferred at priority 0 and registered first.
-    // Keep that priority: this panel paints after them, its nested resize handle
-    // paints after the panel, and app overlays at priority 1 remain above both.
-    let panel = if present_above_native {
-        riftterm_ui::rift_region_overlay(panel).into_any_element()
-    } else {
-        panel
-    };
+/// Main-surface dividers are deferred at priority 0 and registered first.
+/// Keep that priority: this panel paints after them, its nested resize handle
+/// paints after the panel, and app overlays at priority 1 remain above both.
+fn floating_panel_layer(panel: AnyElement) -> AnyElement {
     deferred(panel).into_any_element()
 }
 
@@ -1533,7 +1492,6 @@ fn fit_wallpaper_tile_size(viewport: (f32, f32), intrinsic: (f32, f32)) -> (f32,
 impl Render for RiftTermApp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         riftterm_ui::sizing::publish_window_metrics(window, self.effective_ui_metrics(), cx);
-        self.reconcile_spice_pointer(window, cx);
         self.sync_android_visibility(window, cx);
         for texture in self.android.retired_textures.drain(..) {
             texture.remove(window);
@@ -1637,38 +1595,10 @@ mod tests {
     use crate::entities::{OverlayStore, StartupRestoreStore, UiStoreHandles};
     use crate::models::{SessionLaunchConfig, SessionRuntimeMetadata, TabDockEdge, TabDockZone};
 
-    use super::{OverlayFlags, fit_wallpaper_tile_size, wallpaper_tile_grid};
+    use super::{fit_wallpaper_tile_size, wallpaper_tile_grid};
 
     #[test]
-    fn an_inline_suggestion_popup_does_not_hide_a_native_surface() {
-        // The completion and credential popups are anchored to the terminal
-        // caret and take no workspace focus. Blanking a page for them makes it
-        // disappear on every keystroke and come back when the popup closes.
-        let completion = OverlayFlags {
-            command_suggestions_open: true,
-            ..OverlayFlags::default()
-        };
-        assert!(completion.blocks_workspace_focus());
-        assert!(!completion.obscures_native_surface());
-
-        let credentials = OverlayFlags {
-            credential_suggestions_open: true,
-            ..OverlayFlags::default()
-        };
-        assert!(credentials.blocks_workspace_focus());
-        assert!(!credentials.obscures_native_surface());
-
-        // A real overlay still steps the page aside, even with a popup open.
-        let dialog_behind_a_popup = OverlayFlags {
-            command_suggestions_open: true,
-            locked: true,
-            ..OverlayFlags::default()
-        };
-        assert!(dialog_behind_a_popup.obscures_native_surface());
-    }
-
-    #[test]
-    fn a_dock_preview_hides_the_native_surface_under_it() {
+    fn a_dock_preview_steps_the_workspace_aside_under_it() {
         use crate::features::test_support::app_with_visible_local_session;
         use crate::models::TabDockZone;
         use riftterm_core::test_support::TestTempDir;
@@ -1677,19 +1607,17 @@ mod tests {
         let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
         let app = app_with_visible_local_session(&mut cx, root.path(), "local");
         app.update(&mut cx, |app, cx| {
-            assert!(!app.root_overlay_visibility(cx).obscures_native_surface());
-            // A page hosted as a native child cannot be painted over, so the
-            // drop preview drawn above it would be invisible. The zone holder
-            // only needs to name a leaf for this question.
+            assert!(!app.root_overlay_visibility(cx).blocks_workspace_focus());
+            // The zone holder only needs to name a leaf for this question.
             assert!(
                 app.shell
                     .set_terminal_window_drop("leaf-a".into(), TabDockZone::Center)
             );
             assert!(app.shell.terminal_window_drop_active());
-            assert!(app.root_overlay_visibility(cx).obscures_native_surface());
+            assert!(app.root_overlay_visibility(cx).blocks_workspace_focus());
             // Moving off the pane, dropping, or cancelling brings the page back.
             assert!(app.shell.clear_terminal_window_drop());
-            assert!(!app.root_overlay_visibility(cx).obscures_native_surface());
+            assert!(!app.root_overlay_visibility(cx).blocks_workspace_focus());
         });
     }
 
@@ -1714,20 +1642,20 @@ mod tests {
             app.update(cx, |app, cx| {
                 app.paste_terminal_text("one\ntwo".into(), window, cx);
                 let overlay = app.root_overlay_visibility(cx);
-                assert!(overlay.multi_line_paste_open && overlay.obscures_native_surface());
+                assert!(overlay.multi_line_paste_open && overlay.blocks_workspace_focus());
                 app.open_terminal_actions(window, cx);
                 app.close_multi_line_paste(window, cx);
                 let overlay = app.root_overlay_visibility(cx);
                 assert!(!overlay.multi_line_paste_open && overlay.terminal_actions_open);
-                assert!(overlay.obscures_native_surface());
+                assert!(overlay.blocks_workspace_focus());
                 app.close_terminal_actions(window, cx);
-                assert!(!app.root_overlay_visibility(cx).obscures_native_surface());
+                assert!(!app.root_overlay_visibility(cx).blocks_workspace_focus());
             });
         });
     }
 
     #[test]
-    fn overlay_snapshot_keeps_native_hidden_until_all_layers_close() {
+    fn overlay_snapshot_keeps_workspace_hidden_until_all_layers_close() {
         use crate::features::test_support::app_with_visible_local_session;
         use crate::models::{TransferBrowserUploadMenuState, TransferExternalSyncPromptState};
         use riftterm_core::test_support::TestTempDir;
@@ -1738,14 +1666,14 @@ mod tests {
         let other_root = TestTempDir::new("riftterm-other-window-overlay-snapshot");
         let other = app_with_visible_local_session(&mut cx, other_root.path(), "other");
         app.update(&mut cx, |app, cx| {
-            assert!(!app.root_overlay_visibility(cx).obscures_native_surface());
+            assert!(!app.root_overlay_visibility(cx).blocks_workspace_focus());
             app.transfer
                 .open_browser_upload_menu(TransferBrowserUploadMenuState {
                     x: gpui::px(10.),
                     y: gpui::px(10.),
                 });
             let snapshot = app.root_overlay_visibility(cx);
-            assert!(snapshot.upload_menu_open && snapshot.obscures_native_surface());
+            assert!(snapshot.upload_menu_open && snapshot.blocks_workspace_focus());
             app.transfer.insert_external_sync_prompt(
                 "prompt".into(),
                 TransferExternalSyncPromptState {
@@ -1759,15 +1687,15 @@ mod tests {
             app.transfer.close_browser_upload_menu();
             let snapshot = app.root_overlay_visibility(cx);
             assert!(!snapshot.upload_menu_open && snapshot.external_sync_open);
-            assert!(snapshot.obscures_native_surface());
+            assert!(snapshot.blocks_workspace_focus());
             other.update(cx, |other, cx| {
-                assert!(!other.root_overlay_visibility(cx).obscures_native_surface())
+                assert!(!other.root_overlay_visibility(cx).blocks_workspace_focus())
             });
             app.transfer.dismiss_external_sync_prompt("prompt");
-            assert!(!app.root_overlay_visibility(cx).obscures_native_surface());
+            assert!(!app.root_overlay_visibility(cx).blocks_workspace_focus());
         });
         other.update(&mut cx, |other, cx| {
-            assert!(!other.root_overlay_visibility(cx).obscures_native_surface());
+            assert!(!other.root_overlay_visibility(cx).blocks_workspace_focus());
         });
     }
 

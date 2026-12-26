@@ -942,9 +942,7 @@ impl RiftTermApp {
         self.session.metadata(session_id).is_some_and(|metadata| {
             !matches!(
                 metadata.launch_config,
-                crate::models::SessionLaunchConfig::Rdp(_)
-                    | crate::models::SessionLaunchConfig::Vnc(_)
-                    | crate::models::SessionLaunchConfig::AdbFiles(_)
+                crate::models::SessionLaunchConfig::AdbFiles(_)
                     | crate::models::SessionLaunchConfig::AdbScreen(_)
             )
         })

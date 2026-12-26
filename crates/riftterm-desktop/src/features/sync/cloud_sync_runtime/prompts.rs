@@ -11,8 +11,7 @@ impl RiftTermApp {
                     .capabilities
                     .terminal_executions
                     .has_background_operations()
-                || self.mcp.capabilities.has_active_requests()
-                || self.remote_desktop.blocks_configuration_replacement(),
+                || self.mcp.capabilities.has_active_requests(),
             self.session.start_is_busy(),
         )
     }

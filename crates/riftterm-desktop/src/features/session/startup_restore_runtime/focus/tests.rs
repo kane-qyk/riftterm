@@ -10,9 +10,8 @@ use crate::features::RiftTermApp;
 use crate::features::session::auth_runtime::CredentialPromptState;
 use crate::features::test_support::{app_with_visible_ssh_session, editor_document};
 use crate::features::text_inputs::TextInputSetup;
-use crate::models::{SessionLaunchConfig, WorkspaceTabId};
+use crate::models::WorkspaceTabId;
 use crate::test_support::{TestAppCleanup, TestConfigDir};
-use riftterm_remote_desktop::{RdpSessionConfig, VncSessionConfig};
 use riftterm_transport::{SshCredentialPrompt, SshCredentialPromptKind, SshCredentialPromptReason};
 
 struct FocusHost {
@@ -43,7 +42,6 @@ impl Render for FocusHost {
             div()
                 .size_full()
                 .child(div().track_focus(app.terminal.input_focus()))
-                .child(div().track_focus(app.remote_desktop.focus()))
                 .child(div().track_focus(app.session.prompt_credential_focus()))
                 .child(div().track_focus(&self.list_focus))
                 .children(
@@ -413,68 +411,6 @@ fn authentication_lock_and_modal_dialog_take_priority_over_startup_focus() {
                         .is_focused(window)
                 );
             }
-        });
-    }
-}
-
-#[test]
-fn rdp_and_vnc_restore_focus_the_remote_surface() {
-    for protocol in ["rdp", "vnc"] {
-        let root = TestConfigDir::new("riftterm-startup-remote-focus");
-        let mut cx = TestAppContext::single();
-        let _cleanup = TestAppCleanup::new(&cx);
-        let app = app_with_visible_ssh_session(&mut cx, root.path(), "remote");
-        app.update(&mut cx, |app, cx| {
-            begin_restore(app, cx);
-            app.remote_desktop.insert_disconnected("remote".into());
-            app.session.metadata_mut("remote").unwrap().launch_config = if protocol == "rdp" {
-                SessionLaunchConfig::Rdp(
-                    RdpSessionConfig {
-                        relay: None,
-                        backend: Default::default(),
-                        windows_authentication: None,
-                        name: "RDP".into(),
-                        host: "example.test".into(),
-                        port: 3389,
-                        username: String::new(),
-                        domain: String::new(),
-                        password: None,
-                        use_nla: true,
-                        certificate_policy: Default::default(),
-                        administrative_session: false,
-                        display: Default::default(),
-                        clipboard: Default::default(),
-                        reconnect: Default::default(),
-                        redirection: Default::default(),
-                    }
-                    .into(),
-                )
-            } else {
-                SessionLaunchConfig::Vnc(VncSessionConfig {
-                    username: String::new(),
-                    relay: None,
-                    name: "VNC".into(),
-                    host: "example.test".into(),
-                    port: 5900,
-                    password: None,
-                    security: Default::default(),
-                    display: Default::default(),
-                    clipboard: Default::default(),
-                    reconnect: Default::default(),
-                    shared: true,
-                    view_only: false,
-                })
-            };
-        });
-        let (_, cx) = focus_window(&mut cx, &app);
-        cx.update(|window, cx| app.update(cx, |app, cx| finish_restore(app, window, cx)));
-        draw_handoff(cx);
-        cx.update(|window, cx| {
-            assert!(
-                app.read(cx).remote_desktop.focus().is_focused(window),
-                "{protocol}"
-            );
-            assert!(!app.read(cx).terminal.input_focus().is_focused(window));
         });
     }
 }

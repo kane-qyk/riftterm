@@ -2,7 +2,6 @@ use gpui::{Action, Context, SharedString};
 use riftterm_core::models::workspace_layout::BaseLayoutMode;
 use riftterm_ui::RiftMenuItem;
 
-use super::session_toolbar::SessionToolbarAction;
 use crate::features::RiftTermApp;
 use crate::models::{HeaderStatusMode, SmartSplitMode};
 use crate::shortcuts;
@@ -40,10 +39,6 @@ pub(crate) enum TitleMenuCommand {
     HideHeaderStatus,
     ShowHeaderStatus,
     SetHeaderStatus(HeaderStatusMode),
-    SessionToolbarAction {
-        session_id: String,
-        action: SessionToolbarAction,
-    },
     SetWorkspaceLayoutMode(BaseLayoutMode),
     EnterWorkspaceFocus,
     WorkspaceLayoutSettings,

@@ -5,9 +5,7 @@ use riftterm_core::{ConnectionType, SavedConnection, SecretString};
 use riftterm_files::ftp::FtpLogin;
 use riftterm_store::StoreDomain;
 use riftterm_transport::TelnetSessionConfig;
-use riftterm_transport::network_route::NetworkRoute;
 use rust_i18n::t;
-use std::sync::Arc;
 
 pub(super) fn telnet_config_from_draft(
     connection: &SavedConnection,
@@ -204,89 +202,4 @@ fn ftp_account_error(error: AccountAuthError) -> String {
         AccountAuthError::LockedConnectionPassword => "passwordManager.lockedConnectionPassword",
     };
     t!(key).to_string()
-}
-
-#[cfg(test)]
-pub(super) fn vnc_password_from_draft(
-    connection: &SavedConnection,
-    context: &SshSessionConfigBuildContext,
-) -> Result<Option<SecretString>, String> {
-    let ConnectionType::Vnc { username, .. } = &connection.config else {
-        return Ok(None);
-    };
-    let (_, password) = connection_credentials_from_draft(connection, username, context)?;
-    Ok(password)
-}
-
-pub(super) fn vnc_session_config_from_draft(
-    connection: &SavedConnection,
-    relay: Option<riftterm_core::connection_route::RelayEndpoint>,
-    context: &SshSessionConfigBuildContext,
-) -> Result<riftterm_remote_desktop::VncSessionConfig, String> {
-    let ConnectionType::Vnc {
-        username,
-        host,
-        port,
-        security,
-        display,
-        clipboard,
-        shared,
-        view_only,
-        ..
-    } = &connection.config
-    else {
-        return Err("connection is not VNC".to_string());
-    };
-    let (username, password) = connection_credentials_from_draft(connection, username, context)?;
-    Ok(riftterm_remote_desktop::VncSessionConfig {
-        username,
-        relay: relay.map(Into::into),
-        name: connection.name.clone(),
-        host: host.clone(),
-        port: *port,
-        password: password.map(Into::into),
-        security: riftterm_remote_desktop::VncSecurityConfig {
-            mode: riftterm_remote_desktop::parse_vnc_security_mode(&security.mode),
-        },
-        display: riftterm_remote_desktop::VncDisplayConfig {
-            scale_mode: riftterm_remote_desktop::parse_vnc_scale_mode(&display.scale_mode),
-        },
-        clipboard: riftterm_remote_desktop::VncClipboardConfig {
-            enabled: clipboard.enabled,
-        },
-        reconnect: riftterm_remote_desktop::VncReconnectConfig {
-            enabled: false,
-            max_attempts: 0,
-        },
-        shared: *shared,
-        view_only: *view_only,
-    })
-}
-
-pub(super) fn start_test_route(
-    connection: &SavedConnection,
-    host: &str,
-    port: u16,
-    context: &SshSessionConfigBuildContext,
-) -> Result<Option<Arc<NetworkRoute>>, String> {
-    if !has_network_route(connection) {
-        return Ok(None);
-    }
-    let config = context.network_route_config(connection, host.to_string(), port)?;
-    NetworkRoute::start_with_attempt(config, context.attempt.clone())
-        .map(Some)
-        .map_err(|error| error.to_string())
-}
-
-fn has_network_route(connection: &SavedConnection) -> bool {
-    connection.network.as_ref().is_some_and(|network| {
-        network
-            .proxy_id
-            .as_deref()
-            .is_some_and(|value| !value.trim().is_empty())
-            || network
-                .proxy_jump_id
-                .as_deref()
-                .is_some_and(|value| !value.trim().is_empty())
-    })
 }

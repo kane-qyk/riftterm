@@ -9,7 +9,6 @@ use crate::models::{SessionLaunchConfig, StartupCommandRequest, WorkspaceSplitDi
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::features) enum SessionStartFocusTarget {
     Terminal,
-    RemoteDesktop,
 }
 
 pub(in crate::features) struct MultiplexSshStartRequest {
@@ -47,7 +46,6 @@ pub(in crate::features) struct PendingSessionStartRegistration {
 }
 
 mod background;
-mod mstsc;
 mod retry;
 mod start;
 

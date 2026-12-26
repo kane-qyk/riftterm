@@ -1,6 +1,5 @@
 use super::binding::{ShortcutBinding, ShortcutChord};
 pub(crate) const WORKSPACE_KEY_CONTEXT: &str = "RiftWorkspace";
-pub(crate) const RDP_FULLSCREEN_KEY_CONTEXT: &str = "RiftRdpFullscreen";
 pub(crate) const FILE_EXPLORER_KEY_CONTEXT: &str = "FileExplorer";
 pub(crate) use riftterm_connections_gpui::panel::SAVED_CONNECTIONS_KEY_CONTEXT;
 pub(crate) use riftterm_ui::overlay::MODAL_KEY_CONTEXT;
@@ -45,7 +44,6 @@ pub(crate) enum ShortcutId {
     SetCompactLayout,
     OpenLayoutMenu,
     ToggleNativeFullscreen,
-    ToggleRdpFullscreen,
     ZoomIn,
     ZoomOut,
     ResetZoom,
@@ -99,7 +97,6 @@ impl ShortcutId {
             Self::SetCompactLayout => "view.layoutCompact",
             Self::OpenLayoutMenu => "view.openLayoutMenu",
             Self::ToggleNativeFullscreen => "view.toggleNativeFullscreen",
-            Self::ToggleRdpFullscreen => "view.toggleRdpFullscreen",
             Self::ZoomIn => "view.zoomIn",
             Self::ZoomOut => "view.zoomOut",
             Self::ResetZoom => "view.resetZoom",
@@ -292,7 +289,7 @@ macro_rules! shortcut {
     };
 }
 
-pub(crate) const SHORTCUT_REGISTRY: [ShortcutDefinition; 49] = [
+pub(crate) const SHORTCUT_REGISTRY: [ShortcutDefinition; 48] = [
     shortcut!(
         TerminalCopy,
         Terminal,
@@ -699,17 +696,6 @@ pub(crate) const SHORTCUT_REGISTRY: [ShortcutDefinition; 49] = [
         "ctrl+meta+f",
         Supported,
         "Toggles native fullscreen."
-    ),
-    shortcut!(
-        ToggleRdpFullscreen,
-        View,
-        "settings.shortcutLabels.toggleRdpFullscreen",
-        Workspace,
-        ShortcutKind::Direct,
-        "ctrl+shift+alt+f11",
-        "ctrl+shift+alt+f11",
-        Supported,
-        "Toggles RDP fullscreen."
     ),
     shortcut!(
         ZoomIn,

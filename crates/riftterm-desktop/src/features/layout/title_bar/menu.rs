@@ -185,9 +185,6 @@ impl RiftTermApp {
             TitleMenuCommand::HideHeaderStatus => self.open_header_status_hide_confirm(window, cx),
             TitleMenuCommand::ShowHeaderStatus => self.set_header_status_visible(true, cx),
             TitleMenuCommand::SetHeaderStatus(mode) => self.set_header_status_mode(*mode, cx),
-            TitleMenuCommand::SessionToolbarAction { session_id, action } => {
-                self.execute_session_toolbar_action(session_id, *action, window, cx);
-            }
             TitleMenuCommand::SetWorkspaceLayoutMode(mode) => {
                 self.set_workspace_layout_mode(mode.clone(), cx);
                 self.focus_active_workspace_surface(window, cx);

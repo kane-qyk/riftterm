@@ -1,6 +1,5 @@
 use std::collections::HashSet;
 
-use riftterm_remote_desktop::{RDP_ALL_DRIVES, parse_rdp_drive_letters};
 use riftterm_ui::ChildWindowSlot;
 
 use super::super::connection_runtime::ConnectionEditorToggle;
@@ -8,7 +7,7 @@ use super::password::STORED_PASSWORD_PLACEHOLDER;
 use crate::models::{
     ConnectionEditorField, ConnectionEditorPasswordSource, ConnectionEditorSelect,
     ConnectionEditorSshAlgorithmTab, ConnectionEditorState, ConnectionGroupEditorState,
-    ConnectionKindTab, ConnectionPasswordEdit, local_drive_letters,
+    ConnectionKindTab, ConnectionPasswordEdit,
 };
 
 pub(super) fn clear_connection_editor_runtime_state(
@@ -876,161 +875,6 @@ pub(super) fn toggle_connection_editor_flag(
         ConnectionEditorToggle::PostLogin => {
             editor.post_login_enabled = !editor.post_login_enabled;
         }
-        ConnectionEditorToggle::RdpUseNla => {
-            editor.rdp_security.use_nla = !editor.rdp_security.use_nla;
-        }
-        ConnectionEditorToggle::RdpAdministrativeSession => {
-            editor.rdp_security.administrative_session =
-                !editor.rdp_security.administrative_session;
-        }
-        ConnectionEditorToggle::RdpSwapControlCommand => {
-            editor.rdp_swap_control_command = !editor.rdp_swap_control_command;
-        }
-        ConnectionEditorToggle::RdpRedirectDrives => {
-            editor.rdp_redirection.drives = !editor.rdp_redirection.drives;
-        }
-        ConnectionEditorToggle::RdpCustomDriveToggled => {
-            // Checking the box seeds a usable default path; unchecking clears
-            // it so the share is not announced. An empty string is the single
-            // source of truth for "custom directory disabled".
-            editor.rdp_redirection.custom_drive_path =
-                if editor.rdp_redirection.custom_drive_path.trim().is_empty() {
-                    dirs::home_dir()
-                        .map(|path| path.to_string_lossy().into_owned())
-                        .unwrap_or_default()
-                } else {
-                    String::new()
-                };
-        }
-        ConnectionEditorToggle::RdpRedirectDriveLetter(letter) => {
-            // Toggle within the drives the editor actually shows. Expanding a
-            // wildcard to all 26 letters would advertise drives absent on this
-            // machine, which appear as inaccessible in the remote session.
-            let available = local_drive_letters();
-            let mut selected: Vec<char> =
-                if editor.rdp_redirection.drive_letters.trim() == RDP_ALL_DRIVES {
-                    available.clone()
-                } else {
-                    parse_rdp_drive_letters(&editor.rdp_redirection.drive_letters)
-                        .into_iter()
-                        .filter(|value| available.contains(value))
-                        .collect()
-                };
-            if let Some(index) = selected.iter().position(|value| *value == letter) {
-                selected.remove(index);
-            } else {
-                selected.push(letter);
-                selected.sort_unstable();
-            }
-            editor.rdp_redirection.drive_letters = if !selected.is_empty() && selected == available
-            {
-                RDP_ALL_DRIVES.to_string()
-            } else {
-                selected.into_iter().collect()
-            };
-        }
-        ConnectionEditorToggle::RdpRedirectPrinters => {
-            editor.rdp_redirection.printers = !editor.rdp_redirection.printers;
-        }
-        ConnectionEditorToggle::RdpRedirectPorts => {
-            editor.rdp_redirection.ports = !editor.rdp_redirection.ports;
-        }
-        ConnectionEditorToggle::RdpRedirectSmartcards => {
-            editor.rdp_redirection.smartcards = !editor.rdp_redirection.smartcards;
-        }
-        ConnectionEditorToggle::RdpRedirectMicrophone => {
-            editor.rdp_redirection.microphone = !editor.rdp_redirection.microphone;
-        }
-        ConnectionEditorToggle::RdpRedirectClipboard => {
-            editor.rdp_redirection.clipboard = !editor.rdp_redirection.clipboard;
-            // Keep the legacy mode field in sync so the built-in helper sees it.
-            editor.rdp_clipboard.mode = if editor.rdp_redirection.clipboard {
-                "text-and-files".to_string()
-            } else {
-                "disabled".to_string()
-            };
-        }
-        ConnectionEditorToggle::RdpReconnect => {
-            editor.rdp_reconnect.enabled = !editor.rdp_reconnect.enabled;
-        }
-        ConnectionEditorToggle::RdpGraphicsPipeline => {
-            editor.rdp_display.graphics_pipeline = !editor.rdp_display.graphics_pipeline;
-        }
-        ConnectionEditorToggle::RdpDisplayWallpaper => {
-            editor.rdp_display.display_wallpaper = !editor.rdp_display.display_wallpaper;
-        }
-        ConnectionEditorToggle::RdpDisplayThemes => {
-            editor.rdp_display.display_themes = !editor.rdp_display.display_themes;
-        }
-        ConnectionEditorToggle::RdpFontSmoothing => {
-            editor.rdp_display.enable_font_smoothing = !editor.rdp_display.enable_font_smoothing;
-        }
-        ConnectionEditorToggle::RdpDesktopComposition => {
-            editor.rdp_display.enable_desktop_composition =
-                !editor.rdp_display.enable_desktop_composition;
-        }
-        // The four below are stored in the same direction the remote protocol
-        // reads them: switching them on asks the server to stop drawing the effect.
-        ConnectionEditorToggle::RdpFullWindowDrag => {
-            editor.rdp_display.disable_full_window_drag =
-                !editor.rdp_display.disable_full_window_drag;
-        }
-        ConnectionEditorToggle::RdpMenuAnimations => {
-            editor.rdp_display.disable_menu_animations =
-                !editor.rdp_display.disable_menu_animations;
-        }
-        ConnectionEditorToggle::RdpCursorShadow => {
-            editor.rdp_display.disable_cursor_shadow = !editor.rdp_display.disable_cursor_shadow;
-        }
-        ConnectionEditorToggle::RdpCursorBlinking => {
-            editor.rdp_display.disable_cursor_blinking =
-                !editor.rdp_display.disable_cursor_blinking;
-        }
-        ConnectionEditorToggle::SpiceRequireTls => {
-            editor.spice.settings.security.require_tls = !editor.spice.settings.security.require_tls
-        }
-        ConnectionEditorToggle::SpiceDynamicResolution => {
-            editor.spice.settings.dynamic_resolution = !editor.spice.settings.dynamic_resolution
-        }
-        ConnectionEditorToggle::SpiceFitWindow => {
-            editor.spice.settings.fit_window = !editor.spice.settings.fit_window
-        }
-        ConnectionEditorToggle::SpiceViewOnly => {
-            editor.spice.settings.view_only = !editor.spice.settings.view_only
-        }
-        ConnectionEditorToggle::SpiceAudio => {
-            editor.spice.settings.audio_playback = !editor.spice.settings.audio_playback
-        }
-        ConnectionEditorToggle::SpiceFileTransfer => {
-            editor.spice.settings.file_transfer = !editor.spice.settings.file_transfer
-        }
-        ConnectionEditorToggle::SpiceClipboardToGuest
-        | ConnectionEditorToggle::SpiceClipboardFromGuest => {
-            use riftterm_core::spice::settings::SpiceClipboardMode;
-            let current = editor.spice.settings.clipboard;
-            let send =
-                current.can_send() ^ matches!(flag, ConnectionEditorToggle::SpiceClipboardToGuest);
-            let receive = current.can_receive()
-                ^ matches!(flag, ConnectionEditorToggle::SpiceClipboardFromGuest);
-            editor.spice.settings.clipboard = match (send, receive) {
-                (true, true) => SpiceClipboardMode::Bidirectional,
-                (true, false) => SpiceClipboardMode::ToGuest,
-                (false, true) => SpiceClipboardMode::FromGuest,
-                (false, false) => SpiceClipboardMode::Disabled,
-            };
-        }
-        ConnectionEditorToggle::VncClipboard => {
-            editor.vnc_clipboard.enabled = !editor.vnc_clipboard.enabled;
-        }
-        ConnectionEditorToggle::VncReconnect => {
-            editor.vnc_reconnect.enabled = !editor.vnc_reconnect.enabled;
-        }
-        ConnectionEditorToggle::VncShared => {
-            editor.vnc_shared = !editor.vnc_shared;
-        }
-        ConnectionEditorToggle::VncViewOnly => {
-            editor.vnc_view_only = !editor.vnc_view_only;
-        }
         ConnectionEditorToggle::RecordingUseGlobal => {
             if editor.recording.is_some() {
                 editor.recording = None;
@@ -1108,19 +952,6 @@ pub(super) fn apply_connection_editor_working_dir(
         return false;
     };
     editor.working_dir = working_dir;
-    editor.error = None;
-    editor.field_errors.clear();
-    true
-}
-
-pub(super) fn apply_connection_editor_custom_drive_path(
-    draft: &mut Option<ConnectionEditorState>,
-    path: String,
-) -> bool {
-    let Some(editor) = draft.as_mut() else {
-        return false;
-    };
-    editor.rdp_redirection.custom_drive_path = path;
     editor.error = None;
     editor.field_errors.clear();
     true

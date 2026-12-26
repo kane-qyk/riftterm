@@ -26,9 +26,7 @@ mod batch_edit;
 mod tab;
 
 #[cfg(test)]
-pub(in crate::features) use batch_edit::field_policy::{
-    batch_field_select_id, batch_field_text_input_id,
-};
+pub(in crate::features) use batch_edit::field_policy::batch_field_text_input_id;
 
 #[cfg(test)]
 pub(in crate::features) use batch_edit::AssetBatchSaveSummary;

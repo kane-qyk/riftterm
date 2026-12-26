@@ -139,30 +139,6 @@ pub(super) fn session_info_from_metadata(
             cols: 80,
             rows: 24,
         },
-        SessionLaunchConfig::Rdp(config) => SessionInfo {
-            id: session_id.to_string(),
-            name: config.session.name.clone(),
-            kind: SessionKind::Rdp,
-            working_dir: None,
-            cols: u16::try_from(config.session.display.width).unwrap_or(u16::MAX),
-            rows: u16::try_from(config.session.display.height).unwrap_or(u16::MAX),
-        },
-        SessionLaunchConfig::Spice(config) => SessionInfo {
-            id: session_id.to_string(),
-            name: config.name.clone(),
-            kind: SessionKind::Spice,
-            working_dir: None,
-            cols: 80,
-            rows: 24,
-        },
-        SessionLaunchConfig::Vnc(config) => SessionInfo {
-            id: session_id.to_string(),
-            name: config.name.clone(),
-            kind: SessionKind::Vnc,
-            working_dir: None,
-            cols: 80,
-            rows: 24,
-        },
         SessionLaunchConfig::Ftp(config) => SessionInfo {
             id: session_id.to_string(),
             name: config.name.clone(),
@@ -960,13 +936,6 @@ impl SessionFeatureState {
                 config.parity,
                 config.stop_bits
             )),
-            SessionLaunchConfig::Rdp(config) => {
-                Some(format!("{}:{}", config.session.host, config.session.port))
-            }
-            SessionLaunchConfig::Vnc(config) => Some(format!("{}:{}", config.host, config.port)),
-            SessionLaunchConfig::Spice(config) => config
-                .public_endpoint()
-                .map(|(host, port)| format!("{host}:{port}")),
             SessionLaunchConfig::Ftp(config) => Some(format!("{}:{}", config.host, config.port)),
         }
     }
@@ -1004,17 +973,13 @@ impl SessionFeatureState {
     /// (cloud-sync pulls and backup imports): a tab kept for reconnect
     /// (`disconnected`) holds no backend, and a local shell is spawned by the
     /// local runtime rather than from the connection catalog being rewritten,
-    /// so neither one may stop the replacement. RDP/VNC have a separate runtime
-    /// owner; its replacement predicate is authoritative for those protocols.
+    /// so neither one may stop the replacement.
     pub(in crate::features) fn has_live_remote_sessions(&self) -> bool {
         self.metadata.values().any(|metadata| {
             !metadata.disconnected
                 && !matches!(
                     metadata.launch_config,
                     crate::models::SessionLaunchConfig::Local(_)
-                        | crate::models::SessionLaunchConfig::Rdp(_)
-                        | crate::models::SessionLaunchConfig::Vnc(_)
-                        | crate::models::SessionLaunchConfig::Spice(_)
                 )
         })
     }

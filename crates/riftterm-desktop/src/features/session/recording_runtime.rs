@@ -58,12 +58,6 @@ impl RiftTermApp {
         requested_mode: Option<RecordingMode>,
         cx: &mut Context<Self>,
     ) {
-        if self.remote_desktop.is_session(session_id) {
-            self.shell
-                .set_status(t!("recording.unsupported").to_string());
-            cx.notify();
-            return;
-        }
         if !self.recording.begin_action(session_id, "record") {
             self.shell.set_status(t!("recording.busy").to_string());
             cx.notify();
@@ -515,23 +509,6 @@ fn recording_launch_context(
             "serial".to_string(),
             Some(config.port_name.clone()),
             None,
-            None,
-        ),
-        SessionLaunchConfig::Rdp(config) => (
-            config.session.name.clone(),
-            "rdp".to_string(),
-            Some(config.session.host.clone()),
-            Some(config.session.port),
-            Some(config.session.username.clone()),
-        ),
-        SessionLaunchConfig::Spice(config) => {
-            (config.name.clone(), "spice".into(), None, None, None)
-        }
-        SessionLaunchConfig::Vnc(config) => (
-            config.name.clone(),
-            "vnc".to_string(),
-            Some(config.host.clone()),
-            Some(config.port),
             None,
         ),
         SessionLaunchConfig::Ftp(config) => (

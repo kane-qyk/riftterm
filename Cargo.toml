@@ -32,7 +32,6 @@ members = [
     "crates/riftterm-otp",
     "crates/riftterm-preview",
     "crates/riftterm-recording",
-    "crates/riftterm-remote-desktop",
     "crates/riftterm-remote-ops",
     "crates/riftterm-store",
     "crates/riftterm-sync",
@@ -43,7 +42,6 @@ members = [
     "crates/riftterm-transport",
     "crates/riftterm-ui",
     "crates/riftterm-updater",
-    "crates/riftterm-windows-rdp",
 ]
 resolver = "3"
 # Reference fork checkouts under temp/vendor are not application build inputs.
@@ -135,8 +133,6 @@ riftterm-cloud-storage = { path = "crates/riftterm-cloud-storage" }
 riftterm-otp = { path = "crates/riftterm-otp" }
 riftterm-preview = { path = "crates/riftterm-preview" }
 riftterm-translation-client = { path = "crates/riftterm-translation-client" }
-riftterm-remote-desktop = { path = "crates/riftterm-remote-desktop" }
-riftterm-windows-rdp = { path = "crates/riftterm-windows-rdp" }
 riftterm-store = { path = "crates/riftterm-store" }
 riftterm-sync = { path = "crates/riftterm-sync" }
 riftterm-terminal = { path = "crates/riftterm-terminal" }

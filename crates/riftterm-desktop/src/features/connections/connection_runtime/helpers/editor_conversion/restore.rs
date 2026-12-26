@@ -1,6 +1,5 @@
 use super::android;
 use super::ftp;
-use super::remote_desktop;
 use super::ssh;
 use super::terminal;
 use super::values::sftp_cwd_follow_mode_value;
@@ -250,9 +249,9 @@ pub(in crate::features::connections::connection_runtime) fn connection_editor_fr
         config @ (ConnectionType::LocalTerminal { .. }
         | ConnectionType::Telnet { .. }
         | ConnectionType::Serial { .. }) => terminal::restore(&mut editor, config),
-        config @ (ConnectionType::Rdp { .. }
-        | ConnectionType::Spice { .. }
-        | ConnectionType::Vnc { .. }) => remote_desktop::restore(&mut editor, config),
+        // Saved remote-desktop connections carry no editable fields anymore;
+        // the unsupported notice keeps this draft off the editor surface.
+        ConnectionType::Rdp { .. } | ConnectionType::Spice { .. } | ConnectionType::Vnc { .. } => {}
         config @ ConnectionType::Adb { .. } => android::restore(&mut editor, config),
         config @ ConnectionType::Ftp { .. } => ftp::restore(&mut editor, config),
         // Saved browser connections carry no editable fields anymore; the

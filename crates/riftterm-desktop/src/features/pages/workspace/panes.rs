@@ -1,7 +1,6 @@
 use rust_i18n::t;
 
 use gpui::{Context, FontWeight, IntoElement, SharedString, div, prelude::*, px, relative, rgb};
-use riftterm_ui::RiftButton;
 
 use super::super::super::RiftTermApp;
 use crate::features::formatting::short_id;
@@ -76,62 +75,18 @@ impl RiftTermApp {
     ) -> gpui::AnyElement {
         // An orphaned session pane renders an empty terminal canvas: its view
         // state and/or catalog entry are gone while a stale tab/active id still
-        // points at it. This happens when a failed RDP tab is closed and the
-        // stale legacy split wins the next-tab selection, and when a backend
-        // release error drops the view state before the UI cleanup.
+        // points at it. This happens when a failed tab is closed and the stale
+        // legacy split wins the next-tab selection, and when a backend release
+        // error drops the view state before the UI cleanup.
         let reconnect_pending = self.session.start_reconnect_is_pending(&session_id);
         let terminal_tab =
             crate::models::WorkspaceTabId::from_layout_key(&session_id).is_terminal_session();
-        let remote_desktop_kind = self.session.metadata(&session_id).is_some_and(|metadata| {
-            matches!(
-                metadata.launch_config,
-                crate::models::SessionLaunchConfig::Rdp(_)
-                    | crate::models::SessionLaunchConfig::Vnc(_)
-                    | crate::models::SessionLaunchConfig::Spice(_)
-            )
-        });
         let orphan_session = terminal_tab
             && !self.session.has_session(&session_id)
-            && !self.remote_desktop.is_session(&session_id)
             && !reconnect_pending
             && !self.session_is_sftp_only(&session_id);
-        if orphan_session
-            || (remote_desktop_kind
-                && !self.remote_desktop.is_session(&session_id)
-                && !reconnect_pending)
-        {
+        if orphan_session {
             return self.empty_workspace_state(cx).into_any_element();
-        }
-        if self.is_remote_desktop_detached_fullscreen(&session_id)
-            && let Some(host) = self.remote_desktop_fullscreen_window()
-        {
-            let palette = self.theme_palette();
-            return div()
-                .size_full()
-                .flex()
-                .flex_col()
-                .items_center()
-                .justify_center()
-                .gap_3()
-                .px_4()
-                .text_center()
-                .text_color(rgb(palette.text_muted))
-                .child(t!("remoteDesktop.showingFullscreen"))
-                .child(
-                    RiftButton::new(
-                        format!("rdp-return-from-fullscreen-{session_id}"),
-                        t!("remoteDesktop.exitFullscreen"),
-                    )
-                    .icon("icons/session/exit-fullscreen.svg")
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.exit_remote_desktop_fullscreen_from_window(
-                            &session_id,
-                            host.into(),
-                            cx,
-                        );
-                    })),
-                )
-                .into_any_element();
         }
         let android_view = matches!(
             self.android.kind(&session_id),
@@ -140,9 +95,7 @@ impl RiftTermApp {
                     | riftterm_core::models::android::AndroidViewKind::Screen
             )
         );
-        let terminal_view = !android_view
-            && !self.remote_desktop.is_session(&session_id)
-            && !self.session_is_sftp_only(&session_id);
+        let terminal_view = !android_view && !self.session_is_sftp_only(&session_id);
         if !terminal_view && reconnect_pending {
             return self
                 .workspace_reconnect_pending_state(&session_id)
@@ -160,10 +113,6 @@ impl RiftTermApp {
         }
         let content = if android_view {
             self.android_view(session_id.clone(), cx)
-        } else if self.remote_desktop.is_session(&session_id) {
-            // Detached fullscreen is handled above, including while reconnecting.
-            // ActiveX remains on this window and still needs its normal viewport.
-            self.remote_desktop_view(session_id.clone(), cx)
         } else if self.session_is_sftp_only(&session_id) {
             self.sftp_session_content(&session_id)
         } else {
@@ -248,8 +197,6 @@ impl RiftTermApp {
                             == Some(riftterm_core::models::android::AndroidViewKind::Screen)
                         {
                             this.focus_android_screen(&focus_id, window, cx);
-                        } else if this.remote_desktop.is_session(&focus_id) {
-                            window.focus(this.remote_desktop.focus(), cx);
                         } else if !this.session_is_sftp_only(&focus_id) {
                             window.focus(this.terminal.input_focus(), cx);
                         }

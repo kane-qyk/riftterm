@@ -19,16 +19,13 @@ impl ConnectionKindTab {
     pub fn is_ssh_backed(self) -> bool {
         matches!(self, Self::Ssh | Self::Mosh | Self::Et)
     }
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 8] = [
         Self::Ssh,
         Self::Mosh,
         Self::Et,
         Self::Local,
         Self::Telnet,
         Self::Serial,
-        Self::Rdp,
-        Self::Vnc,
-        Self::Spice,
         Self::Adb,
         Self::Ftp,
     ];
@@ -181,8 +178,6 @@ mod connection_type_layout_tests {
                 ConnectionKindTab::Local,
                 ConnectionKindTab::Mosh,
                 ConnectionKindTab::Et,
-                ConnectionKindTab::Rdp,
-                ConnectionKindTab::Spice
             ]
         );
         assert_eq!(
@@ -193,13 +188,10 @@ mod connection_type_layout_tests {
             ),
             [
                 ConnectionKindTab::Ftp,
-                ConnectionKindTab::Vnc,
                 ConnectionKindTab::Ssh,
                 ConnectionKindTab::Local,
                 ConnectionKindTab::Mosh,
                 ConnectionKindTab::Et,
-                ConnectionKindTab::Rdp,
-                ConnectionKindTab::Spice
             ]
         );
         let defaults = ConnectionKindTab::editor_types(&layout, true, &[]);

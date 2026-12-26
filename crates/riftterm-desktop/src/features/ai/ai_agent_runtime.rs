@@ -278,11 +278,8 @@ impl RiftTermApp {
                     AiExecutionProfile::Posix
                 }
                 SessionKind::AdbFiles | SessionKind::AdbScreen => AiExecutionProfile::Disabled,
-                SessionKind::AdbShell
-                | SessionKind::Serial
-                | SessionKind::Rdp
-                | SessionKind::Vnc => AiExecutionProfile::SendOnly,
-                SessionKind::Ftp | SessionKind::Spice => AiExecutionProfile::Disabled,
+                SessionKind::AdbShell | SessionKind::Serial => AiExecutionProfile::SendOnly,
+                SessionKind::Ftp => AiExecutionProfile::Disabled,
             })
             .unwrap_or(AiExecutionProfile::SendOnly)
     }

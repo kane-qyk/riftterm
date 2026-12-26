@@ -30,28 +30,6 @@ fn started_lazy(connections: &[SavedConnection]) -> AssetBatchEditDraft {
 }
 
 #[test]
-fn spice_batch_draft_separates_ports_and_clipboard_directions() {
-    let connections: [SavedConnection; 1] = [serde_json::from_value(serde_json::json!({
-        "id":"s", "name":"SPICE", "type":"spice",
-        "endpoint":{"host":"guest", "port":5900,"tls_port":5901},
-        "settings":{"clipboard":"bidirectional"}
-    }))
-    .unwrap()];
-    let mut draft = started(&connections);
-    assert_eq!(draft.display_kind(), Some(ConnectionBatchKind::Spice));
-    draft.set_mode(BatchFieldKey::SpiceTcpPort, BatchEditMode::Clear);
-    draft.set_bool_value(BatchFieldKey::SpiceClipboardToGuest, false);
-    draft.set_mode(BatchFieldKey::SpiceReconnectAttempts, BatchEditMode::Set);
-    draft.set_value(BatchFieldKey::SpiceReconnectAttempts, "8".into());
-    let edits = draft.build_edits().unwrap();
-    let edit = &edits[&Some(ConnectionBatchKind::Spice)];
-    assert_eq!(edit.spice.tcp_port, BatchField::Clear);
-    assert_eq!(edit.spice.tls_port, BatchField::Unchanged);
-    assert_eq!(edit.spice.clipboard_to_guest, BatchField::Set(false));
-    assert_eq!(edit.spice.clipboard_from_guest, BatchField::Unchanged);
-    assert_eq!(edit.spice.reconnect_attempts, BatchField::Set(8));
-}
-#[test]
 fn scopes_preserve_drafts_and_only_apply_to_original_protocols() {
     let connections = [
         connection("a", "ssh"),
@@ -170,6 +148,9 @@ fn protocol_counts_deduplicate_nonadjacent_protocols() {
 fn selectable_enum_values_are_accepted_by_the_patch_builder() {
     use super::options;
     use riftterm_core::models::SshProfile;
+    // The choice catalogs below reach t!; preload the full locale catalog on a
+    // large stack first, or the Windows test thread overflows (0xc00000fd).
+    riftterm_i18n::preload().expect("catalog");
     for (field, options) in [
         (
             BatchFieldKey::SshProfile,
@@ -351,8 +332,6 @@ fn reset_actions_expose_the_same_default_that_clear_writes() {
     let cases = [
         (ConnectionKindTab::Ssh, BatchFieldKey::Port),
         (ConnectionKindTab::Ssh, BatchFieldKey::Backspace),
-        (ConnectionKindTab::Rdp, BatchFieldKey::RdpWidth),
-        (ConnectionKindTab::Rdp, BatchFieldKey::RdpDisplayMode),
         (ConnectionKindTab::Ftp, BatchFieldKey::FtpPassiveMode),
         (ConnectionKindTab::Ftp, BatchFieldKey::FtpConnectTimeout),
         (ConnectionKindTab::Adb, BatchFieldKey::AdbScreenMaxSize),
@@ -383,8 +362,6 @@ fn clear_for(field: BatchFieldKey) -> riftterm_core::models::connection_batch::C
     match field {
         BatchFieldKey::Port => edit.port = BatchField::Clear,
         BatchFieldKey::Backspace => edit.backspace_mode = BatchField::Clear,
-        BatchFieldKey::RdpWidth => edit.rdp_display_width = BatchField::Clear,
-        BatchFieldKey::RdpDisplayMode => edit.rdp_display_mode = BatchField::Clear,
         BatchFieldKey::FtpPassiveMode => edit.ftp_passive_mode = BatchField::Clear,
         BatchFieldKey::FtpConnectTimeout => edit.ftp_connect_timeout_ms = BatchField::Clear,
         BatchFieldKey::AdbScreenMaxSize => edit.adb_screen_max_size = BatchField::Clear,
@@ -416,147 +393,6 @@ fn kind_id(tab: crate::models::ConnectionKindTab) -> &'static str {
         crate::models::ConnectionKindTab::Ftp => "ftp",
         _ => "ssh",
     }
-}
-
-fn rdp_connection(id: &str, backend: &str, mode: &str, nla: bool) -> SavedConnection {
-    serde_json::from_value(serde_json::json!({
-        "id": id, "name": id, "type": "rdp", "host": "example.test", "username": "user",
-        "backend": backend, "display": { "mode": mode }, "security": { "use_nla": nla }
-    }))
-    .unwrap()
-}
-
-#[test]
-fn rdp_scope_compares_applicable_members_and_preserves_dormant_patches() {
-    let connections = [
-        rdp_connection("a", "builtin", "fixed", true),
-        rdp_connection("b", "mstsc", "fixed", false),
-        rdp_connection("c", "windows", "fixed", true),
-    ];
-    let mut draft = started(&connections);
-    draft.set_kind(ConnectionBatchKind::Rdp);
-    let state = draft.rdp_applicability(BatchFieldKey::RdpUseNla).unwrap();
-    assert_eq!((state.applicable, state.total), (2, 3));
-    assert_eq!(draft.basis(BatchFieldKey::RdpUseNla), FieldBasis::Uniform);
-    assert!(draft.bool_value(BatchFieldKey::RdpUseNla));
-    draft.set_mode(BatchFieldKey::RdpUseNla, BatchEditMode::Set);
-    draft.set_bool_value(BatchFieldKey::RdpUseNla, false);
-    draft.set_mode(BatchFieldKey::RdpBackend, BatchEditMode::Set);
-    draft.set_value(BatchFieldKey::RdpBackend, "mstsc".into());
-    draft.refresh_rdp_basis(&connections);
-    assert_eq!(
-        draft
-            .rdp_applicability(BatchFieldKey::RdpUseNla)
-            .unwrap()
-            .applicable,
-        0
-    );
-    assert!(!draft.field_available(BatchFieldKey::RdpUseNla));
-    draft.set_mode(BatchFieldKey::RdpUseNla, BatchEditMode::Clear);
-    draft.set_bool_value(BatchFieldKey::RdpUseNla, true);
-    assert_eq!(draft.mode(BatchFieldKey::RdpUseNla), BatchEditMode::Set);
-    assert!(!draft.bool_value(BatchFieldKey::RdpUseNla));
-    assert_eq!(
-        draft.build_edits().unwrap()[&Some(ConnectionBatchKind::Rdp)].rdp_use_nla,
-        BatchField::Set(false)
-    );
-    assert!(!draft.bool_value(BatchFieldKey::RdpUseNla));
-    draft.set_mode(BatchFieldKey::RdpBackend, BatchEditMode::Clear);
-    draft.refresh_rdp_basis(&connections);
-    assert_eq!(
-        draft
-            .rdp_applicability(BatchFieldKey::RdpUseNla)
-            .unwrap()
-            .applicable,
-        3
-    );
-    assert!(draft.field_available(BatchFieldKey::RdpUseNla));
-    assert_eq!(draft.basis(BatchFieldKey::RdpUseNla), FieldBasis::Mixed);
-    assert!(!draft.bool_value(BatchFieldKey::RdpUseNla));
-    draft.set_mode(BatchFieldKey::RdpUseNla, BatchEditMode::Keep);
-    assert!(!draft.current_bool_is_set(BatchFieldKey::RdpUseNla));
-    assert_eq!(
-        draft.build_edits().unwrap()[&Some(ConnectionBatchKind::Rdp)].rdp_use_nla,
-        BatchField::Unchanged
-    );
-}
-
-#[test]
-fn rdp_dimensions_follow_native_fixed_and_cleared_display_dependencies() {
-    let connections = [
-        rdp_connection("a", "builtin", "native", true),
-        rdp_connection("b", "windows", "fit-window", true),
-        rdp_connection("c", "mstsc", "fixed", true),
-    ];
-    let mut draft = started(&connections);
-    draft.set_kind(ConnectionBatchKind::Rdp);
-    assert_eq!(
-        draft
-            .rdp_applicability(BatchFieldKey::RdpWidth)
-            .unwrap()
-            .applicable,
-        1
-    );
-    draft.set_mode(BatchFieldKey::RdpWidth, BatchEditMode::Set);
-    draft.set_value(BatchFieldKey::RdpWidth, "1600".into());
-    draft.set_mode(BatchFieldKey::RdpDisplayMode, BatchEditMode::Clear);
-    draft.refresh_rdp_basis(&connections);
-    assert_eq!(
-        draft
-            .rdp_applicability(BatchFieldKey::RdpWidth)
-            .unwrap()
-            .applicable,
-        0
-    );
-    assert!(!draft.field_available(BatchFieldKey::RdpWidth));
-    assert_eq!(draft.value(BatchFieldKey::RdpWidth), "1600");
-    draft.set_mode(BatchFieldKey::RdpDisplayMode, BatchEditMode::Set);
-    draft.set_value(BatchFieldKey::RdpDisplayMode, "fixed".into());
-    draft.refresh_rdp_basis(&connections);
-    assert_eq!(
-        draft
-            .rdp_applicability(BatchFieldKey::RdpWidth)
-            .unwrap()
-            .applicable,
-        2
-    );
-    assert_eq!(draft.value(BatchFieldKey::RdpWidth), "1600");
-    draft.set_mode(BatchFieldKey::RdpBackend, BatchEditMode::Set);
-    draft.set_value(BatchFieldKey::RdpBackend, "builtin".into());
-    draft.refresh_rdp_basis(&connections);
-    assert_eq!(
-        draft
-            .rdp_applicability(BatchFieldKey::RdpWidth)
-            .unwrap()
-            .applicable,
-        3
-    );
-    let patch = draft
-        .build_edits()
-        .unwrap()
-        .remove(&Some(ConnectionBatchKind::Rdp))
-        .unwrap();
-    assert_eq!(patch.rdp_display_width, BatchField::Set(1600));
-}
-
-#[test]
-fn mstsc_only_fields_start_disabled_and_recover_after_backend_change() {
-    let connections = [rdp_connection("a", "mstsc", "native", true)];
-    let mut draft = started(&connections);
-    draft.set_kind(ConnectionBatchKind::Rdp);
-    assert!(!draft.field_available(BatchFieldKey::RdpUseNla));
-    assert!(!draft.field_available(BatchFieldKey::RdpWidth));
-    assert!(draft.field_available(BatchFieldKey::RdpBackend));
-    draft.set_mode(BatchFieldKey::RdpUseNla, BatchEditMode::Set);
-    assert_eq!(draft.mode(BatchFieldKey::RdpUseNla), BatchEditMode::Keep);
-    draft.set_mode(BatchFieldKey::RdpBackend, BatchEditMode::Set);
-    draft.set_value(BatchFieldKey::RdpBackend, "builtin".into());
-    draft.refresh_rdp_basis(&connections);
-    assert!(draft.field_available(BatchFieldKey::RdpUseNla));
-    assert!(draft.field_available(BatchFieldKey::RdpWidth));
-    assert!(draft.bool_value(BatchFieldKey::RdpUseNla));
-    draft.set_mode(BatchFieldKey::RdpUseNla, BatchEditMode::Set);
-    assert!(draft.build_edits().is_ok());
 }
 
 // Regressions for session isolation and batch patch semantics.

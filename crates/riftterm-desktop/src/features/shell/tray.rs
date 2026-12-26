@@ -663,7 +663,7 @@ mod tests {
             vec![TraySession {
                 id: "id&1".into(),
                 name: "R&D".into(),
-                kind: SessionKind::Rdp,
+                kind: SessionKind::Ssh,
             }],
             TraySyncState::Running,
             true,
@@ -680,7 +680,7 @@ mod tests {
         );
         let sessions = items[5].as_submenu().expect("sessions submenu").items();
         let session = sessions[0].as_menuitem().expect("session shortcut");
-        assert_eq!(session.text(), "R&&D · RDP");
+        assert_eq!(session.text(), "R&&D · SSH");
         assert!(session.id().as_ref().ends_with("session:id&1"));
         let sync = items[6].as_submenu().expect("sync submenu").items();
         assert!(!sync[0].as_menuitem().expect("status row").is_enabled());

@@ -1,10 +1,9 @@
 use super::draft::{AssetBatchEditDraft, BatchEditMode};
 use super::fields::{BatchFieldKey, DISPLAY_FIELDS, EDITABLE_FIELDS, FieldBasis};
-pub(in crate::features) use riftterm_core::models::connection_batch::basis::BatchFieldApplicability;
 pub(super) use riftterm_core::models::connection_batch::basis::connection_kind_counts as asset_batch_kind_counts;
 use riftterm_core::models::connection_batch::basis::{self as domain_basis, BatchValueBasis};
 use riftterm_core::models::connection_batch::{
-    ConnectionBatchEdit, ConnectionBatchKind, ConnectionBatchSkipCounts, ConnectionBatchSkipReason,
+    ConnectionBatchKind, ConnectionBatchSkipCounts, ConnectionBatchSkipReason,
 };
 use riftterm_core::models::{
     ConnectionType, SavedConnection, SftpCwdFollowMode, SshAlgorithmMode, SshProfile,
@@ -71,29 +70,6 @@ pub(super) fn select_initial_value(
         } else {
             value.to_string()
         }),
-        BatchFieldKey::RdpBackend => Some(
-            match value {
-                "internal" | "auto" => "builtin",
-                "active-x" => "windows",
-                other => other,
-            }
-            .to_string(),
-        ),
-        BatchFieldKey::RdpDisplayMode => Some(
-            match value {
-                "fixed" | "native" => "fixed",
-                _ => "fit-window",
-            }
-            .to_string(),
-        ),
-        BatchFieldKey::RdpAudio => Some(
-            match value {
-                "play_on_local" | "redirect" => "local",
-                "play_on_remote" | "resource_only" => "remote",
-                other => other,
-            }
-            .to_string(),
-        ),
         // Keep the original reference/default sentinel for display lookup. Empty
         // options are filtered from Set mode; removing a value requires Clear.
         BatchFieldKey::Account
@@ -110,13 +86,6 @@ pub(super) fn select_initial_value(
 
 fn endpoint_values(config: &ConnectionType) -> Option<(&str, u16, &str)> {
     match config {
-        ConnectionType::Spice {
-            endpoint, username, ..
-        } => Some((
-            endpoint.host.expose_secret(),
-            endpoint.tls_port.or(endpoint.port).unwrap_or(0),
-            username,
-        )),
         ConnectionType::Et {
             host,
             port,
@@ -195,7 +164,7 @@ pub(in crate::features) fn batch_field_in_kind(
     kind: ConnectionBatchKind,
     field: BatchFieldKey,
 ) -> bool {
-    use ConnectionBatchKind::{LocalTerminal, Rdp, Serial, Ssh, Telnet, Vnc};
+    use ConnectionBatchKind::{LocalTerminal, Serial, Ssh, Telnet};
     if kind == ConnectionBatchKind::Et {
         if matches!(
             field,
@@ -260,24 +229,9 @@ pub(in crate::features) fn batch_field_in_kind(
         | BatchFieldKey::MoshPrediction => kind == ConnectionBatchKind::Mosh,
 
         BatchFieldKey::Host | BatchFieldKey::Port => {
-            (is_network_kind(kind)
-                && !(field == BatchFieldKey::Port && kind == ConnectionBatchKind::Spice))
+            is_network_kind(kind)
                 || matches!(kind, ConnectionBatchKind::Ftp | ConnectionBatchKind::Adb)
         }
-        BatchFieldKey::SpiceTcpPort
-        | BatchFieldKey::SpiceTlsPort
-        | BatchFieldKey::SpiceHttpProxy
-        | BatchFieldKey::SpiceCaPem
-        | BatchFieldKey::SpiceCertificateSubject
-        | BatchFieldKey::SpiceRequireTls
-        | BatchFieldKey::SpiceDynamicResolution
-        | BatchFieldKey::SpiceFitWindow
-        | BatchFieldKey::SpiceViewOnly
-        | BatchFieldKey::SpiceClipboardToGuest
-        | BatchFieldKey::SpiceClipboardFromGuest
-        | BatchFieldKey::SpiceAudioPlayback
-        | BatchFieldKey::SpiceFileTransfer
-        | BatchFieldKey::SpiceReconnectAttempts => kind == ConnectionBatchKind::Spice,
         BatchFieldKey::Username => is_network_kind(kind) || kind == ConnectionBatchKind::Ftp,
         BatchFieldKey::Account | BatchFieldKey::Password | BatchFieldKey::AuthMode => {
             is_network_kind(kind) || kind == ConnectionBatchKind::Ftp
@@ -319,37 +273,6 @@ pub(in crate::features) fn batch_field_in_kind(
         | BatchFieldKey::TelnetAutoLoginPasswordPrompt
         | BatchFieldKey::TelnetAutoLoginSuccessPrompt
         | BatchFieldKey::TelnetAutoLoginFailurePrompt => kind == Telnet,
-        BatchFieldKey::RdpDomain
-        | BatchFieldKey::RdpBackend
-        | BatchFieldKey::RdpDisplayMode
-        | BatchFieldKey::RdpWidth
-        | BatchFieldKey::RdpHeight
-        | BatchFieldKey::RdpWallpaper
-        | BatchFieldKey::RdpThemes
-        | BatchFieldKey::RdpFontSmoothing
-        | BatchFieldKey::RdpDesktopComposition
-        | BatchFieldKey::RdpDisableFullWindowDrag
-        | BatchFieldKey::RdpDisableMenuAnimations
-        | BatchFieldKey::RdpDisableCursorShadow
-        | BatchFieldKey::RdpDisableCursorBlinking
-        | BatchFieldKey::RdpAutoReconnect
-        | BatchFieldKey::RdpReconnectAttempts
-        | BatchFieldKey::RdpRedirectClipboard
-        | BatchFieldKey::RdpRedirectDrives
-        | BatchFieldKey::RdpDriveLetters
-        | BatchFieldKey::RdpCustomDrivePath
-        | BatchFieldKey::RdpRedirectPrinters
-        | BatchFieldKey::RdpRedirectPorts
-        | BatchFieldKey::RdpRedirectSmartcards
-        | BatchFieldKey::RdpRedirectMicrophone
-        | BatchFieldKey::RdpRedirectWebauthn
-        | BatchFieldKey::RdpAudio => kind == Rdp,
-        BatchFieldKey::VncScaleMode
-        | BatchFieldKey::VncClipboard
-        | BatchFieldKey::VncShared
-        | BatchFieldKey::VncViewOnly
-        | BatchFieldKey::VncReconnect
-        | BatchFieldKey::VncReconnectAttempts => kind == Vnc,
         BatchFieldKey::Encoding => matches!(kind, Ssh | LocalTerminal | Telnet | Serial),
         BatchFieldKey::Backspace => matches!(kind, Ssh | Telnet | Serial),
         BatchFieldKey::DynamicTabTitle => matches!(kind, Ssh | LocalTerminal),
@@ -377,10 +300,6 @@ pub(in crate::features) fn batch_field_in_kind(
         | BatchFieldKey::AgentStoredKeys
         | BatchFieldKey::AgentPolicy
         | BatchFieldKey::AgentEndpoints => kind == Ssh,
-        BatchFieldKey::RdpUseNla
-        | BatchFieldKey::RdpCertificatePolicy
-        | BatchFieldKey::RdpAdminSession => kind == Rdp,
-        BatchFieldKey::VncSecurityMode => kind == Vnc,
         BatchFieldKey::AdbDirectory
         | BatchFieldKey::AdbSerial
         | BatchFieldKey::AdbScreenQuality
@@ -457,122 +376,6 @@ pub(in crate::features) fn field_display_value(
         },
 
         BatchFieldKey::Name => Some(connection.name.clone()),
-        BatchFieldKey::SpiceTcpPort => match &connection.config {
-            ConnectionType::Spice { endpoint, .. } => {
-                Some(endpoint.port.map(|p| p.to_string()).unwrap_or_default())
-            }
-            _ => None,
-        },
-        BatchFieldKey::SpiceTlsPort => match &connection.config {
-            ConnectionType::Spice { endpoint, .. } => {
-                Some(endpoint.tls_port.map(|p| p.to_string()).unwrap_or_default())
-            }
-            _ => None,
-        },
-        BatchFieldKey::SpiceHttpProxy => match &connection.config {
-            ConnectionType::Spice { endpoint, .. } => Some(
-                endpoint
-                    .proxy
-                    .as_ref()
-                    .map(|p| p.expose_secret().to_owned())
-                    .unwrap_or_default(),
-            ),
-            _ => None,
-        },
-        BatchFieldKey::SpiceCaPem => match &connection.config {
-            ConnectionType::Spice {
-                endpoint: _,
-                settings,
-                ..
-            } => Some(settings.security.ca_pem.clone().unwrap_or_default()),
-            _ => None,
-        },
-        BatchFieldKey::SpiceCertificateSubject => match &connection.config {
-            ConnectionType::Spice {
-                endpoint: _,
-                settings,
-                ..
-            } => Some(
-                settings
-                    .security
-                    .certificate_subject
-                    .clone()
-                    .unwrap_or_default(),
-            ),
-            _ => None,
-        },
-        BatchFieldKey::SpiceRequireTls => match &connection.config {
-            ConnectionType::Spice {
-                endpoint: _,
-                settings,
-                ..
-            } => Some(bool_text(settings.security.require_tls)),
-            _ => None,
-        },
-        BatchFieldKey::SpiceDynamicResolution => match &connection.config {
-            ConnectionType::Spice {
-                endpoint: _,
-                settings,
-                ..
-            } => Some(bool_text(settings.dynamic_resolution)),
-            _ => None,
-        },
-        BatchFieldKey::SpiceFitWindow => match &connection.config {
-            ConnectionType::Spice {
-                endpoint: _,
-                settings,
-                ..
-            } => Some(bool_text(settings.fit_window)),
-            _ => None,
-        },
-        BatchFieldKey::SpiceViewOnly => match &connection.config {
-            ConnectionType::Spice {
-                endpoint: _,
-                settings,
-                ..
-            } => Some(bool_text(settings.view_only)),
-            _ => None,
-        },
-        BatchFieldKey::SpiceClipboardToGuest => match &connection.config {
-            ConnectionType::Spice {
-                endpoint: _,
-                settings,
-                ..
-            } => Some(bool_text(settings.clipboard.can_send())),
-            _ => None,
-        },
-        BatchFieldKey::SpiceClipboardFromGuest => match &connection.config {
-            ConnectionType::Spice {
-                endpoint: _,
-                settings,
-                ..
-            } => Some(bool_text(settings.clipboard.can_receive())),
-            _ => None,
-        },
-        BatchFieldKey::SpiceAudioPlayback => match &connection.config {
-            ConnectionType::Spice {
-                endpoint: _,
-                settings,
-                ..
-            } => Some(bool_text(settings.audio_playback)),
-            _ => None,
-        },
-        BatchFieldKey::SpiceFileTransfer => match &connection.config {
-            ConnectionType::Spice {
-                endpoint: _,
-                settings,
-                ..
-            } => Some(bool_text(settings.file_transfer)),
-            _ => None,
-        },
-        BatchFieldKey::SpiceReconnectAttempts => match &connection.config {
-            ConnectionType::Spice {
-                endpoint: _,
-                settings,
-                ..
-            } => Some(settings.reconnect_attempts.to_string()),
-            _ => None,
-        },
         BatchFieldKey::Tags => Some(connection.tags.join(", ")),
         BatchFieldKey::Host => {
             endpoint_values(&connection.config).map(|(host, _, _)| host.to_string())
@@ -828,134 +631,6 @@ pub(in crate::features) fn field_display_value(
             ConnectionType::Telnet { auto_login, .. } => {
                 Some(auto_login.failure_prompt_regex.clone().unwrap_or_default())
             }
-            _ => None,
-        },
-        BatchFieldKey::RdpDomain => match &connection.config {
-            ConnectionType::Rdp { domain, .. } => Some(domain.clone()),
-            _ => None,
-        },
-        BatchFieldKey::RdpBackend => match &connection.config {
-            ConnectionType::Rdp { backend, .. } => Some(backend.clone()),
-            _ => None,
-        },
-        BatchFieldKey::RdpDisplayMode => match &connection.config {
-            ConnectionType::Rdp { display, .. } => Some(display.mode.clone()),
-            _ => None,
-        },
-        BatchFieldKey::RdpWidth => match &connection.config {
-            ConnectionType::Rdp { display, .. } => Some(display.width.to_string()),
-            _ => None,
-        },
-        BatchFieldKey::RdpHeight => match &connection.config {
-            ConnectionType::Rdp { display, .. } => Some(display.height.to_string()),
-            _ => None,
-        },
-        BatchFieldKey::RdpWallpaper => match &connection.config {
-            ConnectionType::Rdp { display, .. } => Some(bool_text(display.display_wallpaper)),
-            _ => None,
-        },
-        BatchFieldKey::RdpThemes => match &connection.config {
-            ConnectionType::Rdp { display, .. } => Some(bool_text(display.display_themes)),
-            _ => None,
-        },
-        BatchFieldKey::RdpFontSmoothing => match &connection.config {
-            ConnectionType::Rdp { display, .. } => Some(bool_text(display.enable_font_smoothing)),
-            _ => None,
-        },
-        BatchFieldKey::RdpDesktopComposition => match &connection.config {
-            ConnectionType::Rdp { display, .. } => {
-                Some(bool_text(display.enable_desktop_composition))
-            }
-            _ => None,
-        },
-        BatchFieldKey::RdpDisableFullWindowDrag => match &connection.config {
-            ConnectionType::Rdp { display, .. } => {
-                Some(bool_text(display.disable_full_window_drag))
-            }
-            _ => None,
-        },
-        BatchFieldKey::RdpDisableMenuAnimations => match &connection.config {
-            ConnectionType::Rdp { display, .. } => Some(bool_text(display.disable_menu_animations)),
-            _ => None,
-        },
-        BatchFieldKey::RdpDisableCursorShadow => match &connection.config {
-            ConnectionType::Rdp { display, .. } => Some(bool_text(display.disable_cursor_shadow)),
-            _ => None,
-        },
-        BatchFieldKey::RdpDisableCursorBlinking => match &connection.config {
-            ConnectionType::Rdp { display, .. } => Some(bool_text(display.disable_cursor_blinking)),
-            _ => None,
-        },
-        BatchFieldKey::RdpAutoReconnect => match &connection.config {
-            ConnectionType::Rdp { reconnect, .. } => Some(bool_text(reconnect.enabled)),
-            _ => None,
-        },
-        BatchFieldKey::RdpReconnectAttempts => match &connection.config {
-            ConnectionType::Rdp { reconnect, .. } => Some(reconnect.max_attempts.to_string()),
-            _ => None,
-        },
-        BatchFieldKey::RdpRedirectClipboard => match &connection.config {
-            ConnectionType::Rdp { redirection, .. } => Some(bool_text(redirection.clipboard)),
-            _ => None,
-        },
-        BatchFieldKey::RdpRedirectDrives => match &connection.config {
-            ConnectionType::Rdp { redirection, .. } => Some(bool_text(redirection.drives)),
-            _ => None,
-        },
-        BatchFieldKey::RdpDriveLetters => match &connection.config {
-            ConnectionType::Rdp { redirection, .. } => Some(redirection.drive_letters.clone()),
-            _ => None,
-        },
-        BatchFieldKey::RdpCustomDrivePath => match &connection.config {
-            ConnectionType::Rdp { redirection, .. } => Some(redirection.custom_drive_path.clone()),
-            _ => None,
-        },
-        BatchFieldKey::RdpRedirectPrinters => match &connection.config {
-            ConnectionType::Rdp { redirection, .. } => Some(bool_text(redirection.printers)),
-            _ => None,
-        },
-        BatchFieldKey::RdpRedirectPorts => match &connection.config {
-            ConnectionType::Rdp { redirection, .. } => Some(bool_text(redirection.ports)),
-            _ => None,
-        },
-        BatchFieldKey::RdpRedirectSmartcards => match &connection.config {
-            ConnectionType::Rdp { redirection, .. } => Some(bool_text(redirection.smartcards)),
-            _ => None,
-        },
-        BatchFieldKey::RdpRedirectMicrophone => match &connection.config {
-            ConnectionType::Rdp { redirection, .. } => Some(bool_text(redirection.microphone)),
-            _ => None,
-        },
-        BatchFieldKey::RdpRedirectWebauthn => match &connection.config {
-            ConnectionType::Rdp { redirection, .. } => Some(bool_text(redirection.webauthn)),
-            _ => None,
-        },
-        BatchFieldKey::RdpAudio => match &connection.config {
-            ConnectionType::Rdp { redirection, .. } => Some(redirection.audio.clone()),
-            _ => None,
-        },
-        BatchFieldKey::VncScaleMode => match &connection.config {
-            ConnectionType::Vnc { display, .. } => Some(display.scale_mode.clone()),
-            _ => None,
-        },
-        BatchFieldKey::VncClipboard => match &connection.config {
-            ConnectionType::Vnc { clipboard, .. } => Some(bool_text(clipboard.enabled)),
-            _ => None,
-        },
-        BatchFieldKey::VncShared => match &connection.config {
-            ConnectionType::Vnc { shared, .. } => Some(bool_text(*shared)),
-            _ => None,
-        },
-        BatchFieldKey::VncViewOnly => match &connection.config {
-            ConnectionType::Vnc { view_only, .. } => Some(bool_text(*view_only)),
-            _ => None,
-        },
-        BatchFieldKey::VncReconnect => match &connection.config {
-            ConnectionType::Vnc { reconnect, .. } => Some(bool_text(reconnect.enabled)),
-            _ => None,
-        },
-        BatchFieldKey::VncReconnectAttempts => match &connection.config {
-            ConnectionType::Vnc { reconnect, .. } => Some(reconnect.max_attempts.to_string()),
             _ => None,
         },
         BatchFieldKey::AdbSerial => match &connection.config {
@@ -1287,24 +962,6 @@ pub(in crate::features) fn field_display_value(
             }
             Some(bool_text(connection.allow_short_rsa_host_keys))
         }
-        BatchFieldKey::RdpUseNla => match &connection.config {
-            ConnectionType::Rdp { security, .. } => Some(bool_text(security.use_nla)),
-            _ => None,
-        },
-        BatchFieldKey::RdpCertificatePolicy => match &connection.config {
-            ConnectionType::Rdp { security, .. } => Some(security.certificate_policy.clone()),
-            _ => None,
-        },
-        BatchFieldKey::RdpAdminSession => match &connection.config {
-            ConnectionType::Rdp { security, .. } => {
-                Some(bool_text(security.administrative_session))
-            }
-            _ => None,
-        },
-        BatchFieldKey::VncSecurityMode => match &connection.config {
-            ConnectionType::Vnc { security, .. } => Some(security.mode.clone()),
-            _ => None,
-        },
     }
 }
 
@@ -1328,28 +985,6 @@ type BatchBasis = (
     HashMap<BatchFieldKey, String>,
     HashMap<BatchFieldKey, bool>,
 );
-
-pub(super) fn compute_rdp_field_basis(
-    by_id: &HashMap<&str, &SavedConnection>,
-    targets: &[(String, ConnectionBatchKind)],
-    field: BatchFieldKey,
-    edit: &ConnectionBatchEdit,
-) -> (FieldBasis, Option<String>, BatchFieldApplicability) {
-    let (basis, applicability) = domain_basis::rdp_field_basis_indexed(
-        by_id,
-        targets,
-        crate::features::assets::batch_edit::field_policy::batch_field_rdp_group(field)
-            .expect("RDP field"),
-        edit,
-        |connection| field_display_value(connection, field).expect("RDP field value"),
-    );
-    let (basis, value) = match basis {
-        BatchValueBasis::Inapplicable => (FieldBasis::Inapplicable, None),
-        BatchValueBasis::Mixed => (FieldBasis::Mixed, None),
-        BatchValueBasis::Uniform(value) => (FieldBasis::Uniform, Some(value)),
-    };
-    (basis, value, applicability)
-}
 
 pub(super) fn batch_skip_reasons_label(counts: ConnectionBatchSkipCounts) -> String {
     ConnectionBatchSkipReason::ALL

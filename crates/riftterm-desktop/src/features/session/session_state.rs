@@ -142,193 +142,6 @@ impl RiftTermApp {
                     format!("{}{}{}", config.data_bits, config.parity, config.stop_bits),
                 ));
             }
-            SessionLaunchConfig::Rdp(config) => {
-                let yes = || t!("sessionInfo.yes").to_string();
-                let no = || t!("sessionInfo.no").to_string();
-                #[cfg(windows)]
-                let native_details = self.native_rdp_session_details(session_id);
-                #[cfg(windows)]
-                let native_engine = native_details.is_some();
-                #[cfg(not(windows))]
-                let native_engine = false;
-                details.push((t!("sessionInfo.launch"), "RDP".to_string()));
-                #[cfg(windows)]
-                if let Some(native) = native_details.as_ref() {
-                    details.push((t!("sessionInfo.sectionWindowsClient"), String::new()));
-                    details.push((
-                        t!("sessionInfo.engine"),
-                        t!("sessionInfo.windowsRemoteDesktop").to_string(),
-                    ));
-                    if let Some(version) = native
-                        .version
-                        .as_deref()
-                        .map(str::trim)
-                        .filter(|value| !value.is_empty())
-                    {
-                        details.push((t!("sessionInfo.rdpControlVersion"), version.to_string()));
-                    }
-                    if let Some(available) = native.dynamic_resize_available {
-                        details.push((
-                            t!("sessionInfo.dynamicResize"),
-                            if available {
-                                t!("sessionInfo.dynamicResizeAvailable")
-                            } else {
-                                t!("sessionInfo.dynamicResizeUnavailable")
-                            }
-                            .to_string(),
-                        ));
-                    }
-                    if let Some(bits) = native.cipher_strength {
-                        details.push((t!("sessionInfo.encryption"), format!("{bits}-bit")));
-                    }
-                    if let Some(status) = native
-                        .status_text
-                        .as_deref()
-                        .map(str::trim)
-                        .filter(|value| !value.is_empty())
-                    {
-                        details.push((t!("sessionInfo.connectionStatus"), status.to_string()));
-                    }
-                    if let (Some(width), Some(height)) =
-                        (native.desktop_width, native.desktop_height)
-                    {
-                        details.push((
-                            t!("sessionInfo.activeResolution"),
-                            format!("{width} × {height}"),
-                        ));
-                    }
-                }
-                details.push((t!("sessionInfo.sectionClient"), String::new()));
-                details.push((
-                    t!("sessionInfo.clientVersion"),
-                    env!("CARGO_PKG_VERSION").to_string(),
-                ));
-                details.push((t!("sessionInfo.localOs"), local_os_summary()));
-                details.push((
-                    t!("sessionInfo.nla"),
-                    if config.session.use_nla { yes() } else { no() },
-                ));
-                details.push((
-                    t!("sessionInfo.remoteSession"),
-                    match crate::platform::is_remote_session() {
-                        Some(true) => yes(),
-                        Some(false) => no(),
-                        None => t!("sessionInfo.notAvailable").to_string(),
-                    },
-                ));
-                details.push((t!("sessionInfo.sectionNetwork"), String::new()));
-                details.push((
-                    t!("sessionInfo.transport"),
-                    if native_engine {
-                        t!("sessionInfo.windowsManaged").to_string()
-                    } else {
-                        t!("sessionInfo.tcpOnly").to_string()
-                    },
-                ));
-                details.push((
-                    t!("sessionInfo.rtt"),
-                    t!("sessionInfo.notMeasured").to_string(),
-                ));
-                details.push((
-                    t!("sessionInfo.bandwidth"),
-                    t!("sessionInfo.notMeasured").to_string(),
-                ));
-                details.push((
-                    t!("sessionInfo.frameRate"),
-                    t!("sessionInfo.notMeasured").to_string(),
-                ));
-                details.push((t!("sessionInfo.sectionGraphics"), String::new()));
-                details.push((
-                    t!("sessionInfo.codecs"),
-                    if native_engine {
-                        t!("sessionInfo.windowsManaged").to_string()
-                    } else {
-                        t!("sessionInfo.notMeasured").to_string()
-                    },
-                ));
-                details.push((
-                    t!("sessionInfo.graphicsPipeline"),
-                    if native_engine {
-                        t!("sessionInfo.windowsManaged").to_string()
-                    } else {
-                        format!(
-                            "{} ({})",
-                            if config.session.display.graphics_pipeline {
-                                yes()
-                            } else {
-                                no()
-                            },
-                            t!("sessionInfo.notMeasured"),
-                        )
-                    },
-                ));
-                details.push((
-                    t!("sessionInfo.resolution"),
-                    format!(
-                        "{} × {}",
-                        config.session.display.width, config.session.display.height
-                    ),
-                ));
-                details.push((
-                    t!("sessionInfo.colorDepth"),
-                    format!("{}-bit", config.session.display.color_depth),
-                ));
-                let renderer = self.shell.renderer();
-                let kind = match crate::platform::RendererKind::from_specs(renderer) {
-                    crate::platform::RendererKind::Hardware => t!("sessionInfo.hardware"),
-                    crate::platform::RendererKind::Software => t!("sessionInfo.software"),
-                    crate::platform::RendererKind::Unknown => t!("sessionInfo.unknown"),
-                };
-                details.push((
-                    t!("sessionInfo.renderer"),
-                    if native_engine {
-                        t!("sessionInfo.windowsRemoteDesktop").to_string()
-                    } else {
-                        match renderer {
-                            Some(specs) if !specs.device_name.trim().is_empty() => {
-                                format!("{} ({kind})", specs.device_name)
-                            }
-                            _ => kind.to_string(),
-                        }
-                    },
-                ));
-                details.push((t!("sessionInfo.sectionRemote"), String::new()));
-                details.push((
-                    t!("sessionInfo.sessionType"),
-                    t!("sessionInfo.remoteDesktop").to_string(),
-                ));
-                details.push((
-                    t!("sessionInfo.gateway"),
-                    t!("sessionInfo.notUsed").to_string(),
-                ));
-                details.push((
-                    t!("sessionInfo.logonMethod"),
-                    t!("sessionInfo.notAvailable").to_string(),
-                ));
-                details.push((t!("sessionInfo.host"), config.session.host.clone()));
-                details.push((t!("sessionInfo.port"), config.session.port.to_string()));
-                details.push((t!("sessionInfo.username"), config.session.username.clone()));
-                details.push((
-                    t!("sessionInfo.consoleSession"),
-                    if config.session.administrative_session {
-                        yes()
-                    } else {
-                        no()
-                    },
-                ));
-            }
-            SessionLaunchConfig::Spice(config) => {
-                details.push((t!("sessionInfo.launch"), "SPICE".into()));
-                if let Some((host, port)) = config.public_endpoint() {
-                    details.push((t!("sessionInfo.host"), host.to_owned()));
-                    details.push((t!("sessionInfo.port"), port.to_string()));
-                }
-            }
-            SessionLaunchConfig::Vnc(config) => {
-                details.push((t!("sessionInfo.launch"), "VNC".to_string()));
-                details.push((t!("sessionInfo.host"), config.host.clone()));
-                details.push((t!("sessionInfo.port"), config.port.to_string()));
-            }
             SessionLaunchConfig::Ftp(config) => {
                 details.push((t!("sessionInfo.launch"), "FTP".to_string()));
                 details.push((t!("sessionInfo.host"), config.host.clone()));
@@ -371,9 +184,6 @@ impl RiftTermApp {
         let previous_session_id = self.session.active_id_owned();
         let switching_sessions = previous_session_id.as_deref() != Some(session_id);
         if switching_sessions {
-            if let Some(previous) = previous_session_id.as_deref() {
-                self.revoke_rdp_clipboard(Some(previous), cx);
-            }
             self.close_action_link_menu(cx);
             self.clear_terminal_composition(cx);
             if let Some(previous_id) = previous_session_id.as_deref() {
@@ -382,21 +192,14 @@ impl RiftTermApp {
             }
             self.transfer.clear_pending_cwd_sync();
         }
-        let target_is_rdp = self.remote_desktop.is_session(session_id);
         if switching_sessions && let Some(previous_session_id) = previous_session_id.as_deref() {
             self.android.release_inputs(previous_session_id);
-            self.release_remote_keys(previous_session_id);
-            self.clear_remote_composition(previous_session_id, cx);
         }
-        if switching_sessions
-            && let Some(previous_session_id) = previous_session_id.as_deref()
-            && !self.remote_desktop.is_session(previous_session_id)
-        {
+        if switching_sessions && let Some(previous_session_id) = previous_session_id.as_deref() {
             self.clear_terminal_selection_state_for_session(previous_session_id);
         }
         if previous_session_id.as_deref() != Some(session_id)
             && let Some(previous_session_id) = previous_session_id.as_deref()
-            && !self.remote_desktop.is_session(previous_session_id)
         {
             self.cache_transfer_browser_session(previous_session_id);
         }
@@ -405,7 +208,6 @@ impl RiftTermApp {
         if switching_sessions {
             self.switch_terminal_find_pane(previous_session_id.as_deref(), session_id, cx);
         }
-        self.remote_desktop.release_inactive_textures(session_id);
         self.sync_ai_active_scope(cx);
         if switching_sessions {
             self.transfer.reset_transfer_queue_interaction();
@@ -435,12 +237,8 @@ impl RiftTermApp {
             // Keep favorites map coherent for the active connection without wiping UI.
             self.sync_transfer_browser_favorites_for_active_session();
         }
-        let live_snapshot_missing = if target_is_rdp {
-            false
-        } else {
-            self.terminal.activate_session_view(session_id)
-        };
-        if !target_is_rdp && switching_sessions && self.terminal.input_focus_is_active() {
+        let live_snapshot_missing = self.terminal.activate_session_view(session_id);
+        if switching_sessions && self.terminal.input_focus_is_active() {
             if let Some(previous_session_id) = previous_session_id.as_deref() {
                 self.write_terminal_focus_report_to_session(previous_session_id, false);
             }
@@ -449,7 +247,7 @@ impl RiftTermApp {
         self.sync_terminal_windows_active_tab(session_id);
         self.sync_terminal_frame_snapshot_priority();
         // Recover paint immediately if this tab was backgrounded without grids.
-        if !target_is_rdp && live_snapshot_missing {
+        if live_snapshot_missing {
             self.request_terminal_live_snapshot(session_id);
         }
         if switching_sessions
@@ -490,10 +288,6 @@ impl RiftTermApp {
         session_id: &str,
         cx: &mut Context<Self>,
     ) {
-        if self.remote_desktop.is_session(session_id) {
-            cx.notify();
-            return;
-        }
         let notify_session_ids =
             terminal_activation_surface_notify_ids(previous_session_id.as_deref(), session_id);
         if notify_session_ids.is_empty() {
@@ -831,10 +625,6 @@ fn terminal_activation_surface_notify_ids(
         ids.push(session_id.to_string());
     }
     ids
-}
-
-fn local_os_summary() -> String {
-    format!("{} {}", std::env::consts::OS, std::env::consts::ARCH)
 }
 
 #[cfg(test)]

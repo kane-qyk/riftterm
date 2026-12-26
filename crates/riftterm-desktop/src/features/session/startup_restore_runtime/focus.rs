@@ -28,16 +28,15 @@ impl RiftTermApp {
             || self.root_overlay_visibility(cx).blocks_workspace_focus()
             || self.floating_panel_dismissal_is_blocked(window, cx)
             || self.has_pending_focus_request()
-            || window.focused(cx).is_some_and(|focus| {
-                focus != *self.terminal.input_focus() && focus != *self.remote_desktop.focus()
-            })
+            || window
+                .focused(cx)
+                .is_some_and(|focus| focus != *self.terminal.input_focus())
     }
 
     fn startup_restore_focus_is_ready(&self, cx: &Context<Self>) -> bool {
         self.session.restore_is_complete()
             && self.stores.startup_restore.read(cx).queue_empty()
             && !self.session.start_is_busy()
-            && self.remote_desktop.restore_pending.is_none()
             && self.shell.workspace_layout_restore_is_settled()
             && self.shell.terminal_windows_restore_is_complete()
     }

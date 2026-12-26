@@ -12,8 +12,7 @@ impl RiftTermApp {
         content: AnyElement,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let terminal = !self.remote_desktop.is_session(session_id)
-            && !self.session_is_sftp_only(session_id)
+        let terminal = !self.session_is_sftp_only(session_id)
             && !matches!(
                 self.android.kind(session_id),
                 Some(
@@ -244,7 +243,7 @@ impl RiftTermApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if !self.remote_desktop.is_session(session_id) && !self.session_is_sftp_only(session_id) {
+        if !self.session_is_sftp_only(session_id) {
             window.focus(self.terminal.input_focus(), cx);
         }
     }

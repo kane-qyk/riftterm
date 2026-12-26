@@ -1481,9 +1481,6 @@ fn terminal_canvas_session_kind_label(config: &SessionLaunchConfig) -> &'static 
         SessionLaunchConfig::Telnet(config) if config.raw_tcp => "Raw TCP",
         SessionLaunchConfig::Telnet(_) => "Telnet",
         SessionLaunchConfig::Serial(_) => "Serial",
-        SessionLaunchConfig::Rdp(_) => "RDP",
-        SessionLaunchConfig::Vnc(_) => "VNC",
-        SessionLaunchConfig::Spice(_) => "SPICE",
         SessionLaunchConfig::Ftp(_) => "FTP",
         SessionLaunchConfig::AdbShell(_)
         | SessionLaunchConfig::AdbFiles(_)

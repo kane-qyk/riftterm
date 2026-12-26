@@ -1,36 +1,24 @@
-use std::ffi::c_void;
 use std::path::Path;
 use std::sync::Once;
 
-use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
 // The taskbar attention helpers exist only for the non-test Windows build;
 // approval_notifications.rs gates its call sites with the same condition and
 // falls back to GPUI's request_attention() under cfg(test).
 #[cfg(not(test))]
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-use windows_sys::Win32::Foundation::HANDLE;
 use windows_sys::Win32::System::LibraryLoader::{
     GetModuleHandleW, GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
-};
-use windows_sys::Win32::System::Power::{
-    DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS, HPOWERNOTIFY, PowerRegisterSuspendResumeNotification,
-    PowerUnregisterSuspendResumeNotification,
 };
 use windows_sys::Win32::System::Registry::{
     HKEY, HKEY_CURRENT_USER, KEY_READ, KEY_WOW64_64KEY, KEY_WRITE, REG_OPTION_NON_VOLATILE, REG_SZ,
     RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegOpenKeyExW, RegSetValueExW,
 };
 use windows_sys::Win32::System::SystemInformation::OSVERSIONINFOW;
-use windows_sys::Win32::UI::WindowsAndMessaging::{
-    DEVICE_NOTIFY_CALLBACK, PBT_APMRESUMEAUTOMATIC, PBT_APMRESUMESUSPEND, PBT_APMSUSPEND,
-};
 #[cfg(not(test))]
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     FLASHW_ALL, FLASHW_STOP, FLASHW_TIMERNOFG, FLASHWINFO, FLASHWINFO_FLAGS, FlashWindowEx,
 };
 use windows_sys::core::{s, w};
-
-use super::SystemPowerEvent;
 
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 
@@ -270,83 +258,6 @@ fn flash_window(hwnd: isize, flags: FLASHWINFO_FLAGS) {
     // still safe to call with the stale handle; it simply cannot flash it.
     unsafe {
         FlashWindowEx(&info);
-    }
-}
-
-struct PowerContext {
-    sender: UnboundedSender<SystemPowerEvent>,
-}
-
-/// Owns a `powrprof` suspend/resume registration for the process lifetime.
-pub(crate) struct SystemPowerObserver {
-    // The callback parameters must remain addressable: the system reads the
-    // context from its own thread later, not while registration is running.
-    _parameters: Box<DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS>,
-    _context: *mut PowerContext,
-    registration: HPOWERNOTIFY,
-}
-
-unsafe extern "system" fn power_callback(
-    context: *const c_void,
-    event_type: u32,
-    _setting: *const c_void,
-) -> u32 {
-    // SAFETY: the context always points at the PowerContext the observer owns.
-    let Some(context) = (unsafe { context.cast::<PowerContext>().as_ref() }) else {
-        return 0;
-    };
-    let event = match event_type {
-        PBT_APMSUSPEND => Some(SystemPowerEvent::Suspended),
-        PBT_APMRESUMESUSPEND | PBT_APMRESUMEAUTOMATIC => Some(SystemPowerEvent::Resumed),
-        _ => None,
-    };
-    if let Some(event) = event {
-        let _ = context.sender.unbounded_send(event);
-    }
-    0
-}
-
-pub(crate) fn observe_system_power()
--> Option<(SystemPowerObserver, UnboundedReceiver<SystemPowerEvent>)> {
-    let (sender, receiver) = unbounded();
-    let mut parameters = Box::new(DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS {
-        Callback: Some(power_callback),
-        Context: std::ptr::null_mut(),
-    });
-    let context = Box::into_raw(Box::new(PowerContext { sender }));
-    parameters.Context = context.cast();
-    let mut registration: *mut c_void = std::ptr::null_mut();
-    // SAFETY: the parameters box and context outlive the registration; the
-    // callback only reads its own channel sender.
-    let status = unsafe {
-        PowerRegisterSuspendResumeNotification(
-            DEVICE_NOTIFY_CALLBACK,
-            &*parameters as *const _ as HANDLE,
-            &mut registration,
-        )
-    };
-    if status != 0 || registration.is_null() {
-        // Nothing is registered, so no system thread can observe this context.
-        unsafe { drop(Box::from_raw(context)) };
-        return None;
-    }
-    Some((
-        SystemPowerObserver {
-            _parameters: parameters,
-            _context: context,
-            registration: registration as HPOWERNOTIFY,
-        },
-        receiver,
-    ))
-}
-
-impl Drop for SystemPowerObserver {
-    fn drop(&mut self) {
-        // SAFETY: this is the handle returned by the matching registration.
-        unsafe { PowerUnregisterSuspendResumeNotification(self.registration) };
-        // A system thread may still be unwinding from power_callback after
-        // unregistration returns, so the context is deliberately leaked rather
-        // than freed underneath it.
     }
 }
 

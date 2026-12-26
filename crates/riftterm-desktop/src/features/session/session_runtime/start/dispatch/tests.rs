@@ -23,7 +23,6 @@ impl Render for FocusHost {
         div()
             .size_full()
             .child(div().track_focus(app.terminal.input_focus()))
-            .child(div().track_focus(app.remote_desktop.focus()))
     }
 }
 
@@ -45,13 +44,15 @@ fn session_start_focus_target_matches_protocol_surface() {
             SessionStartFocusTarget::Terminal
         );
     }
-    for remote in [
+    // Saved remote-desktop configs still deserialize (frozen data contract),
+    // and they must resolve to the terminal surface rather than panic.
+    for removed in [
         config(serde_json::json!({"type": "rdp", "host": "host"})),
         config(serde_json::json!({"type": "vnc", "host": "host"})),
     ] {
         assert_eq!(
-            session_start_focus_target(&remote),
-            SessionStartFocusTarget::RemoteDesktop
+            session_start_focus_target(&removed),
+            SessionStartFocusTarget::Terminal
         );
     }
 }
@@ -78,31 +79,16 @@ fn user_started_session_focus_handoff_targets_the_requested_surface() {
 
     cx.update(|window, cx| {
         let _ = window.draw(cx);
+        let stale_focus = cx.focus_handle();
         app.update(cx, |app, cx| {
             app.focus_user_started_session_surface(SessionStartFocusTarget::Terminal, window, cx);
             // Model a menu restoring its old focus after its action returns.
-            window.focus(app.remote_desktop.focus(), cx);
+            window.focus(&stale_focus, cx);
         });
     });
     cx.run_until_parked();
     cx.update(|window, cx| {
-        assert!(app.read(cx).terminal.input_focus().is_focused(window));
-        app.update(cx, |app, cx| {
-            app.focus_user_started_session_surface(
-                SessionStartFocusTarget::RemoteDesktop,
-                window,
-                cx,
-            );
-        });
-    });
-    cx.run_until_parked();
-    cx.update(|window, cx| {
-        assert!(app.read(cx).remote_desktop.focus().is_focused(window));
-        let focus = app.read(cx).terminal.input_focus().clone();
-        window.focus(&focus, cx);
-    });
-    cx.run_until_parked();
-    cx.update(|window, cx| {
+        // The deferred handoff re-asserts terminal focus after the menu's focus.
         assert!(app.read(cx).terminal.input_focus().is_focused(window));
     });
 }

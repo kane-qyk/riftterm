@@ -74,7 +74,7 @@ fn connection_test_trust_is_read_only_for_every_protocol_and_jump_level() {
             store.render_known_hosts_export()
         })
         .unwrap();
-    for protocol in ["ssh", "mosh", "telnet", "rdp", "vnc", "spice"] {
+    for protocol in ["ssh", "mosh", "telnet"] {
         let connection: SavedConnection = serde_json::from_value(serde_json::json!({
             "id":"draft", "name":"draft", "type":protocol, "host":"destination",
             "endpoint":{"host":"destination", "port":5900},
@@ -83,19 +83,12 @@ fn connection_test_trust_is_read_only_for_every_protocol_and_jump_level() {
         .unwrap();
         let config = if matches!(protocol, "ssh" | "mosh") {
             context.build_config(&connection).unwrap()
-        } else if protocol == "telnet" {
+        } else {
             let mut telnet = TelnetSessionConfig::default();
             context
                 .prepare_telnet_network(&connection, &mut telnet)
                 .unwrap();
             *telnet.proxy_jump.unwrap()
-        } else {
-            // Both SPICE's enabled transports and RDP/VNC use this route builder.
-            context
-                .network_route_config(&connection, "destination".into(), 3389)
-                .unwrap()
-                .jump
-                .unwrap()
         };
         let mut current = Some(&config);
         while let Some(config) = current {

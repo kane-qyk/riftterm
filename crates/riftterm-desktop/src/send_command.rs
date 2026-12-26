@@ -113,9 +113,6 @@ mod tests {
         use super::SendCommandSelection;
         let mut selection = SendCommandSelection::default();
         for kind in [
-            SessionKind::Rdp,
-            SessionKind::Vnc,
-            SessionKind::Spice,
             SessionKind::AdbFiles,
             SessionKind::AdbScreen,
             SessionKind::Ftp,

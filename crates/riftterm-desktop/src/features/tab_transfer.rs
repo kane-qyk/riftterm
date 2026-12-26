@@ -210,18 +210,6 @@ impl RiftTermApp {
         if session_ids.iter().any(|session_id| {
             self.session
                 .session_info(session_id)
-                .is_some_and(|session| {
-                    matches!(
-                        session.kind,
-                        SessionKind::Rdp | SessionKind::Vnc | SessionKind::Spice
-                    )
-                })
-        }) {
-            return Err("Remote desktop tabs cannot be moved between windows yet".to_string());
-        }
-        if session_ids.iter().any(|session_id| {
-            self.session
-                .session_info(session_id)
                 .is_some_and(|session| session.kind == SessionKind::Ftp)
         }) {
             return Err("FTP tabs cannot be moved between windows yet".to_string());

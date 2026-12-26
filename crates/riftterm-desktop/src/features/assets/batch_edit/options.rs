@@ -134,14 +134,6 @@ pub(super) fn ssh_algorithm_mode_select_options() -> Vec<RiftSelectOption> {
     choice_options(options::ssh_algorithm_mode_choices(""))
 }
 
-pub(super) fn rdp_certificate_policy_select_options() -> Vec<RiftSelectOption> {
-    choice_options(options::rdp_certificate_policy_choices("prompt"))
-}
-
-pub(super) fn vnc_security_select_options() -> Vec<RiftSelectOption> {
-    choice_options(options::vnc_security_choices("auto"))
-}
-
 pub(super) fn account_select_options(
     passwords: &[SavedPassword],
     kind: Option<ConnectionBatchKind>,
@@ -216,22 +208,6 @@ pub(super) fn ssh_agent_policy_select_options(selected: &str) -> Vec<RiftSelectO
         }
     };
     choice_options(options::ssh_agent_forwarding_policy_choices(&policy))
-}
-
-pub(super) fn rdp_backend_select_options(selected: &str) -> Vec<RiftSelectOption> {
-    choice_options(options::rdp_backend_choices(selected, selected == "mstsc"))
-}
-
-pub(super) fn rdp_display_mode_select_options(selected: &str) -> Vec<RiftSelectOption> {
-    choice_options(options::rdp_display_mode_choices(selected))
-}
-
-pub(super) fn rdp_audio_select_options(selected: &str) -> Vec<RiftSelectOption> {
-    choice_options(options::rdp_audio_choices(selected))
-}
-
-pub(super) fn vnc_scale_select_options(selected: &str) -> Vec<RiftSelectOption> {
-    choice_options(options::vnc_scale_choices(selected))
 }
 
 pub(super) fn recording_mode_select_options(selected: &str) -> Vec<RiftSelectOption> {

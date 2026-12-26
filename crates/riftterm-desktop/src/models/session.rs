@@ -1,5 +1,4 @@
 use riftterm_core::{AiExecutionProfile, ConnectionType, SavedConnection};
-use riftterm_remote_desktop::{RdpSessionConfig, VncSessionConfig};
 use riftterm_transport::{
     LocalSessionConfig, SerialSessionConfig, SessionKind, SshSessionConfig, TelnetSessionConfig,
 };
@@ -141,64 +140,7 @@ pub(crate) enum SessionLaunchConfig {
     Ssh(Box<SshSessionConfig>),
     Telnet(TelnetSessionConfig),
     Serial(SerialSessionConfig),
-    Rdp(RdpLaunchConfig),
-    Vnc(VncSessionConfig),
-    Spice(SpiceLaunchConfig),
     Ftp(FtpSessionConfig),
-}
-
-/// Desktop-side RDP launch settings.
-///
-/// `RdpSessionConfig` is the payload the helper receives over IPC, so it
-/// cannot grow a desktop-only field without breaking the published helper.
-/// The macOS key exchange therefore travels beside it, the same way
-/// `SpiceLaunchConfig` carries the display name.
-#[derive(Clone)]
-pub(crate) struct RdpLaunchConfig {
-    pub(crate) session: RdpSessionConfig,
-    /// Exchange the physical Command and Control keys while the session runs.
-    pub(crate) swap_control_command: bool,
-}
-
-impl RdpLaunchConfig {
-    pub(crate) fn swaps_control_and_command(&self) -> bool {
-        cfg!(target_os = "macos") && self.swap_control_command
-    }
-
-    pub(crate) fn new(session: RdpSessionConfig, swap_control_command: bool) -> Self {
-        Self {
-            session,
-            swap_control_command,
-        }
-    }
-}
-
-impl From<RdpSessionConfig> for RdpLaunchConfig {
-    fn from(session: RdpSessionConfig) -> Self {
-        Self::new(session, false)
-    }
-}
-
-#[derive(Clone)]
-pub(crate) struct SpiceLaunchConfig {
-    pub(crate) name: String,
-    pub(crate) session: riftterm_remote_desktop::spice::protocol::SpiceSessionConfig,
-}
-
-impl SpiceLaunchConfig {
-    pub(crate) fn public_endpoint(&self) -> Option<(&str, u16)> {
-        use riftterm_remote_desktop::spice::protocol::SpiceCredentialLifetime;
-        if self.session.credential_lifetime == SpiceCredentialLifetime::Temporary {
-            return None;
-        }
-        let endpoint = &self.session.endpoint;
-        let port = if self.session.settings.security.require_tls {
-            endpoint.tls_port
-        } else {
-            endpoint.port.or(endpoint.tls_port)
-        }?;
-        Some((endpoint.host.expose_secret(), port))
-    }
 }
 
 /// Blocking FTP launch settings; credentials never live in the stored model.
@@ -295,9 +237,6 @@ impl SessionLaunchConfig {
             Self::Telnet(config) if config.raw_tcp => SessionKind::RawTcp,
             Self::Telnet(_) => SessionKind::Telnet,
             Self::Serial(_) => SessionKind::Serial,
-            Self::Rdp(_) => SessionKind::Rdp,
-            Self::Vnc(_) => SessionKind::Vnc,
-            Self::Spice(_) => SessionKind::Spice,
             Self::Ftp(_) => SessionKind::Ftp,
         }
     }
@@ -348,8 +287,6 @@ impl SessionLaunchConfig {
             Self::Ssh(config) => Some(&config.encoding),
             Self::Telnet(config) => Some(&config.encoding),
             Self::Serial(config) => Some(&config.encoding),
-            Self::Rdp(_) => None,
-            Self::Vnc(_) | Self::Spice(_) => None,
             Self::Ftp(_) => None,
         }
     }
@@ -371,9 +308,6 @@ pub(crate) fn saved_protocol_matches_kind(config: &ConnectionType, kind: Session
                 SessionKind::Telnet | SessionKind::RawTcp
             )
             | (ConnectionType::Serial { .. }, SessionKind::Serial)
-            | (ConnectionType::Rdp { .. }, SessionKind::Rdp)
-            | (ConnectionType::Vnc { .. }, SessionKind::Vnc)
-            | (ConnectionType::Spice { .. }, SessionKind::Spice)
             | (ConnectionType::Ftp { .. }, SessionKind::Ftp)
             | (
                 ConnectionType::Adb { .. },
@@ -624,18 +558,6 @@ mod tests {
             (
                 connection(serde_json::json!({"type":"serial"})),
                 SessionKind::Serial,
-            ),
-            (
-                connection(serde_json::json!({"type":"rdp","host":"h"})),
-                SessionKind::Rdp,
-            ),
-            (
-                connection(serde_json::json!({"type":"vnc","host":"h"})),
-                SessionKind::Vnc,
-            ),
-            (
-                connection(serde_json::json!({"type":"spice","endpoint":{"host":"h"}})),
-                SessionKind::Spice,
             ),
             (
                 connection(serde_json::json!({"type":"ftp","host":"h"})),

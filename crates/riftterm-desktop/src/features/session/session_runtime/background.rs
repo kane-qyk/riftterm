@@ -1503,11 +1503,6 @@ fn create_session_from_launch_config(
                 ftp_service: None,
             })
             .map_err(|error| error.to_string()),
-        SessionLaunchConfig::Rdp(_)
-        | SessionLaunchConfig::Vnc(_)
-        | SessionLaunchConfig::Spice(_) => {
-            unreachable!("remote desktop sessions are created by RemoteDesktopFeatureState")
-        }
         SessionLaunchConfig::Ftp(_) => {
             unreachable!("FTP sessions are created by the FTP connection worker")
         }
@@ -1569,9 +1564,6 @@ fn launch_config_for_session_info(info: &SessionInfo) -> SessionLaunchConfig {
             backspace_mode: "delete".to_string(),
             encoding: "UTF-8".to_string(),
         }),
-        SessionKind::Rdp | SessionKind::Vnc | SessionKind::Spice => {
-            unreachable!("remote desktop session metadata does not originate from SessionManager")
-        }
         SessionKind::Ftp => {
             unreachable!("FTP metadata is supplied by its launcher")
         }

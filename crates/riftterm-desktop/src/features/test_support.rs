@@ -23,7 +23,6 @@ impl Render for SessionFocusHost {
         div()
             .size_full()
             .child(div().track_focus(app.terminal.input_focus()))
-            .child(div().track_focus(app.remote_desktop.focus()))
             .child(div().track_focus(app.session.prompt_credential_focus()))
             .child(div().track_focus(app.session.dialog_tab_actions_focus()))
     }

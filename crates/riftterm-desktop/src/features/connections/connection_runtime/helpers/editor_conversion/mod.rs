@@ -2,7 +2,6 @@
 mod android;
 mod auth;
 mod ftp;
-mod remote_desktop;
 mod restore;
 mod save;
 mod ssh;

@@ -34,27 +34,6 @@ pub(crate) struct ConnectionEditorSeed {
     pub(crate) name: Option<String>,
 }
 
-/// Logical drive letters currently present on this machine (Windows only).
-/// Shared by the drive picker and its toggle handler so an explicit selection
-/// never contains drives the user cannot see in the editor.
-pub(crate) fn local_drive_letters() -> Vec<char> {
-    #[cfg(windows)]
-    {
-        use windows_sys::Win32::Storage::FileSystem::GetLogicalDrives;
-        let mask = unsafe { GetLogicalDrives() };
-        ('A'..='Z')
-            .filter(|letter| {
-                let index = u32::from(*letter as u8 - b'A');
-                mask & (1 << index) != 0
-            })
-            .collect()
-    }
-    #[cfg(not(windows))]
-    {
-        Vec::new()
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum ConnectionEditorSelect {
     Authentication,

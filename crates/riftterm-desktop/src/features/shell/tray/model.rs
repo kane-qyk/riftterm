@@ -380,9 +380,6 @@ fn protocol_key(kind: SessionKind) -> &'static str {
         SessionKind::Telnet => "telnet",
         SessionKind::RawTcp => "raw tcp",
         SessionKind::Serial => "serial",
-        SessionKind::Rdp => "rdp",
-        SessionKind::Vnc => "vnc",
-        SessionKind::Spice => "spice",
         SessionKind::AdbShell => "adb shell",
         SessionKind::AdbFiles => "adb files",
         SessionKind::AdbScreen => "adb screen",
@@ -493,7 +490,7 @@ mod tests {
             TraySession {
                 id: "d".into(),
                 name: "Beta".into(),
-                kind: SessionKind::Vnc,
+                kind: SessionKind::Ftp,
             },
         ];
         let snapshot = TraySnapshot::new(input, TraySyncState::Idle, false, false, false);

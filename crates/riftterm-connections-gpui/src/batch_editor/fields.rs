@@ -28,20 +28,6 @@ pub enum BatchFieldKey {
     MoshPortEnd,
     MoshPrediction,
 
-    SpiceTcpPort,
-    SpiceTlsPort,
-    SpiceHttpProxy,
-    SpiceCaPem,
-    SpiceCertificateSubject,
-    SpiceRequireTls,
-    SpiceDynamicResolution,
-    SpiceFitWindow,
-    SpiceViewOnly,
-    SpiceClipboardToGuest,
-    SpiceClipboardFromGuest,
-    SpiceAudioPlayback,
-    SpiceFileTransfer,
-    SpiceReconnectAttempts,
     Group,
     Description,
     Icon,
@@ -71,10 +57,6 @@ pub enum BatchFieldKey {
     SshMacs,
     SshHostKeys,
     AllowShortRsaHostKeys,
-    RdpUseNla,
-    RdpCertificatePolicy,
-    RdpAdminSession,
-    VncSecurityMode,
 
     AdbDirectory,
     AdbScreenQuality,
@@ -133,37 +115,6 @@ pub enum BatchFieldKey {
     TelnetAutoLoginPasswordPrompt,
     TelnetAutoLoginSuccessPrompt,
     TelnetAutoLoginFailurePrompt,
-    RdpDomain,
-    RdpBackend,
-    RdpDisplayMode,
-    RdpWidth,
-    RdpHeight,
-    RdpWallpaper,
-    RdpThemes,
-    RdpFontSmoothing,
-    RdpDesktopComposition,
-    RdpDisableFullWindowDrag,
-    RdpDisableMenuAnimations,
-    RdpDisableCursorShadow,
-    RdpDisableCursorBlinking,
-    RdpAutoReconnect,
-    RdpReconnectAttempts,
-    RdpRedirectClipboard,
-    RdpRedirectDrives,
-    RdpDriveLetters,
-    RdpCustomDrivePath,
-    RdpRedirectPrinters,
-    RdpRedirectPorts,
-    RdpRedirectSmartcards,
-    RdpRedirectMicrophone,
-    RdpRedirectWebauthn,
-    RdpAudio,
-    VncScaleMode,
-    VncClipboard,
-    VncShared,
-    VncViewOnly,
-    VncReconnect,
-    VncReconnectAttempts,
     RecordingUseGlobal,
     RecordingAutoStart,
     RecordingMode,
@@ -185,20 +136,6 @@ impl BatchFieldKey {
             Self::MoshPortEnd => "mosh-udp_port_end",
             Self::MoshPrediction => "mosh-prediction",
 
-            Self::SpiceTcpPort => "spice-tcp-port",
-            Self::SpiceTlsPort => "spice-tls-port",
-            Self::SpiceHttpProxy => "spice-proxy",
-            Self::SpiceCaPem => "spice-ca-pem",
-            Self::SpiceCertificateSubject => "spice-certificate-subject",
-            Self::SpiceRequireTls => "spice-require-tls",
-            Self::SpiceDynamicResolution => "spice-dynamic-resolution",
-            Self::SpiceFitWindow => "spice-fit-window",
-            Self::SpiceViewOnly => "spice-view-only",
-            Self::SpiceClipboardToGuest => "spice-clipboard-to-guest",
-            Self::SpiceClipboardFromGuest => "spice-clipboard-from-guest",
-            Self::SpiceAudioPlayback => "spice-audio-playback",
-            Self::SpiceFileTransfer => "spice-file-transfer",
-            Self::SpiceReconnectAttempts => "spice-reconnect-attempts",
             Self::Group => "group",
             Self::Description => "description",
             Self::Icon => "icon",
@@ -228,10 +165,6 @@ impl BatchFieldKey {
             Self::SshMacs => "ssh-macs",
             Self::SshHostKeys => "ssh-host-keys",
             Self::AllowShortRsaHostKeys => "allow-short-rsa-host-keys",
-            Self::RdpUseNla => "rdp-use-nla",
-            Self::RdpCertificatePolicy => "rdp-certificate-policy",
-            Self::RdpAdminSession => "rdp-admin-session",
-            Self::VncSecurityMode => "vnc-security-mode",
             Self::AdbDirectory => "adb-directory",
             Self::AdbScreenQuality => "adb-screen-quality",
             Self::AdbScreenMaxSize => "adb-screen-max-size",
@@ -288,37 +221,6 @@ impl BatchFieldKey {
             Self::TelnetAutoLoginPasswordPrompt => "display.telnet-auto-login-password-prompt",
             Self::TelnetAutoLoginSuccessPrompt => "display.telnet-auto-login-success-prompt",
             Self::TelnetAutoLoginFailurePrompt => "display.telnet-auto-login-failure-prompt",
-            Self::RdpDomain => "display.rdp-domain",
-            Self::RdpBackend => "display.rdp-backend",
-            Self::RdpDisplayMode => "display.rdp-display-mode",
-            Self::RdpWidth => "display.rdp-width",
-            Self::RdpHeight => "display.rdp-height",
-            Self::RdpWallpaper => "display.rdp-wallpaper",
-            Self::RdpThemes => "display.rdp-themes",
-            Self::RdpFontSmoothing => "display.rdp-font-smoothing",
-            Self::RdpDesktopComposition => "display.rdp-desktop-composition",
-            Self::RdpDisableFullWindowDrag => "display.rdp-disable-full-window-drag",
-            Self::RdpDisableMenuAnimations => "display.rdp-disable-menu-animations",
-            Self::RdpDisableCursorShadow => "display.rdp-disable-cursor-shadow",
-            Self::RdpDisableCursorBlinking => "display.rdp-disable-cursor-blinking",
-            Self::RdpAutoReconnect => "display.rdp-auto-reconnect",
-            Self::RdpReconnectAttempts => "display.rdp-reconnect-attempts",
-            Self::RdpRedirectClipboard => "display.rdp-redirect-clipboard",
-            Self::RdpRedirectDrives => "display.rdp-redirect-drives",
-            Self::RdpDriveLetters => "display.rdp-drive-letters",
-            Self::RdpCustomDrivePath => "display.rdp-custom-drive-path",
-            Self::RdpRedirectPrinters => "display.rdp-redirect-printers",
-            Self::RdpRedirectPorts => "display.rdp-redirect-ports",
-            Self::RdpRedirectSmartcards => "display.rdp-redirect-smartcards",
-            Self::RdpRedirectMicrophone => "display.rdp-redirect-microphone",
-            Self::RdpRedirectWebauthn => "display.rdp-redirect-webauthn",
-            Self::RdpAudio => "display.rdp-audio",
-            Self::VncScaleMode => "display.vnc-scale-mode",
-            Self::VncClipboard => "display.vnc-clipboard",
-            Self::VncShared => "display.vnc-shared",
-            Self::VncViewOnly => "display.vnc-view-only",
-            Self::VncReconnect => "display.vnc-reconnect",
-            Self::VncReconnectAttempts => "display.vnc-reconnect-attempts",
             Self::RecordingUseGlobal => "display.recording-use-global",
             Self::RecordingAutoStart => "display.recording-auto-start",
             Self::RecordingMode => "display.recording-mode",
@@ -354,20 +256,6 @@ impl BatchFieldKey {
             Self::MoshPortEnd => "mosh.portEnd",
             Self::MoshPrediction => "mosh.prediction",
 
-            Self::SpiceTcpPort => "spice.tcpPort",
-            Self::SpiceTlsPort => "spice.tlsPort",
-            Self::SpiceHttpProxy => "spice.httpProxy",
-            Self::SpiceCaPem => "spice.caPem",
-            Self::SpiceCertificateSubject => "spice.certificateSubject",
-            Self::SpiceRequireTls => "spice.requireTls",
-            Self::SpiceDynamicResolution => "spice.dynamicResolution",
-            Self::SpiceFitWindow => "spice.fitWindow",
-            Self::SpiceViewOnly => "spice.viewOnly",
-            Self::SpiceClipboardToGuest => "spice.clipboardToGuest",
-            Self::SpiceClipboardFromGuest => "spice.clipboardFromGuest",
-            Self::SpiceAudioPlayback => "spice.audioPlayback",
-            Self::SpiceFileTransfer => "spice.fileTransfer",
-            Self::SpiceReconnectAttempts => "spice.reconnectAttempts",
             Self::Group => "dialog.group",
             Self::Description => "dialog.description",
             Self::Icon => "dialog.icon",
@@ -397,10 +285,6 @@ impl BatchFieldKey {
             Self::SshMacs => "dialog.algorithmMacsTab",
             Self::SshHostKeys => "dialog.algorithmHostKeysTab",
             Self::AllowShortRsaHostKeys => "dialog.allowShortRsaHostKeys",
-            Self::RdpUseNla => "dialog.rdpUseNla",
-            Self::RdpCertificatePolicy => "dialog.rdpCertificatePolicy",
-            Self::RdpAdminSession => "dialog.rdpAdministrativeSession",
-            Self::VncSecurityMode => "dialog.vncSecurityMode",
             Self::AdbDirectory => "android.directory",
             Self::AdbScreenQuality => "android.qualityPreset",
             Self::AdbScreenMaxSize => "android.maxSize",
@@ -457,37 +341,6 @@ impl BatchFieldKey {
             Self::TelnetAutoLoginPasswordPrompt => "dialog.telnetAutoLoginPasswordPrompt",
             Self::TelnetAutoLoginSuccessPrompt => "dialog.telnetAutoLoginSuccessPrompt",
             Self::TelnetAutoLoginFailurePrompt => "dialog.telnetAutoLoginFailurePrompt",
-            Self::RdpDomain => "dialog.rdpDomain",
-            Self::RdpBackend => "dialog.rdpBackend",
-            Self::RdpDisplayMode => "dialog.rdpDisplayMode",
-            Self::RdpWidth => "dialog.rdpWidth",
-            Self::RdpHeight => "dialog.rdpHeight",
-            Self::RdpWallpaper => "dialog.rdpWallpaper",
-            Self::RdpThemes => "dialog.rdpThemes",
-            Self::RdpFontSmoothing => "dialog.rdpFontSmoothing",
-            Self::RdpDesktopComposition => "dialog.rdpDesktopComposition",
-            Self::RdpDisableFullWindowDrag => "dialog.rdpDisableFullWindowDrag",
-            Self::RdpDisableMenuAnimations => "dialog.rdpDisableMenuAnimations",
-            Self::RdpDisableCursorShadow => "dialog.rdpDisableCursorShadow",
-            Self::RdpDisableCursorBlinking => "dialog.rdpDisableCursorBlinking",
-            Self::RdpAutoReconnect => "dialog.rdpAutoReconnect",
-            Self::RdpReconnectAttempts => "dialog.rdpReconnectAttempts",
-            Self::RdpRedirectClipboard => "dialog.rdpRedirectClipboard",
-            Self::RdpRedirectDrives => "dialog.rdpRedirectDrives",
-            Self::RdpDriveLetters => "dialog.rdpDriveLetters",
-            Self::RdpCustomDrivePath => "dialog.rdpCustomDrive",
-            Self::RdpRedirectPrinters => "dialog.rdpRedirectPrinters",
-            Self::RdpRedirectPorts => "dialog.rdpRedirectPorts",
-            Self::RdpRedirectSmartcards => "dialog.rdpRedirectSmartcards",
-            Self::RdpRedirectMicrophone => "dialog.rdpRedirectMicrophone",
-            Self::RdpRedirectWebauthn => "dialog.rdpRedirectWebauthn",
-            Self::RdpAudio => "dialog.rdpAudio",
-            Self::VncScaleMode => "dialog.vncScaleMode",
-            Self::VncClipboard => "dialog.vncClipboard",
-            Self::VncShared => "dialog.vncSharedSession",
-            Self::VncViewOnly => "dialog.vncViewOnly",
-            Self::VncReconnect => "dialog.vncReconnect",
-            Self::VncReconnectAttempts => "dialog.vncReconnectAttempts",
             Self::RecordingUseGlobal => "dialog.recordingUseGlobal",
             Self::RecordingAutoStart => "dialog.recordingAutoStart",
             Self::RecordingMode => "dialog.recordingMode",
@@ -501,15 +354,7 @@ impl BatchFieldKey {
     pub fn is_bool(self) -> bool {
         matches!(
             self,
-            Self::SpiceRequireTls
-                | Self::SpiceDynamicResolution
-                | Self::SpiceFitWindow
-                | Self::SpiceViewOnly
-                | Self::SpiceClipboardToGuest
-                | Self::SpiceClipboardFromGuest
-                | Self::SpiceAudioPlayback
-                | Self::SpiceFileTransfer
-                | Self::IconAutoDetect
+            Self::IconAutoDetect
                 | Self::DynamicTabTitle
                 | Self::SshCompatibility
                 | Self::AllowShortRsaHostKeys
@@ -518,8 +363,6 @@ impl BatchFieldKey {
                 | Self::AgentForwarding
                 | Self::PostLoginEnabled
                 | Self::PostLoginInterpretEscapes
-                | Self::RdpUseNla
-                | Self::RdpAdminSession
                 | Self::OtpAutoFill
                 | Self::TelnetRawTcp
                 | Self::TelnetLocalEcho
@@ -529,26 +372,6 @@ impl BatchFieldKey {
                 | Self::TelnetSendSga
                 | Self::TelnetAutoLoginEnabled
                 | Self::TelnetAutoLoginWake
-                | Self::RdpWallpaper
-                | Self::RdpThemes
-                | Self::RdpFontSmoothing
-                | Self::RdpDesktopComposition
-                | Self::RdpDisableFullWindowDrag
-                | Self::RdpDisableMenuAnimations
-                | Self::RdpDisableCursorShadow
-                | Self::RdpDisableCursorBlinking
-                | Self::RdpAutoReconnect
-                | Self::RdpRedirectClipboard
-                | Self::RdpRedirectDrives
-                | Self::RdpRedirectPrinters
-                | Self::RdpRedirectPorts
-                | Self::RdpRedirectSmartcards
-                | Self::RdpRedirectMicrophone
-                | Self::RdpRedirectWebauthn
-                | Self::VncClipboard
-                | Self::VncShared
-                | Self::VncViewOnly
-                | Self::VncReconnect
                 | Self::RecordingUseGlobal
                 | Self::RecordingAutoStart
                 | Self::AgentExternal
@@ -561,7 +384,7 @@ impl BatchFieldKey {
 
 /// Fields the batch editor writes. Each one keeps its connection-editor
 /// position; the connection editor labels stay in place for the rest.
-pub const EDITABLE_FIELDS: [BatchFieldKey; 145] = [
+pub const EDITABLE_FIELDS: [BatchFieldKey; 96] = [
     BatchFieldKey::EtServerPath,
     BatchFieldKey::MoshServerPath,
     BatchFieldKey::EtTcpHost,
@@ -570,20 +393,6 @@ pub const EDITABLE_FIELDS: [BatchFieldKey; 145] = [
     BatchFieldKey::MoshPortStart,
     BatchFieldKey::MoshPortEnd,
     BatchFieldKey::MoshPrediction,
-    BatchFieldKey::SpiceTcpPort,
-    BatchFieldKey::SpiceTlsPort,
-    BatchFieldKey::SpiceHttpProxy,
-    BatchFieldKey::SpiceCaPem,
-    BatchFieldKey::SpiceCertificateSubject,
-    BatchFieldKey::SpiceRequireTls,
-    BatchFieldKey::SpiceDynamicResolution,
-    BatchFieldKey::SpiceFitWindow,
-    BatchFieldKey::SpiceViewOnly,
-    BatchFieldKey::SpiceClipboardToGuest,
-    BatchFieldKey::SpiceClipboardFromGuest,
-    BatchFieldKey::SpiceAudioPlayback,
-    BatchFieldKey::SpiceFileTransfer,
-    BatchFieldKey::SpiceReconnectAttempts,
     BatchFieldKey::Group,
     BatchFieldKey::Description,
     BatchFieldKey::Icon,
@@ -613,10 +422,6 @@ pub const EDITABLE_FIELDS: [BatchFieldKey; 145] = [
     BatchFieldKey::SshMacs,
     BatchFieldKey::SshHostKeys,
     BatchFieldKey::AllowShortRsaHostKeys,
-    BatchFieldKey::RdpUseNla,
-    BatchFieldKey::RdpCertificatePolicy,
-    BatchFieldKey::RdpAdminSession,
-    BatchFieldKey::VncSecurityMode,
     BatchFieldKey::Tags,
     BatchFieldKey::Account,
     BatchFieldKey::Password,
@@ -654,37 +459,6 @@ pub const EDITABLE_FIELDS: [BatchFieldKey; 145] = [
     BatchFieldKey::TelnetAutoLoginPasswordPrompt,
     BatchFieldKey::TelnetAutoLoginSuccessPrompt,
     BatchFieldKey::TelnetAutoLoginFailurePrompt,
-    BatchFieldKey::RdpDomain,
-    BatchFieldKey::RdpBackend,
-    BatchFieldKey::RdpDisplayMode,
-    BatchFieldKey::RdpWidth,
-    BatchFieldKey::RdpHeight,
-    BatchFieldKey::RdpWallpaper,
-    BatchFieldKey::RdpThemes,
-    BatchFieldKey::RdpFontSmoothing,
-    BatchFieldKey::RdpDesktopComposition,
-    BatchFieldKey::RdpDisableFullWindowDrag,
-    BatchFieldKey::RdpDisableMenuAnimations,
-    BatchFieldKey::RdpDisableCursorShadow,
-    BatchFieldKey::RdpDisableCursorBlinking,
-    BatchFieldKey::RdpAutoReconnect,
-    BatchFieldKey::RdpReconnectAttempts,
-    BatchFieldKey::RdpRedirectClipboard,
-    BatchFieldKey::RdpRedirectDrives,
-    BatchFieldKey::RdpDriveLetters,
-    BatchFieldKey::RdpCustomDrivePath,
-    BatchFieldKey::RdpRedirectPrinters,
-    BatchFieldKey::RdpRedirectPorts,
-    BatchFieldKey::RdpRedirectSmartcards,
-    BatchFieldKey::RdpRedirectMicrophone,
-    BatchFieldKey::RdpRedirectWebauthn,
-    BatchFieldKey::RdpAudio,
-    BatchFieldKey::VncScaleMode,
-    BatchFieldKey::VncClipboard,
-    BatchFieldKey::VncShared,
-    BatchFieldKey::VncViewOnly,
-    BatchFieldKey::VncReconnect,
-    BatchFieldKey::VncReconnectAttempts,
     BatchFieldKey::RecordingUseGlobal,
     BatchFieldKey::RecordingAutoStart,
     BatchFieldKey::RecordingMode,
@@ -735,20 +509,6 @@ impl BatchFieldKey {
     /// adding a batch field must place it in a section.
     pub fn section(self) -> ConnectionEditorSection {
         match self {
-            Self::SpiceTcpPort => ConnectionEditorSection::Basic,
-            Self::SpiceTlsPort => ConnectionEditorSection::Basic,
-            Self::SpiceHttpProxy => ConnectionEditorSection::Network,
-            Self::SpiceCaPem => ConnectionEditorSection::Security,
-            Self::SpiceCertificateSubject => ConnectionEditorSection::Security,
-            Self::SpiceRequireTls => ConnectionEditorSection::Security,
-            Self::SpiceDynamicResolution => ConnectionEditorSection::Display,
-            Self::SpiceFitWindow => ConnectionEditorSection::Display,
-            Self::SpiceViewOnly => ConnectionEditorSection::Session,
-            Self::SpiceClipboardToGuest => ConnectionEditorSection::Session,
-            Self::SpiceClipboardFromGuest => ConnectionEditorSection::Session,
-            Self::SpiceAudioPlayback => ConnectionEditorSection::Session,
-            Self::SpiceFileTransfer => ConnectionEditorSection::Session,
-            Self::SpiceReconnectAttempts => ConnectionEditorSection::Session,
             Self::Group
             | Self::Description
             | Self::Icon
@@ -785,7 +545,6 @@ impl BatchFieldKey {
             | Self::Parity
             | Self::StopBits
             | Self::FlowControl
-            | Self::RdpDomain
             | Self::AdbDirectory => ConnectionEditorSection::Basic,
             Self::Proxy | Self::ProxyJump => ConnectionEditorSection::Network,
             Self::Encoding
@@ -834,40 +593,6 @@ impl BatchFieldKey {
             | Self::TelnetSendNaws
             | Self::TelnetSendSga
             | Self::TelnetEnterMode => ConnectionEditorSection::Compatibility,
-            Self::RdpUseNla
-            | Self::RdpCertificatePolicy
-            | Self::RdpAdminSession
-            | Self::VncSecurityMode => ConnectionEditorSection::Security,
-            Self::RdpDisplayMode
-            | Self::RdpWidth
-            | Self::RdpHeight
-            | Self::RdpWallpaper
-            | Self::RdpThemes
-            | Self::RdpFontSmoothing
-            | Self::RdpDesktopComposition
-            | Self::RdpDisableFullWindowDrag
-            | Self::RdpDisableMenuAnimations
-            | Self::RdpDisableCursorShadow
-            | Self::RdpDisableCursorBlinking
-            | Self::VncScaleMode => ConnectionEditorSection::Display,
-            Self::RdpBackend
-            | Self::RdpAutoReconnect
-            | Self::RdpReconnectAttempts
-            | Self::RdpRedirectClipboard
-            | Self::RdpRedirectDrives
-            | Self::RdpDriveLetters
-            | Self::RdpCustomDrivePath
-            | Self::RdpRedirectPrinters
-            | Self::RdpRedirectPorts
-            | Self::RdpRedirectSmartcards
-            | Self::RdpRedirectMicrophone
-            | Self::RdpRedirectWebauthn
-            | Self::RdpAudio
-            | Self::VncClipboard
-            | Self::VncShared
-            | Self::VncViewOnly
-            | Self::VncReconnect
-            | Self::VncReconnectAttempts => ConnectionEditorSection::Session,
             Self::AdbScreenQuality
             | Self::AdbScreenMaxSize
             | Self::AdbScreenFps
@@ -889,11 +614,6 @@ impl BatchFieldKey {
 
     pub const fn action(self) -> BatchFieldAction {
         match self {
-            Self::SpiceTcpPort => BatchFieldAction::None,
-            Self::SpiceTlsPort => BatchFieldAction::None,
-            Self::SpiceHttpProxy => BatchFieldAction::None,
-            Self::SpiceCaPem => BatchFieldAction::None,
-            Self::SpiceCertificateSubject => BatchFieldAction::None,
             Self::Password => BatchFieldAction::ClearPassword,
             Self::Group
             | Self::Description
@@ -923,9 +643,6 @@ impl BatchFieldKey {
             | Self::TelnetAutoLoginPasswordPrompt
             | Self::TelnetAutoLoginSuccessPrompt
             | Self::TelnetAutoLoginFailurePrompt
-            | Self::RdpDomain
-            | Self::RdpDriveLetters
-            | Self::RdpCustomDrivePath
             | Self::AdbDirectory
             | Self::FtpInitialDirectory
             | Self::FtpLocalInitialDirectory
@@ -950,8 +667,6 @@ pub fn batch_field_is_select(field: BatchFieldKey) -> bool {
             | BatchFieldKey::SftpFilenameEncoding
             | BatchFieldKey::SftpPipelineDepth
             | BatchFieldKey::SshAlgorithmMode
-            | BatchFieldKey::RdpCertificatePolicy
-            | BatchFieldKey::VncSecurityMode
             | BatchFieldKey::SshAuthAgentEndpoint
             | BatchFieldKey::Account
             | BatchFieldKey::Key
@@ -965,10 +680,6 @@ pub fn batch_field_is_select(field: BatchFieldKey) -> bool {
             | BatchFieldKey::StopBits
             | BatchFieldKey::FlowControl
             | BatchFieldKey::TelnetEnterMode
-            | BatchFieldKey::RdpBackend
-            | BatchFieldKey::RdpDisplayMode
-            | BatchFieldKey::RdpAudio
-            | BatchFieldKey::VncScaleMode
             | BatchFieldKey::RecordingMode
             | BatchFieldKey::AgentPolicy
             | BatchFieldKey::AdbScreenQuality

@@ -210,15 +210,6 @@ impl RiftTermApp {
                     cx,
                 );
             }
-            SessionLaunchConfig::Rdp(_)
-            | SessionLaunchConfig::Vnc(_)
-            | SessionLaunchConfig::Spice(_) => {
-                self.shell
-                    .set_status("remote desktop duplication is not available".to_string());
-                self.shell.show_workspace();
-                cx.notify();
-                return;
-            }
             SessionLaunchConfig::Ftp(config) => {
                 self.begin_background_session_start(
                     format!("{} duplicate", config.name),
@@ -366,8 +357,6 @@ impl RiftTermApp {
         ) {
             self.android.release_inputs(&session_id);
             self.android.stop_screen(&session_id);
-        } else if self.remote_desktop.is_session(&session_id) {
-            let _ = self.close_remote_desktop_runtime(&session_id, cx);
         } else if self
             .session
             .session_info(&session_id)
@@ -492,9 +481,7 @@ impl RiftTermApp {
             cx.notify();
             return;
         }
-        if self.session.start_reconnect_is_pending(&session_id)
-            || self.remote_desktop.start_is_pending(&session_id)
-        {
+        if self.session.start_reconnect_is_pending(&session_id) {
             self.shell
                 .set_status("session is already reconnecting".to_string());
             cx.notify();
@@ -542,15 +529,6 @@ impl RiftTermApp {
         } else {
             None
         };
-        if matches!(
-            metadata.launch_config,
-            SessionLaunchConfig::Rdp(_)
-                | SessionLaunchConfig::Vnc(_)
-                | SessionLaunchConfig::Spice(_)
-        ) {
-            self.retry_rdp_runtime(&session_id, cx);
-            return;
-        }
         // Enumeration cannot prove whether custom paths or symlinks can open.
         // Retry the last resolved configuration on the worker before offering
         // another device; a failed selection must survive the next retry.
@@ -621,11 +599,7 @@ impl RiftTermApp {
             .append_existing_session_text(&old_id, RECONNECTING_BANNER);
 
         // Close live backend if still present.
-        if self.remote_desktop.is_session(&old_id) {
-            let _ = self.close_remote_desktop_runtime(&old_id, cx);
-        } else {
-            let _ = self.session.manager().close(&old_id);
-        }
+        let _ = self.session.manager().close(&old_id);
         self.disconnect_recording_for_session(&old_id);
         self.clear_terminal_mouse_report_for_session(&old_id);
         self.terminal.clear_session_pressed_keys(&old_id);
@@ -826,13 +800,6 @@ impl RiftTermApp {
                     },
                     cx,
                 );
-            }
-            SessionLaunchConfig::Rdp(_)
-            | SessionLaunchConfig::Vnc(_)
-            | SessionLaunchConfig::Spice(_) => {
-                self.session.finish_busy_action(&old_id);
-                self.shell
-                    .set_status("Use Retry in the remote desktop view to reconnect".to_string());
             }
             SessionLaunchConfig::Ftp(config) => {
                 self.begin_background_session_start(
