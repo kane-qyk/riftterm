@@ -92,6 +92,10 @@ mod tests {
                 "id": "browser-1", "name": "Browser console", "type": "browser",
                 "url": "https://console.example.test"
             }),
+            serde_json::json!({
+                "id": "adb-1", "name": "Android device", "type": "adb",
+                "device": {"kind": "tcp", "host": "127.0.0.1", "port": 5555}
+            }),
         ] {
             assert!(
                 !supports_automatic_start(&config(fixture).config),

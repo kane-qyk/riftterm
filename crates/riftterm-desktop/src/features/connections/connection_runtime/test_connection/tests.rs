@@ -434,6 +434,12 @@ fn removed_connection_type_test_reports_the_localized_unsupported_error() {
                 "type": "spice",
                 "endpoint": {"host": "spice.example.test"}
             }),
+            serde_json::json!({
+                "id": "adb",
+                "name": "Android device",
+                "type": "adb",
+                "device": {"kind": "tcp", "host": "127.0.0.1", "port": 5555}
+            }),
         ];
         let context = app.ssh_session_config_build_context();
         for fixture in removed {
