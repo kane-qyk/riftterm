@@ -97,9 +97,11 @@ fn user_started_session_focus_handoff_targets_the_requested_surface() {
 fn opening_a_saved_connection_of_a_removed_type_shows_the_unsupported_notice() {
     // The plan's conditional startup-restore test is dropped per its escape
     // clause: restore provably cannot queue a removed-type entry. Core's
-    // `supports_automatic_start` returns false for Browser (riftterm-core
-    // models/startup.rs), and both restore callers skip unsupported entries
-    // (startup_restore_runtime/specified.rs, settings/workspace/startup.rs).
+    // `supports_automatic_start` returns false for every removed type
+    // (riftterm-core models/startup.rs), and both restore callers skip
+    // unsupported entries (startup_restore_runtime/specified.rs,
+    // settings/workspace/startup.rs); the predicate itself is pinned by
+    // `startup_restore_skips_removed_session_entries`.
     riftterm_i18n::preload().expect("catalog");
     let dir = unique_temp_dir("removed-type-start");
     let mut cx = TestAppContext::single();
@@ -107,26 +109,48 @@ fn opening_a_saved_connection_of_a_removed_type_shows_the_unsupported_notice() {
     let app =
         crate::features::test_support::app_with_visible_local_session(&mut cx, dir.path(), "local");
     app.update(&mut cx, |app, cx| {
-        let connection: riftterm_core::SavedConnection =
-            serde_json::from_value(serde_json::json!({
+        let removed = [
+            serde_json::json!({
                 "id": "browser-1",
                 "name": "Browser console",
                 "type": "browser",
                 "url": "https://console.example.test"
-            }))
-            .unwrap();
-        let started = app.continue_saved_connection_start(
-            connection,
-            crate::features::session::SavedConnectionStartOptions::default(),
-            cx,
-        );
-        assert!(
-            !started,
-            "a removed connection type must not start a session"
-        );
-        assert_eq!(
-            app.shell.status().to_string(),
-            rust_i18n::t!("dialog.connectionTypeNoLongerSupported").to_string()
-        );
+            }),
+            serde_json::json!({
+                "id": "rdp-1",
+                "name": "Windows host",
+                "type": "rdp",
+                "host": "192.168.1.20"
+            }),
+            serde_json::json!({
+                "id": "vnc-1",
+                "name": "Remote X",
+                "type": "vnc",
+                "host": "192.168.1.30"
+            }),
+            serde_json::json!({
+                "id": "spice-1",
+                "name": "Virtualized host",
+                "type": "spice",
+                "endpoint": {"host": "spice.example.test"}
+            }),
+        ];
+        for fixture in removed {
+            let connection: riftterm_core::SavedConnection =
+                serde_json::from_value(fixture).unwrap();
+            let started = app.continue_saved_connection_start(
+                connection,
+                crate::features::session::SavedConnectionStartOptions::default(),
+                cx,
+            );
+            assert!(
+                !started,
+                "a removed connection type must not start a session"
+            );
+            assert_eq!(
+                app.shell.status().to_string(),
+                rust_i18n::t!("dialog.connectionTypeNoLongerSupported").to_string()
+            );
+        }
     });
 }

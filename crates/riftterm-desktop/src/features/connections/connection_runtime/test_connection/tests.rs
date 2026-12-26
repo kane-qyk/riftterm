@@ -434,28 +434,50 @@ fn removed_connection_type_test_reports_the_localized_unsupported_error() {
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app_with_visible_local_session(&mut cx, config_dir.path(), "local");
     app.update(&mut cx, |app, _cx| {
-        let connection: riftterm_core::SavedConnection =
-            serde_json::from_value(serde_json::json!({
+        let removed = [
+            serde_json::json!({
                 "id": "browser",
                 "name": "Browser",
                 "type": "browser",
                 "url": "https://console.example.test"
-            }))
-            .unwrap();
+            }),
+            serde_json::json!({
+                "id": "rdp",
+                "name": "Windows host",
+                "type": "rdp",
+                "host": "192.168.1.20"
+            }),
+            serde_json::json!({
+                "id": "vnc",
+                "name": "Remote X",
+                "type": "vnc",
+                "host": "192.168.1.30"
+            }),
+            serde_json::json!({
+                "id": "spice",
+                "name": "Virtualized host",
+                "type": "spice",
+                "endpoint": {"host": "spice.example.test"}
+            }),
+        ];
         let context = app.ssh_session_config_build_context();
-        let result = super::runtime::run_connection_test(
-            &connection,
-            &context,
-            ConnectionAttempt::default(),
-            None,
-        );
-        let error = match result {
-            Err(error) => error,
-            Ok(_) => panic!("a removed connection type has no connection test to run"),
-        };
-        assert_eq!(
-            error.message(),
-            rust_i18n::t!("dialog.connectionTypeNoLongerSupported").to_string()
-        );
+        for fixture in removed {
+            let connection: riftterm_core::SavedConnection =
+                serde_json::from_value(fixture).unwrap();
+            let result = super::runtime::run_connection_test(
+                &connection,
+                &context,
+                ConnectionAttempt::default(),
+                None,
+            );
+            let error = match result {
+                Err(error) => error,
+                Ok(_) => panic!("a removed connection type has no connection test to run"),
+            };
+            assert_eq!(
+                error.message(),
+                rust_i18n::t!("dialog.connectionTypeNoLongerSupported").to_string()
+            );
+        }
     });
 }
