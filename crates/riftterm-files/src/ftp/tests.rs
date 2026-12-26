@@ -1529,10 +1529,9 @@ fn separate_connections_to_the_same_ftp_endpoint_reject_self_and_descendant_copi
 }
 
 #[test]
-fn ftp_and_adb_copy_both_directions_using_a_private_per_file_workspace() {
+fn ftp_copy_both_directions_using_a_private_per_file_workspace() {
     let ftp = TreeServer::start(vec![("/file", FakeNode::File(vec![42; 256 * 1024]))]);
     let service = Arc::new(connect_tree(&ftp));
-    let adb = crate::adb::test_support::AdbFixture::new();
     let workspaces = Arc::new(Mutex::new(Vec::new()));
     let record = workspaces.clone();
     let options = overwrite_options().with_staging_permissions(move |path| {
@@ -1543,9 +1542,9 @@ fn ftp_and_adb_copy_both_directions_using_a_private_per_file_workspace() {
         service: service.clone(),
         path: RemoteFilePath::new("/file"),
     };
-    let destination = FileTransferEndpoint::Adb {
-        service: adb.service.clone(),
-        path: RemoteFilePath::new("/device/file"),
+    let destination = FileTransferEndpoint::Ftp {
+        service: service.clone(),
+        path: RemoteFilePath::new("/staged"),
     };
     let events = Arc::new(Mutex::new(Vec::new()));
     let log = events.clone();
@@ -1592,16 +1591,15 @@ fn ftp_and_adb_copy_both_directions_using_a_private_per_file_workspace() {
 fn rejected_private_staging_permissions_prevent_reading_remote_contents() {
     let ftp = TreeServer::start(vec![("/file", FakeNode::File(b"private".to_vec()))]);
     let service = Arc::new(connect_tree(&ftp));
-    let adb = crate::adb::test_support::AdbFixture::new();
     assert!(
         FileCopyRequest {
             source: FileTransferEndpoint::Ftp {
-                service,
+                service: service.clone(),
                 path: RemoteFilePath::new("/file")
             },
-            destination: FileTransferEndpoint::Adb {
-                service: adb.service.clone(),
-                path: RemoteFilePath::new("/device/file")
+            destination: FileTransferEndpoint::Ftp {
+                service,
+                path: RemoteFilePath::new("/back")
             },
             control: SftpTransferControl::new(),
             options: overwrite_options()
@@ -1615,7 +1613,6 @@ fn rejected_private_staging_permissions_prevent_reading_remote_contents() {
             .iter()
             .any(|command| command.starts_with("RETR "))
     );
-    assert_eq!(adb.device.lock().unwrap().sends, 0);
 }
 
 #[test]

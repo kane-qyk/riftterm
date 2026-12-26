@@ -19,14 +19,13 @@ impl ConnectionKindTab {
     pub fn is_ssh_backed(self) -> bool {
         matches!(self, Self::Ssh | Self::Mosh | Self::Et)
     }
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 7] = [
         Self::Ssh,
         Self::Mosh,
         Self::Et,
         Self::Local,
         Self::Telnet,
         Self::Serial,
-        Self::Adb,
         Self::Ftp,
     ];
 

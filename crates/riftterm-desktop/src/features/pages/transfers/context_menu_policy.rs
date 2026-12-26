@@ -203,33 +203,6 @@ pub(super) fn send_to_candidate_is_eligible(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn adb_transfer_actions_match_toolbar_capabilities_without_enabling_symlinks() {
-        use super::{TransferContextMenuAction, transfer_context_action_visible_for_backend};
-        use riftterm_files::file_browser::FileBrowserBackendKind;
-        for action in [
-            TransferContextMenuAction::Upload,
-            TransferContextMenuAction::Download,
-            TransferContextMenuAction::DownloadToDirectory,
-        ] {
-            assert!(transfer_context_action_visible_for_backend(
-                action,
-                FileBrowserBackendKind::Adb
-            ));
-            assert!(transfer_context_action_visible_for_backend(
-                action,
-                FileBrowserBackendKind::Remote
-            ));
-            assert!(!transfer_context_action_visible_for_backend(
-                action,
-                FileBrowserBackendKind::Local
-            ));
-        }
-        assert!(!transfer_context_action_visible_for_backend(
-            TransferContextMenuAction::NewSymlink,
-            FileBrowserBackendKind::Adb
-        ));
-    }
     use super::{
         SendToCandidate, TransferContextMenuAction as Action, TransferContextMenuNode as Node,
         TransferEntryMenuCapabilities, send_to_candidate_is_eligible, transfer_action_bar_enabled,

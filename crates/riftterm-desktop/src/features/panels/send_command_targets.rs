@@ -405,7 +405,6 @@ fn protocol_label(kind: SessionKind) -> &'static str {
         SessionKind::Telnet => "Telnet",
         SessionKind::RawTcp => "TCP",
         SessionKind::Serial => "Serial",
-        SessionKind::AdbShell => "ADB",
         _ => "",
     }
 }

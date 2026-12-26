@@ -58,13 +58,6 @@ pub enum BatchFieldKey {
     SshHostKeys,
     AllowShortRsaHostKeys,
 
-    AdbDirectory,
-    AdbScreenQuality,
-    AdbScreenMaxSize,
-    AdbScreenFps,
-    AdbScreenBitRate,
-    AdbScreenPowerOn,
-    AdbScreenOrientation,
     FtpInitialDirectory,
     FtpLocalInitialDirectory,
     FtpPassiveMode,
@@ -77,7 +70,6 @@ pub enum BatchFieldKey {
 
     Name,
     Host,
-    AdbSerial,
     Tags,
     Account,
     Password,
@@ -165,13 +157,6 @@ impl BatchFieldKey {
             Self::SshMacs => "ssh-macs",
             Self::SshHostKeys => "ssh-host-keys",
             Self::AllowShortRsaHostKeys => "allow-short-rsa-host-keys",
-            Self::AdbDirectory => "adb-directory",
-            Self::AdbScreenQuality => "adb-screen-quality",
-            Self::AdbScreenMaxSize => "adb-screen-max-size",
-            Self::AdbScreenFps => "adb-screen-max-fps",
-            Self::AdbScreenBitRate => "adb-screen-bit-rate",
-            Self::AdbScreenPowerOn => "adb-screen-power-on",
-            Self::AdbScreenOrientation => "adb-screen-orientation",
             Self::FtpInitialDirectory => "ftp-initial-directory",
             Self::FtpLocalInitialDirectory => "ftp-local-initial-directory",
             Self::FtpPassiveMode => "ftp-passive-mode",
@@ -183,7 +168,6 @@ impl BatchFieldKey {
             Self::FtpConnectTimeout => "ftp-connect-timeout",
             Self::Name => "display.name",
             Self::Host => "display.host",
-            Self::AdbSerial => "display.adb-serial",
             Self::Tags => "display.tags",
             Self::Account => "display.account",
             Self::Password => "display.password",
@@ -285,13 +269,6 @@ impl BatchFieldKey {
             Self::SshMacs => "dialog.algorithmMacsTab",
             Self::SshHostKeys => "dialog.algorithmHostKeysTab",
             Self::AllowShortRsaHostKeys => "dialog.allowShortRsaHostKeys",
-            Self::AdbDirectory => "android.directory",
-            Self::AdbScreenQuality => "android.qualityPreset",
-            Self::AdbScreenMaxSize => "android.maxSize",
-            Self::AdbScreenFps => "android.maxFps",
-            Self::AdbScreenBitRate => "android.bitRate",
-            Self::AdbScreenPowerOn => "android.powerOn",
-            Self::AdbScreenOrientation => "android.orientation",
             Self::FtpInitialDirectory => "dialog.ftpInitialDirectory",
             Self::FtpLocalInitialDirectory => "dialog.ftpLocalInitialDirectory",
             Self::FtpPassiveMode => "dialog.ftpPassiveMode",
@@ -303,7 +280,6 @@ impl BatchFieldKey {
             Self::FtpConnectTimeout => "dialog.ftpConnectTimeout",
             Self::Name => "dialog.connectionName",
             Self::Host => "dialog.host",
-            Self::AdbSerial => "android.deviceSerial",
             Self::Tags => "dialog.tags",
             Self::Account => "dialog.account",
             Self::Password => "dialog.password",
@@ -376,7 +352,6 @@ impl BatchFieldKey {
                 | Self::RecordingAutoStart
                 | Self::AgentExternal
                 | Self::AgentStoredKeys
-                | Self::AdbScreenPowerOn
                 | Self::FtpAsciiMode
         )
     }
@@ -384,7 +359,7 @@ impl BatchFieldKey {
 
 /// Fields the batch editor writes. Each one keeps its connection-editor
 /// position; the connection editor labels stay in place for the rest.
-pub const EDITABLE_FIELDS: [BatchFieldKey; 96] = [
+pub const EDITABLE_FIELDS: [BatchFieldKey; 89] = [
     BatchFieldKey::EtServerPath,
     BatchFieldKey::MoshServerPath,
     BatchFieldKey::EtTcpHost,
@@ -465,13 +440,6 @@ pub const EDITABLE_FIELDS: [BatchFieldKey; 96] = [
     BatchFieldKey::AgentExternal,
     BatchFieldKey::AgentStoredKeys,
     BatchFieldKey::AgentPolicy,
-    BatchFieldKey::AdbDirectory,
-    BatchFieldKey::AdbScreenQuality,
-    BatchFieldKey::AdbScreenMaxSize,
-    BatchFieldKey::AdbScreenFps,
-    BatchFieldKey::AdbScreenBitRate,
-    BatchFieldKey::AdbScreenPowerOn,
-    BatchFieldKey::AdbScreenOrientation,
     BatchFieldKey::FtpInitialDirectory,
     BatchFieldKey::FtpLocalInitialDirectory,
     BatchFieldKey::FtpPassiveMode,
@@ -486,10 +454,9 @@ pub const EDITABLE_FIELDS: [BatchFieldKey; 96] = [
 /// Fields that exist in the connection editor but cannot be batch-written.
 /// They are rendered `disabled` in their original position and never enter a
 /// patch, so their value is only ever read for display.
-pub const DISPLAY_FIELDS: [BatchFieldKey; 4] = [
+pub const DISPLAY_FIELDS: [BatchFieldKey; 3] = [
     BatchFieldKey::Name,
     BatchFieldKey::Host,
-    BatchFieldKey::AdbSerial,
     BatchFieldKey::AgentEndpoints,
 ];
 
@@ -525,7 +492,6 @@ impl BatchFieldKey {
             | Self::Host
             | Self::Port
             | Self::Username
-            | Self::AdbSerial
             | Self::Tags
             | Self::Account
             | Self::Password
@@ -544,8 +510,7 @@ impl BatchFieldKey {
             | Self::DataBits
             | Self::Parity
             | Self::StopBits
-            | Self::FlowControl
-            | Self::AdbDirectory => ConnectionEditorSection::Basic,
+            | Self::FlowControl => ConnectionEditorSection::Basic,
             Self::Proxy | Self::ProxyJump => ConnectionEditorSection::Network,
             Self::Encoding
             | Self::Backspace
@@ -593,12 +558,6 @@ impl BatchFieldKey {
             | Self::TelnetSendNaws
             | Self::TelnetSendSga
             | Self::TelnetEnterMode => ConnectionEditorSection::Compatibility,
-            Self::AdbScreenQuality
-            | Self::AdbScreenMaxSize
-            | Self::AdbScreenFps
-            | Self::AdbScreenBitRate
-            | Self::AdbScreenPowerOn
-            | Self::AdbScreenOrientation => ConnectionEditorSection::AndroidScreen,
             Self::FtpFilenameEncodingMode | Self::FtpFilenameEncoding => {
                 ConnectionEditorSection::Charset
             }
@@ -620,7 +579,6 @@ impl BatchFieldKey {
             | Self::Icon
             | Self::Name
             | Self::Host
-            | Self::AdbSerial
             | Self::AgentEndpoints
             | Self::Tags
             | Self::PostLoginCommand
@@ -643,7 +601,6 @@ impl BatchFieldKey {
             | Self::TelnetAutoLoginPasswordPrompt
             | Self::TelnetAutoLoginSuccessPrompt
             | Self::TelnetAutoLoginFailurePrompt
-            | Self::AdbDirectory
             | Self::FtpInitialDirectory
             | Self::FtpLocalInitialDirectory
             | Self::FtpFilenameEncoding => BatchFieldAction::None,
@@ -682,8 +639,6 @@ pub fn batch_field_is_select(field: BatchFieldKey) -> bool {
             | BatchFieldKey::TelnetEnterMode
             | BatchFieldKey::RecordingMode
             | BatchFieldKey::AgentPolicy
-            | BatchFieldKey::AdbScreenQuality
-            | BatchFieldKey::AdbScreenOrientation
             | BatchFieldKey::FtpPassiveMode
             | BatchFieldKey::FtpFilenameEncodingMode
             | BatchFieldKey::FtpFilenameEncoding

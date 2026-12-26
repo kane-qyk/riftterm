@@ -538,18 +538,14 @@ impl TransferFeatureState {
     }
 
     pub(in crate::features) fn cancel_bulk_jobs_for_session(&mut self, session: &str) {
-        self.cancel_session_jobs(session, false);
+        self.cancel_session_jobs(session);
     }
 
-    pub(in crate::features) fn cancel_bulk_jobs_for_closed_view(
-        &mut self,
-        session: &str,
-        adb: bool,
-    ) {
-        self.cancel_session_jobs(session, adb);
+    pub(in crate::features) fn cancel_bulk_jobs_for_closed_view(&mut self, session: &str) {
+        self.cancel_session_jobs(session);
     }
 
-    fn cancel_session_jobs(&mut self, session: &str, preserve_adb_transfers: bool) {
+    fn cancel_session_jobs(&mut self, session: &str) {
         for job in &mut self.queue.jobs {
             let file_transfer = matches!(
                 job.kind,
@@ -557,10 +553,6 @@ impl TransferFeatureState {
                     | crate::models::TransferJobKind::Download { .. }
                     | crate::models::TransferJobKind::DragExport { .. }
             );
-            if preserve_adb_transfers && file_transfer && job.session_id.as_deref() == Some(session)
-            {
-                continue;
-            }
             let target_matches = matches!(&job.kind, crate::models::TransferJobKind::SendTo { target_session_id, .. } if target_session_id == session);
             if (self.admission.manages(&job.id) || file_transfer)
                 && (job.session_id.as_deref() == Some(session) || target_matches)

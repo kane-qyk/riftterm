@@ -197,9 +197,6 @@ fn session_kind_name(kind: SessionKind) -> &'static str {
         SessionKind::Telnet => "telnet",
         SessionKind::RawTcp => "raw_tcp",
         SessionKind::Serial => "serial",
-        SessionKind::AdbShell => "adb_shell",
-        SessionKind::AdbFiles => "adb_files",
-        SessionKind::AdbScreen => "adb_screen",
         SessionKind::Ftp => "ftp",
     }
 }

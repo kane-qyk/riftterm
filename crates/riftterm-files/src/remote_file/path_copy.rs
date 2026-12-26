@@ -11,16 +11,10 @@ use std::path::PathBuf;
 
 fn browser(endpoint: &FileTransferEndpoint) -> (FileBrowserService, RemoteFilePath) {
     match endpoint {
-        FileTransferEndpoint::Mtp { service, path } => {
-            (FileBrowserService::Mtp(service.clone()), path.clone())
-        }
         FileTransferEndpoint::Local(path) => (
             FileBrowserService::local(),
             RemoteFilePath::new(path.to_string_lossy()),
         ),
-        FileTransferEndpoint::Adb { service, path } => {
-            (FileBrowserService::Adb(service.clone()), path.clone())
-        }
         FileTransferEndpoint::Remote { service, path } => {
             (FileBrowserService::Remote(service.clone()), path.clone())
         }
@@ -50,10 +44,6 @@ fn exists(
     control: &crate::sftp::SftpTransferControl,
 ) -> anyhow::Result<bool> {
     match endpoint {
-        FileTransferEndpoint::Mtp { .. } => {
-            anyhow::bail!(riftterm_android::mtp::ErrorCode::Unsupported)
-        }
-        FileTransferEndpoint::Adb { service, path } => service.exists(path),
         FileTransferEndpoint::Local(path) => match std::fs::symlink_metadata(path) {
             Ok(_) => Ok(true),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
@@ -76,12 +66,6 @@ fn exists(
 fn wait_request(request: &FileCopyRequest) -> anyhow::Result<()> {
     loop {
         request.control.check_cancelled()?;
-        for endpoint in [&request.source, &request.destination] {
-            if let FileTransferEndpoint::Adb { service, .. } = endpoint {
-                service.runtime.check()?;
-                service.control.check_cancelled()?;
-            }
-        }
         for endpoint in [&request.source, &request.destination] {
             if let FileTransferEndpoint::Ftp { service, .. } = endpoint {
                 service.ensure_available()?;
@@ -368,7 +352,6 @@ fn node(
             let (_, child_source_path) = browser(&endpoint);
             let child_properties = inventory.properties(&endpoint)?;
             let entry = crate::sftp::SftpFileEntry {
-                mtp_object: None,
                 name: child_properties.name,
                 path: child_source_path.display_path.clone(),
                 raw_path_token: child_source_path.raw_path_token.clone(),
@@ -427,10 +410,6 @@ fn node(
         if request.options.transfer_options().preserve_timestamps {
             if let Some(modified) = properties.modified_at {
                 match &target {
-                    FileBrowserService::Mtp(_) => {
-                        anyhow::bail!(riftterm_android::mtp::ErrorCode::Unsupported)
-                    }
-                    FileBrowserService::Adb(service) => service.set_modified(&path, modified)?,
                     FileBrowserService::Local(_) => {
                         std::fs::File::open(PathBuf::from(&path.display_path))?.set_modified(
                             std::time::UNIX_EPOCH
@@ -445,32 +424,11 @@ fn node(
                     }
                 }
             } else {
-                anyhow::bail!(crate::adb::AdbFilePolicyError::TimestampUnavailable);
+                anyhow::bail!("File timestamp could not be preserved");
             }
         }
         progress.finish_item();
         return Ok((total, true, path.display_path));
-    }
-    if owned
-        && let (Some(local), FileTransferEndpoint::Adb { path, .. }) =
-            (&promised_local, &request.source)
-    {
-        let raw = crate::adb::raw_path(path)?;
-        anyhow::ensure!(
-            request.options.download_runtime()?.reusable(
-                local,
-                &DownloadSource {
-                    sftp_service_id: None,
-                    path: raw,
-                    size: properties.size,
-                    modified: properties.modified_at,
-                }
-            )?,
-            crate::file_browser::FileTransferEntryError::SourceChanged
-        );
-        let bytes = properties.size.unwrap_or(0);
-        progress.finish_item();
-        return Ok((bytes, true, local.to_string_lossy().into_owned()));
     }
     let current = self::properties(&request.source, &request.control)?;
     anyhow::ensure!(
@@ -505,107 +463,49 @@ fn node(
             retained_backups.extend(outcome.backup_path);
             outcome.bytes
         }
-        (FileTransferEndpoint::Local(local), FileTransferEndpoint::Adb { service, path }) => {
-            service.upload_with_options(
-                local,
-                path,
-                replace,
-                &request.control,
-                request.options.transfer_options(),
-                |event| match event {
-                    crate::adb::AdbTransferEvent::Data(bytes) => progress.add_bytes(bytes),
-                    crate::adb::AdbTransferEvent::Phase(phase) => progress.phase(phase),
-                },
-            )?
-        }
-        (FileTransferEndpoint::Adb { service, path }, FileTransferEndpoint::Local(local)) => {
-            service.download_with_options(
-                path,
-                local,
-                replace,
-                &request.control,
-                request.options.transfer_options(),
-                |event| match event {
-                    crate::adb::AdbTransferEvent::Data(bytes) => progress.add_bytes(bytes),
-                    crate::adb::AdbTransferEvent::Phase(phase) => progress.phase(phase),
-                },
-            )?
-        }
         _ => {
             let temp = PrivateStaging::new(request)?;
             let local = temp.workspace.local_path().to_path_buf();
-            match &request.source {
-                FileTransferEndpoint::Adb { service, path } => {
-                    service.download_with_options(
-                        path,
-                        &local,
-                        false,
-                        &request.control,
-                        request.options.transfer_options(),
-                        |event| match event {
-                            crate::adb::AdbTransferEvent::Data(bytes) => progress.add_bytes(bytes),
-                            crate::adb::AdbTransferEvent::Phase(phase) => progress.phase(phase),
-                        },
-                    )?;
-                }
-                _ => {
-                    FileCopyRequest {
-                        source: request.source.clone(),
-                        destination: FileTransferEndpoint::Local(local.clone()),
-                        control: request.control.clone(),
-                        options: request.options.for_directory_contents(),
-                    }
-                    .execute_with_progress({
-                        let progress = progress.clone();
-                        let mut reported = 0;
-                        move |value| {
-                            let delta = value.bytes_transferred.saturating_sub(reported);
-                            reported = value.bytes_transferred;
-                            if delta > 0 {
-                                progress.add_bytes(delta);
-                            }
-                        }
-                    })?;
-                }
+            FileCopyRequest {
+                source: request.source.clone(),
+                destination: FileTransferEndpoint::Local(local.clone()),
+                control: request.control.clone(),
+                options: request.options.for_directory_contents(),
             }
-            match &destination {
-                FileTransferEndpoint::Adb { service, path } => service.upload_with_options(
-                    &local,
-                    path,
-                    replace,
-                    &request.control,
-                    request.options.transfer_options(),
-                    |event| match event {
-                        crate::adb::AdbTransferEvent::Data(bytes) => progress.add_bytes(bytes),
-                        crate::adb::AdbTransferEvent::Phase(phase) => progress.phase(phase),
-                    },
-                )?,
-                _ => {
-                    let summary = FileCopyRequest {
-                        source: FileTransferEndpoint::Local(local),
-                        destination: destination.clone(),
-                        control: request.control.clone(),
-                        options: request.options.for_resolved_copy(replace),
+            .execute_with_progress({
+                let progress = progress.clone();
+                let mut reported = 0;
+                move |value| {
+                    let delta = value.bytes_transferred.saturating_sub(reported);
+                    reported = value.bytes_transferred;
+                    if delta > 0 {
+                        progress.add_bytes(delta);
                     }
-                    .execute_with_progress({
-                        let progress = progress.clone();
-                        let mut reported = 0;
-                        move |value| {
-                            let delta = value.bytes_transferred.saturating_sub(reported);
-                            reported = value.bytes_transferred;
-                            if delta > 0 {
-                                progress.add_bytes(delta);
-                            }
-                        }
-                    })?;
-                    anyhow::ensure!(
-                        summary.copied,
-                        crate::file_browser::FileTransferEntryError::TargetExists
-                    );
-                    retained_backups.extend(summary.retained_backups);
-                    summary.bytes
                 }
+            })?;
+            let summary = FileCopyRequest {
+                source: FileTransferEndpoint::Local(local),
+                destination: destination.clone(),
+                control: request.control.clone(),
+                options: request.options.for_resolved_copy(replace),
             }
+            .execute_with_progress({
+                let progress = progress.clone();
+                let mut reported = 0;
+                move |value| {
+                    let delta = value.bytes_transferred.saturating_sub(reported);
+                    reported = value.bytes_transferred;
+                    if delta > 0 {
+                        progress.add_bytes(delta);
+                    }
+                }
+            })?;
+            anyhow::ensure!(
+                summary.copied,
+                crate::file_browser::FileTransferEntryError::TargetExists
+            );
+            retained_backups.extend(summary.retained_backups);
+            summary.bytes
         }
     };
     if let Some(local) = &promised_local {

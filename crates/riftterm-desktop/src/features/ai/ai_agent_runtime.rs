@@ -252,7 +252,6 @@ impl RiftTermApp {
                         | SessionKind::LocalPty
                         | SessionKind::Telnet
                         | SessionKind::RawTcp
-                        | SessionKind::AdbShell
                         | SessionKind::Serial
                 )
             }) {
@@ -277,8 +276,7 @@ impl RiftTermApp {
                 SessionKind::LocalPty | SessionKind::Telnet | SessionKind::RawTcp => {
                     AiExecutionProfile::Posix
                 }
-                SessionKind::AdbFiles | SessionKind::AdbScreen => AiExecutionProfile::Disabled,
-                SessionKind::AdbShell | SessionKind::Serial => AiExecutionProfile::SendOnly,
+                SessionKind::Serial => AiExecutionProfile::SendOnly,
                 SessionKind::Ftp => AiExecutionProfile::Disabled,
             })
             .unwrap_or(AiExecutionProfile::SendOnly)

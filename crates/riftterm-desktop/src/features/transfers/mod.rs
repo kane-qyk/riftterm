@@ -195,16 +195,6 @@ impl RiftTermApp {
                 .ok_or_else(|| anyhow::anyhow!("the FTP connection is not ready"));
         }
         match self.session.file_browser_backend_for_session(session_id) {
-            Some(riftterm_files::file_browser::FileBrowserBackendKind::Mtp) => self
-                .android_config_for_session(session_id)
-                .ok_or_else(|| anyhow::anyhow!(riftterm_android::mtp::Error::Disconnected))
-                .and_then(|config| self.mtp_file_service(&config.device_key))
-                .map(FileBrowserService::Mtp),
-            Some(riftterm_files::file_browser::FileBrowserBackendKind::Adb) => self
-                .android_config_for_session(session_id)
-                .ok_or_else(|| anyhow::Error::new(riftterm_android::error::AdbError::Offline))
-                .and_then(|config| self.android.file_service(&config.device_key))
-                .map(FileBrowserService::Adb),
             Some(riftterm_files::file_browser::FileBrowserBackendKind::Local) => {
                 Ok(FileBrowserService::local())
             }

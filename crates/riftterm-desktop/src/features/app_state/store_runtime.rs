@@ -193,7 +193,6 @@ impl RiftTermApp {
         let stop_jobs = self.blocking_jobs.begin_shutdown();
         let stop_transfers = self.transfer.begin_bulk_shutdown();
         let ssh_connections = self.session.ssh_connection_pool();
-        self.android.shutdown();
         let session_shutdown = self.session.take_shutdown();
         let frame_worker = self.terminal.take_frame_shutdown();
         let recording_shutdown = self.recording.take_shutdown();

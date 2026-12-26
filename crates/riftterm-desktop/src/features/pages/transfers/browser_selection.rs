@@ -659,7 +659,6 @@ mod tests {
 
     fn entry(name: &str, path: &str, file_type: SftpFileType) -> SftpFileEntry {
         SftpFileEntry {
-            mtp_object: None,
             name: name.to_string(),
             path: path.to_string(),
             file_type,
@@ -722,7 +721,6 @@ mod tests {
     #[test]
     fn browser_display_path_for_identity_uses_display_path_for_raw_tokens() {
         let entry = SftpFileEntry {
-            mtp_object: None,
             name: "client-rust.2026-09-11.log".to_string(),
             path: "./rocontrol2/client-rust.2026-09-11.log".to_string(),
             file_type: SftpFileType::File,

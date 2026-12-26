@@ -9,7 +9,6 @@ members = [
     "crates/riftterm-et",
     "crates/riftterm-agent-client",
     "crates/riftterm-ai-client",
-    "crates/riftterm-android",
     "crates/riftterm-app",
     "crates/riftterm-automation-runtime",
     "crates/riftterm-cloud-storage",
@@ -72,7 +71,6 @@ riftterm-executor = { path = "crates/riftterm-executor" }
 riftterm-completion-runtime = { path = "crates/riftterm-completion-runtime" }
 riftterm-automation-runtime = { path = "crates/riftterm-automation-runtime" }
 riftterm-i18n = { path = "crates/riftterm-i18n" }
-riftterm-android = { path = "crates/riftterm-android" }
 nucleo-matcher = "0.3.1"
 automerge = "=0.12.0"
 httpdate = "1.0"

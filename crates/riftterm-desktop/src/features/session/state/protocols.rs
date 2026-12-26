@@ -355,19 +355,6 @@ impl SessionFeatureState {
         let already_disconnected = metadata.disconnected;
         metadata.disconnected = true;
         self.activity.changed();
-        match &mut metadata.launch_config {
-            crate::models::SessionLaunchConfig::AdbShell(config)
-            | crate::models::SessionLaunchConfig::AdbFiles(config)
-            | crate::models::SessionLaunchConfig::AdbScreen(config) => {
-                // Reconnect reacquires through the registry. A retained tab is
-                // not an active user of the old native component version.
-                config.detach_mtp();
-                if let Some(adb) = config.adb_mut() {
-                    adb.client.component = None;
-                }
-            }
-            _ => {}
-        }
         self.clear_pending_command_submissions(session_id);
         self.protocols.remote_files.remove(session_id);
         self.protocols.resilient_auxiliary.remove(session_id);

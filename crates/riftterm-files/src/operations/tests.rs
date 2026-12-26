@@ -302,14 +302,6 @@ fn file_error_is_not_found_matches_typed_backend_errors() {
             anyhow::Error::from(std::io::Error::from(std::io::ErrorKind::PermissionDenied)),
             false,
         ),
-        (
-            anyhow::anyhow!(riftterm_android::error::AdbError::FileMissing),
-            true,
-        ),
-        (
-            anyhow::anyhow!(riftterm_android::mtp::ErrorCode::NotFound),
-            true,
-        ),
         (anyhow::anyhow!(crate::ftp::FtpError::NotFound), true),
         (anyhow::anyhow!(crate::ftp::FtpError::Connection), false),
     ] {
@@ -342,24 +334,11 @@ fn file_error_is_not_found_does_not_override_typed_failures_with_message_text() 
             message,
         )),
         anyhow::anyhow!(crate::ftp::FtpError::Protocol(message.into())),
-        anyhow::anyhow!(riftterm_android::error::AdbError::Protocol(message)),
     ] {
         assert!(!file_error_is_not_found(&error), "{error:#}");
         let wrapped = error.context("destination probe failed");
         assert!(!file_error_is_not_found(&wrapped), "{wrapped:#}");
     }
-}
-
-#[test]
-fn file_error_is_not_found_preserves_a_typed_outer_failure() {
-    use super::file_error_is_not_found;
-
-    // A missing I/O resource does not establish that the Android target is absent.
-    let error = anyhow::anyhow!(riftterm_android::error::AdbError::Io(std::io::Error::from(
-        std::io::ErrorKind::NotFound
-    )))
-    .context("destination probe failed");
-    assert!(!file_error_is_not_found(&error));
 }
 
 #[test]

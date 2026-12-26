@@ -167,8 +167,5 @@ pub(super) fn session_kind_icon_path(kind: SessionKind) -> &'static str {
         SessionKind::Serial => "icons/conn/serial.svg",
         SessionKind::LocalPty => "icons/conn/terminal.svg",
         SessionKind::Ftp => "icons/conn/ftp.svg",
-        SessionKind::AdbShell | SessionKind::AdbFiles | SessionKind::AdbScreen => {
-            "icons/conn/terminal.svg"
-        }
     }
 }

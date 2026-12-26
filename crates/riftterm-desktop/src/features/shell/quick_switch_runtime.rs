@@ -148,11 +148,7 @@ impl RiftTermApp {
                         SessionLaunchConfig::Ftp(config) => {
                             Some((config.host.as_str(), config.port))
                         }
-                        SessionLaunchConfig::AdbShell(_)
-                        | SessionLaunchConfig::AdbFiles(_)
-                        | SessionLaunchConfig::AdbScreen(_)
-                        | SessionLaunchConfig::Local(_)
-                        | SessionLaunchConfig::Serial(_) => None,
+                        SessionLaunchConfig::Local(_) | SessionLaunchConfig::Serial(_) => None,
                     }
                     .map(|(host, port)| (host.to_owned(), port))
                 }),

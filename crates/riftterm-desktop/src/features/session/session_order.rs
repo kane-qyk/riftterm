@@ -10,15 +10,6 @@ impl RiftTermApp {
         session_id: &str,
         metadata: SessionRuntimeMetadata,
     ) {
-        if let crate::models::SessionLaunchConfig::AdbShell(config) = &metadata.launch_config {
-            self.android.views.insert(
-                session_id.to_string(),
-                crate::features::android::AndroidView {
-                    device_key: config.device_key.clone(),
-                    kind: riftterm_core::models::android::AndroidViewKind::Shell,
-                },
-            );
-        }
         let encoding = metadata.effective_encoding().map(ToOwned::to_owned);
         let is_terminal = encoding.is_some();
         self.session.register_session_metadata(session_id, metadata);
@@ -52,15 +43,6 @@ impl RiftTermApp {
                     .then_some(id)
             })
         });
-        if let crate::models::SessionLaunchConfig::AdbShell(config) = &metadata.launch_config {
-            self.android.views.insert(
-                session_id.to_string(),
-                crate::features::android::AndroidView {
-                    device_key: config.device_key.clone(),
-                    kind: riftterm_core::models::android::AndroidViewKind::Shell,
-                },
-            );
-        }
         let encoding = metadata.effective_encoding().map(ToOwned::to_owned);
         let is_terminal = encoding.is_some();
         self.session.prepare_session_metadata_for_start(
@@ -94,15 +76,6 @@ impl RiftTermApp {
         mut metadata: SessionRuntimeMetadata,
     ) {
         metadata.temporary_encoding = None;
-        if let crate::models::SessionLaunchConfig::AdbShell(config) = &metadata.launch_config {
-            self.android.views.insert(
-                session_id.to_string(),
-                crate::features::android::AndroidView {
-                    device_key: config.device_key.clone(),
-                    kind: riftterm_core::models::android::AndroidViewKind::Shell,
-                },
-            );
-        }
         let encoding = metadata.effective_encoding().map(ToOwned::to_owned);
         self.session
             .prepare_provisional_reconnect(session_id, metadata);

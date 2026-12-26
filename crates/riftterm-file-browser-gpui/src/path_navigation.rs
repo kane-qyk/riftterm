@@ -15,10 +15,8 @@ pub fn breadcrumbs(
             break;
         }
         let parent = file_browser_parent(kind, &current.display_path);
-        let posix_root = matches!(
-            kind,
-            FileBrowserBackendKind::Remote | FileBrowserBackendKind::Adb
-        ) && current.display_path.trim_end_matches('/').is_empty();
+        let posix_root = matches!(kind, FileBrowserBackendKind::Remote)
+            && current.display_path.trim_end_matches('/').is_empty();
         let is_root = posix_root || parent == current.display_path;
         segments.push(Breadcrumb {
             id: current.identity_key(),
@@ -79,7 +77,7 @@ mod tests {
     #[test]
     fn absolute_breadcrumbs_stop_at_the_posix_root() {
         riftterm_i18n::preload().expect("catalog");
-        for kind in [FileBrowserBackendKind::Remote, FileBrowserBackendKind::Adb] {
+        for kind in [FileBrowserBackendKind::Remote] {
             for (path, labels) in [
                 ("/", vec!["/"]),
                 ("/root", vec!["/", "root"]),

@@ -58,29 +58,6 @@ pub(super) fn backspace_select_options() -> Vec<RiftSelectOption> {
     choice_options(options::backspace_choices(""))
 }
 
-pub(super) fn android_quality_select_options() -> Vec<RiftSelectOption> {
-    riftterm_core::models::android::ScreenQualityPreset::ALL
-        .into_iter()
-        .map(|preset| {
-            let value = match preset {
-                riftterm_core::models::android::ScreenQualityPreset::Smooth => "smooth",
-                riftterm_core::models::android::ScreenQualityPreset::Balanced => "balanced",
-                riftterm_core::models::android::ScreenQualityPreset::Sharp => "sharp",
-            };
-            RiftSelectOption::new(value, t!(preset.label_key()))
-        })
-        .collect()
-}
-
-pub(super) fn android_orientation_select_options() -> Vec<RiftSelectOption> {
-    riftterm_core::models::android::CaptureOrientation::ALL
-        .into_iter()
-        .map(|orientation| {
-            RiftSelectOption::new(orientation.server_value(), t!(orientation.label_key()))
-        })
-        .collect()
-}
-
 pub(super) fn ftp_passive_select_options(selected: &str) -> Vec<RiftSelectOption> {
     choice_options(options::ftp_passive_mode_choices(selected))
 }

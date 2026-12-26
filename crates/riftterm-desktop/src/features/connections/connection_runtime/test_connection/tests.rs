@@ -14,7 +14,6 @@ fn only_kinds_with_a_network_or_device_target_offer_a_test() {
         ConnectionKindTab::Telnet,
         ConnectionKindTab::Serial,
         ConnectionKindTab::Ftp,
-        ConnectionKindTab::Adb,
     ] {
         assert!(connection_kind_supports_test(kind), "{kind:?}");
     }
@@ -23,6 +22,9 @@ fn only_kinds_with_a_network_or_device_target_offer_a_test() {
     assert!(!connection_kind_supports_test(ConnectionKindTab::Rdp));
     assert!(!connection_kind_supports_test(ConnectionKindTab::Vnc));
     assert!(!connection_kind_supports_test(ConnectionKindTab::Spice));
+    // Android tabs keep their vocabulary for saved connections but no longer
+    // have a transport to probe.
+    assert!(!connection_kind_supports_test(ConnectionKindTab::Adb));
 }
 
 #[test]
@@ -62,17 +64,8 @@ fn transport_failures_use_localized_categories() {
 
 #[test]
 fn cancelled_and_timed_out_backends_have_distinct_results() {
-    use riftterm_android::error::AdbError;
     use riftterm_files::ftp::FtpError;
 
-    assert_eq!(
-        errors::adb_test_error(&AdbError::Cancelled),
-        ConnectionTestError::Cancelled
-    );
-    assert_eq!(
-        errors::adb_test_error(&AdbError::Timeout),
-        errors::test_timeout_error()
-    );
     assert_eq!(
         errors::ftp_test_error(&FtpError::Cancelled),
         ConnectionTestError::Cancelled
@@ -80,12 +73,6 @@ fn cancelled_and_timed_out_backends_have_distinct_results() {
     assert_eq!(
         errors::ftp_test_error(&FtpError::Timeout),
         errors::test_timeout_error()
-    );
-    assert_eq!(
-        errors::adb_test_error(&AdbError::Unauthorized),
-        rust_i18n::t!("android.errors.unauthorized")
-            .to_string()
-            .into()
     );
     assert_eq!(
         errors::ftp_test_error(&FtpError::AuthenticationFailed),
@@ -96,18 +83,6 @@ fn cancelled_and_timed_out_backends_have_distinct_results() {
     assert_eq!(
         errors::ftp_test_error(&FtpError::AnonymousLoginRejected),
         rust_i18n::t!("ftpErrors.anonymousDisabled")
-            .to_string()
-            .into()
-    );
-}
-
-#[test]
-fn adb_test_reports_missing_platform_tools_locally() {
-    use riftterm_android::error::AdbError;
-
-    assert_eq!(
-        errors::adb_test_error(&AdbError::ExecutableMissing),
-        rust_i18n::t!("android.errors.executableMissing")
             .to_string()
             .into()
     );
@@ -468,7 +443,6 @@ fn removed_connection_type_test_reports_the_localized_unsupported_error() {
                 &connection,
                 &context,
                 ConnectionAttempt::default(),
-                None,
             );
             let error = match result {
                 Err(error) => error,

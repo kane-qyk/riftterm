@@ -234,7 +234,6 @@ impl RiftTermApp {
             return;
         };
         let entry = SftpFileEntry {
-            mtp_object: None,
             name: tab.name,
             path: tab.remote_path,
             file_type: riftterm_files::sftp::SftpFileType::File,

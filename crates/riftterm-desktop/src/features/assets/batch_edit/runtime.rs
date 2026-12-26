@@ -338,22 +338,6 @@ impl RiftTermApp {
                 t!("assets.batch.placeholderValue"),
             ),
             (
-                BatchFieldKey::AdbDirectory,
-                t!("assets.batch.placeholderValue"),
-            ),
-            (
-                BatchFieldKey::AdbScreenMaxSize,
-                t!("assets.batch.placeholderValue"),
-            ),
-            (
-                BatchFieldKey::AdbScreenFps,
-                t!("assets.batch.placeholderValue"),
-            ),
-            (
-                BatchFieldKey::AdbScreenBitRate,
-                t!("assets.batch.placeholderValue"),
-            ),
-            (
                 BatchFieldKey::FtpInitialDirectory,
                 t!("assets.batch.placeholderValue"),
             ),
@@ -628,14 +612,6 @@ impl RiftTermApp {
                 options::telnet_enter_select_options(&selected_value(
                     BatchFieldKey::TelnetEnterMode,
                 )),
-            ),
-            (
-                BatchFieldKey::AdbScreenQuality,
-                options::android_quality_select_options(),
-            ),
-            (
-                BatchFieldKey::AdbScreenOrientation,
-                options::android_orientation_select_options(),
             ),
             (
                 BatchFieldKey::FtpPassiveMode,

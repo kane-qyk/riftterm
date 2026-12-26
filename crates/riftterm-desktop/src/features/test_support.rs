@@ -58,75 +58,6 @@ pub(crate) fn app_with_visible_local_session(
     )
 }
 
-pub(crate) fn android_session_config_for_test(
-    directory: &str,
-) -> crate::models::session::AndroidSessionConfig {
-    crate::models::session::AndroidSessionConfig {
-        temporary: false,
-        access: crate::models::session::AndroidSessionAccess::Adb(Box::new(
-            crate::models::session::AdbSessionAccess {
-                binding: riftterm_android::adb::client::DeviceBinding {
-                    server: "127.0.0.1:1".parse().unwrap(),
-                    serial: "synthetic".into(),
-                    transport_id: Some(7),
-                    generation: 1,
-                },
-                client: riftterm_android::adb::client::AdbClient::new(
-                    "unused".into(),
-                    "127.0.0.1:1".parse().unwrap(),
-                ),
-            },
-        )),
-        name: "Android fixture".into(),
-        device_key: "android-device".into(),
-        device: riftterm_core::models::android::AdbDeviceSelector::Usb {
-            serial: "synthetic".into(),
-        },
-        directory: directory.into(),
-        screen: Default::default(),
-
-        cols: 80,
-        rows: 24,
-    }
-}
-
-pub(crate) fn app_with_visible_android_session(
-    cx: &mut TestAppContext,
-    root: &Path,
-    session_id: &str,
-    directory: &str,
-) -> Entity<RiftTermApp> {
-    let config = android_session_config_for_test(directory);
-    let app = app_with_visible_session(
-        cx,
-        root,
-        session_id,
-        SessionLaunchConfig::AdbShell(config.clone()),
-        None,
-    );
-    app.update(cx, |app, _| {
-        app.android.devices.insert(
-            config.device_key.clone(),
-            crate::features::android::DeviceLease {
-                files: std::sync::Arc::new(riftterm_files::adb::AdbFileService::new(
-                    config.adb().expect("ADB session").binding.clone(),
-                )),
-                config: config.clone(),
-                observed: true,
-                owners: std::sync::Arc::new(()),
-            },
-        );
-        app.android.views.insert(
-            session_id.into(),
-            crate::features::android::AndroidView {
-                device_key: config.device_key,
-                kind: riftterm_core::models::android::AndroidViewKind::Shell,
-            },
-        );
-    });
-    app
-}
-
 /// Build a visible SSH terminal session for GPUI tests.
 ///
 /// Unlike a local shell this session holds a backend, so tests that need a
@@ -172,13 +103,6 @@ fn app_with_visible_session(
     };
     let app = cx.new(|cx| RiftTermApp::new(runtime, stores, cx));
     cx.update_entity(&app, |app, _| {
-        // Session lifecycle fixtures model an already acquired component. The
-        // nonexistent helper prevents network/process work if a job escapes its gate.
-        app.native_launch_fixture = Some(riftterm_core::native_protocol::NativeLaunch {
-            executable: root.join("fixture-helper-does-not-exist"),
-            root: root.to_path_buf(),
-            lease: std::sync::Arc::new(()),
-        });
         let mut summary = app.settings.summary().clone();
         summary.cursor_blink = true;
         app.settings.replace_summary(summary);

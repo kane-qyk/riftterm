@@ -965,11 +965,6 @@ impl RiftTermApp {
             .find(|s| s.id == session_id)
             .map(|s| s.kind);
         match kind {
-            Some(SessionKind::AdbShell | SessionKind::AdbFiles | SessionKind::AdbScreen) => {
-                self.shell
-                    .set_status(rust_i18n::t!("android.uploadUsingBrowser").into_owned());
-                cx.notify();
-            }
             None => {}
             Some(SessionKind::LocalPty) => {
                 let path_strings: Vec<String> = paths

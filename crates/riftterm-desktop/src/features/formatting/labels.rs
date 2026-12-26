@@ -27,9 +27,6 @@ pub(in crate::features) fn session_kind_label(kind: SessionKind) -> std::borrow:
         SessionKind::Telnet => "telnet".into(),
         SessionKind::RawTcp => "raw tcp".into(),
         SessionKind::Serial => "serial".into(),
-        SessionKind::AdbShell => rust_i18n::t!("android.shell"),
-        SessionKind::AdbFiles => rust_i18n::t!("android.files"),
-        SessionKind::AdbScreen => rust_i18n::t!("android.screen"),
         SessionKind::Ftp => "FTP".into(),
     }
 }

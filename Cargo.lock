@@ -10029,26 +10029,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "riftterm-android"
-version = "2.1.4"
-dependencies = [
- "hex",
- "libc",
- "nyaterm-native-protocol",
- "riftterm-core",
- "semver",
- "serde",
- "serde_json",
- "sha2 0.11.0",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
- "uuid",
- "windows-sys 0.61.2",
-]
-
-[[package]]
 name = "riftterm-app"
 version = "2.1.4"
 dependencies = [
@@ -10216,7 +10196,6 @@ dependencies = [
  "riftterm-agent-client",
  "riftterm-ai-client",
  "riftterm-ai-gpui",
- "riftterm-android",
  "riftterm-automation-runtime",
  "riftterm-cloud-storage",
  "riftterm-completion-runtime",
@@ -10313,7 +10292,6 @@ dependencies = [
  "futures",
  "libc",
  "rcgen",
- "riftterm-android",
  "riftterm-core",
  "riftterm-terminal",
  "riftterm-transport",
@@ -10636,7 +10614,6 @@ dependencies = [
  "portable-pty",
  "rand 0.10.3",
  "regex",
- "riftterm-android",
  "riftterm-core",
  "riftterm-et",
  "riftterm-mosh",

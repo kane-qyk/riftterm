@@ -104,7 +104,7 @@ impl RiftTermApp {
                     .list_dir_path(&path)
                     .map(TransferJobOutput::TreeEntries)
                     .inspect_err(|error| {
-                        crate::features::android::labels::log_file_error(
+                        crate::features::file_manager::error_labels::log_file_error(
                             "list-tree",
                             service.kind(),
                             &id,

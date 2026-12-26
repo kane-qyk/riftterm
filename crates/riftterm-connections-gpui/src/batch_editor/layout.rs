@@ -495,42 +495,6 @@ const SERIAL_TERMINAL: &[BatchRowSpec] = &[
     row(BatchRowLayout::Stack, &[spec(BatchFieldKey::RecordingMode)]),
 ];
 
-const ADB_BASIC: &[BatchRowSpec] = &[
-    BASIC_HEADER,
-    row(
-        BatchRowLayout::HostPortWide,
-        &[spec(BatchFieldKey::Host), spec(BatchFieldKey::Port)],
-    ),
-    row(BatchRowLayout::Stack, &[spec(BatchFieldKey::AdbSerial)]),
-    row(BatchRowLayout::Stack, &[spec(BatchFieldKey::AdbDirectory)]),
-    BASIC_TAGS,
-    BASIC_DESCRIPTION,
-];
-
-const ADB_ANDROID_SCREEN: &[BatchRowSpec] = &[
-    row(
-        BatchRowLayout::Stack,
-        &[spec(BatchFieldKey::AdbScreenQuality)],
-    ),
-    row(
-        BatchRowLayout::Stack,
-        &[spec(BatchFieldKey::AdbScreenPowerOn)],
-    ),
-    row(
-        BatchRowLayout::Stack,
-        &[spec(BatchFieldKey::AdbScreenOrientation)],
-    ),
-    row(
-        BatchRowLayout::Stack,
-        &[spec(BatchFieldKey::AdbScreenMaxSize)],
-    ),
-    row(BatchRowLayout::Stack, &[spec(BatchFieldKey::AdbScreenFps)]),
-    row(
-        BatchRowLayout::Stack,
-        &[spec(BatchFieldKey::AdbScreenBitRate)],
-    ),
-];
-
 const FTP_BASIC: &[BatchRowSpec] = &[
     BASIC_HEADER,
     row(
@@ -625,8 +589,6 @@ pub fn batch_rows(
         (ConnectionKindTab::Serial, ConnectionEditorSection::Basic)
         | (ConnectionKindTab::Serial, ConnectionEditorSection::Serial) => SERIAL_BASIC,
         (ConnectionKindTab::Serial, ConnectionEditorSection::Terminal) => SERIAL_TERMINAL,
-        (ConnectionKindTab::Adb, ConnectionEditorSection::Basic) => ADB_BASIC,
-        (ConnectionKindTab::Adb, ConnectionEditorSection::AndroidScreen) => ADB_ANDROID_SCREEN,
         (ConnectionKindTab::Ftp, ConnectionEditorSection::Basic) => FTP_BASIC,
         (ConnectionKindTab::Ftp, ConnectionEditorSection::Charset) => FTP_CHARSET,
         (ConnectionKindTab::Ftp, ConnectionEditorSection::Advanced) => FTP_ADVANCED,

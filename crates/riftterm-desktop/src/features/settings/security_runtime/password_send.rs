@@ -34,7 +34,6 @@ impl RiftTermApp {
                             | SessionKind::Telnet
                             | SessionKind::RawTcp
                             | SessionKind::Serial
-                            | SessionKind::AdbShell
                     )
                 })
     }

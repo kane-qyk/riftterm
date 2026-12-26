@@ -224,12 +224,6 @@ impl RiftTermApp {
                 .open_serial_connect_prompt(connection, options, prompt, port_hint, baud_hint, cx);
         }
 
-        if matches!(connection.config, ConnectionType::Adb { .. }) {
-            let kind = options.android_view;
-            self.start_android_connection(connection, options, kind, cx);
-            return true;
-        }
-
         self.continue_saved_connection_start_in_app(connection, options, cx);
         true
     }

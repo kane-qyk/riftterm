@@ -88,14 +88,7 @@ impl RiftTermApp {
         if orphan_session {
             return self.empty_workspace_state(cx).into_any_element();
         }
-        let android_view = matches!(
-            self.android.kind(&session_id),
-            Some(
-                riftterm_core::models::android::AndroidViewKind::Files
-                    | riftterm_core::models::android::AndroidViewKind::Screen
-            )
-        );
-        let terminal_view = !android_view && !self.session_is_sftp_only(&session_id);
+        let terminal_view = !self.session_is_sftp_only(&session_id);
         if !terminal_view && reconnect_pending {
             return self
                 .workspace_reconnect_pending_state(&session_id)
@@ -111,9 +104,7 @@ impl RiftTermApp {
                 .workspace_reconnect_failed_state(session_id, error, cx)
                 .into_any_element();
         }
-        let content = if android_view {
-            self.android_view(session_id.clone(), cx)
-        } else if self.session_is_sftp_only(&session_id) {
+        let content = if self.session_is_sftp_only(&session_id) {
             self.sftp_session_content(&session_id)
         } else {
             // Keep the input surface mounted so a failed retry still accepts
@@ -188,16 +179,7 @@ impl RiftTermApp {
                     .cursor_pointer()
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.activate_workspace_pane(focus_id.clone(), cx);
-                        if this.android.kind(&focus_id)
-                            == Some(riftterm_core::models::android::AndroidViewKind::Files)
-                        {
-                            return;
-                        }
-                        if this.android.kind(&focus_id)
-                            == Some(riftterm_core::models::android::AndroidViewKind::Screen)
-                        {
-                            this.focus_android_screen(&focus_id, window, cx);
-                        } else if !this.session_is_sftp_only(&focus_id) {
+                        if !this.session_is_sftp_only(&focus_id) {
                             window.focus(this.terminal.input_focus(), cx);
                         }
                         cx.notify();

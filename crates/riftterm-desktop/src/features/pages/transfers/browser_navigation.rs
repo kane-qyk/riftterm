@@ -14,7 +14,7 @@ mod tests;
 /// Parent identity for the transfer browser, dispatched by backend kind the
 /// same way the standalone file manager's `navigate_parent` is. Remote
 /// sessions keep `RemoteFilePath::parent` (POSIX + raw path token rules);
-/// local and ADB sessions resolve through `file_browser_parent`, so
+/// local sessions resolve through `file_browser_parent`, so
 /// Windows-shaped local paths (`C:\...`, `\\wsl.localhost\...`) never enter
 /// POSIX parsing and collapse to ".".
 fn transfer_browser_parent_identity(
@@ -55,53 +55,6 @@ impl RiftTermApp {
             .active_file_browser_backend()
             .unwrap_or(riftterm_files::file_browser::FileBrowserBackendKind::Remote);
         riftterm_files::file_browser::valid_file_browser_child_name(backend, name)
-    }
-
-    pub(in crate::features) fn android_file_initial_directory(
-        &self,
-        session_id: &str,
-    ) -> Option<String> {
-        let config = match &self.session.metadata(session_id)?.launch_config {
-            crate::models::SessionLaunchConfig::AdbShell(config)
-            | crate::models::SessionLaunchConfig::AdbFiles(config)
-            | crate::models::SessionLaunchConfig::AdbScreen(config) => config,
-            _ => return None,
-        };
-        Some(if config.directory.is_empty() {
-            riftterm_core::models::android::default_android_directory()
-        } else {
-            config.directory.clone()
-        })
-    }
-
-    pub(in crate::features) fn validate_android_browser_cache(&mut self, session_id: &str) {
-        if self.android_file_initial_directory(session_id).is_none() {
-            return;
-        }
-        let invalid = self
-            .transfer
-            .browser_session_cache(session_id)
-            .is_some_and(|cache| {
-                riftterm_files::adb::raw_path(&RemoteFilePath {
-                    mtp_object: None,
-                    display_path: cache.current_path.clone(),
-                    raw_path_token: cache.current_raw_path_token.clone(),
-                })
-                .is_err()
-                    || (!cache.home_dir.is_empty()
-                        && riftterm_files::adb::raw_path(&RemoteFilePath::new(&cache.home_dir))
-                            .is_err())
-                    || cache
-                        .history
-                        .iter()
-                        .chain(cache.visited_history.iter())
-                        .any(|path| {
-                            riftterm_files::adb::raw_path(&RemoteFilePath::new(path)).is_err()
-                        })
-            });
-        if invalid {
-            self.transfer.remove_browser_session_cache(session_id);
-        }
     }
 
     pub(in crate::features) fn cache_transfer_browser_session(&mut self, session_id: &str) {
@@ -174,7 +127,6 @@ impl RiftTermApp {
         session_id: &str,
         cx: &mut Context<Self>,
     ) -> bool {
-        self.validate_android_browser_cache(session_id);
         let Some(remote_path) = self.transfer.restore_browser_session_cache(session_id) else {
             return false;
         };
@@ -190,14 +142,8 @@ impl RiftTermApp {
     }
 
     pub(in crate::features) fn reset_transfer_browser_for_active_session(&mut self) {
-        let initial_directory = self
-            .session
-            .active_id()
-            .and_then(|id| self.android_file_initial_directory(id));
-        self.transfer.reset_browser_for_session(
-            self.session.active_file_browser_backend().is_some(),
-            initial_directory,
-        );
+        self.transfer
+            .reset_browser_for_session(self.session.active_file_browser_backend().is_some(), None);
     }
 
     pub(in crate::features) fn load_transfer_browser_for_active_session_if_needed(
@@ -207,7 +153,6 @@ impl RiftTermApp {
         let Some(session_id) = self.session.active_id_owned() else {
             return;
         };
-        self.validate_android_browser_cache(&session_id);
         if self.session.active_file_browser_backend().is_none()
             || self.session.is_disconnected(&session_id)
             || self.transfer.has_browser_session_cache(&session_id)
@@ -226,14 +171,10 @@ impl RiftTermApp {
             self.start_transfer_initial_directory_job(cx);
             return;
         }
-        let initial_path = self
-            .android_file_initial_directory(&session_id)
-            .unwrap_or_else(|| {
-                dirs::home_dir()
-                    .or_else(|| std::env::current_dir().ok())
-                    .map(|path| path.to_string_lossy().into_owned())
-                    .unwrap_or_else(|| ".".to_string())
-            });
+        let initial_path = dirs::home_dir()
+            .or_else(|| std::env::current_dir().ok())
+            .map(|path| path.to_string_lossy().into_owned())
+            .unwrap_or_else(|| ".".to_string());
         let rollback = self.prepare_transfer_browser_navigation();
         self.transfer
             .begin_browser_directory_load(initial_path.clone());
@@ -286,7 +227,6 @@ impl RiftTermApp {
         {
             remote_ancestor_selection(
                 RemoteFilePath {
-                    mtp_object: None,
                     display_path: rollback.browser_path.clone(),
                     raw_path_token: rollback.browser_raw_path_token.clone(),
                 },
@@ -674,16 +614,6 @@ mod parent_identity_tests {
         );
         assert_eq!(parent.display_path, "/srv/unknown");
         assert_eq!(parent.raw_path().unwrap(), Some(b"/srv/\xff".to_vec()));
-    }
-
-    #[test]
-    fn adb_sessions_keep_posix_parents() {
-        let parent = transfer_browser_parent_identity(
-            FileBrowserBackendKind::Adb,
-            &RemoteFilePath::new("/sdcard/DCIM/Camera"),
-            "/sdcard/DCIM/Camera",
-        );
-        assert_eq!(parent.display_path, "/sdcard/DCIM");
     }
 
     #[test]

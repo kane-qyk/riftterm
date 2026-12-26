@@ -57,7 +57,6 @@ impl RiftTermApp {
                         | SessionKind::Mosh
                         | SessionKind::Et
                         | SessionKind::Telnet
-                        | SessionKind::AdbShell
                 ) {
                     return None;
                 }

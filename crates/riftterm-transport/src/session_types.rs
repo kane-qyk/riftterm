@@ -19,9 +19,6 @@ pub struct SessionInfo {
 pub enum SessionKind {
     Mosh,
     Et,
-    AdbShell,
-    AdbFiles,
-    AdbScreen,
     LocalPty,
     Ssh,
     Telnet,
@@ -142,8 +139,6 @@ pub enum SessionError {
     Et(String),
     #[error("Mosh: {0}")]
     Mosh(String),
-    #[error("Android session failed: {0}")]
-    Adb(#[source] anyhow::Error),
     #[error("session background worker unavailable: {0}")]
     Worker(#[source] std::io::Error),
     #[error(

@@ -95,17 +95,12 @@ impl RiftTermApp {
     }
 
     pub(super) fn load_transfer_browser_event_session(&mut self, session_id: &str) {
-        self.validate_android_browser_cache(session_id);
         let Some(cache) = self.transfer.browser.session_cache.get(session_id).cloned() else {
-            let path = self
-                .android_file_initial_directory(session_id)
-                .unwrap_or_else(|| ".".into());
+            let path = ".".to_string();
             self.transfer.set_remote_path(path.clone());
             self.transfer.browser.path = path;
             self.transfer.browser.raw_path_token = None;
-            self.transfer.browser.home_dir = self
-                .android_file_initial_directory(session_id)
-                .unwrap_or_default();
+            self.transfer.browser.home_dir = String::new();
             self.transfer.browser.home_dir_pending = false;
             self.transfer.browser.entries = Arc::new(Vec::new());
             self.transfer.browser.loading = false;

@@ -4,7 +4,6 @@ use super::SessionFeatureState;
 use crate::features::runtime_jobs::SessionStartResult;
 use crate::models::{SessionLaunchConfig, StartupCommandRequest, WorkspaceSplitDirection};
 use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
-use riftterm_core::models::android::AndroidViewKind;
 use riftterm_core::{AiExecutionProfile, ConnectionType, SavedConnection, uuid};
 use riftterm_transport::SessionKind;
 use std::collections::{HashMap, HashSet};
@@ -40,15 +39,6 @@ pub(in crate::features) struct PendingSessionStart {
 }
 
 impl PendingSessionStart {
-    pub(in crate::features) fn android_view_kind(&self) -> Option<AndroidViewKind> {
-        match self.kind {
-            SessionKind::AdbShell => Some(AndroidViewKind::Shell),
-            SessionKind::AdbFiles => Some(AndroidViewKind::Files),
-            SessionKind::AdbScreen => Some(AndroidViewKind::Screen),
-            _ => None,
-        }
-    }
-
     pub(in crate::features) fn ssh_runtime_mode(
         &self,
     ) -> Option<riftterm_core::models::ssh_runtime::SshRuntimeMode> {
@@ -134,7 +124,6 @@ pub(in crate::features) enum SessionStartEventRequest {
 
 #[derive(Clone, Default)]
 pub(in crate::features) struct SavedConnectionStartOptions {
-    pub android_view: Option<riftterm_core::models::android::AndroidViewKind>,
     pub(in crate::features) mcp_open_operation_id: Option<String>,
     pub ssh_runtime_mode: Option<riftterm_core::models::ssh_runtime::SshRuntimeMode>,
     pub custom_name: Option<String>,
@@ -320,26 +309,14 @@ impl SessionStartFeatureState {
                 ai_execution_profile,
                 ..
             } => (SessionKind::Serial, *ai_execution_profile),
-            ConnectionType::Adb { device, .. } => {
-                match options.android_view.unwrap_or(if device.is_mtp() {
-                    AndroidViewKind::Files
-                } else {
-                    AndroidViewKind::Shell
-                }) {
-                    AndroidViewKind::Shell => (SessionKind::AdbShell, AiExecutionProfile::SendOnly),
-                    AndroidViewKind::Files => (SessionKind::AdbFiles, AiExecutionProfile::Disabled),
-                    AndroidViewKind::Screen => {
-                        (SessionKind::AdbScreen, AiExecutionProfile::Disabled)
-                    }
-                }
-            }
             ConnectionType::Ftp { .. } => (SessionKind::Ftp, AiExecutionProfile::Disabled),
             // Removed remote-desktop types stay in the frozen ConnectionType
             // vocabulary; the launcher dispatch shows the unsupported notice
             // before this point, so this arm only keeps the match total.
             ConnectionType::Rdp { .. }
             | ConnectionType::Vnc { .. }
-            | ConnectionType::Spice { .. } => (SessionKind::LocalPty, AiExecutionProfile::Disabled),
+            | ConnectionType::Spice { .. }
+            | ConnectionType::Adb { .. } => (SessionKind::LocalPty, AiExecutionProfile::Disabled),
             // A browser connection opens in another application and never
             // becomes a session. The launcher dispatch returns before this
             // function, so this arm only keeps the match total.
@@ -870,65 +847,6 @@ impl SessionFeatureState {
         for metadata in self.metadata.values_mut() {
             clear(&mut metadata.pending_ssh_startup_command);
         }
-    }
-
-    pub(in crate::features) fn start_request_can_start(
-        &self,
-        options: &SavedConnectionStartOptions,
-    ) -> bool {
-        self.start.request_can_start(options)
-    }
-
-    pub(in crate::features) fn begin_saved_start_preparation(
-        &mut self,
-        connection: &SavedConnection,
-        options: &SavedConnectionStartOptions,
-    ) -> String {
-        self.start.begin_saved_preparation(connection, options)
-    }
-
-    pub(in crate::features) fn begin_adb_preparation(
-        &mut self,
-        config: &crate::models::session::AndroidSessionConfig,
-        kind: AndroidViewKind,
-        options: &SavedConnectionStartOptions,
-    ) -> String {
-        let (launch, session_kind, profile) = match kind {
-            AndroidViewKind::Shell => (
-                SessionLaunchConfig::AdbShell(config.clone()),
-                SessionKind::AdbShell,
-                AiExecutionProfile::SendOnly,
-            ),
-            AndroidViewKind::Files => (
-                SessionLaunchConfig::AdbFiles(config.clone()),
-                SessionKind::AdbFiles,
-                AiExecutionProfile::Disabled,
-            ),
-            AndroidViewKind::Screen => (
-                SessionLaunchConfig::AdbScreen(config.clone()),
-                SessionKind::AdbScreen,
-                AiExecutionProfile::Disabled,
-            ),
-        };
-        self.start.prepare_target(
-            config.name.clone(),
-            config.source_connection_id(),
-            config.temporary.then_some(launch),
-            session_kind,
-            profile,
-            options,
-        )
-    }
-
-    pub(in crate::features) fn start_attempt(
-        &self,
-        request_id: &str,
-    ) -> riftterm_transport::connection_attempt::ConnectionAttempt {
-        self.start.attempt(request_id)
-    }
-
-    pub(in crate::features) fn complete_start_preparation(&mut self, request_id: &str) {
-        self.start.take_event_request(request_id);
     }
 
     pub(in crate::features) fn clear_active_start_selection(&mut self) {

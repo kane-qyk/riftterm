@@ -1492,10 +1492,6 @@ fn fit_wallpaper_tile_size(viewport: (f32, f32), intrinsic: (f32, f32)) -> (f32,
 impl Render for RiftTermApp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         riftterm_ui::sizing::publish_window_metrics(window, self.effective_ui_metrics(), cx);
-        self.sync_android_visibility(window, cx);
-        for texture in self.android.retired_textures.drain(..) {
-            texture.remove(window);
-        }
         let render_started_at = Instant::now();
         // Reconcile viewport size and cell metrics here rather than on the runtime
         // tick. `render` already holds the window, and the chrome built below reads

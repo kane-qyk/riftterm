@@ -74,10 +74,6 @@ pub(in crate::features) struct TransferDragExportService;
 
 impl TransferDragExportService {
     fn sources(selection: &TransferSelection) -> anyhow::Result<Vec<DragExportSource>> {
-        anyhow::ensure!(
-            selection.backend != FileBrowserBackendKind::Mtp,
-            riftterm_android::mtp::ErrorCode::Unsupported
-        );
         anyhow::ensure!(!selection.entries.is_empty(), "no files selected");
         selection
             .entries
@@ -276,18 +272,6 @@ impl TransferDragExportService {
                         lifetime.register_cleanup(control, cleanup);
                         ReadSource::Snapshot(source)
                     }
-                    WeakFileBrowserService::Mtp(service) => {
-                        let source = SnapshotReadSource::new(service, file, factory, parent);
-                        let (control, cleanup) = source.cancellation_cleanup();
-                        lifetime.register_cleanup(control, cleanup);
-                        ReadSource::Snapshot(source)
-                    }
-                    WeakFileBrowserService::Adb(service) => {
-                        let source = SnapshotReadSource::new(service, file, factory, parent);
-                        let (control, cleanup) = source.cancellation_cleanup();
-                        lifetime.register_cleanup(control, cleanup);
-                        ReadSource::Snapshot(source)
-                    }
                 },
                 _lifetime: lifetime,
             }),
@@ -310,7 +294,9 @@ impl VirtualFileTreeProvider for RemoteTreeProvider {
             self.aggregate.fail_inventory(self.service.kind(), error);
         }
         result.map_err(|error| {
-            std::io::Error::other(crate::features::android::labels::file_error_message(&error))
+            std::io::Error::other(
+                crate::features::file_manager::error_labels::file_error_message(&error),
+            )
         })
     }
     fn cancel(&self) {
@@ -617,7 +603,6 @@ mod tests {
     use riftterm_files::sftp::{SftpFileEntry, SftpFileType};
     fn entry(name: &str, kind: SftpFileType) -> SftpFileEntry {
         SftpFileEntry {
-            mtp_object: None,
             name: name.into(),
             path: format!("/remote/{name}"),
             file_type: kind,
@@ -844,7 +829,7 @@ mod tests {
                 panic!("cancelled promise must finish its task")
             };
             assert_eq!(
-                crate::features::android::labels::file_error_code(&error),
+                crate::features::file_manager::error_labels::file_error_code(&error),
                 "Cancelled"
             );
         }

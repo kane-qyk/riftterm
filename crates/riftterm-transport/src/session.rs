@@ -45,7 +45,6 @@ pub struct SessionManager {
 pub(crate) enum ManagedSession {
     Mosh(crate::mosh::MoshTransport),
     Et(crate::et::EtTransport),
-    Adb(crate::adb_shell::AdbTerminalTransport),
     Local(LocalPtyTransport),
     Ssh(SshChannelTransport),
     Tcp(Box<TelnetTransport>),
@@ -182,41 +181,6 @@ impl SessionManager {
         Ok(info)
     }
 
-    pub fn create_adb_session(
-        &self,
-        config: crate::adb_shell::AdbShellConfig,
-    ) -> Result<SessionInfo, SessionError> {
-        self.create_adb_session_with_cancel(config, || Ok(()))
-    }
-
-    pub fn create_adb_session_with_cancel(
-        &self,
-        config: crate::adb_shell::AdbShellConfig,
-        mut check: impl FnMut() -> riftterm_android::error::AdbResult<()>,
-    ) -> Result<SessionInfo, SessionError> {
-        check().map_err(|error| SessionError::Adb(error.into()))?;
-        self.ensure_reaper()?;
-        let info = SessionInfo {
-            id: uuid::Uuid::new_v4().to_string(),
-            name: config.name,
-            kind: SessionKind::AdbShell,
-            working_dir: None,
-            cols: config.cols,
-            rows: config.rows,
-        };
-        let transport = crate::adb_shell::AdbTerminalTransport::open(
-            info.clone(),
-            &config.binding,
-            self.event_queue.clone(),
-            &mut check,
-        )
-        .map_err(SessionError::Adb)?;
-        self.sessions
-            .lock()
-            .map_err(|_| SessionError::LockPoisoned)?
-            .insert(info.id.clone(), ManagedSession::Adb(transport));
-        Ok(info)
-    }
     pub fn new() -> Self {
         Self::with_ssh_services(SshSessionServices::default())
     }
@@ -277,7 +241,6 @@ impl SessionManager {
                 // Clear pending input before waiting behind other cleanup jobs.
                 // Native cancellation and joins remain on the reaper worker.
                 match &session {
-                    ManagedSession::Adb(adb) => adb.stop(),
                     ManagedSession::Mosh(mosh) => mosh.stop(),
                     ManagedSession::Et(mosh) => mosh.stop(),
                     ManagedSession::Local(local) => local.writer.command_tx.stop(),
@@ -1057,9 +1020,7 @@ impl SessionManager {
             // Output already queued by an exited session still needs protocol filtering.
             // Session existence is checked by the eventual writer, not this policy gate.
             match sessions.get(session_id) {
-                Some(
-                    ManagedSession::TmuxPane(_) | ManagedSession::Adb(_) | ManagedSession::Et(_),
-                ) => false,
+                Some(ManagedSession::TmuxPane(_) | ManagedSession::Et(_)) => false,
                 Some(ManagedSession::Ssh(ssh)) if ssh.tmux_active.load(Ordering::Acquire) => false,
                 Some(ManagedSession::Serial(serial)) => {
                     serial.flow_control
@@ -1080,8 +1041,7 @@ impl SessionManager {
             Some(ManagedSession::Serial(s)) => s.writer.command_tx.peak_bytes(),
             Some(ManagedSession::Ssh(s)) => s.command_tx.peak_bytes(),
             Some(ManagedSession::TmuxPane(pane)) => pane.tmux_tx.peak_bytes(),
-            Some(ManagedSession::Adb(_) | ManagedSession::Et(_) | ManagedSession::Mosh(_))
-            | None => 0,
+            Some(ManagedSession::Et(_) | ManagedSession::Mosh(_)) | None => 0,
         }
     }
 
@@ -1182,7 +1142,6 @@ impl SessionManager {
                             }
                             Some(
                                 ManagedSession::TmuxPane(_)
-                                | ManagedSession::Adb(_)
                                 | ManagedSession::Et(_)
                                 | ManagedSession::Mosh(_),
                             ) => {
@@ -1481,7 +1440,6 @@ impl SessionManager {
 impl ManagedSession {
     pub(crate) fn info(&self) -> SessionInfo {
         match self {
-            Self::Adb(session) => session.info.clone(),
             Self::Local(session) => session.info.clone(),
             Self::Mosh(session) => session.info.clone(),
             Self::Et(session) => session.info.clone(),
@@ -1494,7 +1452,6 @@ impl ManagedSession {
 
     pub(crate) fn write(&mut self, data: &[u8]) -> anyhow::Result<()> {
         match self {
-            Self::Adb(session) => session.write(data),
             Self::Local(session) => session.write(data),
             Self::Tcp(session) => session.write(data),
             Self::Mosh(session) => session.write(data),
@@ -1507,7 +1464,6 @@ impl ManagedSession {
 
     pub(crate) fn write_raw(&mut self, data: &[u8]) -> anyhow::Result<()> {
         match self {
-            Self::Adb(session) => session.write_raw(data),
             Self::Local(session) => session.write_raw(data),
             Self::Tcp(session) => session.write_raw(data),
             Self::Mosh(session) => session.write_raw(data),
@@ -1526,7 +1482,6 @@ impl ManagedSession {
         pixel_height: u16,
     ) -> anyhow::Result<()> {
         match self {
-            Self::Adb(session) => session.resize(cols, rows, pixel_width, pixel_height),
             Self::Local(session) => session.resize(cols, rows, pixel_width, pixel_height),
             Self::Tcp(session) => session.resize(cols, rows, pixel_width, pixel_height),
             Self::Mosh(session) => session.resize(cols, rows, pixel_width, pixel_height),
@@ -1539,9 +1494,6 @@ impl ManagedSession {
 
     pub(crate) fn close(&mut self) {
         match self {
-            Self::Adb(session) => {
-                let _ = session.close();
-            }
             Self::Local(session) => {
                 let _ = session.close();
             }

@@ -93,34 +93,7 @@ pub fn execute_file_operation(
     options: SftpPathTransferOptions,
     progress: impl FnMut(SftpTransferProgress) + Send + 'static,
 ) -> anyhow::Result<FileOperationResult> {
-    let restricted = source_service.capabilities().restricted_copy
-        || target_service.capabilities().restricted_copy;
-    if restricted {
-        match &request {
-            FileOperationRequest::Transfer(intent) => {
-                anyhow::ensure!(
-                    intent.operation == FileTransferOperation::Copy,
-                    riftterm_android::mtp::ErrorCode::Unsupported
-                );
-                anyhow::ensure!(
-                    matches!(
-                        (&source_service, &target_service),
-                        (FileBrowserService::Mtp(_), FileBrowserService::Local(_))
-                            | (FileBrowserService::Local(_), FileBrowserService::Mtp(_))
-                    ),
-                    riftterm_android::mtp::ErrorCode::Unsupported
-                );
-            }
-            FileOperationRequest::Mutation {
-                mutation: FileMutation::CreateDirectory(_),
-                ..
-            } => {}
-            _ => anyhow::bail!(riftterm_android::mtp::ErrorCode::Unsupported),
-        }
-        control.check_cancelled()?;
-    } else {
-        control.wait_if_paused_blocking()?;
-    }
+    control.wait_if_paused_blocking()?;
     match request {
         FileOperationRequest::Transfer(intent) => {
             let entry = &intent.entry;
@@ -326,12 +299,6 @@ fn file_error_is_not_found(error: &anyhow::Error) -> bool {
         }
         if let Some(error) = cause.downcast_ref::<std::io::Error>() {
             return error.kind() == std::io::ErrorKind::NotFound;
-        }
-        if let Some(error) = cause.downcast_ref::<riftterm_android::error::AdbError>() {
-            return matches!(error, riftterm_android::error::AdbError::FileMissing);
-        }
-        if let Some(error) = cause.downcast_ref::<riftterm_android::mtp::ErrorCode>() {
-            return matches!(error, riftterm_android::mtp::ErrorCode::NotFound);
         }
         if let Some(error) = cause.downcast_ref::<crate::ftp::FtpError>() {
             return matches!(error, crate::ftp::FtpError::NotFound);

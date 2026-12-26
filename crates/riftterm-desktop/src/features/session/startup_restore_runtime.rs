@@ -228,9 +228,6 @@ impl RiftTermApp {
             Some(SessionLaunchConfig::Mosh(_)) => "Mosh",
             Some(SessionLaunchConfig::Telnet(_)) => "Telnet",
             Some(SessionLaunchConfig::Serial(_)) => "Serial",
-            Some(SessionLaunchConfig::AdbShell(_)) => "adb_shell",
-            Some(SessionLaunchConfig::AdbFiles(_)) => "adb_files",
-            Some(SessionLaunchConfig::AdbScreen(_)) => "adb_screen",
             Some(SessionLaunchConfig::Ftp(_)) => "ftp",
             Some(SessionLaunchConfig::Local(_)) | None => "Local",
         }
@@ -492,8 +489,7 @@ impl RiftTermApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
-        let pending_session_start =
-            self.session.start_has_pending() || !self.android.pending.is_empty();
+        let pending_session_start = self.session.start_has_pending();
         let session_start_busy = self.session.start_is_busy();
         let should_pump = !self.session.restore_is_complete()
             && self.stores.startup_restore.update(cx, |store, _| {
@@ -515,7 +511,7 @@ impl RiftTermApp {
         if self.session.restore_is_complete() {
             return;
         }
-        if self.session.start_has_pending() || !self.android.pending.is_empty() {
+        if self.session.start_has_pending() {
             return;
         }
         if self.security.screen_locked() {
@@ -650,10 +646,6 @@ impl RiftTermApp {
                     custom_name,
                     tab_color,
                     locked: tab.locked,
-                    android_view:
-                        riftterm_core::models::android::AndroidViewKind::from_restore_type(
-                            &session_type,
-                        ),
                     // Restoring must not stop on a modal or treat saved serial
                     // hints as authorization to open a deferred device.
                     suppress_serial_prompt: true,
@@ -671,10 +663,6 @@ impl RiftTermApp {
                     custom_name,
                     tab_color,
                     locked: tab.locked,
-                    android_view:
-                        riftterm_core::models::android::AndroidViewKind::from_restore_type(
-                            &session_type,
-                        ),
                     ..Default::default()
                 },
                 cx,

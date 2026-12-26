@@ -10,7 +10,6 @@ repository.workspace = true
 riftterm-mosh.workspace = true
 riftterm-et.workspace = true
 rand.workspace = true
-riftterm-android.workspace = true
 anyhow.workspace = true
 p256 = { version = "0.13", features = ["ecdsa"] }
 async-http-proxy.workspace = true

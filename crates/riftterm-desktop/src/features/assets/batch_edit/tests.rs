@@ -334,8 +334,6 @@ fn reset_actions_expose_the_same_default_that_clear_writes() {
         (ConnectionKindTab::Ssh, BatchFieldKey::Backspace),
         (ConnectionKindTab::Ftp, BatchFieldKey::FtpPassiveMode),
         (ConnectionKindTab::Ftp, BatchFieldKey::FtpConnectTimeout),
-        (ConnectionKindTab::Adb, BatchFieldKey::AdbScreenMaxSize),
-        (ConnectionKindTab::Adb, BatchFieldKey::AdbScreenQuality),
     ];
     for (tab, field) in cases {
         assert_eq!(field.action(), BatchFieldAction::ResetDefault);
@@ -364,8 +362,6 @@ fn clear_for(field: BatchFieldKey) -> riftterm_core::models::connection_batch::C
         BatchFieldKey::Backspace => edit.backspace_mode = BatchField::Clear,
         BatchFieldKey::FtpPassiveMode => edit.ftp_passive_mode = BatchField::Clear,
         BatchFieldKey::FtpConnectTimeout => edit.ftp_connect_timeout_ms = BatchField::Clear,
-        BatchFieldKey::AdbScreenMaxSize => edit.adb_screen_max_size = BatchField::Clear,
-        BatchFieldKey::AdbScreenQuality => edit.adb_screen_quality = BatchField::Clear,
         _ => unreachable!("no clear fixture for {field:?}"),
     }
     edit

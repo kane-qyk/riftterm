@@ -98,7 +98,6 @@ fn finish(
             let output = result
                 .map(|name| {
                     let entries = vec![SftpFileEntry {
-                        mtp_object: None,
                         name: name.into(),
                         path: format!("{target}/{name}"),
                         file_type: SftpFileType::File,
@@ -174,7 +173,6 @@ fn assert_directory(
 
 fn entry(name: &str, path: &str, file_type: SftpFileType) -> SftpFileEntry {
     SftpFileEntry {
-        mtp_object: None,
         name: name.into(),
         path: path.into(),
         file_type,
@@ -986,7 +984,6 @@ fn tree_mode_follows_cwd_and_seeds_the_target_directory_listing() {
                         FileBrowserBackendKind::Local,
                         RemoteFilePath::new(parent.to_string_lossy().into_owned()),
                         Arc::new(vec![SftpFileEntry {
-                            mtp_object: None,
                             name: name.to_string_lossy().into_owned(),
                             path: child.to_string_lossy().into_owned(),
                             file_type: SftpFileType::Directory,

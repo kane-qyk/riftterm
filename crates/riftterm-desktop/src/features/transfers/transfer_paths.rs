@@ -429,17 +429,22 @@ impl RiftTermApp {
         // 回调直接更新 App；延迟发布能覆盖成功、取消、失败及下面所有提前返回。
         self.defer_transfer_panel_snapshot_flush(cx);
         let source_session_id = session_id.clone();
-        self.with_transfer_browser_session(source_session_id.as_deref(), |this| {
-        match result {
+        self.with_transfer_browser_session(source_session_id.as_deref(), |this| match result {
             TransferPathPromptResult::Selected(paths) => {
                 let Some(directory) = paths.into_iter().next() else {
                     this.shell.set_status("path picker cancelled".to_string());
                     return;
                 };
                 let total = remote_paths.len();
-                if session_id.as_deref().is_none_or(|id| this.session.metadata(id).is_none() || this.session.is_disconnected(id))
-                    || matches!(&service, riftterm_files::file_browser::FileBrowserService::Adb(service) if service.control.is_cancelled()) {
-                    this.report_transfer_entry_error("download", service.kind(), &FileTransferEntryError::Unavailable.into(), cx);
+                if session_id.as_deref().is_none_or(|id| {
+                    this.session.metadata(id).is_none() || this.session.is_disconnected(id)
+                }) {
+                    this.report_transfer_entry_error(
+                        "download",
+                        service.kind(),
+                        &FileTransferEntryError::Unavailable.into(),
+                        cx,
+                    );
                     return;
                 }
                 let targets = match this
@@ -495,7 +500,6 @@ impl RiftTermApp {
                     cx,
                 );
             }
-        }
         });
     }
 
@@ -632,17 +636,7 @@ impl RiftTermApp {
             return;
         }
         let options = self.sftp_download_path_options();
-        let session_id = match &endpoint {
-            crate::features::file_manager::PaneEndpoint::Adb(key) => self
-                .session
-                .session_ids()
-                .find(|id| {
-                    self.android_config_for_session(id)
-                        .is_some_and(|config| config.device_key == *key)
-                })
-                .map(str::to_string),
-            _ => endpoint.session_id().map(str::to_string),
-        };
+        let session_id = endpoint.session_id().map(str::to_string);
         self.enqueue_transfer_browser_upload_paths(
             BrowserUploadRequest {
                 paths,
@@ -712,8 +706,7 @@ impl RiftTermApp {
         }
         if session_id.as_deref().is_some_and(|id| {
             self.session.metadata(id).is_none() || self.session.is_disconnected(id)
-        }) || matches!(&service, riftterm_files::file_browser::FileBrowserService::Adb(service) if service.control.is_cancelled())
-        {
+        }) {
             self.report_transfer_entry_error(
                 "upload",
                 service.kind(),
@@ -873,327 +866,6 @@ mod tests {
     use gpui::{AppContext as _, Context, TestAppContext};
     use riftterm_core::{AppRuntime, AppSettingsSummary, RuntimeMode, test_support::TestTempDir};
     use std::path::PathBuf;
-
-    #[test]
-    fn adb_upload_picker_keeps_original_session_and_directory_when_active_tab_changes() {
-        use crate::models::{TransferJobKind, TransferPathPromptKind};
-        let mut cx = TestAppContext::single();
-        let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let root = TestTempDir::new("riftterm-adb-picker-source");
-        let app = crate::features::test_support::app_with_visible_android_session(
-            &mut cx,
-            root.path(),
-            "adb-source",
-            "/device",
-        );
-        let input = root.path().join("fixture.txt");
-        std::fs::write(&input, b"fixture").unwrap();
-        cx.update_entity(&app, |app, cx| {
-            app.prompt_transfer_browser_upload_path_at(
-                TransferPathPromptKind::UploadFile,
-                "/device/uploads".into(),
-                cx,
-            );
-            let metadata = app.session.metadata("adb-source").unwrap().clone();
-            app.session.register_session_metadata("other", metadata);
-            app.session.select_active_session("other");
-            app.transfer.browser.path = "/other".into();
-            app.transfer.set_remote_path("/other");
-        });
-        assert!(cx.did_prompt_for_paths());
-        cx.simulate_path_prompt_response(|options| {
-            assert!(options.files && options.multiple);
-            Some(vec![input.clone()])
-        });
-        cx.run_until_parked();
-        app.update(&mut cx, |app, _| {
-            let job = app
-                .transfer
-                .transfer_jobs()
-                .iter()
-                .find(|job| matches!(job.kind, TransferJobKind::Upload { .. }))
-                .unwrap();
-            assert_eq!(job.session_id.as_deref(), Some("adb-source"));
-            let TransferJobKind::Upload {
-                remote_path,
-                local_path,
-            } = &job.kind
-            else {
-                panic!("expected upload")
-            };
-            assert_eq!(remote_path, "/device/uploads/fixture.txt");
-            assert_eq!(local_path, &input);
-            assert_eq!(app.transfer.browser.path, "/other");
-        });
-    }
-
-    #[test]
-    fn adb_download_jobs_use_queue_controls_and_offline_entries_report_visible_error() {
-        use crate::models::TransferJobStatus;
-        use riftterm_files::sftp::RemoteFilePath;
-        let mut cx = TestAppContext::single();
-        let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let root = TestTempDir::new("riftterm-adb-download-controls");
-        let app = crate::features::test_support::app_with_visible_android_session(
-            &mut cx,
-            root.path(),
-            "adb",
-            "/device",
-        );
-        app.update(&mut cx, |app, cx| {
-            let options = app.sftp_download_path_options();
-            assert!(app.start_sftp_download_job_for_target(
-                RemoteFilePath::new("/device/file"),
-                root.path().join("file"),
-                options,
-                cx
-            ));
-            let job = app.transfer.transfer_jobs().last().unwrap();
-            let id = job.id.clone();
-            assert_eq!(job.session_id.as_deref(), Some("adb"));
-            assert!(job.control.is_some());
-            app.pause_transfer_job(&id, cx);
-            assert_eq!(
-                app.transfer.transfer_job(&id).unwrap().status,
-                TransferJobStatus::Paused
-            );
-            app.resume_transfer_job(&id, cx);
-            assert!(matches!(
-                app.transfer.transfer_job(&id).unwrap().status,
-                TransferJobStatus::Queued | TransferJobStatus::Running
-            ));
-            app.cancel_transfer_job(&id, cx);
-            assert!(
-                app.transfer
-                    .transfer_job(&id)
-                    .unwrap()
-                    .control
-                    .as_ref()
-                    .unwrap()
-                    .is_cancelled()
-            );
-            app.active_file_browser_service()
-                .unwrap()
-                .downgrade()
-                .unwrap()
-                .upgrade()
-                .unwrap();
-            let riftterm_files::file_browser::FileBrowserService::Adb(service) =
-                app.active_file_browser_service().unwrap()
-            else {
-                panic!("expected ADB")
-            };
-            service.cancel();
-            let count = app.transfer.transfer_jobs().len();
-            app.handle_transfer_browser_external_file_drop(vec![root.path().join("input")], cx);
-            assert_eq!(app.transfer.transfer_jobs().len(), count);
-            assert_eq!(
-                app.transfer.browser.status,
-                rust_i18n::t!("fileExplorer.transferSourceUnavailable").as_ref()
-            );
-        });
-    }
-
-    #[test]
-    fn adb_picker_failure_is_localized_and_cancellation_does_not_create_a_job() {
-        use crate::models::{TransferPathPromptKind, TransferPathPromptResult};
-        let mut cx = TestAppContext::single();
-        let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let root = TestTempDir::new("riftterm-adb-picker-error");
-        let app = crate::features::test_support::app_with_visible_android_session(
-            &mut cx,
-            root.path(),
-            "adb",
-            "/device",
-        );
-        app.update(&mut cx, |app, cx| {
-            for (kind, result, expected) in [
-                (
-                    TransferPathPromptKind::UploadFile,
-                    TransferPathPromptResult::Failed("sensitive picker details".into()),
-                    None,
-                ),
-                (
-                    TransferPathPromptKind::UploadDirectoryContents,
-                    TransferPathPromptResult::Cancelled,
-                    Some(rust_i18n::t!("fileExplorer.uploadSelectionCancelled")),
-                ),
-                (
-                    TransferPathPromptKind::UploadDirectoryContents,
-                    TransferPathPromptResult::Selected(Vec::new()),
-                    Some(rust_i18n::t!("fileExplorer.uploadFolderContentsEmpty")),
-                ),
-            ] {
-                let session = app.browser_transfer_session().unwrap();
-                assert!(app.transfer.begin_path_prompt(kind));
-                app.apply_transfer_browser_upload_path_prompt_result(
-                    super::PendingBrowserUpload {
-                        kind,
-                        remote_path: "/device".into(),
-                        session_id: session.session_id,
-                        service: session.service,
-                        path_options: app.sftp_download_path_options(),
-                    },
-                    result,
-                    cx,
-                );
-                if let Some(expected) = expected {
-                    assert_eq!(app.shell.status(), expected.as_ref());
-                    assert_eq!(app.transfer.browser.status, expected.as_ref());
-                }
-                assert!(!app.transfer.browser.status.contains("sensitive"));
-                assert!(app.transfer.transfer_jobs().is_empty());
-            }
-        });
-    }
-
-    #[test]
-    fn adb_download_picker_keeps_original_source_and_preserves_the_new_tabs_browser_status() {
-        use crate::models::{TransferJobKind, TransferPathPromptKind, TransferPathPromptResult};
-        use riftterm_files::sftp::RemoteFilePath;
-        let mut cx = TestAppContext::single();
-        let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let root = TestTempDir::new("riftterm-adb-download-picker-switch");
-        let app = crate::features::test_support::app_with_visible_android_session(
-            &mut cx,
-            root.path(),
-            "original",
-            "/device",
-        );
-        app.update(&mut cx, |app, cx| {
-            let session = app.browser_transfer_session().unwrap();
-            let metadata = app.session.metadata("original").unwrap().clone();
-            app.session.register_session_metadata("other", metadata);
-            app.session.select_active_session("other");
-            app.transfer.browser.path = "/other".into();
-            app.transfer.browser.status = "other status".into();
-            app.transfer.set_remote_path("/other");
-            assert!(
-                app.transfer
-                    .begin_path_prompt(TransferPathPromptKind::DownloadDirectory)
-            );
-            let options = app.sftp_download_path_options();
-            app.apply_transfer_download_start_prompt_result(
-                vec![RemoteFilePath::new("/device/file")],
-                session.session_id,
-                session.service,
-                options,
-                TransferPathPromptResult::Selected(vec![root.path().join("downloads")]),
-                cx,
-            );
-            let job = app.transfer.transfer_jobs().last().unwrap();
-            assert_eq!(job.session_id.as_deref(), Some("original"));
-            let TransferJobKind::Download {
-                remote_path,
-                local_path,
-                ..
-            } = &job.kind
-            else {
-                panic!("expected download")
-            };
-            assert_eq!(remote_path, "/device/file");
-            assert_eq!(local_path, &root.path().join("downloads/file"));
-            assert_eq!(app.transfer.browser.path, "/other");
-            assert_eq!(app.transfer.browser.status, "other status");
-        });
-    }
-
-    #[test]
-    fn adb_external_drop_and_retry_keep_the_original_endpoint_and_report_its_disconnect() {
-        use crate::features::file_manager::PaneEndpoint;
-        use crate::models::TransferJobStatus;
-        use riftterm_files::sftp::RemoteFilePath;
-        let mut cx = TestAppContext::single();
-        let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let root = TestTempDir::new("riftterm-adb-drop-retry");
-        let app = crate::features::test_support::app_with_visible_android_session(
-            &mut cx,
-            root.path(),
-            "original",
-            "/device",
-        );
-        let vcx = crate::features::test_support::session_focus_test_window(&mut cx, &app);
-        vcx.update(|window, cx| {
-            app.update(cx, |app, cx| {
-                let key = app
-                    .android_config_for_session("original")
-                    .unwrap()
-                    .device_key;
-                app.upload_external_paths_to_endpoint(
-                    PaneEndpoint::Adb(key),
-                    RemoteFilePath::new("/device/drop-target"),
-                    vec![root.path().join("input")],
-                    cx,
-                );
-                let job = app.transfer.transfer_jobs().last().unwrap();
-                let id = job.id.clone();
-                let source = app.transfer.promised_download_source(&id).unwrap();
-                app.transfer.transfer_job_mut(&id).unwrap().status = TransferJobStatus::Failed;
-                let metadata = app.session.metadata("original").unwrap().clone();
-                app.session.register_session_metadata("other", metadata);
-                app.session.select_active_session("other");
-                app.retry_transfer_job(id.clone(), window, cx);
-                assert_eq!(
-                    app.transfer
-                        .transfer_job(&id)
-                        .unwrap()
-                        .session_id
-                        .as_deref(),
-                    Some("original")
-                );
-                let current_source = app.transfer.promised_download_source(&id).unwrap();
-                let (
-                    riftterm_files::file_browser::WeakFileBrowserService::Adb(original),
-                    riftterm_files::file_browser::WeakFileBrowserService::Adb(retry),
-                ) = (source, current_source)
-                else {
-                    panic!("expected ADB sources")
-                };
-                assert!(std::sync::Weak::ptr_eq(&original, &retry));
-                app.transfer.transfer_job_mut(&id).unwrap().status = TransferJobStatus::Failed;
-                app.session.metadata_mut("original").unwrap().disconnected = true;
-                app.retry_transfer_job(id.clone(), window, cx);
-                assert_eq!(
-                    app.transfer.transfer_job(&id).unwrap().status,
-                    TransferJobStatus::Failed
-                );
-                assert_eq!(
-                    app.transfer.browser.status,
-                    rust_i18n::t!("fileExplorer.transferSourceUnavailable").as_ref()
-                );
-            })
-        });
-    }
-
-    #[test]
-    fn closing_an_adb_view_keeps_submitted_transfers_alive_until_explicit_cancellation() {
-        use riftterm_files::sftp::RemoteFilePath;
-        let mut cx = TestAppContext::single();
-        let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let root = TestTempDir::new("riftterm-adb-close-transfer");
-        let app = crate::features::test_support::app_with_visible_android_session(
-            &mut cx,
-            root.path(),
-            "original",
-            "/device",
-        );
-        app.update(&mut cx, |app, cx| {
-            let options = app.sftp_download_path_options();
-            assert!(app.start_sftp_download_job_for_target(
-                RemoteFilePath::new("/device/file"),
-                root.path().join("file"),
-                options,
-                cx
-            ));
-            let job = app.transfer.transfer_jobs().last().unwrap();
-            let id = job.id.clone();
-            let control = job.control.as_ref().unwrap().clone();
-            app.remove_session_state("original", cx);
-            assert!(!control.is_cancelled());
-            app.cancel_transfer_job(&id, cx);
-            assert!(control.is_cancelled());
-        });
-    }
 
     fn assert_settings_path_picker_updates_existing_input(
         input_id: &str,

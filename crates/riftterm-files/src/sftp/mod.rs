@@ -946,7 +946,6 @@ impl SftpService {
                     symlink_targets.push((entries.len(), raw_path.clone()));
                 }
                 entries.push(SftpFileEntry {
-                    mtp_object: None,
                     name,
                     path: display_path,
                     file_type,
@@ -1244,7 +1243,6 @@ impl SftpService {
                         });
                 let permissions = attrs.permissions;
                 Ok(SftpFileProperties {
-                    mtp_object: None,
                     symlink_target: if file_type == SftpFileType::Symlink {
                         Some(codec.decode_path_lossy(
                             &session.sftp.read_link_bytes(remote_path_bytes).await?,
@@ -4648,7 +4646,6 @@ mod tests {
     #[test]
     fn raw_tokens_distinguish_lossy_display_name_collisions() {
         let entry = |raw_name: &[u8]| SftpFileEntry {
-            mtp_object: None,
             name: "invalid-?".to_string(),
             path: "/srv/invalid-?".to_string(),
             file_type: SftpFileType::File,
@@ -4672,7 +4669,6 @@ mod tests {
     #[test]
     fn symlink_directory_semantics_are_independent_from_file_type() {
         let entry = SftpFileEntry {
-            mtp_object: None,
             name: "link".to_string(),
             path: "/srv/link".to_string(),
             file_type: SftpFileType::Symlink,

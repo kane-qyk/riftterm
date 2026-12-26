@@ -170,7 +170,6 @@ impl TransferFeatureState {
         }
         if let Some(cache) = self.browser.session_cache.get_mut(session) {
             let current = RemoteFilePath {
-                mtp_object: None,
                 display_path: cache.current_path.clone(),
                 raw_path_token: cache.current_raw_path_token.clone(),
             };

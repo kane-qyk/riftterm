@@ -243,9 +243,6 @@ impl TraySnapshot {
             .map(|session| {
                 let protocol = match session.kind {
                     SessionKind::LocalPty => t!("tray.local").to_string(),
-                    SessionKind::AdbShell => t!("android.shell").into_owned(),
-                    SessionKind::AdbFiles => t!("android.files").into_owned(),
-                    SessionKind::AdbScreen => t!("android.screen").into_owned(),
                     kind => protocol_key(kind).to_uppercase(),
                 };
                 TrayEntry::action(
@@ -380,9 +377,6 @@ fn protocol_key(kind: SessionKind) -> &'static str {
         SessionKind::Telnet => "telnet",
         SessionKind::RawTcp => "raw tcp",
         SessionKind::Serial => "serial",
-        SessionKind::AdbShell => "adb shell",
-        SessionKind::AdbFiles => "adb files",
-        SessionKind::AdbScreen => "adb screen",
         SessionKind::Ftp => "ftp",
     }
 }

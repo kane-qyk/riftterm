@@ -24,21 +24,12 @@ fn terminal_reconnect_preserves_painted_history_through_retries_and_success() {
     use riftterm_transport::{SessionEvent, SessionKind, SshSessionConfig, TelnetSessionConfig};
     use std::time::Instant;
 
-    for kind in [SessionKind::Ssh, SessionKind::Telnet, SessionKind::AdbShell] {
+    for kind in [SessionKind::Ssh, SessionKind::Telnet] {
         let root = TestTempDir::new("riftterm-terminal-reconnect-ui");
         let mut cx = TestAppContext::single();
         let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
         cx.update(riftterm_ui::init_components);
-        let app = if kind == SessionKind::AdbShell {
-            crate::features::test_support::app_with_visible_android_session(
-                &mut cx,
-                root.path(),
-                "s1",
-                "/sdcard/",
-            )
-        } else {
-            app_with_visible_local_session(&mut cx, root.path(), "s1")
-        };
+        let app = app_with_visible_local_session(&mut cx, root.path(), "s1");
         app.update(&mut cx, |app, cx| {
             let metadata = app.session.metadata_mut("s1").unwrap();
             metadata.launch_config = if kind == SessionKind::Ssh {
@@ -49,25 +40,13 @@ fn terminal_reconnect_preserves_painted_history_through_retries_and_success() {
                 };
                 metadata.ssh_config = Some(config.clone());
                 SessionLaunchConfig::Ssh(Box::new(config))
-            } else if kind == SessionKind::Telnet {
+            } else {
                 SessionLaunchConfig::Telnet(TelnetSessionConfig {
                     host: "127.0.0.1".into(),
                     port: 0,
                     ..Default::default()
                 })
-            } else {
-                metadata.source_connection_id = Some("android-device".into());
-                metadata.launch_config.clone()
             };
-            if kind == SessionKind::AdbShell {
-                let connection = serde_json::from_value(serde_json::json!({
-                    "id": "android-device", "name": "Android", "type": "adb",
-                    "device": {"kind": "usb", "serial": "synthetic"}
-                }))
-                .unwrap();
-                app.connection_state
-                    .replace_loaded(vec![connection], vec![]);
-            }
             let output = (0..120)
                 .map(|line| format!("HISTORY-{line:03}\r\n"))
                 .collect::<String>();
@@ -105,7 +84,6 @@ fn terminal_reconnect_preserves_painted_history_through_retries_and_success() {
             });
             visual.simulate_keystrokes("enter");
             let request_id = app.update(visual, |app, _| {
-                prepare_android_retry_fixture_if_needed(app, kind);
                 assert!(app.session.start_reconnect_is_pending("s1"), "{kind:?} attempt {attempt}: active={:?}, disconnected={}, failure={:?}, status={}", app.session.active_id(), app.session.is_disconnected("s1"), app.session.start_reconnect_failure("s1"), app.shell.status());
                 assert!(app.session.start_reconnect_failure("s1").is_none());
                 app.session
@@ -127,29 +105,17 @@ fn terminal_reconnect_preserves_painted_history_through_retries_and_success() {
             app.update(visual, |app, cx| {
                 assert_eq!(app.session.start.pending_count(), 1);
                 let now = Instant::now();
-                if kind == SessionKind::AdbShell {
-                    app.fail_start_preparation(
-                        &crate::features::session::SavedConnectionStartOptions {
-                            request_id: Some(request_id),
-                            reconnect_session_id: Some("s1".into()),
-                            ..Default::default()
-                        },
-                        "connection refused".into(),
-                        cx,
-                    );
-                } else {
-                    app.apply_session_start_event(
-                        SessionStartResult {
-                            request_id,
-                            connection_name: "fixture".into(),
-                            kind,
-                            worker_started_at: now,
-                            worker_finished_at: now,
-                            result: Err("connection refused".into()),
-                        },
-                        cx,
-                    );
-                }
+                app.apply_session_start_event(
+                    SessionStartResult {
+                        request_id,
+                        connection_name: "fixture".into(),
+                        kind,
+                        worker_started_at: now,
+                        worker_finished_at: now,
+                        result: Err("connection refused".into()),
+                    },
+                    cx,
+                );
                 assert!(!app.session.start_reconnect_is_pending("s1"));
                 assert_eq!(
                     app.session.start_reconnect_failure("s1"),
@@ -182,7 +148,6 @@ fn terminal_reconnect_preserves_painted_history_through_retries_and_success() {
         }
         visual.simulate_keystrokes("enter");
         app.update(visual, |app, cx| {
-            prepare_android_retry_fixture_if_needed(app, kind);
             let request_id = app
                 .session
                 .start
@@ -224,31 +189,6 @@ fn terminal_reconnect_preserves_painted_history_through_retries_and_success() {
         assert_painted_history(&app, visual, "s2");
         assert!(visual.debug_bounds("notice-bar-s2").is_none());
     }
-}
-
-fn prepare_android_retry_fixture_if_needed(
-    app: &mut RiftTermApp,
-    kind: riftterm_transport::SessionKind,
-) {
-    if kind != riftterm_transport::SessionKind::AdbShell
-        || app.session.start_reconnect_is_pending("s1")
-    {
-        return;
-    }
-    // The fixture deliberately has no executable Android component. Enter can
-    // finish preparation immediately; hold the next preparation under test control
-    // to also exercise pending UI, injected offline errors and a recovered binding.
-    assert!(app.session.start_reconnect_failure("s1").is_some());
-    let connection = app.connection_state.connections()[0].clone();
-    app.session.start.clear_reconnect_failure("s1");
-    app.session.begin_saved_start_preparation(
-        &connection,
-        &crate::features::session::SavedConnectionStartOptions {
-            reconnect_session_id: Some("s1".into()),
-            android_view: Some(riftterm_core::models::android::AndroidViewKind::Shell),
-            ..Default::default()
-        },
-    );
 }
 
 fn assert_painted_history(app: &Entity<RiftTermApp>, visual: &mut VisualTestContext, id: &str) {

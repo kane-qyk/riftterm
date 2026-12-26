@@ -45,14 +45,11 @@ impl CopyProgress {
         callback: impl FnMut(SftpTransferProgress) + Send + 'static,
     ) -> Self {
         let remote_path = match destination {
-            FileTransferEndpoint::Remote { path, .. }
-            | FileTransferEndpoint::Mtp { path, .. }
-            | FileTransferEndpoint::Adb { path, .. }
-            | FileTransferEndpoint::Ftp { path, .. } => path.display_path.clone(),
+            FileTransferEndpoint::Remote { path, .. } | FileTransferEndpoint::Ftp { path, .. } => {
+                path.display_path.clone()
+            }
             FileTransferEndpoint::Local(_) => match source {
                 FileTransferEndpoint::Remote { path, .. }
-                | FileTransferEndpoint::Mtp { path, .. }
-                | FileTransferEndpoint::Adb { path, .. }
                 | FileTransferEndpoint::Ftp { path, .. } => path.display_path.clone(),
                 FileTransferEndpoint::Local(path) => path.to_string_lossy().into_owned(),
             },
@@ -95,9 +92,6 @@ impl CopyProgress {
             control.wait_if_paused_blocking()?;
             items = items.saturating_add(1);
             match entry {
-                FileTransferEndpoint::Mtp { .. } => {
-                    anyhow::bail!(riftterm_android::mtp::ErrorCode::Unsupported)
-                }
                 FileTransferEndpoint::Local(path) => {
                     let metadata = fs::symlink_metadata(&path)?;
                     anyhow::ensure!(
@@ -112,28 +106,6 @@ impl CopyProgress {
                     } else {
                         anyhow::ensure!(metadata.is_file(), "copy source is not a regular file");
                         bytes = bytes.and_then(|n| n.checked_add(metadata.len()));
-                    }
-                }
-                FileTransferEndpoint::Adb { service, path } => {
-                    let properties = service.remote_file_properties_with_control(&path, control)?;
-                    anyhow::ensure!(
-                        matches!(
-                            properties.file_type,
-                            SftpFileType::File | SftpFileType::Directory
-                        ),
-                        crate::file_browser::FileTransferEntryError::UnsupportedFileType
-                    );
-                    if properties.file_type == SftpFileType::Directory {
-                        for entry in service.list_dir_path_with_control(&path, control)? {
-                            pending.push(FileTransferEndpoint::Adb {
-                                service: service.clone(),
-                                path: entry.remote_path(),
-                            });
-                        }
-                    } else {
-                        bytes = bytes
-                            .zip(properties.size)
-                            .and_then(|(a, b)| a.checked_add(b));
                     }
                 }
                 FileTransferEndpoint::Remote { service, path } => {

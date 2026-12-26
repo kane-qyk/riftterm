@@ -427,10 +427,7 @@ impl RiftTermApp {
     pub(in crate::features) fn send_command_has_configurable_line_ending(&self) -> bool {
         self.send_command_target_session_ids().iter().any(|id| {
             self.session.session_info(id).is_some_and(|session| {
-                matches!(
-                    session.kind,
-                    SessionKind::Serial | SessionKind::RawTcp | SessionKind::AdbShell
-                )
+                matches!(session.kind, SessionKind::Serial | SessionKind::RawTcp)
             })
         })
     }

@@ -387,7 +387,6 @@ impl RiftTermApp {
         }
         let options = self.prepare_session_start_options(options);
         let SavedConnectionStartOptions {
-            android_view: _,
             mcp_open_operation_id,
             ssh_runtime_mode: _,
             custom_name,
@@ -433,11 +432,7 @@ impl RiftTermApp {
                 reconnect_session_id,
                 workspace_split,
                 tab_placement,
-                status_message: if kind == riftterm_transport::SessionKind::AdbShell {
-                    rust_i18n::t!("android.connecting", name = connection_name).into_owned()
-                } else {
-                    format!("connecting to {connection_name}")
-                },
+                status_message: format!("connecting to {connection_name}"),
                 append_start_log: true,
             },
             cx,
@@ -453,14 +448,6 @@ impl RiftTermApp {
         if let SessionLaunchConfig::Ssh(config) = &mut launch_config {
             config.bind_attempt(attempt.clone());
         }
-        let android_runtime = if let SessionLaunchConfig::AdbShell(config) = &launch_config {
-            self.android
-                .file_service(&config.device_key)
-                .ok()
-                .map(|files| files.runtime.clone())
-        } else {
-            None
-        };
         let session_manager = self.session.manager_handle();
         let ssh_connections = self.session.ssh_connection_pool();
         let session_start_tx = self.session.start.sender();
@@ -496,28 +483,6 @@ impl RiftTermApp {
                             )
                         })
                         .map_err(|error| error.to_string())
-                } else if let SessionLaunchConfig::AdbShell(config) = &launch_config {
-                    let runtime =
-                        android_runtime.ok_or_else(|| "AndroidDeviceDisconnected".to_string())?;
-                    session_manager
-                        .create_adb_session_with_cancel(
-                            riftterm_transport::adb_shell::AdbShellConfig {
-                                name: config.name.clone(),
-                                binding: config.adb().expect("ADB session").binding.clone(),
-                                cols: config.cols,
-                                rows: config.rows,
-                            },
-                            || {
-                                attempt
-                                    .check()
-                                    .map_err(|_| riftterm_android::error::AdbError::Cancelled)?;
-                                runtime.check()
-                            },
-                        )
-                        .map(|info| {
-                            SessionStartSuccess::channel(Arc::clone(&session_manager), info, None)
-                        })
-                        .map_err(crate::features::android::labels::session_start_error_message)
                 } else if let SessionLaunchConfig::Ftp(config) = &launch_config {
                     attempt.check()?;
                     let cancelled_attempt = attempt.clone();
@@ -591,7 +556,6 @@ impl RiftTermApp {
         }
         let options = self.prepare_session_start_options(options);
         let SavedConnectionStartOptions {
-            android_view: _,
             mcp_open_operation_id,
             ssh_runtime_mode,
             custom_name,
@@ -730,7 +694,6 @@ impl RiftTermApp {
         }
         let options = self.prepare_session_start_options(options);
         let SavedConnectionStartOptions {
-            android_view: _,
             mcp_open_operation_id,
             ssh_runtime_mode: _,
             custom_name,
@@ -896,7 +859,7 @@ impl RiftTermApp {
 
     pub(in crate::features::session) fn apply_session_start_event(
         &mut self,
-        mut event: SessionStartResult,
+        event: SessionStartResult,
         cx: &mut Context<Self>,
     ) {
         let request_id = event.request_id.clone();
@@ -932,20 +895,6 @@ impl RiftTermApp {
         if self.script_start_cancelled(&request_id) {
             self.complete_script_start(&request_id, None, cx);
             return;
-        }
-        if let Some(SessionLaunchConfig::AdbShell(config)) =
-            pending.as_ref().and_then(|p| p.launch_config.as_ref())
-            && !self
-                .android
-                .devices
-                .get(&config.device_key)
-                .is_some_and(|lease| {
-                    lease.config.generation() == config.generation()
-                        && lease.files.runtime.is_valid()
-                })
-        {
-            // Dropping the replaced result closes a successful stale channel.
-            event.result = Err(rust_i18n::t!("android.errors.disconnected").into_owned());
         }
         let connection_name = event.connection_name.clone();
         let kind = pending
@@ -1191,15 +1140,11 @@ impl RiftTermApp {
                 // does not stack full terminal decorations on connect.
                 self.enter_connect_settle();
                 self.terminal.enter_session_render_degraded(&session_id);
-                self.shell.set_status(if kind == SessionKind::AdbShell {
-                    rust_i18n::t!("android.connected", name = event.connection_name).into_owned()
-                } else {
-                    format!(
-                        "running {} · {}",
-                        short_id(&session_id),
-                        event.connection_name
-                    )
-                });
+                self.shell.set_status(format!(
+                    "running {} · {}",
+                    short_id(&session_id),
+                    event.connection_name
+                ));
                 // Do not append local log text through the full terminal decode path
                 // on connect success — that competes with the first SSH/PTY frames.
                 self.apply_workspace_split_for_duplicate(cx, workspace_split, &session_id);
@@ -1277,16 +1222,8 @@ impl RiftTermApp {
                     self.shell
                         .set_last_connect_failure(connection_name.clone(), error.clone());
                 }
-                self.shell.set_status(if kind == SessionKind::AdbShell {
-                    rust_i18n::t!(
-                        "savedConnections.startFailed",
-                        name = connection_name,
-                        error = error
-                    )
-                    .into_owned()
-                } else {
-                    format!("failed to start {connection_name}: {error}")
-                });
+                self.shell
+                    .set_status(format!("failed to start {connection_name}: {error}"));
                 self.shell.select_nav(NavItem::Workspace);
                 let request_to_ui_duration = requested_at
                     .map(|requested_at| requested_at.elapsed())
@@ -1323,11 +1260,7 @@ impl RiftTermApp {
             || !self.session.has_session(old_id)
             || !self.session.has_session(new_id)
         {
-            let error = if completion.kind == SessionKind::AdbShell {
-                rust_i18n::t!("android.errors.operationFailed").into_owned()
-            } else {
-                "terminal history could not be transferred".to_string()
-            };
+            let error = "terminal history could not be transferred".to_string();
             let serial_config = self
                 .session
                 .metadata(new_id)
@@ -1349,12 +1282,7 @@ impl RiftTermApp {
             if let Some(id) = completion.mcp_open_operation_id.as_deref() {
                 self.complete_mcp_session_open_failure(id, &error);
             }
-            self.shell
-                .set_status(if completion.kind == SessionKind::AdbShell {
-                    format!("{}: {error}", rust_i18n::t!("terminal.reconnectFailed"))
-                } else {
-                    format!("reconnect failed: {error}")
-                });
+            self.shell.set_status(format!("reconnect failed: {error}"));
             cx.notify();
             return true;
         }
@@ -1384,16 +1312,11 @@ impl RiftTermApp {
             self.schedule_serial_reconnect_enter(new_id.to_string(), cx);
         }
         self.terminal.enter_session_render_degraded(new_id);
-        self.shell
-            .set_status(if completion.kind == SessionKind::AdbShell {
-                rust_i18n::t!("android.connected", name = completion.connection_name).into_owned()
-            } else {
-                format!(
-                    "running {} · {}",
-                    short_id(new_id),
-                    completion.connection_name
-                )
-            });
+        self.shell.set_status(format!(
+            "running {} · {}",
+            short_id(new_id),
+            completion.connection_name
+        ));
         self.apply_workspace_split_for_duplicate(cx, completion.workspace_split, new_id);
         if let Some(startup_command) = completion.startup_command {
             self.schedule_startup_command(new_id.to_string(), startup_command, cx);
@@ -1413,24 +1336,6 @@ fn create_session_from_launch_config(
     launch_config: SessionLaunchConfig,
 ) -> Result<SessionStartSuccess, String> {
     match launch_config {
-        SessionLaunchConfig::AdbShell(config) => session_manager
-            .create_adb_session(riftterm_transport::adb_shell::AdbShellConfig {
-                name: config.name.clone(),
-                binding: config.adb().expect("ADB session").binding.clone(),
-                cols: config.cols,
-                rows: config.rows,
-            })
-            .map(|session_info| {
-                SessionStartSuccess::channel(
-                    Arc::clone(session_manager),
-                    session_info,
-                    Some(SessionLaunchConfig::AdbShell(config)),
-                )
-            })
-            .map_err(crate::features::android::labels::session_start_error_message),
-        SessionLaunchConfig::AdbFiles(_) | SessionLaunchConfig::AdbScreen(_) => {
-            unreachable!("Android non-terminal views own no terminal transport")
-        }
         SessionLaunchConfig::Local(config) => session_manager
             .create_local_session(config)
             .map(|session_info| SessionStartSuccess {
@@ -1511,9 +1416,6 @@ fn create_session_from_launch_config(
 
 fn launch_config_for_session_info(info: &SessionInfo) -> SessionLaunchConfig {
     match info.kind {
-        SessionKind::AdbShell | SessionKind::AdbFiles | SessionKind::AdbScreen => {
-            unreachable!("Android metadata is supplied by its launcher")
-        }
         SessionKind::LocalPty => SessionLaunchConfig::Local(LocalSessionConfig {
             name: info.name.clone(),
             shell_path: None,

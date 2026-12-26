@@ -937,15 +937,9 @@ impl RiftTermApp {
         cx.notify();
     }
 
-    /// Metadata is authoritative for both terminal and helper-backed sessions.
+    /// Metadata is authoritative for every live session.
     pub(in crate::features) fn terminal_sync_session(&self, session_id: &str) -> bool {
-        self.session.metadata(session_id).is_some_and(|metadata| {
-            !matches!(
-                metadata.launch_config,
-                crate::models::SessionLaunchConfig::AdbFiles(_)
-                    | crate::models::SessionLaunchConfig::AdbScreen(_)
-            )
-        })
+        self.session.metadata(session_id).is_some()
     }
 
     pub(in crate::features) fn sync_target_allowed(&self, session_id: &str) -> bool {

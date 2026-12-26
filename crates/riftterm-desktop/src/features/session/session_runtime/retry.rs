@@ -73,10 +73,7 @@ impl RiftTermApp {
                 .pending
                 .launch_config
                 .as_ref()
-                .is_some_and(|config| {
-                    config.encoding().is_some()
-                        || matches!(config, SessionLaunchConfig::AdbFiles(c) | SessionLaunchConfig::AdbScreen(c) if c.temporary)
-                })
+                .is_some_and(|config| config.encoding().is_some())
         {
             self.session
                 .start
@@ -108,7 +105,6 @@ impl RiftTermApp {
         let profile = pending.ai_execution_profile;
         let new_id = uuid();
         let options = SavedConnectionStartOptions {
-            android_view: pending.android_view_kind(),
             mcp_open_operation_id: None,
             ssh_runtime_mode: pending.ssh_runtime_mode(),
             custom_name: pending.custom_name.clone(),
@@ -142,12 +138,6 @@ impl RiftTermApp {
             self.start_saved_connection_with_options(connection, options, window, cx);
         } else if let Some(config) = launch_config {
             match config {
-                SessionLaunchConfig::AdbShell(config)
-                | SessionLaunchConfig::AdbFiles(config)
-                | SessionLaunchConfig::AdbScreen(config) => {
-                    let kind = options.android_view.expect("ADB view");
-                    self.start_adb_target(config, options, kind, cx);
-                }
                 SessionLaunchConfig::Ssh(config) => self.begin_background_ssh_start(
                     connection_name,
                     *config,

@@ -24,18 +24,6 @@ impl ConnectionEditorValidationError {
             algorithm_tab: None,
         };
         match self {
-            Self::AndroidSettings(error) => {
-                use riftterm_core::models::android::AndroidScreenValidationError;
-                let field = match error {
-                    AndroidScreenValidationError::MaxSize => ConnectionEditorField::AndroidMaxSize,
-                    AndroidScreenValidationError::MaxFps => ConnectionEditorField::AndroidFps,
-                    AndroidScreenValidationError::BitRate => ConnectionEditorField::AndroidBitRate,
-                };
-                return location(
-                    ConnectionEditorSection::AndroidScreen,
-                    ConnectionEditorFocusTarget::Field(field),
-                );
-            }
             Self::SshAgentAuthPolicy => {
                 return location(
                     ConnectionEditorSection::Basic,
@@ -156,17 +144,10 @@ impl ConnectionEditorValidationError {
             ConnectionEditorValidationError::MoshInvalid(_) => {
                 ConnectionEditorField::MoshServerPath
             }
-            ConnectionEditorValidationError::AndroidUnsupported
-            | ConnectionEditorValidationError::AndroidDeviceRequired
-            | ConnectionEditorValidationError::AndroidHostInvalid
-            | ConnectionEditorValidationError::HostRequired => ConnectionEditorField::Host,
+            ConnectionEditorValidationError::HostRequired => ConnectionEditorField::Host,
             ConnectionEditorValidationError::PortInvalid => ConnectionEditorField::Port,
             ConnectionEditorValidationError::UsernameRequired
             | ConnectionEditorValidationError::MissingAccount => ConnectionEditorField::Username,
-            ConnectionEditorValidationError::AndroidDirectoryInvalid
-            | ConnectionEditorValidationError::AndroidDirectoryNul => {
-                ConnectionEditorField::WorkingDir
-            }
             ConnectionEditorValidationError::ShellPathRequired => ConnectionEditorField::ShellPath,
             ConnectionEditorValidationError::SerialPortRequired => {
                 ConnectionEditorField::SerialPort
@@ -184,8 +165,7 @@ impl ConnectionEditorValidationError {
             ConnectionEditorValidationError::SftpShellDetectionTimeoutInvalid => {
                 ConnectionEditorField::SftpShellDetectionTimeout
             }
-            ConnectionEditorValidationError::AndroidSettings(_)
-            | ConnectionEditorValidationError::SshAgentAuthPolicy
+            ConnectionEditorValidationError::SshAgentAuthPolicy
             | ConnectionEditorValidationError::SshAgentEndpoint(_)
             | ConnectionEditorValidationError::SshAgentForwarding { .. }
             | ConnectionEditorValidationError::SshAlgorithms(_)
@@ -261,30 +241,6 @@ mod tests {
             "id": "navigation", "name": "Navigation", "type": "ssh", "host": "example.test", "username": "root"
         })).unwrap();
         connection_editor_from_saved(saved, false)
-    }
-
-    #[test]
-    fn android_screen_validation_routes_each_error_to_its_numeric_field() {
-        use riftterm_core::models::android::AndroidScreenValidationError;
-        for (error, field) in [
-            (
-                AndroidScreenValidationError::MaxSize,
-                ConnectionEditorField::AndroidMaxSize,
-            ),
-            (
-                AndroidScreenValidationError::MaxFps,
-                ConnectionEditorField::AndroidFps,
-            ),
-            (
-                AndroidScreenValidationError::BitRate,
-                ConnectionEditorField::AndroidBitRate,
-            ),
-        ] {
-            let location =
-                ConnectionEditorValidationError::AndroidSettings(error).location(&editor());
-            assert_eq!(location.section, ConnectionEditorSection::AndroidScreen);
-            assert_eq!(location.target, ConnectionEditorFocusTarget::Field(field));
-        }
     }
 
     #[test]

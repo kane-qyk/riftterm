@@ -8,9 +8,7 @@ pub(in crate::features) enum TabSessionCapability {
     Et,
     Telnet,
     Serial,
-    AdbShell,
-    AdbView,
-    MtpFiles,
+    Ftp,
 }
 
 impl TabSessionCapability {
@@ -22,23 +20,14 @@ impl TabSessionCapability {
             SessionLaunchConfig::Ssh(_) => Self::Ssh,
             SessionLaunchConfig::Telnet(_) => Self::Telnet,
             SessionLaunchConfig::Serial(_) => Self::Serial,
-            SessionLaunchConfig::AdbShell(_) => Self::AdbShell,
-            SessionLaunchConfig::AdbFiles(config) if config.is_mtp() => Self::MtpFiles,
-            SessionLaunchConfig::AdbFiles(_) | SessionLaunchConfig::AdbScreen(_) => Self::AdbView,
-            SessionLaunchConfig::Ftp(_) => Self::AdbView,
+            SessionLaunchConfig::Ftp(_) => Self::Ftp,
         }
     }
 
     pub(in crate::features) fn supports_terminal_actions(self) -> bool {
         matches!(
             self,
-            Self::Local
-                | Self::Et
-                | Self::Mosh
-                | Self::Ssh
-                | Self::Telnet
-                | Self::Serial
-                | Self::AdbShell
+            Self::Local | Self::Et | Self::Mosh | Self::Ssh | Self::Telnet | Self::Serial
         )
     }
 }
@@ -51,7 +40,6 @@ pub(in crate::features) struct TabActionSupport {
     pub reconnect: bool,
     pub disconnect: bool,
     pub ai: bool,
-    pub android_screen: bool,
     pub split: bool,
     pub session_info: bool,
 }
@@ -63,7 +51,6 @@ pub(in crate::features) struct TabActionAvailability {
     pub reconnect: bool,
     pub disconnect: bool,
     pub use_ai: bool,
-    pub android_screen: bool,
     pub split: bool,
     pub close_tab: bool,
     pub close_inactive: bool,
@@ -106,26 +93,10 @@ impl TabActionPolicy {
                 && input.has_copyable_ssh_host,
             session_spawn: supports_terminal_actions,
             ssh_multiplex: input.session == TabSessionCapability::Ssh,
-            reconnect: supports_terminal_actions
-                || matches!(
-                    input.session,
-                    TabSessionCapability::AdbView | TabSessionCapability::MtpFiles
-                ),
-            disconnect: supports_terminal_actions
-                || matches!(
-                    input.session,
-                    TabSessionCapability::AdbView | TabSessionCapability::MtpFiles
-                ),
+            reconnect: supports_terminal_actions || input.session == TabSessionCapability::Ftp,
+            disconnect: supports_terminal_actions || input.session == TabSessionCapability::Ftp,
             ai: supports_terminal_actions,
-            android_screen: matches!(
-                input.session,
-                TabSessionCapability::AdbShell | TabSessionCapability::AdbView
-            ),
-            split: supports_terminal_actions
-                || matches!(
-                    input.session,
-                    TabSessionCapability::AdbView | TabSessionCapability::MtpFiles
-                ),
+            split: supports_terminal_actions || input.session == TabSessionCapability::Ftp,
             session_info: input.has_source_connection,
         };
         let availability = TabActionAvailability {
@@ -141,10 +112,6 @@ impl TabActionPolicy {
                 && input.terminal_available
                 && !input.is_busy
                 && !input.is_disconnected,
-            android_screen: support.android_screen
-                && !input.is_busy
-                && !input.is_disconnected
-                && !input.reconnect_pending,
             split: support.split,
             close_tab: !input.locked,
             close_inactive: input.tab_count > 1,
@@ -347,40 +314,5 @@ mod tests {
         assert_eq!(groups.last(), Some(&TabActionMenuGroup::Close));
         assert!(groups.windows(2).all(|pair| pair[0] != pair[1]));
         assert_eq!(groups.len() - 1, 3);
-    }
-    #[test]
-    fn android_screen_is_protocol_specific_and_disabled_during_disconnect_or_connection_work() {
-        for session in [
-            TabSessionCapability::Local,
-            TabSessionCapability::Ssh,
-            TabSessionCapability::Telnet,
-            TabSessionCapability::Serial,
-        ] {
-            assert!(
-                !TabActionPolicy::from_input(input(session))
-                    .support
-                    .android_screen
-            );
-        }
-        for session in [
-            TabSessionCapability::AdbShell,
-            TabSessionCapability::AdbView,
-        ] {
-            let context = input(session);
-            assert!(
-                TabActionPolicy::from_input(context)
-                    .availability
-                    .android_screen
-            );
-            for condition in 0..3 {
-                let mut unavailable = context;
-                unavailable.is_busy = condition == 0;
-                unavailable.is_disconnected = condition == 1;
-                unavailable.reconnect_pending = condition == 2;
-                let policy = TabActionPolicy::from_input(unavailable);
-                assert!(policy.support.android_screen);
-                assert!(!policy.availability.android_screen);
-            }
-        }
     }
 }

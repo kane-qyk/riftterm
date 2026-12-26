@@ -1209,7 +1209,6 @@ fn session_kind_label(kind: SessionKind) -> &'static str {
         SessionKind::Mosh => "Mosh",
         SessionKind::Telnet => "Telnet",
         SessionKind::Serial => "Serial",
-        SessionKind::AdbShell | SessionKind::AdbFiles | SessionKind::AdbScreen => "Android",
         SessionKind::Ftp => "FTP",
     }
 }

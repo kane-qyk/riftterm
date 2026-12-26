@@ -23,19 +23,10 @@ impl RiftTermApp {
             return;
         }
 
-        if matches!(
-            endpoint,
-            crate::features::file_manager::PaneEndpoint::Mtp(_)
-        ) {
-            self.shell
-                .set_status(riftterm_android::mtp::ErrorCode::Unsupported.to_string());
-            cx.notify();
-            return;
-        }
-
         if let Err(error) = self.file_browser_service_for_endpoint(&endpoint) {
-            self.shell
-                .set_status(crate::features::android::labels::file_error_message(&error));
+            self.shell.set_status(
+                crate::features::file_manager::error_labels::file_error_message(&error),
+            );
             cx.notify();
             return;
         }

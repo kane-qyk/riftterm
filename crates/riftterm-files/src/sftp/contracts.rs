@@ -26,7 +26,6 @@ pub struct SftpFileEntry {
     pub group: String,
     pub modified_at: Option<u32>,
     pub raw_path_token: Option<String>,
-    pub mtp_object: Option<Arc<riftterm_core::models::android::mtp::MtpObjectRef>>,
     pub symlink_target_is_directory: bool,
 }
 
@@ -41,7 +40,6 @@ impl SftpFileEntry {
 
     pub fn remote_path(&self) -> RemoteFilePath {
         RemoteFilePath {
-            mtp_object: self.mtp_object.clone(),
             display_path: self.path.clone(),
             raw_path_token: self.raw_path_token.clone(),
         }
@@ -72,7 +70,6 @@ pub struct SftpFileProperties {
     pub modified_at: Option<u32>,
     pub accessed_at: Option<u32>,
     pub raw_path_token: Option<String>,
-    pub mtp_object: Option<Arc<riftterm_core::models::android::mtp::MtpObjectRef>>,
     pub symlink_target_is_directory: bool,
 }
 
@@ -86,13 +83,11 @@ impl SftpFileProperties {
 pub struct RemoteFilePath {
     pub display_path: String,
     pub raw_path_token: Option<String>,
-    pub mtp_object: Option<Arc<riftterm_core::models::android::mtp::MtpObjectRef>>,
 }
 
 impl RemoteFilePath {
     pub fn new(display_path: impl Into<String>) -> Self {
         Self {
-            mtp_object: None,
             display_path: display_path.into(),
             raw_path_token: None,
         }
@@ -100,7 +95,6 @@ impl RemoteFilePath {
 
     pub fn from_raw(display_path: impl Into<String>, raw_path: &[u8]) -> Self {
         Self {
-            mtp_object: None,
             display_path: display_path.into(),
             raw_path_token: Some(URL_SAFE_NO_PAD.encode(raw_path)),
         }
@@ -118,17 +112,6 @@ impl RemoteFilePath {
     }
 
     pub fn identity_key(&self) -> String {
-        if let Some(object) = &self.mtp_object {
-            return format!(
-                "mtp:{}:{}:{}:{}:{}:{:?}",
-                object.generation,
-                object.storage.len(),
-                object.storage,
-                object.object.len(),
-                object.object,
-                object.child
-            );
-        }
         self.raw_path_token
             .as_ref()
             .map(|token| format!("raw-path-token:{token}"))

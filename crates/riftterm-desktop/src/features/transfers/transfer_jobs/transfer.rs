@@ -122,7 +122,7 @@ impl RiftTermApp {
                     )
                     .map(TransferJobOutput::Summary);
                 if let Err(error) = &result {
-                    crate::features::android::labels::log_file_error(
+                    crate::features::file_manager::error_labels::log_file_error(
                         "download",
                         session.service.kind(),
                         &id,
@@ -227,7 +227,7 @@ impl RiftTermApp {
                                 entries,
                             },
                             Err(error) => {
-                                crate::features::android::labels::log_file_error(
+                                crate::features::file_manager::error_labels::log_file_error(
                                     "upload-refresh",
                                     service.kind(),
                                     &id,
@@ -243,7 +243,7 @@ impl RiftTermApp {
                     })
             })();
             if let Err(error) = &result {
-                crate::features::android::labels::log_file_error(
+                crate::features::file_manager::error_labels::log_file_error(
                     "upload",
                     service.kind(),
                     &id,
@@ -540,7 +540,6 @@ impl RiftTermApp {
                 local_path,
             } => {
                 let remote_file_path = RemoteFilePath {
-                    mtp_object: None,
                     display_path: remote_path.clone(),
                     raw_path_token,
                 };
@@ -589,7 +588,7 @@ impl RiftTermApp {
                                 Ok(lifetime) => Some(lifetime),
                                 Err(error) => {
                                     let error = anyhow::Error::new(error);
-                                    crate::features::android::labels::log_file_error(
+                                    crate::features::file_manager::error_labels::log_file_error(
                                         "download-retry",
                                         service.kind(),
                                         &job_id,
@@ -619,7 +618,7 @@ impl RiftTermApp {
                             )
                             .map(TransferJobOutput::Summary);
                         if let Err(error) = &result {
-                            crate::features::android::labels::log_file_error(
+                            crate::features::file_manager::error_labels::log_file_error(
                                 "download-retry",
                                 service.kind(),
                                 &job_id,
@@ -711,7 +710,7 @@ impl RiftTermApp {
                                             entries,
                                         },
                                         Err(error) => {
-                                            crate::features::android::labels::log_file_error(
+                                            crate::features::file_manager::error_labels::log_file_error(
                                                 "upload-refresh",
                                                 service.kind(),
                                                 &job_id,
@@ -727,7 +726,7 @@ impl RiftTermApp {
                                 })
                         })();
                         if let Err(error) = &result {
-                            crate::features::android::labels::log_file_error(
+                            crate::features::file_manager::error_labels::log_file_error(
                                 "upload-retry",
                                 service.kind(),
                                 &job_id,

@@ -356,7 +356,6 @@ impl RiftTermApp {
         self.transfer.close_rename_dialog();
         self.start_sftp_rename_job(
             RemoteFilePath {
-                mtp_object: None,
                 display_path: state.old_path,
                 raw_path_token: state.raw_path_token,
             },

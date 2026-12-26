@@ -133,9 +133,6 @@ impl StartupCommandAction {
 pub(crate) enum SessionLaunchConfig {
     Mosh(Box<riftterm_transport::mosh::MoshSessionConfig>),
     Et(Box<riftterm_transport::et::EtSessionConfig>),
-    AdbShell(AndroidSessionConfig),
-    AdbFiles(AndroidSessionConfig),
-    AdbScreen(AndroidSessionConfig),
     Local(LocalSessionConfig),
     Ssh(Box<SshSessionConfig>),
     Telnet(TelnetSessionConfig),
@@ -156,82 +153,12 @@ pub(crate) struct FtpSessionConfig {
     pub(crate) login: riftterm_files::ftp::FtpLogin,
 }
 
-#[derive(Clone)]
-pub(crate) struct AndroidSessionConfig {
-    pub name: String,
-    pub temporary: bool,
-    pub device_key: String,
-    pub device: riftterm_core::models::android::AdbDeviceSelector,
-    pub directory: String,
-    pub screen: riftterm_core::models::android::AndroidScreenSettings,
-    pub access: AndroidSessionAccess,
-    pub cols: u16,
-    pub rows: u16,
-}
-
-#[derive(Clone)]
-pub(crate) struct AdbSessionAccess {
-    pub binding: riftterm_android::adb::client::DeviceBinding,
-    pub client: riftterm_android::adb::client::AdbClient,
-}
-#[derive(Clone)]
-pub(crate) enum AndroidSessionAccess {
-    UnboundAdb,
-    Adb(Box<AdbSessionAccess>),
-    Mtp(std::sync::Arc<riftterm_files::mtp::MtpFileService>),
-    DetachedMtp { generation: u64 },
-}
-impl AndroidSessionConfig {
-    pub fn source_connection_id(&self) -> Option<String> {
-        (!self.temporary).then(|| self.device_key.clone())
-    }
-
-    pub fn detach_mtp(&mut self) {
-        if self.is_mtp() {
-            self.access = AndroidSessionAccess::DetachedMtp {
-                generation: self.generation(),
-            };
-        }
-    }
-    pub fn adb(&self) -> Option<&AdbSessionAccess> {
-        if let AndroidSessionAccess::Adb(adb) = &self.access {
-            Some(adb.as_ref())
-        } else {
-            None
-        }
-    }
-    pub fn adb_mut(&mut self) -> Option<&mut AdbSessionAccess> {
-        if let AndroidSessionAccess::Adb(adb) = &mut self.access {
-            Some(adb.as_mut())
-        } else {
-            None
-        }
-    }
-    pub fn generation(&self) -> u64 {
-        match &self.access {
-            AndroidSessionAccess::UnboundAdb => 0,
-            AndroidSessionAccess::Adb(adb) => adb.binding.generation,
-            AndroidSessionAccess::Mtp(service) => service.client.generation(),
-            AndroidSessionAccess::DetachedMtp { generation } => *generation,
-        }
-    }
-    pub fn is_mtp(&self) -> bool {
-        matches!(
-            self.access,
-            AndroidSessionAccess::Mtp(_) | AndroidSessionAccess::DetachedMtp { .. }
-        )
-    }
-}
-
 impl SessionLaunchConfig {
     /// Session kind produced by this launch configuration.
     pub(crate) fn session_kind(&self) -> SessionKind {
         match self {
             Self::Mosh(_) => SessionKind::Mosh,
             Self::Et(_) => SessionKind::Et,
-            Self::AdbShell(_) => SessionKind::AdbShell,
-            Self::AdbFiles(_) => SessionKind::AdbFiles,
-            Self::AdbScreen(_) => SessionKind::AdbScreen,
             Self::Local(_) => SessionKind::LocalPty,
             Self::Ssh(_) => SessionKind::Ssh,
             Self::Telnet(config) if config.raw_tcp => SessionKind::RawTcp,
@@ -281,8 +208,7 @@ impl SessionLaunchConfig {
     pub(crate) fn encoding(&self) -> Option<&str> {
         match self {
             Self::Et(config) => Some(&config.ssh.encoding),
-            Self::Mosh(_) | Self::AdbShell(_) => Some("UTF-8"),
-            Self::AdbFiles(_) | Self::AdbScreen(_) => None,
+            Self::Mosh(_) => Some("UTF-8"),
             Self::Local(config) => Some(&config.encoding),
             Self::Ssh(config) => Some(&config.encoding),
             Self::Telnet(config) => Some(&config.encoding),
@@ -309,10 +235,6 @@ pub(crate) fn saved_protocol_matches_kind(config: &ConnectionType, kind: Session
             )
             | (ConnectionType::Serial { .. }, SessionKind::Serial)
             | (ConnectionType::Ftp { .. }, SessionKind::Ftp)
-            | (
-                ConnectionType::Adb { .. },
-                SessionKind::AdbShell | SessionKind::AdbFiles | SessionKind::AdbScreen
-            )
     )
 }
 
@@ -563,12 +485,6 @@ mod tests {
                 connection(serde_json::json!({"type":"ftp","host":"h"})),
                 SessionKind::Ftp,
             ),
-            (
-                connection(serde_json::json!({
-                    "type":"adb","device":{"kind":"usb","serial":"device"}
-                })),
-                SessionKind::AdbShell,
-            ),
         ];
         for (config, kind) in &cases {
             assert!(
@@ -585,16 +501,10 @@ mod tests {
                 "{config:?} must not produce {other:?}"
             );
         }
-        // Telnet mode changes and ADB views stay within the same saved protocol.
+        // Telnet mode changes stay within the same saved protocol.
         assert!(saved_protocol_matches_kind(
             &connection(serde_json::json!({"type":"telnet","host":"h"})),
             SessionKind::RawTcp
-        ));
-        assert!(saved_protocol_matches_kind(
-            &connection(serde_json::json!({
-                "type":"adb","device":{"kind":"usb","serial":"device"}
-            })),
-            SessionKind::AdbFiles
         ));
         // Browser links open outside the application and produce no session kind.
         assert!(!saved_protocol_matches_kind(

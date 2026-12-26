@@ -1,5 +1,6 @@
 mod browse_runtime;
 mod completion;
+pub(in crate::features) mod error_labels;
 mod inputs;
 mod layout;
 mod navigation_runtime;

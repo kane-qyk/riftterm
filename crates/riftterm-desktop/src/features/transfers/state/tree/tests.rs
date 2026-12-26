@@ -5,7 +5,6 @@ use std::sync::Arc;
 
 fn directory(name: &str, path: &str) -> SftpFileEntry {
     SftpFileEntry {
-        mtp_object: None,
         name: name.into(),
         path: path.into(),
         file_type: SftpFileType::Directory,
@@ -21,7 +20,6 @@ fn directory(name: &str, path: &str) -> SftpFileEntry {
 
 fn file(name: &str, path: &str) -> SftpFileEntry {
     SftpFileEntry {
-        mtp_object: None,
         name: name.into(),
         path: path.into(),
         file_type: SftpFileType::File,

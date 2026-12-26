@@ -4,7 +4,6 @@
 mod lifetime;
 mod snapshot;
 pub use snapshot::{SnapshotReadSource, SnapshotReadStream};
-pub use snapshot::{SnapshotReadSource as AdbReadSource, SnapshotReadStream as AdbReadStream};
 pub use snapshot::{SnapshotReadSource as FtpReadSource, SnapshotReadStream as FtpReadStream};
 pub mod tree;
 pub use lifetime::DragSourceLifetime;

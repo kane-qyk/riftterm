@@ -130,7 +130,6 @@ mod tests {
             Some("/a/b".into())
         );
         let source = RemoteFilePath {
-            mtp_object: None,
             display_path: "/a/b".into(),
             raw_path_token: Some("!invalid".into()),
         };
