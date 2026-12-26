@@ -171,18 +171,16 @@ impl RiftTermApp {
             .ensure_editor_forwarding_endpoint_fields(cx);
         self.connection_state
             .sync_editor_password_input_for_render(cx);
-        for (field, disabled) in [(
-            ConnectionEditorField::SftpShellDetectionTimeout,
-            editor.kind == ConnectionKindTab::Ssh && !editor.sftp_enabled,
-        )] {
-            if let Some(entity) = self
-                .connection_state
-                .editor_number_fields()
-                .get(&field)
-                .cloned()
-            {
-                entity.update(cx, |entity, cx| entity.set_disabled(disabled, cx));
-            }
+        let sftp_timeout_disabled = editor.kind == ConnectionKindTab::Ssh && !editor.sftp_enabled;
+        if let Some(entity) = self
+            .connection_state
+            .editor_number_fields()
+            .get(&ConnectionEditorField::SftpShellDetectionTimeout)
+            .cloned()
+        {
+            entity.update(cx, |entity, cx| {
+                entity.set_disabled(sftp_timeout_disabled, cx)
+            });
         }
         let palette = self.theme_palette();
         let title = if editor.defaults_mode {

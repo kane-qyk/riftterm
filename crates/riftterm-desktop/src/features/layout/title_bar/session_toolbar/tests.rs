@@ -23,7 +23,6 @@ fn temporary_host_loss_keeps_choices_but_falls_back_without_changing_preference(
                 host: true,
                 accelerators: true,
                 host_available: true,
-                ..Default::default()
             },
             mode,
         );

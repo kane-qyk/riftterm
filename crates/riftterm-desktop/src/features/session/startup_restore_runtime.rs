@@ -192,7 +192,7 @@ impl RiftTermApp {
         // One strip tab per tab-root; attach RestorablePaneNode when that tab is split.
         self.ordered_tab_sessions()
             .into_iter()
-            .filter_map(|session| {
+            .map(|session| {
                 let source = session.clone();
                 let mut tab = self.serialize_open_tab_for_session(&source);
                 if let Some(root) = self.shell.workspace_pane_root(&session.id)
@@ -213,7 +213,7 @@ impl RiftTermApp {
                     );
                     tab.root = Some(pane_root);
                 }
-                Some(tab)
+                tab
             })
             .chain(self.session.unsupported_restore_tabs.clone())
             .collect()
