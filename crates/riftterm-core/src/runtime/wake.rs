@@ -1,11 +1,10 @@
 //! Edge-triggered wake for a queue that coalesces.
 //!
 //! Several application queues merge or drop entries as they are pushed: the
-//! terminal frame queue compacts consecutive output, the RDP and VNC session
-//! queues keep only the newest frame, and the credential-autofill queue keeps
-//! only the latest match per prompt. None of them can be replaced by a channel
-//! without losing that behaviour, so the queue stays where it is and only the
-//! *signal* moves here.
+//! terminal frame queue compacts consecutive output, and the credential-
+//! autofill queue keeps only the latest match per prompt. None of them can be
+//! replaced by a channel without losing that behaviour, so the queue stays
+//! where it is and only the *signal* moves here.
 //!
 //! [`EventWake::arm`] declares interest; the first [`EventWake::signal`] after an
 //! arm sends exactly one wake and clears the interest again. A producer flooding

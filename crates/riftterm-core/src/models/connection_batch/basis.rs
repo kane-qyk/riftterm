@@ -1,8 +1,5 @@
 //! Selection summaries independent of field widgets and localized labels.
-use super::{
-    ConnectionBatchEdit, ConnectionBatchKind, ConnectionBatchSkipCounts, ConnectionBatchSkipReason,
-    RdpBatchFieldGroup, rdp_batch_field_skip_reason,
-};
+use super::ConnectionBatchKind;
 use crate::models::SavedConnection;
 use std::collections::HashMap;
 
@@ -61,69 +58,6 @@ pub fn connection_kind_counts(
     .into_iter()
     .filter_map(|kind| counts.get(&kind).map(|count| (kind, *count)))
     .collect()
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct BatchFieldApplicability {
-    pub total: usize,
-    pub applicable: usize,
-    pub skipped_reasons: ConnectionBatchSkipCounts,
-}
-
-pub fn rdp_field_basis<T: PartialEq>(
-    connections: &[SavedConnection],
-    targets: &[(String, ConnectionBatchKind)],
-    group: RdpBatchFieldGroup,
-    edit: &ConnectionBatchEdit,
-    project: impl FnMut(&SavedConnection) -> T,
-) -> (BatchValueBasis<T>, BatchFieldApplicability) {
-    let by_id: HashMap<_, _> = connections
-        .iter()
-        .map(|connection| (connection.id.as_str(), connection))
-        .collect();
-    rdp_field_basis_indexed(&by_id, targets, group, edit, project)
-}
-
-/// Reuse a selection index while projecting multiple RDP fields.
-pub fn rdp_field_basis_indexed<T: PartialEq>(
-    by_id: &HashMap<&str, &SavedConnection>,
-    targets: &[(String, ConnectionBatchKind)],
-    group: RdpBatchFieldGroup,
-    edit: &ConnectionBatchEdit,
-    mut project: impl FnMut(&SavedConnection) -> T,
-) -> (BatchValueBasis<T>, BatchFieldApplicability) {
-    let mut applicability = BatchFieldApplicability::default();
-    let mut first = None;
-    let mut mixed = false;
-    // Count every applicable/skipped member even after the first unequal pair.
-    for (id, kind) in targets {
-        if *kind != ConnectionBatchKind::Rdp {
-            continue;
-        }
-        applicability.total += 1;
-        let connection = by_id.get(id.as_str()).copied();
-        let reason = connection.map_or(
-            Some(ConnectionBatchSkipReason::UnsupportedProtocol),
-            |connection| rdp_batch_field_skip_reason(&connection.config, edit, group),
-        );
-        if let Some(reason) = reason {
-            applicability.skipped_reasons.add(reason, 1);
-            continue;
-        }
-        applicability.applicable += 1;
-        let value = project(connection.expect("applicable connection"));
-        match &first {
-            None => first = Some(value),
-            Some(existing) if *existing != value => mixed = true,
-            _ => {}
-        }
-    }
-    let basis = if mixed {
-        BatchValueBasis::Mixed
-    } else {
-        first.map_or(BatchValueBasis::Inapplicable, BatchValueBasis::Uniform)
-    };
-    (basis, applicability)
 }
 
 #[cfg(test)]

@@ -35,18 +35,6 @@ static HOST_SCAN_PORTS: LazyLock<Vec<HostScanPort>> = LazyLock::new(|| {
             ConnectionBatchKind::Telnet,
         ),
         (
-            ConnectionBatchKind::Rdp.default_port(),
-            ConnectionBatchKind::Rdp,
-        ),
-        (
-            ConnectionBatchKind::Vnc.default_port(),
-            ConnectionBatchKind::Vnc,
-        ),
-        (
-            ConnectionBatchKind::Spice.default_port(),
-            ConnectionBatchKind::Spice,
-        ),
-        (
             ConnectionBatchKind::Ftp.default_port(),
             ConnectionBatchKind::Ftp,
         ),
@@ -96,9 +84,6 @@ mod tests {
             [
                 (22, ConnectionBatchKind::Ssh),
                 (23, ConnectionBatchKind::Telnet),
-                (3389, ConnectionBatchKind::Rdp),
-                (5900, ConnectionBatchKind::Vnc),
-                (5901, ConnectionBatchKind::Spice),
                 (21, ConnectionBatchKind::Ftp),
                 (80, ConnectionBatchKind::Browser),
                 (443, ConnectionBatchKind::Browser),

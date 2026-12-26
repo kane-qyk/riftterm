@@ -203,6 +203,27 @@ fn saved_connection_recording_override_round_trips() {
 }
 
 #[test]
+fn removed_connection_types_report_unsupported_in_this_build() {
+    let removed = [
+        serde_json::json!({"type": "rdp", "host": "rdp.example.test"}),
+        serde_json::json!({"type": "vnc", "host": "vnc.example.test"}),
+        serde_json::json!({"type": "spice", "endpoint": {"host": "spice.example.test"}}),
+        serde_json::json!({"type": "browser", "url": "https://console.example.test"}),
+    ];
+    for input in removed {
+        let decoded: ConnectionType = serde_json::from_value(input).expect("valid connection");
+        assert!(
+            decoded.is_unsupported_in_this_build(),
+            "{decoded:?} must report unsupported in this build"
+        );
+    }
+    let ssh: ConnectionType =
+        serde_json::from_value(serde_json::json!({"type": "ssh", "host": "ssh.example.test"}))
+            .expect("valid connection");
+    assert!(!ssh.is_unsupported_in_this_build());
+}
+
+#[test]
 fn rdp_connection_defaults_and_endpoint_match_tauri_shape() {
     let json = r#"{
             "id":"rdp-1",

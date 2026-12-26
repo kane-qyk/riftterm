@@ -135,30 +135,6 @@ impl RiftTermApp {
             ConnectionEditorValidationError::BaudRateInvalid => {
                 t!("dialog.baudRateInvalid", min = "1", max = "4000000").into()
             }
-            ConnectionEditorValidationError::RdpWindowsAuthenticationRequired => {
-                t!("dialog.rdpWindowsAuthenticationRequired").into()
-            }
-            ConnectionEditorValidationError::RdpRelayUnsupported => {
-                t!("dialog.rdpActiveXRelayUnsupported").into()
-            }
-            ConnectionEditorValidationError::RdpDisplayWidthInvalid => {
-                t!("dialog.rdpDisplayWidthInvalid").into()
-            }
-            ConnectionEditorValidationError::RdpDisplayHeightInvalid => {
-                t!("dialog.rdpDisplayHeightInvalid").into()
-            }
-            ConnectionEditorValidationError::RdpReconnectAttemptsInvalid => {
-                t!("dialog.rdpReconnectAttemptsInvalid").into()
-            }
-            ConnectionEditorValidationError::VncReconnectAttemptsInvalid => {
-                "VNC reconnect attempts must be between 0 and 20".to_string()
-            }
-            ConnectionEditorValidationError::VncUsernameTooLong => {
-                t!("dialog.vncUsernameTooLong").into()
-            }
-            ConnectionEditorValidationError::VncPasswordTooLong => {
-                t!("dialog.vncPasswordTooLong").into()
-            }
             ConnectionEditorValidationError::PostLoginCommandRequired => {
                 t!("dialog.postLoginCommandRequired").into()
             }

@@ -24,14 +24,6 @@ pub(in crate::features::connections::connection_runtime) enum ConnectionEditorVa
     ShellPathRequired,
     SerialPortRequired,
     BaudRateInvalid,
-    RdpDisplayWidthInvalid,
-    RdpDisplayHeightInvalid,
-    RdpReconnectAttemptsInvalid,
-    RdpWindowsAuthenticationRequired,
-    RdpRelayUnsupported,
-    VncReconnectAttemptsInvalid,
-    VncPasswordTooLong,
-    VncUsernameTooLong,
     PostLoginCommandRequired,
     PostLoginDelayInvalid,
     SftpShellDetectionTimeoutInvalid,
@@ -57,20 +49,6 @@ impl From<ConnectionValidationError> for ConnectionEditorValidationError {
             ConnectionValidationError::MissingAccount => Self::MissingAccount,
             ConnectionValidationError::UsernameRequired => Self::UsernameRequired,
             ConnectionValidationError::BaudRateInvalid => Self::BaudRateInvalid,
-            ConnectionValidationError::RdpDisplayWidthInvalid => Self::RdpDisplayWidthInvalid,
-            ConnectionValidationError::RdpDisplayHeightInvalid => Self::RdpDisplayHeightInvalid,
-            ConnectionValidationError::RdpReconnectAttemptsInvalid => {
-                Self::RdpReconnectAttemptsInvalid
-            }
-            ConnectionValidationError::RdpRelayUnsupported => Self::RdpRelayUnsupported,
-            ConnectionValidationError::RdpWindowsAuthenticationRequired => {
-                Self::RdpWindowsAuthenticationRequired
-            }
-            ConnectionValidationError::VncUsernameTooLong => Self::VncUsernameTooLong,
-            ConnectionValidationError::VncReconnectAttemptsInvalid => {
-                Self::VncReconnectAttemptsInvalid
-            }
-            ConnectionValidationError::VncPasswordTooLong => Self::VncPasswordTooLong,
             ConnectionValidationError::PostLoginCommandRequired => Self::PostLoginCommandRequired,
             ConnectionValidationError::PostLoginDelayInvalid => Self::PostLoginDelayInvalid,
             ConnectionValidationError::SftpShellDetectionTimeoutInvalid => {

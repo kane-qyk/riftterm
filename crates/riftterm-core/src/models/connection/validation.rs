@@ -1,5 +1,5 @@
 //! Edit-time domain validation. Loading old configurations does not invoke it.
-use crate::models::{ConnectionUsernameSource, RdpDisplaySettings, SavedPassword};
+use crate::models::{ConnectionUsernameSource, SavedPassword};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConnectionValidationError {
@@ -7,14 +7,6 @@ pub enum ConnectionValidationError {
     MissingAccount,
     UsernameRequired,
     BaudRateInvalid,
-    RdpDisplayWidthInvalid,
-    RdpDisplayHeightInvalid,
-    RdpReconnectAttemptsInvalid,
-    RdpRelayUnsupported,
-    RdpWindowsAuthenticationRequired,
-    VncUsernameTooLong,
-    VncReconnectAttemptsInvalid,
-    VncPasswordTooLong,
     PostLoginCommandRequired,
     PostLoginDelayInvalid,
     SftpShellDetectionTimeoutInvalid,
@@ -68,59 +60,6 @@ pub fn validate_baud_rate(value: u32) -> Result<(), ConnectionValidationError> {
         Err(ConnectionValidationError::BaudRateInvalid)
     }
 }
-pub fn validate_rdp_display(display: &RdpDisplaySettings) -> Result<(), ConnectionValidationError> {
-    if !(640..=7680).contains(&display.width) {
-        return Err(ConnectionValidationError::RdpDisplayWidthInvalid);
-    }
-    if !(480..=4320).contains(&display.height) {
-        return Err(ConnectionValidationError::RdpDisplayHeightInvalid);
-    }
-    Ok(())
-}
-pub fn validate_rdp_reconnect(attempts: u32) -> Result<(), ConnectionValidationError> {
-    if attempts > 20 {
-        Err(ConnectionValidationError::RdpReconnectAttemptsInvalid)
-    } else {
-        Ok(())
-    }
-}
-pub fn validate_native_rdp(
-    relayed: bool,
-    authentication: Option<&str>,
-) -> Result<(), ConnectionValidationError> {
-    if relayed {
-        return Err(ConnectionValidationError::RdpRelayUnsupported);
-    }
-    if authentication != Some("system") {
-        return Err(ConnectionValidationError::RdpWindowsAuthenticationRequired);
-    }
-    Ok(())
-}
-pub fn validate_vnc_username(username: &str) -> Result<(), ConnectionValidationError> {
-    if username.trim().len() > 255 {
-        Err(ConnectionValidationError::VncUsernameTooLong)
-    } else {
-        Ok(())
-    }
-}
-pub fn validate_vnc_reconnect(attempts: u32) -> Result<(), ConnectionValidationError> {
-    if attempts > 20 {
-        Err(ConnectionValidationError::VncReconnectAttemptsInvalid)
-    } else {
-        Ok(())
-    }
-}
-/// Only called for an active, explicitly replaced password; length is in bytes.
-pub fn validate_vnc_password_length(
-    mode: &str,
-    bytes: usize,
-) -> Result<(), ConnectionValidationError> {
-    if bytes > if mode == "vnc_auth" { 8 } else { 255 } {
-        Err(ConnectionValidationError::VncPasswordTooLong)
-    } else {
-        Ok(())
-    }
-}
 pub fn validate_post_login_command(
     enabled: bool,
     command: &str,
@@ -150,12 +89,10 @@ pub fn validate_sftp_detection_timeout(timeout: u64) -> Result<(), ConnectionVal
 mod tests {
     use super::{
         AccountSelection, ConnectionValidationError, parse_port, validate_account_selection,
-        validate_baud_rate, validate_native_rdp, validate_post_login_command,
-        validate_post_login_delay, validate_rdp_display, validate_rdp_reconnect,
-        validate_sftp_detection_timeout, validate_vnc_password_length, validate_vnc_reconnect,
-        validate_vnc_username,
+        validate_baud_rate, validate_post_login_command, validate_post_login_delay,
+        validate_sftp_detection_timeout,
     };
-    use crate::models::{ConnectionUsernameSource, RdpDisplaySettings, SavedPassword};
+    use crate::models::{ConnectionUsernameSource, SavedPassword};
 
     #[test]
     fn account_identity_falls_back_without_requiring_a_secret_to_be_loaded() {
@@ -210,37 +147,6 @@ mod tests {
         for value in [0, 4_000_001] {
             assert!(validate_baud_rate(value).is_err());
         }
-        for (width, height) in [(640, 480), (7680, 4320)] {
-            assert!(
-                validate_rdp_display(&RdpDisplaySettings {
-                    width,
-                    height,
-                    ..Default::default()
-                })
-                .is_ok()
-            );
-        }
-        assert_eq!(
-            validate_rdp_display(&RdpDisplaySettings {
-                width: 639,
-                height: 479,
-                ..Default::default()
-            }),
-            Err(ConnectionValidationError::RdpDisplayWidthInvalid)
-        );
-        assert_eq!(
-            validate_rdp_display(&RdpDisplaySettings {
-                height: 4321,
-                ..Default::default()
-            }),
-            Err(ConnectionValidationError::RdpDisplayHeightInvalid)
-        );
-        for attempts in [0, 20] {
-            assert!(validate_rdp_reconnect(attempts).is_ok());
-            assert!(validate_vnc_reconnect(attempts).is_ok());
-        }
-        assert!(validate_rdp_reconnect(21).is_err());
-        assert!(validate_vnc_reconnect(21).is_err());
         for delay in [0, 60_000] {
             assert!(validate_post_login_delay(delay).is_ok());
         }
@@ -254,22 +160,7 @@ mod tests {
     }
 
     #[test]
-    fn conditional_rules_keep_native_rdp_error_order_and_vnc_byte_limits() {
-        assert_eq!(
-            validate_native_rdp(true, None),
-            Err(ConnectionValidationError::RdpRelayUnsupported)
-        );
-        assert_eq!(
-            validate_native_rdp(false, None),
-            Err(ConnectionValidationError::RdpWindowsAuthenticationRequired)
-        );
-        assert_eq!(validate_native_rdp(false, Some("system")), Ok(()));
-        assert!(validate_vnc_username(&"界".repeat(85)).is_ok());
-        assert!(validate_vnc_username(&"界".repeat(86)).is_err());
-        assert!(validate_vnc_password_length("vnc_auth", 8).is_ok());
-        assert!(validate_vnc_password_length("vnc_auth", 9).is_err());
-        assert!(validate_vnc_password_length("auto", 255).is_ok());
-        assert!(validate_vnc_password_length("auto", 256).is_err());
+    fn post_login_command_stays_required_when_enabled() {
         assert!(validate_post_login_command(false, " ").is_ok());
         assert!(validate_post_login_command(true, " ").is_err());
     }
