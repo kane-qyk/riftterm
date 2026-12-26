@@ -494,9 +494,6 @@ impl RiftTermApp {
                     riftterm_transport::SessionKind::Telnet => "Telnet",
                     riftterm_transport::SessionKind::Serial => "Serial",
                     riftterm_transport::SessionKind::RawTcp => "SSH",
-                    riftterm_transport::SessionKind::Rdp => "RDP",
-                    riftterm_transport::SessionKind::Vnc => "VNC",
-                    riftterm_transport::SessionKind::Spice => "SPICE",
                     riftterm_transport::SessionKind::AdbShell
                     | riftterm_transport::SessionKind::AdbFiles
                     | riftterm_transport::SessionKind::AdbScreen => "ADB",

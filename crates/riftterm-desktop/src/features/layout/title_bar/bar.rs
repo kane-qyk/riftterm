@@ -397,7 +397,6 @@ impl RiftTermApp {
                     )
                     .items_center()
                     .flex()
-                    .child(self.session_toolbar_shortcuts(cx))
                     .child(
                         RiftDropdownMenu::new("header-status-menu-trigger")
                             .icon("icons/chevron-down.svg")
@@ -1210,9 +1209,6 @@ fn session_kind_label(kind: SessionKind) -> &'static str {
         SessionKind::Mosh => "Mosh",
         SessionKind::Telnet => "Telnet",
         SessionKind::Serial => "Serial",
-        SessionKind::Rdp => "RDP",
-        SessionKind::Vnc => "VNC",
-        SessionKind::Spice => "SPICE",
         SessionKind::AdbShell | SessionKind::AdbFiles | SessionKind::AdbScreen => "Android",
         SessionKind::Ftp => "FTP",
     }

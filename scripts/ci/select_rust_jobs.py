@@ -29,8 +29,7 @@ KNOWN_CRATES = frozenset({
     "riftterm-mosh", "riftterm-et",
     "riftterm-files", "riftterm-recording", "riftterm-remote-ops",
     "riftterm-mcp-host", "riftterm-mcp-protocol", "riftterm-otp",
-    "riftterm-windows-rdp",
-    "riftterm-remote-desktop", "riftterm-store", "riftterm-sync", "riftterm-terminal",
+    "riftterm-store", "riftterm-sync", "riftterm-terminal",
     "riftterm-terminal-gpui", "riftterm-terminal-runtime", "riftterm-transport", "riftterm-ui",
 })
 

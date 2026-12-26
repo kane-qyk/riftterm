@@ -10,7 +10,12 @@ use crate::models::connection::ConnectionType;
 
 pub fn supports_automatic_start(config: &ConnectionType) -> bool {
     match config {
-        ConnectionType::Rdp { backend, .. } => backend != "mstsc",
+        // RDP, VNC and SPICE records stay in the serde contract, but this build
+        // can no longer open them, so there is no session to put back on the
+        // next launch.
+        ConnectionType::Rdp { .. } | ConnectionType::Vnc { .. } | ConnectionType::Spice { .. } => {
+            false
+        }
         ConnectionType::Serial { connect_prompt, .. } => !connect_prompt.asks_anything(),
         // A browser connection leaves the application entirely, so there is no
         // session to restore and nothing to put back on the next launch.

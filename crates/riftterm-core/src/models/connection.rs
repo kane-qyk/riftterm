@@ -1109,7 +1109,10 @@ impl ConnectionType {
     /// surface an unsupported notice instead of starting or editing them.
     /// Later removal phases extend the match as more types are retired.
     pub fn is_unsupported_in_this_build(&self) -> bool {
-        matches!(self, Self::Browser { .. })
+        matches!(
+            self,
+            Self::Browser { .. } | Self::Rdp { .. } | Self::Vnc { .. } | Self::Spice { .. }
+        )
     }
 
     /// Authentication view only; never serialize this in place of the saved protocol.

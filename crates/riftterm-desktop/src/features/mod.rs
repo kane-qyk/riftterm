@@ -14,7 +14,6 @@ mod inspector;
 pub(crate) mod layout;
 mod mcp;
 mod native_launch;
-mod native_surface;
 mod networktools;
 mod notes;
 mod pages;
@@ -23,7 +22,6 @@ mod path_completion;
 mod perf;
 mod recording;
 mod remote;
-mod remote_desktop;
 mod root;
 mod runtime_jobs;
 mod selects;
@@ -64,7 +62,6 @@ pub(crate) fn init(cx: &mut gpui::App) {
 
 pub(crate) fn init_protection_key_bindings(cx: &mut gpui::App) {
     terminal::init_key_bindings(cx);
-    remote_desktop::init_key_bindings(cx);
     view_widgets::init_child_window_key_bindings(cx);
     settings::init_key_bindings(cx);
 }

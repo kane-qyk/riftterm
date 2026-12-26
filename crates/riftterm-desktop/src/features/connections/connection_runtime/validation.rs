@@ -36,20 +36,6 @@ impl ConnectionEditorValidationError {
                     ConnectionEditorFocusTarget::Field(field),
                 );
             }
-            Self::RdpRelayUnsupported | Self::RdpMstscRelayUnsupported => {
-                return location(
-                    ConnectionEditorSection::Network,
-                    ConnectionEditorFocusTarget::Heading,
-                );
-            }
-            Self::RdpWindowsAuthenticationRequired => {
-                return location(
-                    ConnectionEditorSection::Security,
-                    ConnectionEditorFocusTarget::Select(
-                        ConnectionEditorSelect::RdpCertificatePolicy,
-                    ),
-                );
-            }
             Self::SshAgentAuthPolicy => {
                 return location(
                     ConnectionEditorSection::Basic,
@@ -173,18 +159,10 @@ impl ConnectionEditorValidationError {
             ConnectionEditorValidationError::AndroidUnsupported
             | ConnectionEditorValidationError::AndroidDeviceRequired
             | ConnectionEditorValidationError::AndroidHostInvalid
-            | ConnectionEditorValidationError::HostRequired
-            | ConnectionEditorValidationError::RdpMstscHostInvalid => ConnectionEditorField::Host,
-            ConnectionEditorValidationError::SpiceInvalid(reason) => match *reason {
-                "ports" => ConnectionEditorField::SpiceTcpPort,
-                "reconnect" => ConnectionEditorField::SpiceReconnectAttempts,
-                "identity" => ConnectionEditorField::Host,
-                _ => ConnectionEditorField::SpiceCaPem,
-            },
+            | ConnectionEditorValidationError::HostRequired => ConnectionEditorField::Host,
             ConnectionEditorValidationError::PortInvalid => ConnectionEditorField::Port,
             ConnectionEditorValidationError::UsernameRequired
             | ConnectionEditorValidationError::MissingAccount => ConnectionEditorField::Username,
-            ConnectionEditorValidationError::VncPasswordTooLong => ConnectionEditorField::Password,
             ConnectionEditorValidationError::AndroidDirectoryInvalid
             | ConnectionEditorValidationError::AndroidDirectoryNul => {
                 ConnectionEditorField::WorkingDir
@@ -194,21 +172,8 @@ impl ConnectionEditorValidationError {
                 ConnectionEditorField::SerialPort
             }
             ConnectionEditorValidationError::BaudRateInvalid => ConnectionEditorField::BaudRate,
-            ConnectionEditorValidationError::VncUsernameTooLong => ConnectionEditorField::Username,
             ConnectionEditorValidationError::TelnetKeepAliveIntervalInvalid => {
                 ConnectionEditorField::TelnetKeepAliveInterval
-            }
-            ConnectionEditorValidationError::RdpDisplayWidthInvalid => {
-                ConnectionEditorField::RdpDisplayWidth
-            }
-            ConnectionEditorValidationError::RdpDisplayHeightInvalid => {
-                ConnectionEditorField::RdpDisplayHeight
-            }
-            ConnectionEditorValidationError::RdpReconnectAttemptsInvalid => {
-                ConnectionEditorField::RdpReconnectAttempts
-            }
-            ConnectionEditorValidationError::VncReconnectAttemptsInvalid => {
-                ConnectionEditorField::VncReconnectAttempts
             }
             ConnectionEditorValidationError::PostLoginCommandRequired => {
                 ConnectionEditorField::PostLoginCommand
@@ -219,10 +184,7 @@ impl ConnectionEditorValidationError {
             ConnectionEditorValidationError::SftpShellDetectionTimeoutInvalid => {
                 ConnectionEditorField::SftpShellDetectionTimeout
             }
-            ConnectionEditorValidationError::RdpWindowsAuthenticationRequired
-            | ConnectionEditorValidationError::RdpRelayUnsupported
-            | ConnectionEditorValidationError::AndroidSettings(_)
-            | ConnectionEditorValidationError::RdpMstscRelayUnsupported
+            ConnectionEditorValidationError::AndroidSettings(_)
             | ConnectionEditorValidationError::SshAgentAuthPolicy
             | ConnectionEditorValidationError::SshAgentEndpoint(_)
             | ConnectionEditorValidationError::SshAgentForwarding { .. }
@@ -339,16 +301,6 @@ mod tests {
                 ConnectionEditorField::Username,
             ),
             (
-                ConnectionEditorValidationError::VncUsernameTooLong,
-                ConnectionEditorSection::Basic,
-                ConnectionEditorField::Username,
-            ),
-            (
-                ConnectionEditorValidationError::VncPasswordTooLong,
-                ConnectionEditorSection::Basic,
-                ConnectionEditorField::Password,
-            ),
-            (
                 ConnectionEditorValidationError::PostLoginDelayInvalid,
                 ConnectionEditorSection::PostLogin,
                 ConnectionEditorField::PostLoginDelay,
@@ -357,16 +309,6 @@ mod tests {
                 ConnectionEditorValidationError::SftpShellDetectionTimeoutInvalid,
                 ConnectionEditorSection::Sftp,
                 ConnectionEditorField::SftpShellDetectionTimeout,
-            ),
-            (
-                ConnectionEditorValidationError::RdpDisplayWidthInvalid,
-                ConnectionEditorSection::Display,
-                ConnectionEditorField::RdpDisplayWidth,
-            ),
-            (
-                ConnectionEditorValidationError::VncReconnectAttemptsInvalid,
-                ConnectionEditorSection::Session,
-                ConnectionEditorField::VncReconnectAttempts,
             ),
             (
                 ConnectionEditorValidationError::TelnetKeepAliveIntervalInvalid,
@@ -492,7 +434,7 @@ mod tests {
 
     #[test]
     fn navigating_every_protocol_category_preserves_the_saved_configuration() {
-        for kind in ["ssh", "telnet", "rdp", "vnc", "serial", "local_terminal"] {
+        for kind in ["ssh", "telnet", "serial", "local_terminal"] {
             let saved: SavedConnection = serde_json::from_value(serde_json::json!({
                 "id": "navigation", "name": "Navigation", "type": kind, "host": "example.test",
                 "username": "root", "shell_path": "bash", "port_name": "COM1"

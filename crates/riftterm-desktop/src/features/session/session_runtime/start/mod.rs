@@ -5,8 +5,6 @@ mod ssh_start;
 pub(in crate::features) use config::SshSessionConfigBuildContext;
 
 #[cfg(test)]
-mod mstsc_tests;
-#[cfg(test)]
 mod request_tests;
 
 #[cfg(test)]

@@ -7,7 +7,7 @@ use super::options;
 use super::{ASSET_BATCH_SELECT_PREFIX, ASSET_BATCH_TEXT_PREFIX};
 use crate::features::RiftTermApp;
 use crate::features::text_inputs::TextInputSetup;
-use gpui::{Context, PathPromptOptions, SharedString, Window};
+use gpui::{Context, Window};
 use riftterm_core::models::SshProfile;
 use riftterm_core::models::connection_batch::{
     ConnectionBatchKind, ConnectionBatchSkipCounts, apply_connection_batch_edit,
@@ -213,15 +213,6 @@ impl RiftTermApp {
     ) {
         self.start_workspace.asset_batch_mut().undo_field(field);
         self.refresh_asset_batch_field_input(field, cx);
-        if matches!(
-            field,
-            BatchFieldKey::RdpBackend | BatchFieldKey::RdpDisplayMode
-        ) {
-            self.start_workspace
-                .asset_batch_mut()
-                .refresh_rdp_basis(self.connection_state.connections());
-            self.reseed_asset_batch_inputs(cx);
-        }
         cx.notify();
     }
     /// Restore default: write the row's documented default as `Clear`.
@@ -232,15 +223,6 @@ impl RiftTermApp {
     ) {
         self.start_workspace.asset_batch_mut().reset_field(field);
         self.refresh_asset_batch_field_input(field, cx);
-        if matches!(
-            field,
-            BatchFieldKey::RdpBackend | BatchFieldKey::RdpDisplayMode
-        ) {
-            self.start_workspace
-                .asset_batch_mut()
-                .refresh_rdp_basis(self.connection_state.connections());
-            self.reseed_asset_batch_inputs(cx);
-        }
         cx.notify();
     }
     pub(in crate::features) fn clear_asset_batch_password(&mut self, cx: &mut Context<Self>) {
@@ -272,18 +254,6 @@ impl RiftTermApp {
 
     fn seed_asset_batch_inputs(&mut self, groups: &[riftterm_core::Group], cx: &mut Context<Self>) {
         for (field, hint) in [
-            (BatchFieldKey::SpiceTcpPort, t!("spice.tcpPort")),
-            (BatchFieldKey::SpiceTlsPort, t!("spice.tlsPort")),
-            (BatchFieldKey::SpiceHttpProxy, t!("spice.httpProxy")),
-            (BatchFieldKey::SpiceCaPem, t!("spice.caPem")),
-            (
-                BatchFieldKey::SpiceCertificateSubject,
-                t!("spice.certificateSubject"),
-            ),
-            (
-                BatchFieldKey::SpiceReconnectAttempts,
-                t!("spice.reconnectAttempts"),
-            ),
             (
                 BatchFieldKey::Description,
                 t!("assets.batch.placeholderDescription"),
@@ -365,31 +335,6 @@ impl RiftTermApp {
             ),
             (
                 BatchFieldKey::TelnetAutoLoginFailurePrompt,
-                t!("assets.batch.placeholderValue"),
-            ),
-            (
-                BatchFieldKey::RdpDomain,
-                t!("assets.batch.placeholderValue"),
-            ),
-            (
-                BatchFieldKey::RdpDriveLetters,
-                t!("assets.batch.placeholderValue"),
-            ),
-            (
-                BatchFieldKey::RdpCustomDrivePath,
-                t!("assets.batch.placeholderValue"),
-            ),
-            (BatchFieldKey::RdpWidth, t!("assets.batch.placeholderValue")),
-            (
-                BatchFieldKey::RdpHeight,
-                t!("assets.batch.placeholderValue"),
-            ),
-            (
-                BatchFieldKey::RdpReconnectAttempts,
-                t!("assets.batch.placeholderValue"),
-            ),
-            (
-                BatchFieldKey::VncReconnectAttempts,
                 t!("assets.batch.placeholderValue"),
             ),
             (
@@ -595,14 +540,6 @@ impl RiftTermApp {
                 options::ssh_algorithm_mode_select_options(),
             ),
             (
-                BatchFieldKey::RdpCertificatePolicy,
-                options::rdp_certificate_policy_select_options(),
-            ),
-            (
-                BatchFieldKey::VncSecurityMode,
-                options::vnc_security_select_options(),
-            ),
-            (
                 BatchFieldKey::Account,
                 options::account_select_options(
                     self.security.passwords(),
@@ -651,24 +588,6 @@ impl RiftTermApp {
                 options::ssh_agent_policy_select_options(&selected_value(
                     BatchFieldKey::AgentPolicy,
                 )),
-            ),
-            (
-                BatchFieldKey::RdpBackend,
-                options::rdp_backend_select_options(&selected_value(BatchFieldKey::RdpBackend)),
-            ),
-            (
-                BatchFieldKey::RdpDisplayMode,
-                options::rdp_display_mode_select_options(&selected_value(
-                    BatchFieldKey::RdpDisplayMode,
-                )),
-            ),
-            (
-                BatchFieldKey::RdpAudio,
-                options::rdp_audio_select_options(&selected_value(BatchFieldKey::RdpAudio)),
-            ),
-            (
-                BatchFieldKey::VncScaleMode,
-                options::vnc_scale_select_options(&selected_value(BatchFieldKey::VncScaleMode)),
             ),
             (
                 BatchFieldKey::RecordingMode,
@@ -824,50 +743,6 @@ impl RiftTermApp {
         cx.notify();
     }
 
-    pub(in crate::features) fn prompt_asset_batch_custom_drive_path(
-        &mut self,
-        cx: &mut Context<Self>,
-    ) {
-        let field = BatchFieldKey::RdpCustomDrivePath;
-        let options = PathPromptOptions {
-            files: false,
-            directories: true,
-            multiple: false,
-            prompt: Some(SharedString::from(
-                t!("dialog.rdpCustomDrivePickPrompt").to_string(),
-            )),
-        };
-        let cancelled_status = t!("dialog.rdpCustomDriveSelectionCancelled").to_string();
-        let input = self.existing_text_input(
-            crate::features::assets::batch_edit::field_policy::batch_field_text_input_id(field),
-        );
-        let receiver = cx.prompt_for_paths(options);
-        self.shell
-            .set_status(t!("dialog.rdpCustomDriveSelecting").to_string());
-        cx.spawn(async move |this, cx| {
-            let selected = match receiver.await {
-                Ok(Ok(Some(paths))) => paths.into_iter().next(),
-                _ => None,
-            };
-            let _ = this.update(cx, |this, cx| {
-                if let Some(path) = selected {
-                    let path = path.display().to_string();
-                    this.start_workspace.set_asset_batch_value(field, &path);
-                    if let Some(input) = input {
-                        input.update(cx, |state, cx| state.set_content(&path, cx));
-                    }
-                    this.shell
-                        .set_status(t!("dialog.rdpCustomDriveSelected", path = path).to_string());
-                } else {
-                    this.shell.set_status(cancelled_status);
-                }
-                cx.notify();
-            });
-        })
-        .detach();
-        cx.notify();
-    }
-
     pub(in crate::features) fn apply_asset_batch_select(
         &mut self,
         id: &str,
@@ -888,17 +763,7 @@ impl RiftTermApp {
             } else {
                 self.start_workspace.set_asset_batch_value(field, value);
             }
-            if matches!(
-                field,
-                BatchFieldKey::RdpBackend | BatchFieldKey::RdpDisplayMode
-            ) {
-                self.start_workspace
-                    .asset_batch_mut()
-                    .refresh_rdp_basis(self.connection_state.connections());
-                self.reseed_asset_batch_inputs(cx);
-            } else {
-                cx.notify();
-            }
+            cx.notify();
         }
     }
 
@@ -1104,62 +969,6 @@ mod tests {
     use riftterm_core::test_support::TestTempDir;
     use riftterm_store::ConnectionStore;
     use std::collections::HashMap;
-
-    #[test]
-    fn spice_batch_open_seeds_editable_connection_fields_and_reseeds_after_undo() {
-        use crate::features::assets::batch_edit::basis::{compute_batch_basis, parse_batch_kind};
-        use crate::features::assets::batch_edit::fields::BatchFieldKey;
-        use crate::features::test_support::app_with_visible_local_session;
-        use crate::test_support::{TestAppCleanup, TestConfigDir};
-        use gpui::TestAppContext;
-
-        let dir = TestConfigDir::new("riftterm-spice-batch-inputs");
-        let mut cx = TestAppContext::single();
-        let _cleanup = TestAppCleanup::new(&cx);
-        let app = app_with_visible_local_session(&mut cx, dir.path(), "local");
-        let connections: Vec<SavedConnection> = vec![serde_json::from_value(serde_json::json!({
-            "id":"spice", "name":"SPICE", "type":"spice",
-            "endpoint":{"host":"guest","port":5900,"tls_port":5901},
-            "settings":{"security":{"ca_pem":"certificate\nsecond line","certificate_subject":"CN=guest"}}
-        })).unwrap()];
-        app.update(&mut cx, |app, cx| {
-            let ids = vec!["spice".into()];
-            let (basis, values, bools) = compute_batch_basis(&connections, &ids, None);
-            app.start_workspace
-                .start_asset_batch_edit(ids, basis, values, bools, None);
-            app.start_workspace
-                .asset_batch_mut()
-                .initialize_scopes(&connections);
-            app.seed_asset_batch_inputs(&[], cx);
-            for field in [
-                BatchFieldKey::SpiceTcpPort,
-                BatchFieldKey::SpiceTlsPort,
-                BatchFieldKey::SpiceHttpProxy,
-                BatchFieldKey::SpiceCaPem,
-                BatchFieldKey::SpiceCertificateSubject,
-                BatchFieldKey::SpiceReconnectAttempts,
-            ] {
-                assert!(
-                    app.existing_text_input(crate::features::assets::batch_edit::field_policy::batch_field_text_input_id(field)).is_some(),
-                    "{field:?}"
-                );
-            }
-            let field = BatchFieldKey::SpiceTlsPort;
-            let input = app.existing_text_input(crate::features::assets::batch_edit::field_policy::batch_field_text_input_id(field)).unwrap();
-            assert_eq!(input.read(cx).value(cx), "5901");
-            input.update(cx, |state, cx| state.set_content_silent("5999", cx));
-            app.start_workspace
-                .asset_batch_mut()
-                .set_value(field, "5999".into());
-            app.undo_asset_batch_field(field, cx);
-            assert_eq!(input.read(cx).value(cx), "5901");
-            let ca = app
-                .existing_text_input(crate::features::assets::batch_edit::field_policy::batch_field_text_input_id(BatchFieldKey::SpiceCaPem))
-                .unwrap();
-            assert_eq!(ca.read(cx).value(cx), "certificate\nsecond line");
-        });
-        assert_eq!(parse_batch_kind("spice"), Some(ConnectionBatchKind::Spice));
-    }
 
     fn rdp(id: &str, backend: &str) -> SavedConnection {
         serde_json::from_value(serde_json::json!({

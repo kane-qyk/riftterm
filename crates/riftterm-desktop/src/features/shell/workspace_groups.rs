@@ -121,8 +121,6 @@ impl RiftTermApp {
             if let Some(view) = self.file_manager.workspace(&format!("sftp-{session}")) {
                 window.focus(&view.read(cx).focus_handle(cx), cx);
             }
-        } else if self.remote_desktop.is_session(session) {
-            window.focus(self.remote_desktop.focus(), cx);
         } else {
             window.focus(self.terminal.input_focus(), cx);
         }

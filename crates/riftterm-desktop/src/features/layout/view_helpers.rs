@@ -166,9 +166,6 @@ pub(super) fn session_kind_icon_path(kind: SessionKind) -> &'static str {
         SessionKind::Telnet | SessionKind::RawTcp => "icons/conn/telnet.svg",
         SessionKind::Serial => "icons/conn/serial.svg",
         SessionKind::LocalPty => "icons/conn/terminal.svg",
-        SessionKind::Rdp => "icons/conn/rdp.svg",
-        SessionKind::Vnc => "icons/conn/vnc.svg",
-        SessionKind::Spice => "icons/conn/spice.svg",
         SessionKind::Ftp => "icons/conn/ftp.svg",
         SessionKind::AdbShell | SessionKind::AdbFiles | SessionKind::AdbScreen => {
             "icons/conn/terminal.svg"

@@ -9,7 +9,7 @@ use gpui::{
 use riftterm_ui::RiftScrollable;
 
 use crate::features::RiftTermApp;
-use crate::models::{TransferJobKind, TransferJobMenuState, TransferJobStatus};
+use crate::models::{TransferJobMenuState, TransferJobStatus};
 use crate::theme::ThemePalette;
 
 use super::{transfer_job_can_retry, transfer_job_has_local_target, transfer_menu_position};
@@ -49,7 +49,7 @@ impl RiftTermApp {
             matches!(
                 job.status,
                 TransferJobStatus::Queued | TransferJobStatus::Running | TransferJobStatus::Paused
-            ) && (job.control.is_some() || matches!(job.kind, TransferJobKind::RdpClipboard { .. }))
+            ) && job.control.is_some()
         });
         let can_retry = job.as_ref().is_some_and(|job| {
             transfer_job_can_retry(job)

@@ -20,39 +20,6 @@ import time
 from focal_arch import architecture
 
 
-def spice_probe(application):
-    root = application.parent
-    scripts = Path(__file__).resolve().parents[2]
-    environment = dict(os.environ)
-    for name in ("LD_LIBRARY_PATH", "RIFTTERM_SPICE_RUNTIME", "RIFTTERM_TEST_SPICE_RUNTIME"):
-        environment.pop(name, None)
-    subprocess.run([sys.executable, str(scripts / "ci/probe_spice_runtime.py"), str(root / "spice")],
-                   check=True, timeout=60, env=environment)
-    protocol_source = scripts.parent / "crates/riftterm-remote-desktop/src/spice/protocol.rs"
-    protocol = int(re.search(r"pub const SPICE_PROTOCOL_VERSION: u16 = (\d+);",
-                            protocol_source.read_text(encoding="utf-8"))[1])
-    def packet(value):
-        data = json.dumps(value).encode()
-        return b"\x01" + struct.pack("<I", len(data)) + data
-    result = subprocess.run([str(root / "nyaterm-spice-helper")],
-                            input=packet({"kind": "hello", "version": protocol})
-                            + packet({"kind": "ping", "sequence": 42})
-                            + packet({"kind": "disconnect"}), stdout=subprocess.PIPE,
-                            stderr=subprocess.PIPE, check=True, timeout=15, env=environment)
-    data, packets = result.stdout, []
-    while data:
-        if len(data) < 5 or data[0] != 1:
-            raise RuntimeError("invalid SPICE helper packet")
-        length = struct.unpack("<I", data[1:5])[0]
-        if length > 128 * 1024 or len(data) < length + 5:
-            raise RuntimeError("invalid SPICE helper packet length")
-        packets.append(json.loads(data[5:5 + length]))
-        data = data[5 + length:]
-    if packets != [{"kind": "hello_ack", "version": protocol}, {"kind": "pong", "sequence": 42},
-                   {"kind": "state", "state": "Disconnected"}]:
-        raise RuntimeError("SPICE helper handshake/disconnect failed")
-
-
 def android_probe(application):
     root = application.parent
     manifest = json.loads((root / "android-resources.json").read_text())

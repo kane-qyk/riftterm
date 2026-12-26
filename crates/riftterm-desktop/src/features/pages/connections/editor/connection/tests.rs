@@ -217,63 +217,6 @@ fn telnet_network_page_and_select_focus_work_in_raw_tcp_mode(cx: &mut TestAppCon
     }
 }
 
-#[gpui::test]
-fn mstsc_editor_hides_unused_controls_and_restores_them_when_switching_back(
-    cx: &mut TestAppContext,
-) {
-    use crate::models::ConnectionEditorSection;
-    let test_dir = TestConfigDir::new("riftterm-mstsc-editor-layout");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 900., 680., 12.);
-    vcx.update(|_, cx| {
-        app.update(cx, |app, cx| {
-            let mut draft = editor(None, None);
-            draft.kind = ConnectionKindTab::Rdp;
-            draft.host = "example.test".into();
-            draft.port = "3389".into();
-            draft.rdp_backend = "mstsc".into();
-            draft.rdp_display.mode = "fixed".into();
-            draft.rdp_reconnect.enabled = true;
-            app.connection_state.begin_editor(draft);
-            app.connection_state.build_editor_fields(cx);
-        })
-    });
-    for section in [
-        ConnectionEditorSection::Basic,
-        ConnectionEditorSection::Security,
-        ConnectionEditorSection::Display,
-        ConnectionEditorSection::Session,
-    ] {
-        vcx.update(|_, cx| {
-            app.update(cx, |app, cx| app.set_connection_editor_section(section, cx))
-        });
-        draw_editor(&app, vcx);
-        for selector in [
-            "connection-editor-field-Username",
-            "connection-editor-field-Domain",
-            "connection-editor-field-Password",
-            "connection-editor-field-RdpDisplayWidth",
-            "connection-editor-field-RdpDisplayHeight",
-            "connection-editor-field-RdpReconnectAttempts",
-        ] {
-            assert!(
-                vcx.debug_bounds(selector).is_none(),
-                "{section:?}: {selector}"
-            );
-        }
-    }
-    vcx.update(|_, cx| {
-        app.update(cx, |app, cx| {
-            app.on_select_changed("connection-editor-rdp-backend", Some("builtin"), cx);
-            app.set_connection_editor_section(ConnectionEditorSection::Basic, cx);
-        })
-    });
-    draw_editor(&app, vcx);
-    assert!(
-        vcx.debug_bounds("connection-editor-field-Username")
-            .is_some()
-    );
-}
-
 #[test]
 fn ssh_algorithm_lists_keep_rows_full_height_and_scroll_inside_the_viewport() {
     use crate::models::ConnectionEditorSshAlgorithmTab;
@@ -750,12 +693,7 @@ fn draft_password_eye_does_not_unlock_stored_secrets(cx: &mut TestAppContext) {
 
     let test_dir = TestConfigDir::new("riftterm-draft-password-eye");
     let (app, vcx) = hosted_editor(cx, test_dir.path(), 640., 900., 12.);
-    for kind in [
-        ConnectionKindTab::Ssh,
-        ConnectionKindTab::Telnet,
-        ConnectionKindTab::Rdp,
-        ConnectionKindTab::Vnc,
-    ] {
+    for kind in [ConnectionKindTab::Ssh, ConnectionKindTab::Telnet] {
         for saved in [false, true] {
             vcx.update(|_, cx| {
                 app.update(cx, |app, cx| {
@@ -935,12 +873,7 @@ fn account_password_input_rejects_typing_and_paste_and_unlink_restores_editing(
     use crate::models::{ConnectionEditorSelect, ConnectionPasswordEdit};
     let test_dir = TestConfigDir::new("riftterm-account-readonly-password");
     let (app, vcx) = hosted_editor(cx, test_dir.path(), 640., 900., 12.);
-    for kind in [
-        ConnectionKindTab::Ssh,
-        ConnectionKindTab::Telnet,
-        ConnectionKindTab::Rdp,
-        ConnectionKindTab::Vnc,
-    ] {
+    for kind in [ConnectionKindTab::Ssh, ConnectionKindTab::Telnet] {
         vcx.update(|_, cx| {
             app.update(cx, |app, cx| {
                 let mut draft = editor(None, None);
@@ -1628,48 +1561,6 @@ fn ftp_passive_mode_select_routes_to_the_editor_draft(cx: &mut TestAppContext) {
     draw_editor(&app, vcx);
 }
 
-#[gpui::test]
-fn vnc_no_authentication_hides_password_controls_without_losing_the_draft(cx: &mut TestAppContext) {
-    let test_dir = TestConfigDir::new("riftterm-vnc-auth-draft");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 640., 720., 12.);
-    vcx.update(|_, cx| {
-        app.update(cx, |app, cx| {
-            app.set_connection_editor_kind(ConnectionKindTab::Vnc, cx);
-            app.set_connection_editor_section(crate::models::ConnectionEditorSection::Basic, cx);
-            app.connection_state
-                .set_editor_password_source(ConnectionEditorPasswordSource::Direct);
-            app.connection_state
-                .set_editor_field_text(ConnectionEditorField::Password, "retained fixture".into());
-            app.set_connection_editor_select_value(
-                crate::models::ConnectionEditorSelect::VncSecurityMode,
-                Some("none"),
-                cx,
-            );
-        })
-    });
-    draw_editor(&app, vcx);
-    assert!(vcx.debug_bounds("connection-password-controls").is_none());
-    vcx.update(|_, cx| {
-        app.update(cx, |app, cx| {
-            app.set_connection_editor_select_value(
-                crate::models::ConnectionEditorSelect::VncSecurityMode,
-                Some("auto"),
-                cx,
-            );
-            assert_eq!(
-                app.connection_state
-                    .active_editor_draft()
-                    .unwrap()
-                    .password
-                    .expose_secret(),
-                "retained fixture"
-            );
-        })
-    });
-    draw_editor(&app, vcx);
-    assert!(vcx.debug_bounds("connection-password-controls").is_some());
-}
-
 #[test]
 fn account_dialog_returns_to_the_same_connection_and_preserves_its_drafts() {
     let mut cx = TestAppContext::single();
@@ -2331,8 +2222,6 @@ fn connection_editor_categories_fit_wide_and_compact_viewports() {
                 ConnectionKindTab::Local,
                 ConnectionKindTab::Telnet,
                 ConnectionKindTab::Serial,
-                ConnectionKindTab::Rdp,
-                ConnectionKindTab::Vnc,
                 ConnectionKindTab::Ftp,
             ] {
                 vcx.update(|_, cx| {
@@ -2359,7 +2248,6 @@ fn connection_editor_categories_fit_wide_and_compact_viewports() {
                         draft.post_login_enabled = true;
                         draft.post_login_interpret_escapes = true;
                         draft.ssh_algorithm_mode = "custom".into();
-                        draft.rdp_display.mode = "custom".into();
                         app.connection_state.begin_editor(draft);
                         app.connection_state.build_editor_fields(cx);
                     })
@@ -2376,13 +2264,7 @@ fn connection_editor_categories_fit_wide_and_compact_viewports() {
                     let scroll = vcx.debug_bounds("connection-editor-scroll").unwrap();
                     let body = vcx.debug_bounds(protocol_selectors(kind).0).unwrap();
                     if *section == ConnectionEditorSection::Basic
-                        && matches!(
-                            kind,
-                            ConnectionKindTab::Ssh
-                                | ConnectionKindTab::Telnet
-                                | ConnectionKindTab::Rdp
-                                | ConnectionKindTab::Vnc
-                        )
+                        && matches!(kind, ConnectionKindTab::Ssh | ConnectionKindTab::Telnet)
                     {
                         let host = vcx.debug_bounds("connection-editor-field-Host").unwrap();
                         let username = vcx

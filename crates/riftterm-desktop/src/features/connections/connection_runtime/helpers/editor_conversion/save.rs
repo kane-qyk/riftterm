@@ -3,7 +3,6 @@ use super::super::validation::ConnectionEditorValidationError;
 use super::android;
 use super::auth;
 use super::ftp;
-use super::remote_desktop;
 use super::ssh;
 use super::terminal;
 use super::values::parse_sftp_cwd_follow_mode;
@@ -111,8 +110,10 @@ pub(in crate::features::connections::connection_runtime) fn build_saved_connecti
         ConnectionKindTab::Local | ConnectionKindTab::Telnet | ConnectionKindTab::Serial => {
             terminal::build(editor)?
         }
+        // Remote-desktop connections are no longer editable. The unsupported
+        // notice keeps their editor unreachable; this arm asserts that.
         ConnectionKindTab::Rdp | ConnectionKindTab::Spice | ConnectionKindTab::Vnc => {
-            remote_desktop::build(editor)?
+            unreachable!("remote desktop connections are no longer supported")
         }
         ConnectionKindTab::Adb => android::build(editor)?,
         ConnectionKindTab::Ftp => ftp::build(editor)?,

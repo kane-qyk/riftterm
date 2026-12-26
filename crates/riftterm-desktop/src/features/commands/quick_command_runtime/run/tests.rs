@@ -3,6 +3,7 @@ use crate::features::RiftTermApp;
 use crate::features::file_manager::{FileManagerSeed, PaneEndpoint};
 use crate::features::panels::SendCommandTabId;
 use crate::features::test_support::{app_with_visible_local_session, editor_document};
+use crate::models::session::{AndroidSessionAccess, AndroidSessionConfig};
 use crate::models::{SessionLaunchConfig, WorkspaceTabId};
 use crate::test_support::{TestAppCleanup, TestConfigDir};
 use gpui::{AppContext as _, Entity, TestAppContext};
@@ -936,6 +937,22 @@ fn explicit_send_to_all_respects_excluded_targets_for_immediate_and_staged_comma
     }
 }
 
+fn helper_backed_android_session(name: &str) -> AndroidSessionConfig {
+    AndroidSessionConfig {
+        name: name.into(),
+        temporary: false,
+        device_key: format!("key-{name}"),
+        device: riftterm_core::models::android::AdbDeviceSelector::Usb {
+            serial: "synthetic".into(),
+        },
+        directory: "/sdcard/".into(),
+        screen: riftterm_core::models::android::AndroidScreenSettings::default(),
+        access: AndroidSessionAccess::UnboundAdb,
+        cols: 80,
+        rows: 24,
+    }
+}
+
 #[test]
 fn helper_backed_and_disconnected_sessions_are_never_terminal_sync_targets() {
     let mut fixture = WireFixture::new(4);
@@ -944,44 +961,12 @@ fn helper_backed_and_disconnected_sessions_are_never_terminal_sync_targets() {
         app.session
             .metadata_mut(&fixture.ids[1])
             .unwrap()
-            .launch_config = SessionLaunchConfig::Rdp(
-            riftterm_remote_desktop::RdpSessionConfig {
-                relay: None,
-                backend: Default::default(),
-                windows_authentication: None,
-                name: "RDP".into(),
-                host: "127.0.0.1".into(),
-                port: 3389,
-                username: String::new(),
-                domain: String::new(),
-                password: None,
-                use_nla: false,
-                certificate_policy: Default::default(),
-                administrative_session: false,
-                display: Default::default(),
-                clipboard: Default::default(),
-                reconnect: Default::default(),
-                redirection: Default::default(),
-            }
-            .into(),
-        );
+            .launch_config = SessionLaunchConfig::AdbFiles(helper_backed_android_session("files"));
         app.session
             .metadata_mut(&fixture.ids[2])
             .unwrap()
-            .launch_config = SessionLaunchConfig::Vnc(riftterm_remote_desktop::VncSessionConfig {
-            relay: None,
-            username: String::new(),
-            name: "VNC".into(),
-            host: "127.0.0.1".into(),
-            port: 5900,
-            password: None,
-            security: Default::default(),
-            display: Default::default(),
-            clipboard: Default::default(),
-            reconnect: Default::default(),
-            shared: true,
-            view_only: false,
-        });
+            .launch_config =
+            SessionLaunchConfig::AdbScreen(helper_backed_android_session("screen"));
         app.session
             .metadata_mut(&fixture.ids[3])
             .unwrap()

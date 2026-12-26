@@ -3,41 +3,6 @@ use super::fields::BatchFieldKey;
 use super::{ASSET_BATCH_SELECT_PREFIX, ASSET_BATCH_TEXT_PREFIX};
 use crate::models::ConnectionKindTab;
 use gpui::SharedString;
-use riftterm_core::models::connection_batch::RdpBatchFieldGroup;
-
-pub(in crate::features) fn batch_field_rdp_group(
-    field: BatchFieldKey,
-) -> Option<RdpBatchFieldGroup> {
-    match field {
-        BatchFieldKey::RdpDomain | BatchFieldKey::RdpBackend => Some(RdpBatchFieldGroup::General),
-        BatchFieldKey::RdpWidth | BatchFieldKey::RdpHeight => Some(RdpBatchFieldGroup::Dimensions),
-        BatchFieldKey::RdpUseNla
-        | BatchFieldKey::RdpCertificatePolicy
-        | BatchFieldKey::RdpAdminSession
-        | BatchFieldKey::RdpDisplayMode
-        | BatchFieldKey::RdpWallpaper
-        | BatchFieldKey::RdpThemes
-        | BatchFieldKey::RdpFontSmoothing
-        | BatchFieldKey::RdpDesktopComposition
-        | BatchFieldKey::RdpDisableFullWindowDrag
-        | BatchFieldKey::RdpDisableMenuAnimations
-        | BatchFieldKey::RdpDisableCursorShadow
-        | BatchFieldKey::RdpDisableCursorBlinking
-        | BatchFieldKey::RdpAutoReconnect
-        | BatchFieldKey::RdpReconnectAttempts
-        | BatchFieldKey::RdpRedirectClipboard
-        | BatchFieldKey::RdpRedirectDrives
-        | BatchFieldKey::RdpDriveLetters
-        | BatchFieldKey::RdpCustomDrivePath
-        | BatchFieldKey::RdpRedirectPrinters
-        | BatchFieldKey::RdpRedirectPorts
-        | BatchFieldKey::RdpRedirectSmartcards
-        | BatchFieldKey::RdpRedirectMicrophone
-        | BatchFieldKey::RdpRedirectWebauthn
-        | BatchFieldKey::RdpAudio => Some(RdpBatchFieldGroup::SecurityAndDisplay),
-        _ => None,
-    }
-}
 
 pub(in crate::features) fn batch_field_text_input_id(field: BatchFieldKey) -> SharedString {
     SharedString::from(format!("{ASSET_BATCH_TEXT_PREFIX}{}", field.key()))
@@ -61,20 +26,6 @@ pub(in crate::features) fn batch_field_default_value(
         BatchFieldKey::MoshPortEnd => "61000".to_string(),
         BatchFieldKey::MoshPrediction => "adaptive".to_string(),
 
-        BatchFieldKey::SpiceTcpPort => return None,
-        BatchFieldKey::SpiceTlsPort => return None,
-        BatchFieldKey::SpiceHttpProxy => return None,
-        BatchFieldKey::SpiceCaPem => return None,
-        BatchFieldKey::SpiceCertificateSubject => return None,
-        BatchFieldKey::SpiceRequireTls => "true".to_string(),
-        BatchFieldKey::SpiceDynamicResolution => "true".to_string(),
-        BatchFieldKey::SpiceFitWindow => "true".to_string(),
-        BatchFieldKey::SpiceViewOnly => "false".to_string(),
-        BatchFieldKey::SpiceClipboardToGuest => "true".to_string(),
-        BatchFieldKey::SpiceClipboardFromGuest => "true".to_string(),
-        BatchFieldKey::SpiceAudioPlayback => "true".to_string(),
-        BatchFieldKey::SpiceFileTransfer => "true".to_string(),
-        BatchFieldKey::SpiceReconnectAttempts => "5".to_string(),
         BatchFieldKey::Port => kind.batch_kind().default_port().to_string(),
         BatchFieldKey::Username => {
             if matches!(kind, ConnectionKindTab::Ssh) {
@@ -101,22 +52,6 @@ pub(in crate::features) fn batch_field_default_value(
         }
         BatchFieldKey::PostLoginDelay => "1000".to_string(),
         BatchFieldKey::SshAlgorithmMode => "secure".to_string(),
-        BatchFieldKey::RdpBackend => "builtin".to_string(),
-        BatchFieldKey::RdpCertificatePolicy => {
-            riftterm_core::models::default_rdp_certificate_policy()
-        }
-        BatchFieldKey::RdpDriveLetters => riftterm_core::models::default_rdp_drive_letters(),
-        BatchFieldKey::RdpAudio => riftterm_core::models::default_rdp_audio_mode(),
-        BatchFieldKey::RdpCustomDrivePath => String::new(),
-        BatchFieldKey::RdpRedirectClipboard => "true".to_string(),
-        BatchFieldKey::RdpDisplayMode => "fit-window".to_string(),
-        BatchFieldKey::RdpWidth => riftterm_core::models::default_rdp_width().to_string(),
-        BatchFieldKey::RdpHeight => riftterm_core::models::default_rdp_height().to_string(),
-        BatchFieldKey::RdpReconnectAttempts | BatchFieldKey::VncReconnectAttempts => {
-            riftterm_core::models::default_rdp_reconnect_attempts().to_string()
-        }
-        BatchFieldKey::VncSecurityMode => riftterm_core::models::default_vnc_security_mode(),
-        BatchFieldKey::VncScaleMode => riftterm_core::models::default_vnc_scale_mode(),
         BatchFieldKey::TelnetKeepAlive => {
             riftterm_core::models::DEFAULT_TELNET_KEEP_ALIVE_INTERVAL_SECS.to_string()
         }

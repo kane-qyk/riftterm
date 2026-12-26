@@ -1,15 +1,12 @@
 use gpui::{KeyBinding, KeyContext, Keymap};
 use riftterm_ui::RiftPaste;
 
-use super::actions::{
-    OpenSettings, RenameFile, SwitchToTab, TerminalCopy, TerminalPaste, ToggleRdpFullscreen,
-};
+use super::actions::{OpenSettings, RenameFile, SwitchToTab, TerminalCopy, TerminalPaste};
 use super::binding::ShortcutBinding;
 use super::gpui_keymap::gpui_bindings;
 use super::registry::{
-    FILE_EXPLORER_KEY_CONTEXT, MODAL_KEY_CONTEXT, RDP_FULLSCREEN_KEY_CONTEXT,
-    SCREEN_LOCKED_KEY_CONTEXT, SHORTCUT_REGISTRY, ShortcutId, ShortcutPlatform, ShortcutScope,
-    WORKSPACE_KEY_CONTEXT,
+    FILE_EXPLORER_KEY_CONTEXT, MODAL_KEY_CONTEXT, SCREEN_LOCKED_KEY_CONTEXT, SHORTCUT_REGISTRY,
+    ShortcutId, ShortcutPlatform, ShortcutScope, WORKSPACE_KEY_CONTEXT,
 };
 use super::resolution::{
     ResolvedKeymap, ShortcutDiagnosticKind, ShortcutInvocation, append_shortcut_binding,
@@ -19,7 +16,7 @@ use std::collections::{HashMap, HashSet};
 
 #[test]
 fn registry_is_complete_unique_and_has_valid_platform_defaults() {
-    assert_eq!(SHORTCUT_REGISTRY.len(), 49);
+    assert_eq!(SHORTCUT_REGISTRY.len(), 48);
     let mut ids = HashSet::new();
     for definition in SHORTCUT_REGISTRY {
         assert!(ids.insert(definition.id));
@@ -39,83 +36,6 @@ fn registry_is_complete_unique_and_has_valid_platform_defaults() {
             ShortcutId::parse(definition.id.as_str()),
             Some(definition.id)
         );
-    }
-}
-
-#[test]
-fn rdp_fullscreen_shortcut_is_ctrl_shift_alt_f11() {
-    let definition = SHORTCUT_REGISTRY
-        .iter()
-        .find(|definition| definition.id == ShortcutId::ToggleRdpFullscreen)
-        .expect("RDP fullscreen shortcut is registered");
-    assert_eq!(definition.id.as_str(), "view.toggleRdpFullscreen");
-    let binding = definition.default_binding();
-    let keystroke = binding.chords()[0].keystroke();
-    assert_eq!(keystroke.key, "f11");
-    assert!(keystroke.modifiers.control);
-    assert!(keystroke.modifiers.shift);
-    assert!(keystroke.modifiers.alt);
-}
-
-#[gpui::test]
-fn detached_fullscreen_keymap_honors_overrides_and_keeps_workspace_shortcuts_out(
-    cx: &mut gpui::TestAppContext,
-) {
-    let contexts = [
-        KeyContext::parse(RDP_FULLSCREEN_KEY_CONTEXT).unwrap(),
-        KeyContext::parse("RemoteDesktop").unwrap(),
-    ];
-    for (value, active_key) in [
-        (None, Some("ctrl-shift-alt-f11")),
-        (Some("ctrl+alt+f10"), Some("ctrl-alt-f10")),
-        (Some(""), None),
-        // TerminalPaste already owns Shift+Insert on every platform. A conflicting
-        // import must not become an exit shortcut in the detached host either.
-        (Some("shift+insert"), None),
-    ] {
-        let overrides = value.map_or_else(HashMap::new, |value| {
-            HashMap::from([(
-                ShortcutId::ToggleRdpFullscreen.as_str().into(),
-                value.into(),
-            )])
-        });
-        let resolved = ResolvedKeymap::resolve(&overrides);
-        let keymap = Keymap::new(cx.update(|cx| gpui_bindings(&resolved, cx)));
-        for key in [
-            "ctrl-shift-alt-f11",
-            "ctrl-alt-f10",
-            "shift-insert",
-            "ctrl-shift-t",
-        ] {
-            let key_stroke = [gpui::Keystroke::parse(key).unwrap()];
-            let (bindings, pending) = keymap.bindings_for_input(&key_stroke, &contexts);
-            assert!(!pending);
-            if Some(key) == active_key {
-                assert_eq!(bindings.len(), 1);
-                assert!(bindings[0].action().partial_eq(&ToggleRdpFullscreen));
-                for blocked in ["Dialog", MODAL_KEY_CONTEXT, SCREEN_LOCKED_KEY_CONTEXT] {
-                    let mut blocked_contexts = contexts.to_vec();
-                    blocked_contexts.push(KeyContext::parse(blocked).unwrap());
-                    assert!(
-                        keymap
-                            .bindings_for_input(&key_stroke, &blocked_contexts)
-                            .0
-                            .is_empty()
-                    );
-                }
-                assert!(
-                    keymap
-                        .bindings_for_input(
-                            &key_stroke,
-                            &[KeyContext::parse("ChildWindow").unwrap()],
-                        )
-                        .0
-                        .is_empty()
-                );
-            } else {
-                assert!(bindings.is_empty(), "unexpected binding for {key}");
-            }
-        }
     }
 }
 
@@ -228,13 +148,11 @@ fn platform_defaults_do_not_mix_ctrl_and_meta() {
         }
         let mac = definition.default_binding_for(ShortcutPlatform::MacOs);
         assert!(
-            matches!(
-                definition.id,
-                ShortcutId::ToggleNativeFullscreen | ShortcutId::ToggleRdpFullscreen
-            ) || mac
-                .chords()
-                .iter()
-                .all(|chord| !chord.keystroke().modifiers.control),
+            matches!(definition.id, ShortcutId::ToggleNativeFullscreen)
+                || mac
+                    .chords()
+                    .iter()
+                    .all(|chord| !chord.keystroke().modifiers.control),
             "{}",
             definition.id.as_str()
         );

@@ -7,7 +7,6 @@ use std::time::Duration;
 
 use crate::features::{RiftTermApp, formatting::compact_id, runtime_jobs::await_blocking_job};
 use crate::models::{SecurityAuthTab, SecurityOtpEditorState};
-use riftterm_transport::SessionKind;
 
 use super::jobs::{SecurityStoreLocation, load_security_catalog};
 
@@ -622,15 +621,6 @@ impl RiftTermApp {
             return false;
         };
         !self.session.is_disconnected(session_id)
-            && self
-                .session
-                .session_info(session_id)
-                .is_some_and(|session| {
-                    !matches!(
-                        session.kind,
-                        SessionKind::Rdp | SessionKind::Vnc | SessionKind::Spice
-                    )
-                })
     }
 
     pub(in crate::features) fn send_security_otp_to_terminal(

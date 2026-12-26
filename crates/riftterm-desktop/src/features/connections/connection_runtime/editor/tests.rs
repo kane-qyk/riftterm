@@ -24,8 +24,6 @@ fn connection_type_preferences_initialize_protocol_defaults_and_route_narrow_sel
         for (kind, port) in [
             (ConnectionKindTab::Ssh, "22"),
             (ConnectionKindTab::Telnet, "23"),
-            (ConnectionKindTab::Rdp, "3389"),
-            (ConnectionKindTab::Vnc, "5900"),
             (ConnectionKindTab::Adb, "5555"),
             (ConnectionKindTab::Ftp, "21"),
         ] {
@@ -104,43 +102,6 @@ fn telnet_network_settings_survive_edit_save_reload_and_raw_tcp_changes() {
             .network
             .is_none()
     );
-}
-
-#[test]
-fn saving_mstsc_preserves_stored_authentication_and_unused_options() {
-    let root = TestTempDir::new("riftterm-mstsc-preserve");
-    let store = ConnectionStore::open(&root).unwrap();
-    for mode in ["password", "future-auth"] {
-        let original: SavedConnection = serde_json::from_value(json!({
-            "id":"rdp", "name":"RDP", "type":"rdp", "host":"example.test", "backend":"windows",
-            "auth":{"mode":mode,"password":"sample","has_password":false,"password_id":"missing"},
-            "security":{"certificate_policy":"future-policy"},
-            "display":{"width":900,"height":700},
-            "clipboard":{"mode":"future-clipboard"}, "reconnect":{"enabled":false,"max_attempts":21}
-        }))
-        .unwrap();
-        store.save_connection(&original).unwrap();
-        let previous = store.get_connection("rdp").unwrap().unwrap();
-        let mut editor = connection_editor_from_saved(previous.clone(), false);
-        editor.rdp_backend = "mstsc".into();
-        editor.username.clear();
-        editor.name = "External RDP".into();
-        let built = build_saved_connection_from_editor(&editor).unwrap();
-        save_editor_connection(
-            &store,
-            built.clone(),
-            None,
-            Some(ConnectionPasswordEdit::Keep),
-        )
-        .unwrap();
-        let saved = store.get_connection("rdp").unwrap().unwrap();
-        assert!(
-            saved.auth == previous.auth,
-            "hidden authentication must be preserved"
-        );
-        assert_eq!(saved.config, built.config);
-        assert_eq!(saved.name, "External RDP");
-    }
 }
 
 #[test]
@@ -325,7 +286,7 @@ fn editor_save_into_new_group_starts_at_zero_and_saves_group() {
 
 #[test]
 fn password_save_preserves_latest_secret_after_lock_and_round_trips_replace_and_clear() {
-    for kind in ["ssh", "telnet", "rdp", "vnc"] {
+    for kind in ["ssh", "telnet"] {
         let root = TestTempDir::new("riftterm-single-password-save");
         let store = ConnectionStore::open(&root).unwrap();
         let original: SavedConnection = serde_json::from_value(json!({
@@ -393,7 +354,7 @@ fn password_save_preserves_latest_secret_after_lock_and_round_trips_replace_and_
 
 #[test]
 fn keeping_unreadable_ciphertext_survives_saving_and_reopening() {
-    for kind in ["ssh", "telnet", "rdp", "vnc"] {
+    for kind in ["ssh", "telnet"] {
         let root = TestTempDir::new("riftterm-editor-unreadable-password");
         let store = ConnectionStore::open(&root).unwrap();
         let original: SavedConnection = serde_json::from_value(json!({
@@ -614,8 +575,6 @@ fn default_editor_loads_each_protocol_and_keeps_its_unsaved_draft() {
             ConnectionKindTab::Local,
             ConnectionKindTab::Telnet,
             ConnectionKindTab::Serial,
-            ConnectionKindTab::Rdp,
-            ConnectionKindTab::Vnc,
             ConnectionKindTab::Adb,
         ];
         let mut catalog = serde_json::Map::new();
@@ -676,36 +635,6 @@ fn default_editor_loads_each_protocol_and_keeps_its_unsaved_draft() {
         }
         app.connection_state.close_editor();
     });
-}
-
-#[test]
-fn rdp_backend_round_trips_into_reopened_defaults_and_new_connections() {
-    use crate::features::connections::connection_runtime::helpers::{
-        apply_session_defaults, build_default_session_settings,
-    };
-
-    let original: SavedConnection = serde_json::from_value(json!({
-        "id": "rdp", "name": "RDP", "type": "rdp", "host": "example.test",
-        "username": "root", "auth": {"mode": "password"}
-    }))
-    .unwrap();
-    let fresh = connection_editor_from_saved(original, false);
-    assert_eq!(fresh.rdp_backend, "builtin");
-    for backend in ["windows", "mstsc", "builtin"] {
-        let mut draft = fresh.clone();
-        draft.defaults_mode = true;
-        draft.rdp_backend = backend.into();
-        draft.normalize_rdp_backend_settings();
-        let saved = build_default_session_settings(&draft).unwrap();
-        let value = serde_json::to_value(saved).unwrap();
-        let defaults = connection_editor_from_saved(serde_json::from_value(value).unwrap(), false);
-        for defaults_mode in [true, false] {
-            let mut editor = fresh.clone();
-            editor.defaults_mode = defaults_mode;
-            apply_session_defaults(&defaults, &mut editor);
-            assert_eq!(editor.rdp_backend, backend, "defaults_mode={defaults_mode}");
-        }
-    }
 }
 
 #[test]

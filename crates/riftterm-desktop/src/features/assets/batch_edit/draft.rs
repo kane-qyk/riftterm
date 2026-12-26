@@ -1,7 +1,4 @@
-use super::basis::{
-    BatchFieldApplicability, asset_batch_kind_counts, compute_batch_basis_indexed,
-    compute_rdp_field_basis,
-};
+use super::basis::{asset_batch_kind_counts, compute_batch_basis_indexed};
 use super::fields::{BatchFieldKey, EDITABLE_FIELDS, FieldBasis};
 use crate::models::ConnectionEditorSection;
 use gpui::{FocusHandle, ScrollHandle, SharedString};
@@ -37,79 +34,11 @@ pub(in crate::features) struct BatchScopeDraft {
     original_values: HashMap<BatchFieldKey, String>,
     original_bools: HashMap<BatchFieldKey, bool>,
     password: Option<SecretString>,
-    rdp_applicability: HashMap<BatchFieldKey, BatchFieldApplicability>,
 }
 
 impl BatchScopeDraft {
-    pub(in crate::features) fn rdp_applicability(
-        &self,
-        field: BatchFieldKey,
-    ) -> Option<BatchFieldApplicability> {
-        self.rdp_applicability.get(&field).copied()
-    }
-
     pub(in crate::features) fn field_available(&self, field: BatchFieldKey) -> bool {
-        self.rdp_applicability(field)
-            .is_none_or(|state| state.applicable > 0)
-            && (self.basis(field) != FieldBasis::Inapplicable || self.is_edited(field))
-    }
-
-    fn rdp_dependency_edit(&self) -> ConnectionBatchEdit {
-        let field = |id| {
-            if self.mode(id) == BatchEditMode::Set && self.value(id).trim().is_empty() {
-                // A selector awaiting a choice has not changed the backend yet.
-                BatchField::Unchanged
-            } else {
-                self.text_field(id, true)
-            }
-        };
-        ConnectionBatchEdit {
-            rdp_backend: field(BatchFieldKey::RdpBackend),
-            rdp_display_mode: field(BatchFieldKey::RdpDisplayMode),
-            ..Default::default()
-        }
-    }
-
-    fn refresh_rdp_basis(
-        &mut self,
-        connections: &[SavedConnection],
-        targets: &[(String, ConnectionBatchKind)],
-    ) {
-        let edit = self.rdp_dependency_edit();
-        let by_id = connections
-            .iter()
-            .map(|connection| (connection.id.as_str(), connection))
-            .collect();
-        for field in EDITABLE_FIELDS.into_iter().filter(|field| {
-            crate::features::assets::batch_edit::field_policy::batch_field_rdp_group(*field)
-                .is_some()
-        }) {
-            let (basis, value, applicability) =
-                compute_rdp_field_basis(&by_id, targets, field, &edit);
-            self.basis.insert(field, basis);
-            self.rdp_applicability.insert(field, applicability);
-            self.original_values.remove(&field);
-            self.original_bools.remove(&field);
-            if let Some(value) = value {
-                if field.is_bool() {
-                    self.original_bools.insert(field, value == "true");
-                } else {
-                    self.original_values.insert(field, value);
-                }
-            }
-            // Recomputing the applicable subset changes the Keep preview, never
-            // an explicit user patch, including one that is temporarily dormant.
-            if !self.is_edited(field) {
-                self.values.remove(&field);
-                self.bool_values.remove(&field);
-                if let Some(value) = self.original_values.get(&field) {
-                    self.values.insert(field, value.clone());
-                }
-                if let Some(value) = self.original_bools.get(&field) {
-                    self.bool_values.insert(field, *value);
-                }
-            }
-        }
+        self.basis(field) != FieldBasis::Inapplicable || self.is_edited(field)
     }
 
     pub(in crate::features) fn basis(&self, field: BatchFieldKey) -> FieldBasis {
@@ -214,34 +143,6 @@ impl BatchScopeDraft {
                     BatchFieldKey::MoshPortEnd => edit.mosh.udp_port_end = BatchField::Clear,
                     BatchFieldKey::MoshPrediction => edit.mosh.prediction = BatchField::Clear,
 
-                    BatchFieldKey::SpiceTcpPort => edit.spice.tcp_port = BatchField::Clear,
-                    BatchFieldKey::SpiceTlsPort => edit.spice.tls_port = BatchField::Clear,
-                    BatchFieldKey::SpiceHttpProxy => edit.spice.proxy = BatchField::Clear,
-                    BatchFieldKey::SpiceCaPem => edit.spice.ca_pem = BatchField::Clear,
-                    BatchFieldKey::SpiceCertificateSubject => {
-                        edit.spice.certificate_subject = BatchField::Clear
-                    }
-                    BatchFieldKey::SpiceRequireTls => edit.spice.require_tls = BatchField::Clear,
-                    BatchFieldKey::SpiceDynamicResolution => {
-                        edit.spice.dynamic_resolution = BatchField::Clear
-                    }
-                    BatchFieldKey::SpiceFitWindow => edit.spice.fit_window = BatchField::Clear,
-                    BatchFieldKey::SpiceViewOnly => edit.spice.view_only = BatchField::Clear,
-                    BatchFieldKey::SpiceClipboardToGuest => {
-                        edit.spice.clipboard_to_guest = BatchField::Clear
-                    }
-                    BatchFieldKey::SpiceClipboardFromGuest => {
-                        edit.spice.clipboard_from_guest = BatchField::Clear
-                    }
-                    BatchFieldKey::SpiceAudioPlayback => {
-                        edit.spice.audio_playback = BatchField::Clear
-                    }
-                    BatchFieldKey::SpiceFileTransfer => {
-                        edit.spice.file_transfer = BatchField::Clear
-                    }
-                    BatchFieldKey::SpiceReconnectAttempts => {
-                        edit.spice.reconnect_attempts = BatchField::Clear
-                    }
                     BatchFieldKey::Group => edit.group_id = BatchField::Clear,
                     BatchFieldKey::Description => edit.description = BatchField::Clear,
                     BatchFieldKey::Icon => edit.icon = BatchField::Clear,
@@ -287,14 +188,6 @@ impl BatchScopeDraft {
                     BatchFieldKey::AllowShortRsaHostKeys => {
                         edit.allow_short_rsa_host_keys = BatchField::Clear
                     }
-                    BatchFieldKey::RdpUseNla => edit.rdp_use_nla = BatchField::Clear,
-                    BatchFieldKey::RdpCertificatePolicy => {
-                        edit.rdp_certificate_policy = BatchField::Clear
-                    }
-                    BatchFieldKey::RdpAdminSession => {
-                        edit.rdp_administrative_session = BatchField::Clear
-                    }
-                    BatchFieldKey::VncSecurityMode => edit.vnc_security_mode = BatchField::Clear,
                     BatchFieldKey::Tags => edit.tags = BatchField::Clear,
                     BatchFieldKey::Account => {
                         if matches!(
@@ -380,65 +273,6 @@ impl BatchScopeDraft {
                     BatchFieldKey::TelnetAutoLoginFailurePrompt => {
                         edit.telnet_auto_login_failure_prompt = BatchField::Clear
                     }
-                    BatchFieldKey::RdpDomain => edit.rdp_domain = BatchField::Clear,
-                    BatchFieldKey::RdpBackend => edit.rdp_backend = BatchField::Clear,
-                    BatchFieldKey::RdpDisplayMode => edit.rdp_display_mode = BatchField::Clear,
-                    BatchFieldKey::RdpWidth => edit.rdp_display_width = BatchField::Clear,
-                    BatchFieldKey::RdpHeight => edit.rdp_display_height = BatchField::Clear,
-                    BatchFieldKey::RdpWallpaper => edit.rdp_display_wallpaper = BatchField::Clear,
-                    BatchFieldKey::RdpThemes => edit.rdp_display_themes = BatchField::Clear,
-                    BatchFieldKey::RdpFontSmoothing => edit.rdp_font_smoothing = BatchField::Clear,
-                    BatchFieldKey::RdpDesktopComposition => {
-                        edit.rdp_desktop_composition = BatchField::Clear
-                    }
-                    BatchFieldKey::RdpDisableFullWindowDrag => {
-                        edit.rdp_disable_full_window_drag = BatchField::Clear
-                    }
-                    BatchFieldKey::RdpDisableMenuAnimations => {
-                        edit.rdp_disable_menu_animations = BatchField::Clear
-                    }
-                    BatchFieldKey::RdpDisableCursorShadow => {
-                        edit.rdp_disable_cursor_shadow = BatchField::Clear
-                    }
-                    BatchFieldKey::RdpDisableCursorBlinking => {
-                        edit.rdp_disable_cursor_blinking = BatchField::Clear
-                    }
-                    BatchFieldKey::RdpAutoReconnect => edit.rdp_auto_reconnect = BatchField::Clear,
-                    BatchFieldKey::RdpReconnectAttempts => {
-                        edit.rdp_reconnect_attempts = BatchField::Clear
-                    }
-                    BatchFieldKey::RdpRedirectClipboard => {
-                        edit.rdp_redirect_clipboard = BatchField::Clear
-                    }
-                    BatchFieldKey::RdpRedirectDrives => {
-                        edit.rdp_redirect_drives = BatchField::Clear
-                    }
-                    BatchFieldKey::RdpDriveLetters => edit.rdp_drive_letters = BatchField::Clear,
-                    BatchFieldKey::RdpCustomDrivePath => {
-                        edit.rdp_custom_drive_path = BatchField::Clear
-                    }
-                    BatchFieldKey::RdpRedirectPrinters => {
-                        edit.rdp_redirect_printers = BatchField::Clear
-                    }
-                    BatchFieldKey::RdpRedirectPorts => edit.rdp_redirect_ports = BatchField::Clear,
-                    BatchFieldKey::RdpRedirectSmartcards => {
-                        edit.rdp_redirect_smartcards = BatchField::Clear
-                    }
-                    BatchFieldKey::RdpRedirectMicrophone => {
-                        edit.rdp_redirect_microphone = BatchField::Clear
-                    }
-                    BatchFieldKey::RdpRedirectWebauthn => {
-                        edit.rdp_redirect_webauthn = BatchField::Clear
-                    }
-                    BatchFieldKey::RdpAudio => edit.rdp_audio = BatchField::Clear,
-                    BatchFieldKey::VncScaleMode => edit.vnc_scale_mode = BatchField::Clear,
-                    BatchFieldKey::VncClipboard => edit.vnc_clipboard = BatchField::Clear,
-                    BatchFieldKey::VncShared => edit.vnc_shared = BatchField::Clear,
-                    BatchFieldKey::VncViewOnly => edit.vnc_view_only = BatchField::Clear,
-                    BatchFieldKey::VncReconnect => edit.vnc_reconnect = BatchField::Clear,
-                    BatchFieldKey::VncReconnectAttempts => {
-                        edit.vnc_reconnect_attempts = BatchField::Clear
-                    }
                     BatchFieldKey::RecordingUseGlobal => {
                         edit.recording_use_global = BatchField::Clear
                     }
@@ -521,53 +355,6 @@ impl BatchScopeDraft {
                         })
                 }
 
-                BatchFieldKey::SpiceTcpPort => {
-                    edit.spice.tcp_port = BatchField::Set(
-                        self.value(field)
-                            .trim()
-                            .parse::<u16>()
-                            .map_err(|_| t!("spice.validation.ports").to_string())?,
-                    )
-                }
-                BatchFieldKey::SpiceTlsPort => {
-                    edit.spice.tls_port = BatchField::Set(
-                        self.value(field)
-                            .trim()
-                            .parse::<u16>()
-                            .map_err(|_| t!("spice.validation.ports").to_string())?,
-                    )
-                }
-                BatchFieldKey::SpiceHttpProxy => edit.spice.proxy = self.text_field(field, true),
-                BatchFieldKey::SpiceCaPem => edit.spice.ca_pem = self.text_field(field, true),
-                BatchFieldKey::SpiceCertificateSubject => {
-                    edit.spice.certificate_subject = self.text_field(field, true)
-                }
-                BatchFieldKey::SpiceRequireTls => edit.spice.require_tls = self.bool_field(field),
-                BatchFieldKey::SpiceDynamicResolution => {
-                    edit.spice.dynamic_resolution = self.bool_field(field)
-                }
-                BatchFieldKey::SpiceFitWindow => edit.spice.fit_window = self.bool_field(field),
-                BatchFieldKey::SpiceViewOnly => edit.spice.view_only = self.bool_field(field),
-                BatchFieldKey::SpiceClipboardToGuest => {
-                    edit.spice.clipboard_to_guest = self.bool_field(field)
-                }
-                BatchFieldKey::SpiceClipboardFromGuest => {
-                    edit.spice.clipboard_from_guest = self.bool_field(field)
-                }
-                BatchFieldKey::SpiceAudioPlayback => {
-                    edit.spice.audio_playback = self.bool_field(field)
-                }
-                BatchFieldKey::SpiceFileTransfer => {
-                    edit.spice.file_transfer = self.bool_field(field)
-                }
-                BatchFieldKey::SpiceReconnectAttempts => {
-                    edit.spice.reconnect_attempts = BatchField::Set(
-                        self.value(field)
-                            .trim()
-                            .parse::<u32>()
-                            .map_err(|_| t!("spice.validation.reconnect").to_string())?,
-                    )
-                }
                 BatchFieldKey::Group => {
                     let value = self.value(field).trim();
                     edit.group_id = if value.is_empty() {
@@ -743,18 +530,6 @@ impl BatchScopeDraft {
                 }
                 BatchFieldKey::AllowShortRsaHostKeys => {
                     edit.allow_short_rsa_host_keys = self.bool_field(field);
-                }
-                BatchFieldKey::RdpUseNla => {
-                    edit.rdp_use_nla = self.bool_field(field);
-                }
-                BatchFieldKey::RdpCertificatePolicy => {
-                    edit.rdp_certificate_policy = self.text_field(field, true);
-                }
-                BatchFieldKey::RdpAdminSession => {
-                    edit.rdp_administrative_session = self.bool_field(field);
-                }
-                BatchFieldKey::VncSecurityMode => {
-                    edit.vnc_security_mode = self.text_field(field, true);
                 }
                 BatchFieldKey::Tags => {
                     let tags = self
@@ -970,115 +745,6 @@ impl BatchScopeDraft {
                 }
                 BatchFieldKey::TelnetAutoLoginFailurePrompt => {
                     edit.telnet_auto_login_failure_prompt = self.text_field(field, true);
-                }
-                BatchFieldKey::RdpDomain => {
-                    edit.rdp_domain = self.text_field(field, true);
-                }
-                BatchFieldKey::RdpBackend => {
-                    edit.rdp_backend = self.text_field(field, true);
-                }
-                BatchFieldKey::RdpDisplayMode => {
-                    edit.rdp_display_mode = self.text_field(field, true);
-                }
-                BatchFieldKey::RdpWidth => {
-                    edit.rdp_display_width = if self.empty_is_clear(field) {
-                        BatchField::Clear
-                    } else {
-                        BatchField::Set(self.require_number::<u32>(field)?)
-                    };
-                }
-                BatchFieldKey::RdpHeight => {
-                    edit.rdp_display_height = if self.empty_is_clear(field) {
-                        BatchField::Clear
-                    } else {
-                        BatchField::Set(self.require_number::<u32>(field)?)
-                    };
-                }
-                BatchFieldKey::RdpWallpaper => {
-                    edit.rdp_display_wallpaper = self.bool_field(field);
-                }
-                BatchFieldKey::RdpThemes => {
-                    edit.rdp_display_themes = self.bool_field(field);
-                }
-                BatchFieldKey::RdpFontSmoothing => {
-                    edit.rdp_font_smoothing = self.bool_field(field);
-                }
-                BatchFieldKey::RdpDesktopComposition => {
-                    edit.rdp_desktop_composition = self.bool_field(field);
-                }
-                BatchFieldKey::RdpDisableFullWindowDrag => {
-                    edit.rdp_disable_full_window_drag = self.bool_field(field);
-                }
-                BatchFieldKey::RdpDisableMenuAnimations => {
-                    edit.rdp_disable_menu_animations = self.bool_field(field);
-                }
-                BatchFieldKey::RdpDisableCursorShadow => {
-                    edit.rdp_disable_cursor_shadow = self.bool_field(field);
-                }
-                BatchFieldKey::RdpDisableCursorBlinking => {
-                    edit.rdp_disable_cursor_blinking = self.bool_field(field);
-                }
-                BatchFieldKey::RdpAutoReconnect => {
-                    edit.rdp_auto_reconnect = self.bool_field(field);
-                }
-                BatchFieldKey::RdpReconnectAttempts => {
-                    edit.rdp_reconnect_attempts = if self.empty_is_clear(field) {
-                        BatchField::Clear
-                    } else {
-                        BatchField::Set(self.require_number::<u32>(field)?)
-                    };
-                }
-                BatchFieldKey::RdpRedirectClipboard => {
-                    edit.rdp_redirect_clipboard = self.bool_field(field);
-                }
-                BatchFieldKey::RdpRedirectDrives => {
-                    edit.rdp_redirect_drives = self.bool_field(field);
-                }
-                BatchFieldKey::RdpDriveLetters => {
-                    edit.rdp_drive_letters = self.text_field(field, false);
-                }
-                BatchFieldKey::RdpCustomDrivePath => {
-                    edit.rdp_custom_drive_path = self.text_field(field, false);
-                }
-                BatchFieldKey::RdpRedirectPrinters => {
-                    edit.rdp_redirect_printers = self.bool_field(field);
-                }
-                BatchFieldKey::RdpRedirectPorts => {
-                    edit.rdp_redirect_ports = self.bool_field(field);
-                }
-                BatchFieldKey::RdpRedirectSmartcards => {
-                    edit.rdp_redirect_smartcards = self.bool_field(field);
-                }
-                BatchFieldKey::RdpRedirectMicrophone => {
-                    edit.rdp_redirect_microphone = self.bool_field(field);
-                }
-                BatchFieldKey::RdpRedirectWebauthn => {
-                    edit.rdp_redirect_webauthn = self.bool_field(field);
-                }
-                BatchFieldKey::RdpAudio => {
-                    edit.rdp_audio = self.text_field(field, true);
-                }
-                BatchFieldKey::VncScaleMode => {
-                    edit.vnc_scale_mode = self.text_field(field, true);
-                }
-                BatchFieldKey::VncClipboard => {
-                    edit.vnc_clipboard = self.bool_field(field);
-                }
-                BatchFieldKey::VncShared => {
-                    edit.vnc_shared = self.bool_field(field);
-                }
-                BatchFieldKey::VncViewOnly => {
-                    edit.vnc_view_only = self.bool_field(field);
-                }
-                BatchFieldKey::VncReconnect => {
-                    edit.vnc_reconnect = self.bool_field(field);
-                }
-                BatchFieldKey::VncReconnectAttempts => {
-                    edit.vnc_reconnect_attempts = if self.empty_is_clear(field) {
-                        BatchField::Clear
-                    } else {
-                        BatchField::Set(self.require_number::<u32>(field)?)
-                    };
                 }
                 BatchFieldKey::AdbDirectory => {
                     edit.adb_directory = self.text_field(field, true);
@@ -1317,13 +983,7 @@ impl AssetBatchEditDraft {
     pub(in crate::features) fn set_mode(&mut self, field: BatchFieldKey, mode: BatchEditMode) {
         self.validation_cache.set(None);
         self.summary_cache.set(None);
-        if self.saving
-            || (mode != BatchEditMode::Keep
-                && self
-                    .current
-                    .rdp_applicability(field)
-                    .is_some_and(|state| state.applicable == 0))
-        {
+        if self.saving {
             return;
         }
         self.current.modes.insert(field, mode);
@@ -1370,12 +1030,7 @@ impl AssetBatchEditDraft {
     pub(in crate::features) fn set_value(&mut self, field: BatchFieldKey, value: String) {
         self.validation_cache.set(None);
         self.summary_cache.set(None);
-        if self.saving
-            || self
-                .current
-                .rdp_applicability(field)
-                .is_some_and(|state| state.applicable == 0)
-        {
+        if self.saving {
             return;
         }
         if field == BatchFieldKey::Password {
@@ -1396,12 +1051,7 @@ impl AssetBatchEditDraft {
     pub(in crate::features) fn set_bool_value(&mut self, field: BatchFieldKey, value: bool) {
         self.validation_cache.set(None);
         self.summary_cache.set(None);
-        if self.saving
-            || self
-                .current
-                .rdp_applicability(field)
-                .is_some_and(|state| state.applicable == 0)
-        {
+        if self.saving {
             return;
         }
         self.current.modes.insert(field, BatchEditMode::Set);
@@ -1490,7 +1140,7 @@ impl AssetBatchEditDraft {
             .map(|(id, _)| id.clone())
             .collect::<Vec<_>>();
         let (basis, values, bool_values) = compute_batch_basis_indexed(&by_id, &ids, Some(kind));
-        let mut scope = BatchScopeDraft {
+        let scope = BatchScopeDraft {
             kind: Some(kind),
             original_values: values.clone(),
             original_bools: bool_values.clone(),
@@ -1499,19 +1149,7 @@ impl AssetBatchEditDraft {
             bool_values,
             ..Default::default()
         };
-        if kind == ConnectionBatchKind::Rdp {
-            scope.refresh_rdp_basis(connections, &self.targets);
-        }
         self.scopes.insert(Some(kind), scope);
-    }
-    pub(in crate::features) fn refresh_rdp_basis(&mut self, connections: &[SavedConnection]) {
-        self.validation_cache.set(None);
-        self.summary_cache.set(None);
-        if self.current.kind == Some(ConnectionBatchKind::Rdp) {
-            self.current.refresh_rdp_basis(connections, &self.targets);
-        } else if let Some(scope) = self.scopes.get_mut(&Some(ConnectionBatchKind::Rdp)) {
-            scope.refresh_rdp_basis(connections, &self.targets);
-        }
     }
     pub(in crate::features) fn build_edits(
         &self,

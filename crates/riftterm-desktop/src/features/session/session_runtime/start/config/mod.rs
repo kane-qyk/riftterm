@@ -66,7 +66,6 @@ impl SshSessionConfigBuildContext {
 }
 
 pub(super) mod credentials;
-mod remote_desktop;
 pub(super) mod routes;
 pub(super) mod ssh;
 #[cfg(test)]

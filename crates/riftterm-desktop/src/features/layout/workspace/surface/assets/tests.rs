@@ -25,19 +25,6 @@ struct AssetFixture {
     app: Entity<RiftTermApp>,
 }
 
-struct AssetBatchFormFixture {
-    app: Entity<RiftTermApp>,
-}
-
-impl Render for AssetBatchFormFixture {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let body = self.app.update(cx, |app, cx| {
-            app.asset_batch_edit_window_view((620., 700.), cx)
-        });
-        div().w(px(620.)).h(px(700.)).child(body)
-    }
-}
-
 impl Render for AssetFixture {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let body = self.app.update(cx, |app, cx| app.asset_workspace_state(cx));
@@ -1133,76 +1120,6 @@ fn stale_batch_completion_preserves_a_new_editor_and_refresh_failure_reports_sav
             assert!(app.start_workspace.asset_batch_saving());
             assert!(app.start_workspace.asset_batch().error().is_none());
         })
-    });
-}
-
-#[test]
-fn narrow_batch_form_retains_zero_applicability_rows_and_enables_them_after_backend_change() {
-    use crate::features::assets::{BatchEditMode, BatchFieldKey};
-    use riftterm_core::models::connection_batch::ConnectionBatchKind;
-    let root = TestTempDir::new("riftterm-batch-rdp-controls");
-    let mut cx = TestAppContext::single();
-    let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let app = app(&mut cx, &root, AssetViewMode::List);
-    {
-        let visual = host(&mut cx, &app);
-        visual.update(|window, cx| {
-            app.update(cx, |app, cx| {
-                let connection: SavedConnection = serde_json::from_value(serde_json::json!({
-                    "id": "rdp", "name": "RDP", "type": "rdp", "host": "example.test",
-                    "backend": "mstsc", "display": { "mode": "native" }
-                }))
-                .unwrap();
-                app.connection_state
-                    .replace_loaded(vec![connection], Vec::new());
-                app.start_workspace.select_asset_only("rdp");
-                app.open_asset_batch_edit(window, cx);
-                app.set_asset_batch_scope(Some(ConnectionBatchKind::Rdp), cx);
-                app.select_asset_batch_section(
-                    crate::models::ConnectionEditorSection::Security,
-                    cx,
-                );
-            });
-        });
-    }
-    let form_app = app.clone();
-    let (_, visual) = cx.add_window_view(move |window, cx| {
-        cx.observe(&form_app, |_, _, cx| cx.notify()).detach();
-        let fixture = cx.new(|_| AssetBatchFormFixture { app: form_app });
-        rift_root(fixture, window, cx)
-    });
-    draw(visual);
-    assert!(
-        visual
-            .debug_bounds("asset-batch-field-rdp-use-nla")
-            .is_some()
-    );
-    app.read_with(visual, |app, _| {
-        let draft = app.start_workspace.asset_batch();
-        assert_eq!(draft.mode(BatchFieldKey::RdpUseNla), BatchEditMode::Keep);
-        let state = draft.rdp_applicability(BatchFieldKey::RdpUseNla).unwrap();
-        assert_eq!((state.applicable, state.total), (0, 1));
-    });
-    app.update(visual, |app, cx| {
-        app.apply_asset_batch_select(
-            &crate::features::assets::batch_field_select_id(BatchFieldKey::RdpBackend),
-            "builtin",
-            cx,
-        );
-    });
-    draw(visual);
-    app.read_with(visual, |app, _| {
-        let draft = app.start_workspace.asset_batch();
-        assert_eq!(draft.mode(BatchFieldKey::RdpBackend), BatchEditMode::Set);
-        assert_eq!(draft.mode(BatchFieldKey::RdpUseNla), BatchEditMode::Keep);
-        assert_eq!(
-            draft
-                .rdp_applicability(BatchFieldKey::RdpUseNla)
-                .unwrap()
-                .applicable,
-            1
-        );
-        assert!(draft.field_available(BatchFieldKey::RdpWidth));
     });
 }
 

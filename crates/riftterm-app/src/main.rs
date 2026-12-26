@@ -234,9 +234,7 @@ fn format_local_stamp(local: time::OffsetDateTime) -> Result<String, time::error
 
 fn init_tracing(runtime: &AppRuntime) -> anyhow::Result<Option<WorkerGuard>> {
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| {
-        EnvFilter::new(
-            "riftterm=info,riftterm_core=info,riftterm_transport=info,riftterm_remote_desktop=info,riftterm_windows_rdp=info,warn",
-        )
+        EnvFilter::new("riftterm=info,riftterm_core=info,riftterm_transport=info,warn")
     });
     // Daily files keep the historical `riftterm-diagnostics.<local-date>.jsonl`
     // name; the writer adds `<local-date>.<NNN>.jsonl` shards once the configured

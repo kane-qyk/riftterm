@@ -237,25 +237,8 @@ impl RiftTermApp {
         // torn down: the remaining panes still close and the layout is still pruned.
         let mut close_error = None;
         let mut closed_any = false;
-        let mut closed_failed_remote = false;
         for close_id in &close_ids {
-            // A Failed/Disconnected remote-desktop tab is display-only: its
-            // backend ownership was already released when the session entered
-            // that state (see `drain_remote_desktop_queues`). A manager close
-            // error here can only mean a reaper hiccup or a leaked helper
-            // process; stranding the tab's UI state on that error leaves a
-            // blank orphan pane instead of the workspace, so close anyway.
-            let failed_remote = matches!(
-                self.remote_desktop.session_view_state(close_id),
-                Some(
-                    riftterm_remote_desktop::RemoteDesktopViewState::Failed
-                        | riftterm_remote_desktop::RemoteDesktopViewState::Disconnected
-                )
-            );
-            let disconnected = self.session.is_disconnected(close_id) || failed_remote;
-            if failed_remote {
-                closed_failed_remote = true;
-            }
+            let disconnected = self.session.is_disconnected(close_id);
             let close_result = if matches!(
                 self.android.kind(close_id),
                 Some(
@@ -264,8 +247,6 @@ impl RiftTermApp {
                 )
             ) {
                 Ok(())
-            } else if self.remote_desktop.is_session(close_id) {
-                self.close_remote_desktop_runtime(close_id, cx)
             } else if self
                 .session
                 .session_info(close_id)
@@ -336,12 +317,6 @@ impl RiftTermApp {
             self.shell
                 .set_status(format!("closed {}", short_id(&session_id)));
         }
-        // Failed start requests own their retry tabs independently of established
-        // remote-desktop sessions. Only dismiss a residual summary when no failed
-        // request remains; closing this session must never discard another request.
-        if closed_failed_remote && !self.session.start_has_failed() {
-            self.shell.clear_last_connect_failure();
-        }
         // Closing the last tab can leave `active_id` pointing at a session that
         // no longer exists (a stale legacy split wins the next-tab selection
         // during pruning). An active dead session renders an empty terminal
@@ -349,7 +324,6 @@ impl RiftTermApp {
         let dead_active = self.session.active_id_owned().filter(|id| {
             crate::models::WorkspaceTabId::from_layout_key(id).is_terminal_session()
                 && !self.session.has_session(id)
-                && !self.remote_desktop.is_session(id)
                 && !self.session.start_reconnect_is_pending(id)
         });
         if dead_active.is_some() {
@@ -419,25 +393,12 @@ impl RiftTermApp {
             return;
         }
         let was_active = self.session.active_id() == Some(pane_id.as_str());
-        let disconnected = self.session.is_disconnected(&pane_id)
-            // Same display-only rule as `close_session`: a Failed/Disconnected
-            // remote-desktop pane has no backend owner left to release, so a
-            // manager close error must not strand its UI state.
-            || matches!(
-                self.remote_desktop.session_view_state(&pane_id),
-                Some(
-                    riftterm_remote_desktop::RemoteDesktopViewState::Failed
-                        | riftterm_remote_desktop::RemoteDesktopViewState::Disconnected
-                )
-            );
-        let close_result = if self.remote_desktop.is_session(&pane_id) {
-            self.close_remote_desktop_runtime(&pane_id, cx)
-        } else {
-            self.session
-                .manager()
-                .close(&pane_id)
-                .map_err(anyhow::Error::from)
-        };
+        let disconnected = self.session.is_disconnected(&pane_id);
+        let close_result = self
+            .session
+            .manager()
+            .close(&pane_id)
+            .map_err(anyhow::Error::from);
         match close_result {
             Ok(()) => {}
             Err(_) if disconnected => {}

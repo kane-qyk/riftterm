@@ -119,10 +119,6 @@ impl RiftTermApp {
                 t!("android.errors.directoryInvalid").into()
             }
             ConnectionEditorValidationError::HostRequired => t!("dialog.hostRequired").into(),
-            ConnectionEditorValidationError::SpiceInvalid(reason) => {
-                let key = format!("spice.validation.{reason}");
-                t!(&key).to_string()
-            }
             ConnectionEditorValidationError::PortInvalid => t!("dialog.portInvalid").into(),
             ConnectionEditorValidationError::TelnetKeepAliveIntervalInvalid => {
                 t!("dialog.telnetKeepAliveIntervalInvalid").into()
@@ -138,36 +134,6 @@ impl RiftTermApp {
             }
             ConnectionEditorValidationError::BaudRateInvalid => {
                 t!("dialog.baudRateInvalid", min = "1", max = "4000000").into()
-            }
-            ConnectionEditorValidationError::RdpWindowsAuthenticationRequired => {
-                t!("dialog.rdpWindowsAuthenticationRequired").into()
-            }
-            ConnectionEditorValidationError::RdpRelayUnsupported => {
-                t!("dialog.rdpActiveXRelayUnsupported").into()
-            }
-            ConnectionEditorValidationError::RdpMstscRelayUnsupported => {
-                t!("dialog.rdpMstscRelayUnsupported").into()
-            }
-            ConnectionEditorValidationError::RdpMstscHostInvalid => {
-                t!("dialog.rdpMstscHostInvalid").into()
-            }
-            ConnectionEditorValidationError::RdpDisplayWidthInvalid => {
-                t!("dialog.rdpDisplayWidthInvalid").into()
-            }
-            ConnectionEditorValidationError::RdpDisplayHeightInvalid => {
-                t!("dialog.rdpDisplayHeightInvalid").into()
-            }
-            ConnectionEditorValidationError::RdpReconnectAttemptsInvalid => {
-                t!("dialog.rdpReconnectAttemptsInvalid").into()
-            }
-            ConnectionEditorValidationError::VncReconnectAttemptsInvalid => {
-                "VNC reconnect attempts must be between 0 and 20".to_string()
-            }
-            ConnectionEditorValidationError::VncUsernameTooLong => {
-                t!("dialog.vncUsernameTooLong").into()
-            }
-            ConnectionEditorValidationError::VncPasswordTooLong => {
-                t!("dialog.vncPasswordTooLong").into()
             }
             ConnectionEditorValidationError::PostLoginCommandRequired => {
                 t!("dialog.postLoginCommandRequired").into()
@@ -1438,49 +1404,6 @@ impl RiftTermApp {
                     );
                     this.shell
                         .set_status(t!("dialog.workingDirectorySelected", path = path).to_string());
-                } else {
-                    this.shell.set_status(cancelled_status);
-                }
-                cx.notify();
-            });
-        })
-        .detach();
-        cx.notify();
-    }
-
-    pub(in crate::features) fn prompt_connection_editor_custom_drive_path(
-        &mut self,
-        cx: &mut Context<Self>,
-    ) {
-        let options = PathPromptOptions {
-            files: false,
-            directories: true,
-            multiple: false,
-            prompt: Some(SharedString::from(
-                t!("dialog.rdpCustomDrivePickPrompt").to_string(),
-            )),
-        };
-        let cancelled_status = t!("dialog.rdpCustomDriveSelectionCancelled").to_string();
-        let receiver = cx.prompt_for_paths(options);
-        self.shell
-            .set_status(t!("dialog.rdpCustomDriveSelecting").to_string());
-        cx.spawn(async move |this, cx| {
-            let selected = match receiver.await {
-                Ok(Ok(Some(paths))) => paths.into_iter().next(),
-                _ => None,
-            };
-            let _ = this.update(cx, |this, cx| {
-                if let Some(path) = selected {
-                    let path = path.display().to_string();
-                    this.connection_state
-                        .apply_editor_custom_drive_path(path.clone());
-                    this.connection_state.reset_editor_field(
-                        ConnectionEditorField::RdpCustomDrivePath,
-                        &path,
-                        cx,
-                    );
-                    this.shell
-                        .set_status(t!("dialog.rdpCustomDriveSelected", path = path).to_string());
                 } else {
                     this.shell.set_status(cancelled_status);
                 }

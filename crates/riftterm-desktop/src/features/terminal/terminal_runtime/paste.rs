@@ -77,22 +77,6 @@ impl RiftTermApp {
             cx.notify();
             return;
         };
-        if let Some(session_id) = self
-            .session
-            .active_id_owned()
-            .filter(|session_id| self.remote_desktop.is_session(session_id))
-        {
-            let text = strip_bracketed_paste_markers(&text);
-            if text.is_empty() {
-                self.shell.set_status("clipboard text is empty".to_string());
-                cx.notify();
-                return;
-            }
-            let _ = self.send_remote_committed_text(&session_id, &text);
-
-            cx.notify();
-            return;
-        }
         self.paste_terminal_text(text, window, cx);
     }
 

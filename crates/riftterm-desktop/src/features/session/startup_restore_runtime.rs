@@ -1,12 +1,6 @@
 use crate::features::shell::status::ShellStatus;
 use gpui::{Context, Window};
-use riftterm_core::{
-    AiExecutionProfile, RestorableOpenTab, RestorablePaneNode, RestorableWorkspacePaneNode,
-};
-use riftterm_remote_desktop::{
-    VncClipboardConfig, VncDisplayConfig, VncReconnectConfig, VncSecurityConfig, VncSessionConfig,
-    parse_vnc_scale_mode, parse_vnc_security_mode,
-};
+use riftterm_core::{RestorableOpenTab, RestorablePaneNode, RestorableWorkspacePaneNode};
 use riftterm_store::{StoreDomain, store_request};
 use riftterm_transport::SessionInfo;
 
@@ -17,30 +11,9 @@ mod focus;
 mod specified;
 
 impl RiftTermApp {
-    fn session_allows_restore(&self, id: &str) -> bool {
-        !self.session.metadata(id).is_some_and(|metadata| matches!(
-            &metadata.launch_config,
-            SessionLaunchConfig::Spice(config)
-                if config.session.credential_lifetime == riftterm_remote_desktop::spice::protocol::SpiceCredentialLifetime::Temporary
-        ))
-    }
-
-    fn restorable_tab_source(&self, session: &SessionInfo) -> Option<SessionInfo> {
-        if self.session_allows_restore(&session.id) {
-            return Some(session.clone());
-        }
-        self.shell
-            .workspace_pane_root(&session.id)?
-            .session_ids()
-            .into_iter()
-            .filter(|id| self.session_allows_restore(id))
-            .find_map(|id| self.session.session_info(&id))
-    }
-
     fn restorable_tab_ids(&self) -> Vec<String> {
         self.ordered_tab_sessions()
             .into_iter()
-            .filter(|session| self.restorable_tab_source(session).is_some())
             .map(|session| session.id)
             .collect()
     }
@@ -127,7 +100,6 @@ impl RiftTermApp {
                 .session
                 .ordered_sessions()
                 .into_iter()
-                .filter(|session| self.session_allows_restore(&session.id))
                 .map(|session| session.id)
                 .collect::<Vec<_>>();
             self.shell
@@ -220,8 +192,8 @@ impl RiftTermApp {
         // One strip tab per tab-root; attach RestorablePaneNode when that tab is split.
         self.ordered_tab_sessions()
             .into_iter()
-            .filter_map(|session| {
-                let source = self.restorable_tab_source(&session)?;
+            .map(|session| {
+                let source = session.clone();
                 let mut tab = self.serialize_open_tab_for_session(&source);
                 if let Some(root) = self.shell.workspace_pane_root(&session.id)
                     && root.is_split()
@@ -241,7 +213,7 @@ impl RiftTermApp {
                     );
                     tab.root = Some(pane_root);
                 }
-                Some(tab)
+                tab
             })
             .chain(self.session.unsupported_restore_tabs.clone())
             .collect()
@@ -256,9 +228,6 @@ impl RiftTermApp {
             Some(SessionLaunchConfig::Mosh(_)) => "Mosh",
             Some(SessionLaunchConfig::Telnet(_)) => "Telnet",
             Some(SessionLaunchConfig::Serial(_)) => "Serial",
-            Some(SessionLaunchConfig::Rdp(_)) => "RDP",
-            Some(SessionLaunchConfig::Vnc(_)) => "VNC",
-            Some(SessionLaunchConfig::Spice(_)) => "SPICE",
             Some(SessionLaunchConfig::AdbShell(_)) => "adb_shell",
             Some(SessionLaunchConfig::AdbFiles(_)) => "adb_files",
             Some(SessionLaunchConfig::AdbScreen(_)) => "adb_screen",
@@ -308,20 +277,15 @@ impl RiftTermApp {
         if !root.is_split() {
             return None;
         }
-        let ordered = self
-            .session
-            .ordered_sessions()
-            .into_iter()
-            .filter(|session| self.session_allows_restore(&session.id))
-            .collect::<Vec<_>>();
+        let ordered = self.session.ordered_sessions();
         if ordered.len() < 2 {
             return None;
         }
-        let split_ids = root
-            .session_ids()
-            .into_iter()
-            .filter(|id| self.session_allows_restore(id))
-            .collect::<Vec<_>>();
+        let session_ids = root.session_ids();
+        let split_ids: Vec<&str> = session_ids
+            .iter()
+            .map(|session_id| session_id.as_str())
+            .collect();
         if split_ids.len() != ordered.len() {
             return None;
         }
@@ -332,7 +296,7 @@ impl RiftTermApp {
             .collect::<std::collections::HashSet<_>>();
         if split_ids
             .iter()
-            .any(|id| !ordered_set.contains(id.as_str()))
+            .any(|session_id| !ordered_set.contains(session_id))
         {
             return None;
         }
@@ -357,9 +321,6 @@ impl RiftTermApp {
     ) -> Option<RestorablePaneNode> {
         match node {
             WorkspacePaneNode::Leaf { session_id } => {
-                if !self.session_allows_restore(session_id) {
-                    return None;
-                }
                 let session = self
                     .session
                     .ordered_sessions()
@@ -531,11 +492,9 @@ impl RiftTermApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
-        let pending_session_start = self.session.start_has_pending()
-            || !self.android.pending.is_empty()
-            || self.remote_desktop.restore_pending.is_some();
-        let session_start_busy =
-            self.session.start_is_busy() || self.remote_desktop.restore_pending.is_some();
+        let pending_session_start =
+            self.session.start_has_pending() || !self.android.pending.is_empty();
+        let session_start_busy = self.session.start_is_busy();
         let should_pump = !self.session.restore_is_complete()
             && self.stores.startup_restore.update(cx, |store, _| {
                 store.can_pump_queue(pending_session_start)
@@ -556,10 +515,7 @@ impl RiftTermApp {
         if self.session.restore_is_complete() {
             return;
         }
-        if self.session.start_has_pending()
-            || !self.android.pending.is_empty()
-            || self.remote_desktop.restore_pending.is_some()
-        {
+        if self.session.start_has_pending() || !self.android.pending.is_empty() {
             return;
         }
         if self.security.screen_locked() {
@@ -684,169 +640,6 @@ impl RiftTermApp {
                     .set_operation(ShellStatus::MissingConnection(connection_id.to_string()));
                 return false;
             };
-            // A saved tab may predate a switch to an independent system client.
-            if matches!(&connection.config, riftterm_core::ConnectionType::Rdp { backend, .. } if backend == "mstsc")
-            {
-                return false;
-            }
-            if matches!(
-                &connection.config,
-                riftterm_core::ConnectionType::Rdp { .. }
-            ) {
-                // Build the restored RDP launch config through the same helper the
-                // new-connection path uses. The old inline copy skipped the
-                // "no authentication" NLA suppression and never inlined the saved
-                // password, so a restored session could negotiate NLA against a
-                // standard-security-only host and then demand a password (#1451).
-                let session_id = riftterm_core::uuid();
-                let Ok(SessionLaunchConfig::Rdp(mut config)) =
-                    self.saved_remote_desktop_launch_config(&connection, None)
-                else {
-                    return false;
-                };
-                config.session.normalize_backend_settings();
-                self.remote_desktop.insert_disconnected(session_id.clone());
-                self.register_session(
-                    &session_id,
-                    crate::models::SessionRuntimeMetadata {
-                        temporary_encoding: None,
-                        confirmed_ssh_runtime_mode: None,
-                        pending_ssh_startup_command: None,
-                        ssh_config: None,
-                        ssh_multiplex_key: None,
-                        source_connection_id: Some(connection.id.clone()),
-                        ai_execution_profile: AiExecutionProfile::Disabled,
-                        launch_config: SessionLaunchConfig::Rdp(config),
-                        disconnected: true,
-                    },
-                );
-                if let Some(name) = custom_name {
-                    self.session.set_custom_name(session_id.clone(), name);
-                }
-                if let Some(color) = tab_color {
-                    self.session.set_tab_color(&session_id, Some(color));
-                }
-                if tab.locked {
-                    self.session.set_tab_locked(&session_id, true);
-                }
-                if self.session.active_id().is_none() {
-                    self.activate_session_id(&session_id, cx);
-                }
-                self.remote_desktop.restore_pending = Some(session_id.clone());
-                self.retry_rdp_runtime(&session_id, cx);
-                self.settle_remote_desktop_restore(cx);
-                return true;
-            }
-            if let riftterm_core::ConnectionType::Vnc {
-                username,
-                host,
-                port,
-                security,
-                display,
-                clipboard,
-                reconnect,
-                shared,
-                view_only,
-            } = &connection.config
-            {
-                let session_id = riftterm_core::uuid();
-                let config = VncSessionConfig {
-                    username: username.clone(),
-                    relay: None,
-                    name: connection.name.clone(),
-                    host: host.clone(),
-                    port: *port,
-                    password: None,
-                    security: VncSecurityConfig {
-                        mode: parse_vnc_security_mode(&security.mode),
-                    },
-                    display: VncDisplayConfig {
-                        scale_mode: parse_vnc_scale_mode(&display.scale_mode),
-                    },
-                    clipboard: VncClipboardConfig {
-                        enabled: clipboard.enabled,
-                    },
-                    reconnect: VncReconnectConfig {
-                        enabled: reconnect.enabled,
-                        max_attempts: reconnect.max_attempts,
-                    },
-                    shared: *shared,
-                    view_only: *view_only,
-                };
-                self.remote_desktop.insert_disconnected(session_id.clone());
-                self.register_session(
-                    &session_id,
-                    crate::models::SessionRuntimeMetadata {
-                        temporary_encoding: None,
-                        confirmed_ssh_runtime_mode: None,
-                        pending_ssh_startup_command: None,
-                        ssh_config: None,
-                        ssh_multiplex_key: None,
-                        source_connection_id: Some(connection.id.clone()),
-                        ai_execution_profile: AiExecutionProfile::Disabled,
-                        launch_config: SessionLaunchConfig::Vnc(config),
-                        disconnected: true,
-                    },
-                );
-                if let Some(name) = custom_name {
-                    self.session.set_custom_name(session_id.clone(), name);
-                }
-                if let Some(color) = tab_color {
-                    self.session.set_tab_color(&session_id, Some(color));
-                }
-                if tab.locked {
-                    self.session.set_tab_locked(&session_id, true);
-                }
-                if self.session.active_id().is_none() {
-                    self.activate_session_id(&session_id, cx);
-                }
-                self.remote_desktop.restore_pending = Some(session_id.clone());
-                self.retry_rdp_runtime(&session_id, cx);
-                self.settle_remote_desktop_restore(cx);
-                return true;
-            }
-            if matches!(
-                connection.config,
-                riftterm_core::ConnectionType::Spice { .. }
-            ) {
-                let Ok(SessionLaunchConfig::Spice(config)) =
-                    self.saved_remote_desktop_launch_config(&connection, None)
-                else {
-                    return false;
-                };
-                let session_id = config.session.session_id.clone();
-                self.remote_desktop.insert_disconnected(session_id.clone());
-                self.register_session(
-                    &session_id,
-                    crate::models::SessionRuntimeMetadata {
-                        temporary_encoding: None,
-                        confirmed_ssh_runtime_mode: None,
-                        pending_ssh_startup_command: None,
-                        ssh_config: None,
-                        ssh_multiplex_key: None,
-                        source_connection_id: Some(connection.id.clone()),
-                        ai_execution_profile: AiExecutionProfile::Disabled,
-                        launch_config: SessionLaunchConfig::Spice(config),
-                        disconnected: true,
-                    },
-                );
-                if let Some(name) = custom_name {
-                    self.session.set_custom_name(session_id.clone(), name);
-                }
-                if let Some(color) = tab_color {
-                    self.session.set_tab_color(&session_id, Some(color));
-                }
-                if tab.locked {
-                    self.session.set_tab_locked(&session_id, true);
-                }
-                if self.session.active_id().is_none() {
-                    self.activate_session_id(&session_id, cx);
-                }
-                self.remote_desktop.restore_pending = Some(session_id.clone());
-                self.retry_rdp_runtime(&session_id, cx);
-                self.settle_remote_desktop_restore(cx);
-                return true;
-            }
             return self.continue_saved_connection_start(
                 connection,
                 SavedConnectionStartOptions {
@@ -956,104 +749,6 @@ mod tests {
     };
     use riftterm_store::ConnectionStore;
     use riftterm_transport::SshSessionConfig;
-
-    #[test]
-    fn temporary_spice_ticket_and_tab_metadata_never_enter_restore_documents() {
-        use riftterm_core::spice::settings::{SpiceEndpoint, SpiceSettings};
-        use riftterm_remote_desktop::spice::protocol::{
-            SpiceCredentialLifetime, SpiceSessionConfig,
-        };
-        let root = TestConfigDir::new("riftterm-spice-restore-isolation");
-        let mut cx = TestAppContext::single();
-        let _cleanup = TestAppCleanup::new(&cx);
-        let app = app_with_visible_local_session(&mut cx, root.path(), "local");
-        app.update(&mut cx, |app, _| {
-            app.register_session(
-                "temporary-spice",
-                SessionRuntimeMetadata {
-                    temporary_encoding: None,
-                    confirmed_ssh_runtime_mode: None,
-                    pending_ssh_startup_command: None,
-                    ssh_config: None,
-                    ssh_multiplex_key: None,
-                    source_connection_id: None,
-                    ai_execution_profile: AiExecutionProfile::Disabled,
-                    disconnected: true,
-                    launch_config: SessionLaunchConfig::Spice(
-                        crate::models::session::SpiceLaunchConfig {
-                            name: "private-provider-title".into(),
-                            session: SpiceSessionConfig {
-                                session_id: "temporary-spice".into(),
-                                endpoint: SpiceEndpoint {
-                                    extra: Default::default(),
-                                    host: "private-ticket-host".into(),
-                                    port: None,
-                                    tls_port: Some(5901),
-                                    proxy: None,
-                                }
-                                .into(),
-                                username: "private-user".into(),
-                                password: "private-password".into(),
-                                settings: SpiceSettings::default().into(),
-                                credential_lifetime: SpiceCredentialLifetime::Temporary,
-                                tcp_relay: None,
-                                tls_relay: None,
-                            },
-                        },
-                    ),
-                },
-            );
-            app.session
-                .set_custom_name("temporary-spice".into(), "private-custom-name".into());
-            let serialized = serde_json::to_string(&app.serialize_open_tabs()).unwrap();
-            assert!(!serialized.contains("private-"));
-            assert!(!serialized.contains("SPICE"));
-            assert_eq!(app.serialize_open_tabs().len(), 1);
-            // A temporary pane can own a tab containing persistent siblings.
-            // Its tab index must survive, while focus and metadata point only
-            // at a leaf that will actually be restored.
-            app.shell.insert_workspace_pane_root(
-                "temporary-spice".into(),
-                crate::models::WorkspacePaneNode::Split {
-                    id: "mixed-split".into(),
-                    direction: crate::models::WorkspaceSplitDirection::Horizontal,
-                    ratio_percent: 50,
-                    first: Box::new(crate::models::WorkspacePaneNode::Leaf {
-                        session_id: "temporary-spice".into(),
-                    }),
-                    second: Box::new(crate::models::WorkspacePaneNode::Leaf {
-                        session_id: "local".into(),
-                    }),
-                },
-            );
-            let tabs = app.serialize_open_tabs();
-            assert_eq!(tabs.len(), 1);
-            assert_eq!(app.restorable_tab_ids(), vec!["temporary-spice"]);
-            assert_eq!(tabs[0].active_pane_id.as_deref(), Some("local"));
-            let leaves = tabs[0].root.as_ref().unwrap().collect_leaves();
-            assert_eq!(leaves.len(), 1);
-            assert_eq!(leaves[0].id, "local");
-            assert!(!serde_json::to_string(&tabs).unwrap().contains("private-"));
-            app.shell.take_workspace_pane_root("temporary-spice");
-            if let SessionLaunchConfig::Spice(config) = &mut app
-                .session
-                .metadata_mut("temporary-spice")
-                .unwrap()
-                .launch_config
-            {
-                config.session.credential_lifetime = SpiceCredentialLifetime::Saved;
-            }
-            app.session
-                .metadata_mut("temporary-spice")
-                .unwrap()
-                .source_connection_id = Some("saved-spice".into());
-            assert_eq!(app.serialize_open_tabs().len(), 2);
-            assert_eq!(
-                app.serialize_open_tabs()[1].connection_id.as_deref(),
-                Some("saved-spice")
-            );
-        });
-    }
 
     fn register_restored_ssh(app: &mut RiftTermApp, id: &str, connection_id: &str) {
         let config = SshSessionConfig {
@@ -1258,10 +953,6 @@ mod tests {
                 assert!(!app.pump_startup_restore_queue_if_ready(window, cx));
                 assert!(!app.session.restore_is_complete());
                 app.session.start.close_pending(&preparing_id);
-                app.remote_desktop.restore_pending = Some("pending-remote-desktop".to_string());
-                assert!(!app.pump_startup_restore_queue_if_ready(window, cx));
-                assert!(!app.session.restore_is_complete());
-                app.remote_desktop.restore_pending = None;
                 assert!(app.pump_startup_restore_queue_if_ready(window, cx));
                 assert!(app.session.restore_is_complete());
                 assert!(app.shell.terminal_windows_restore_is_complete());
@@ -1376,32 +1067,6 @@ mod tests {
         });
     }
 
-    #[test]
-    fn startup_restore_skips_a_connection_changed_to_mstsc_without_creating_a_tab() {
-        let root = TestConfigDir::new("riftterm-mstsc-skip-restore");
-        let mut cx = TestAppContext::single();
-        let _cleanup = TestAppCleanup::new(&cx);
-        let app = app_with_visible_local_session(&mut cx, root.path(), "existing");
-        let saved: SavedConnection = serde_json::from_value(serde_json::json!({
-            "id":"mstsc", "name":"External RDP", "type":"rdp", "host":"example.test", "backend":"mstsc"
-        })).unwrap();
-        let tab: RestorableOpenTab = serde_json::from_value(serde_json::json!({
-            "connection_id":"mstsc", "session_type":"RDP"
-        }))
-        .unwrap();
-        let cx = session_focus_test_window(&mut cx, &app);
-        cx.update(|window, cx| {
-            app.update(cx, |app, cx| {
-                app.connection_state.replace_loaded(vec![saved], Vec::new());
-                let submitted = app.blocking_jobs.metrics().submitted;
-                assert!(!app.start_restorable_open_tab(&tab, window, cx));
-                assert_eq!(app.blocking_jobs.metrics().submitted, submitted);
-                assert_eq!(app.session.session_order(), &["existing"]);
-                assert!(!app.remote_desktop.has_sessions());
-                assert!(!app.session.start_has_pending());
-            });
-        });
-    }
     #[test]
     fn specified_startup_waits_for_unlock_skips_unavailable_targets_and_never_replays() {
         use riftterm_core::models::startup::{StartupMode, StartupTarget};

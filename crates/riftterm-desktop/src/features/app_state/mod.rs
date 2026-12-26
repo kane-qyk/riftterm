@@ -17,7 +17,6 @@ use super::pages::transfers::panel::TransferPanel;
 use super::panels::SendCommandFeatureState;
 use super::recording::RecordingFeatureState;
 use super::remote::RemoteOpsFeatureState;
-use super::remote_desktop::RemoteDesktopFeatureState;
 use super::selects::SelectRegistry;
 use super::session::SessionFeatureState;
 use super::settings::{SecurityFeatureState, SettingsFeatureState};
@@ -105,7 +104,6 @@ pub struct RiftTermApp {
     /// Ports and Services: self-contained entities that own their data.
     pub(in crate::features) host_tool_panels: crate::features::remote::HostToolPanels,
     pub(in crate::features) networktools: NetworkToolsFeatureState,
-    pub(in crate::features) remote_desktop: RemoteDesktopFeatureState,
     pub(in crate::features) android: crate::features::android::AndroidFeatureState,
     pub(in crate::features) ftp: FtpFeatureState,
     pub(in crate::features) security: SecurityFeatureState,

@@ -1474,50 +1474,6 @@ fn toggle_connection_editor_raw_tcp_preserves_enter_mode() {
 }
 
 #[test]
-fn toggle_connection_editor_rdp_key_exchange_leaves_the_other_rdp_settings_alone() {
-    let mut draft = Some(connection_editor_state_with_secret_draft());
-    let baseline_security = draft.as_ref().expect("draft").rdp_security.clone();
-    let baseline_display = draft.as_ref().expect("draft").rdp_display.clone();
-
-    for expected in [true, false] {
-        assert!(toggle_connection_editor_flag(
-            &mut draft,
-            ConnectionEditorToggle::RdpSwapControlCommand
-        ));
-        let editor = draft.as_ref().expect("editor remains open");
-        assert_eq!(editor.rdp_swap_control_command, expected);
-        assert_eq!(editor.rdp_security, baseline_security);
-        assert_eq!(editor.rdp_display, baseline_display);
-    }
-}
-
-#[test]
-fn toggle_connection_editor_administrative_session_leaves_nla_alone() {
-    let mut draft = Some(connection_editor_state_with_secret_draft());
-    let baseline_nla = draft.as_ref().expect("draft").rdp_security.use_nla;
-    let baseline_policy = draft
-        .as_ref()
-        .expect("draft")
-        .rdp_security
-        .certificate_policy
-        .clone();
-
-    for expected in [true, false] {
-        assert!(toggle_connection_editor_flag(
-            &mut draft,
-            ConnectionEditorToggle::RdpAdministrativeSession
-        ));
-        let editor = draft.as_ref().expect("editor remains open");
-        assert_eq!(editor.rdp_security.administrative_session, expected);
-        assert_eq!(
-            editor.rdp_security.use_nla, baseline_nla,
-            "the console-session switch must not move NLA"
-        );
-        assert_eq!(editor.rdp_security.certificate_policy, baseline_policy);
-    }
-}
-
-#[test]
 fn connection_editor_credential_overlay_closes_competing_popups() {
     let cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
@@ -2007,11 +1963,6 @@ fn connection_path_pickers_update_existing_inputs_and_preserve_them_on_cancel() 
             true,
             RiftTermApp::prompt_connection_editor_working_dir as PathPicker,
         ),
-        (
-            ConnectionEditorField::RdpCustomDrivePath,
-            true,
-            RiftTermApp::prompt_connection_editor_custom_drive_path as PathPicker,
-        ),
     ] {
         let input = cx.update_entity(&app, |app, _| {
             app.connection_state.editor_fields()[&field].clone()
@@ -2032,9 +1983,6 @@ fn connection_path_pickers_update_existing_inputs_and_preserve_them_on_cancel() 
                 let value = match field {
                     ConnectionEditorField::ShellPath => draft.shell_path,
                     ConnectionEditorField::WorkingDir => draft.working_dir,
-                    ConnectionEditorField::RdpCustomDrivePath => {
-                        draft.rdp_redirection.custom_drive_path.clone()
-                    }
                     _ => unreachable!(),
                 };
                 assert_eq!(value, selected.display().to_string());
@@ -2880,91 +2828,6 @@ fn mstsc_backend_selection_and_switching_preserve_other_rdp_settings() {
     assert_eq!(draft.rdp_display, display);
     assert_eq!(draft.rdp_reconnect, reconnect);
     assert!(draft.password == password);
-}
-
-#[test]
-fn rdp_graphics_switch_preserves_display_settings_and_saved_request() {
-    let mut editor = connection_editor_state_with_secret_draft();
-    editor.kind = ConnectionKindTab::Rdp;
-    assert!(!editor.rdp_display.graphics_pipeline);
-    let original = editor.rdp_display.clone();
-    let mut draft = Some(editor);
-    assert!(toggle_connection_editor_flag(
-        &mut draft,
-        ConnectionEditorToggle::RdpGraphicsPipeline
-    ));
-    let enabled = draft.as_ref().unwrap().rdp_display.clone();
-    assert!(enabled.graphics_pipeline);
-    let saved = serde_json::to_value(&enabled).unwrap();
-    let loaded: riftterm_core::RdpDisplaySettings = serde_json::from_value(saved).unwrap();
-    assert_eq!(loaded, enabled);
-    assert!(toggle_connection_editor_flag(
-        &mut draft,
-        ConnectionEditorToggle::RdpGraphicsPipeline
-    ));
-    assert_eq!(draft.unwrap().rdp_display, original);
-}
-
-#[test]
-fn rdp_local_resource_switches_update_draft_and_clipboard_mode() {
-    let mut editor = connection_editor_state_with_secret_draft();
-    editor.kind = ConnectionKindTab::Rdp;
-    let mut draft = Some(editor);
-
-    for flag in [
-        ConnectionEditorToggle::RdpRedirectDrives,
-        ConnectionEditorToggle::RdpRedirectPrinters,
-        ConnectionEditorToggle::RdpRedirectPorts,
-        ConnectionEditorToggle::RdpRedirectSmartcards,
-        ConnectionEditorToggle::RdpRedirectMicrophone,
-    ] {
-        assert!(toggle_connection_editor_flag(&mut draft, flag));
-    }
-    let editor = draft.as_ref().expect("draft remains open");
-    assert!(editor.rdp_redirection.drives);
-    assert!(editor.rdp_redirection.printers);
-    assert!(editor.rdp_redirection.ports);
-    assert!(editor.rdp_redirection.smartcards);
-    assert!(editor.rdp_redirection.microphone);
-    assert!(
-        editor.rdp_redirection.clipboard,
-        "clipboard stays on by default"
-    );
-
-    assert!(toggle_connection_editor_flag(
-        &mut draft,
-        ConnectionEditorToggle::RdpRedirectClipboard
-    ));
-    let editor = draft.as_ref().expect("draft remains open");
-    assert!(!editor.rdp_redirection.clipboard);
-    assert_eq!(editor.rdp_clipboard.mode, "disabled");
-
-    assert!(toggle_connection_editor_flag(
-        &mut draft,
-        ConnectionEditorToggle::RdpRedirectClipboard
-    ));
-    let editor = draft.as_ref().expect("draft remains open");
-    assert!(editor.rdp_redirection.clipboard);
-    assert_eq!(editor.rdp_clipboard.mode, "text-and-files");
-
-    // The custom-directory checkbox clears a configured path on toggle-off.
-    draft
-        .as_mut()
-        .expect("draft remains open")
-        .rdp_redirection
-        .custom_drive_path = "a custom directory".into();
-    assert!(toggle_connection_editor_flag(
-        &mut draft,
-        ConnectionEditorToggle::RdpCustomDriveToggled
-    ));
-    assert!(
-        draft
-            .as_ref()
-            .expect("draft remains open")
-            .rdp_redirection
-            .custom_drive_path
-            .is_empty()
-    );
 }
 
 #[test]

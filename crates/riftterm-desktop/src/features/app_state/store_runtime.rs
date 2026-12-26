@@ -193,46 +193,12 @@ impl RiftTermApp {
         let stop_jobs = self.blocking_jobs.begin_shutdown();
         let stop_transfers = self.transfer.begin_bulk_shutdown();
         let ssh_connections = self.session.ssh_connection_pool();
-        self.remote_desktop.routes.clear();
-        self.shutdown_remote_desktop_workers();
-        let spice_shutdown = self.remote_desktop.take_spice_shutdown();
         self.android.shutdown();
-        #[cfg(windows)]
-        let native_hosts = self.remote_desktop.take_native_hosts_for_shutdown();
         let session_shutdown = self.session.take_shutdown();
         let frame_worker = self.terminal.take_frame_shutdown();
         let recording_shutdown = self.recording.take_shutdown();
         let stop_editor_watchers = self.transfer.begin_external_editor_shutdown();
         cx.spawn(async move |_, cx| {
-            #[cfg(windows)]
-            {
-                let mut hosts = native_hosts;
-                for host in &mut hosts {
-                    host.request_shutdown();
-                }
-                loop {
-                    for host in &mut hosts {
-                        if let Some(operation) = host.take_operation() {
-                            host.commit(operation.run());
-                        }
-                    }
-                    hosts.retain(|host| !host.is_closed());
-                    let retained =
-                        riftterm_windows_rdp::maintain_retired(std::time::Instant::now());
-                    if retained != 0 {
-                        tracing::warn!(
-                            count = retained,
-                            "retained native RDP resources at shutdown deadline"
-                        );
-                    }
-                    if hosts.is_empty() && riftterm_windows_rdp::retired_count() == 0 {
-                        break;
-                    }
-                    cx.background_executor()
-                        .timer(std::time::Duration::from_millis(100))
-                        .await;
-                }
-            }
             cx.background_spawn(async move {
                 stop_editor_watchers.await;
                 if let Some(cleanup) = diagnostic_cleanup {
@@ -255,7 +221,6 @@ impl RiftTermApp {
                 }
                 mcp_shutdown();
                 stop_jobs();
-                spice_shutdown();
                 stop_transfers();
                 ssh_connections.finish_disconnects();
             })

@@ -14,9 +14,8 @@ pub(crate) use actions::{
     ShowCommandSuggestions, SwitchToTab, TemporarySshLink, TerminalClear, TerminalClearAll,
     TerminalCommandNext, TerminalCommandPrevious, TerminalCommandSelect, TerminalCopy,
     TerminalCopyOrInterrupt, TerminalFind, TerminalLocalMode, TerminalPaste, TerminalPasteSelected,
-    TerminalSelectAll, ToggleLeftSidebar, ToggleNativeFullscreen, TogglePaneFocus,
-    ToggleRdpFullscreen, ToggleRecording, ToggleRightSidebar, ToggleWorkspaceFocus, UploadFile,
-    ZoomIn, ZoomOut,
+    TerminalSelectAll, ToggleLeftSidebar, ToggleNativeFullscreen, TogglePaneFocus, ToggleRecording,
+    ToggleRightSidebar, ToggleWorkspaceFocus, UploadFile, ZoomIn, ZoomOut,
 };
 pub(crate) use binding::{
     ShortcutBinding, compact_indexed_hotkey_keystrokes_for_display, format_hotkey_for_display,
@@ -24,9 +23,8 @@ pub(crate) use binding::{
 };
 pub(crate) use gpui_keymap::{init, rebuild_keymap, resolve_shortcut_invocation};
 pub(crate) use registry::{
-    FILE_EXPLORER_KEY_CONTEXT, RDP_FULLSCREEN_KEY_CONTEXT, SCREEN_LOCKED_KEY_CONTEXT,
-    SHORTCUT_CATEGORIES, SHORTCUT_REGISTRY, ShortcutCategory, ShortcutDefinition, ShortcutId,
-    ShortcutNativeStatus, WORKSPACE_KEY_CONTEXT,
+    FILE_EXPLORER_KEY_CONTEXT, SCREEN_LOCKED_KEY_CONTEXT, SHORTCUT_CATEGORIES, SHORTCUT_REGISTRY,
+    ShortcutCategory, ShortcutDefinition, ShortcutId, ShortcutNativeStatus, WORKSPACE_KEY_CONTEXT,
 };
 pub(crate) use resolution::{
     CommandShortcutRegistry, CommandShortcutTarget, ResolvedKeymap, ShortcutDiagnosticKind,

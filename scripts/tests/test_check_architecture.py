@@ -22,7 +22,7 @@ class CrateBoundaryTests(unittest.TestCase):
                 "riftterm-files", "riftterm-recording", "riftterm-remote-ops",
                 "riftterm-core", "riftterm-android", "riftterm-mosh", "riftterm-et",
                 "riftterm-transport", "riftterm-terminal", "riftterm-store", "riftterm-sync",
-                "riftterm-remote-desktop", "riftterm-desktop",
+                "riftterm-desktop",
                 "riftterm-mcp-host", "riftterm-agent-client",
                 "riftterm-ai-client", "riftterm-cloud-storage", "riftterm-updater", "riftterm-preview", "riftterm-translation-client",
             )

@@ -333,10 +333,13 @@ impl SessionStartFeatureState {
                     }
                 }
             }
-            ConnectionType::Rdp { .. } => (SessionKind::Rdp, AiExecutionProfile::Disabled),
-            ConnectionType::Vnc { .. } => (SessionKind::Vnc, AiExecutionProfile::Disabled),
-            ConnectionType::Spice { .. } => (SessionKind::Spice, AiExecutionProfile::Disabled),
             ConnectionType::Ftp { .. } => (SessionKind::Ftp, AiExecutionProfile::Disabled),
+            // Removed remote-desktop types stay in the frozen ConnectionType
+            // vocabulary; the launcher dispatch shows the unsupported notice
+            // before this point, so this arm only keeps the match total.
+            ConnectionType::Rdp { .. }
+            | ConnectionType::Vnc { .. }
+            | ConnectionType::Spice { .. } => (SessionKind::LocalPty, AiExecutionProfile::Disabled),
             // A browser connection opens in another application and never
             // becomes a session. The launcher dispatch returns before this
             // function, so this arm only keeps the match total.

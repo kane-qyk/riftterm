@@ -107,7 +107,6 @@ def dependency_errors() -> list[str]:
         "riftterm-terminal-runtime",
         "riftterm-store",
         "riftterm-sync",
-        "riftterm-remote-desktop",
     )
     for crate in low_level:
         manifest = ROOT / "crates" / crate / "Cargo.toml"

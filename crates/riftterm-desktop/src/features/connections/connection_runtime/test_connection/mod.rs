@@ -3,7 +3,6 @@ mod errors;
 mod runtime;
 #[cfg(test)]
 mod tests;
-mod trust;
 
 use super::helpers::{build_saved_connection_from_editor, validate_editor_account};
 use crate::features::RiftTermApp;
@@ -32,9 +31,6 @@ pub(super) enum ConnectionTestSuccess {
     TcpReachable,
     FtpAuthenticated,
     TelnetAuthenticated,
-    VncConnected,
-    RdpAuthenticated,
-    SpiceConnected,
     SerialOpened,
     AdbDeviceConnected,
     MtpConnected,
@@ -53,9 +49,6 @@ pub(in crate::features) fn connection_kind_supports_test(kind: ConnectionKindTab
             | ConnectionKindTab::Telnet
             | ConnectionKindTab::Serial
             | ConnectionKindTab::Ftp
-            | ConnectionKindTab::Rdp
-            | ConnectionKindTab::Vnc
-            | ConnectionKindTab::Spice
             | ConnectionKindTab::Adb
     )
 }
@@ -232,18 +225,6 @@ impl RiftTermApp {
             ),
             Ok(Ok(ConnectionTestSuccess::TelnetAuthenticated)) => (
                 t!("dialog.testConnectionTelnetOk").to_string(),
-                riftterm_ui::notification::RiftNotificationKind::Success,
-            ),
-            Ok(Ok(ConnectionTestSuccess::VncConnected)) => (
-                t!("dialog.testConnectionVncOk").to_string(),
-                riftterm_ui::notification::RiftNotificationKind::Success,
-            ),
-            Ok(Ok(ConnectionTestSuccess::RdpAuthenticated)) => (
-                t!("dialog.testConnectionRdpOk").to_string(),
-                riftterm_ui::notification::RiftNotificationKind::Success,
-            ),
-            Ok(Ok(ConnectionTestSuccess::SpiceConnected)) => (
-                t!("dialog.testConnectionSpiceOk").to_string(),
                 riftterm_ui::notification::RiftNotificationKind::Success,
             ),
             Ok(Ok(ConnectionTestSuccess::SerialOpened)) => (

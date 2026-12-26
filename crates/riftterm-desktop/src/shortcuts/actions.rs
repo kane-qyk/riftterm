@@ -42,7 +42,6 @@ actions!(
         SetCompactLayout,
         OpenLayoutMenu,
         ToggleNativeFullscreen,
-        ToggleRdpFullscreen,
         ZoomIn,
         ZoomOut,
         ResetZoom,

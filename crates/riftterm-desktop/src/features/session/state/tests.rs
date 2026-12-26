@@ -1089,28 +1089,7 @@ fn session_metadata(name: &str, multiplex_key: Option<&str>) -> SessionRuntimeMe
     }
 }
 
-fn rdp_session_config(name: &str) -> riftterm_remote_desktop::RdpSessionConfig {
-    riftterm_remote_desktop::RdpSessionConfig {
-        relay: None,
-        backend: Default::default(),
-        windows_authentication: None,
-        name: name.into(),
-        host: "127.0.0.1".into(),
-        port: 3389,
-        username: String::new(),
-        domain: String::new(),
-        password: None,
-        use_nla: false,
-        certificate_policy: Default::default(),
-        administrative_session: false,
-        display: Default::default(),
-        clipboard: Default::default(),
-        reconnect: Default::default(),
-        redirection: Default::default(),
-    }
-}
-
-fn remote_desktop_metadata(connection_id: &str) -> SessionRuntimeMetadata {
+fn referenced_saved_connection_metadata(connection_id: &str) -> SessionRuntimeMetadata {
     SessionRuntimeMetadata {
         temporary_encoding: None,
         confirmed_ssh_runtime_mode: None,
@@ -1119,7 +1098,12 @@ fn remote_desktop_metadata(connection_id: &str) -> SessionRuntimeMetadata {
         ssh_multiplex_key: None,
         source_connection_id: Some(connection_id.to_string()),
         ai_execution_profile: AiExecutionProfile::Posix,
-        launch_config: SessionLaunchConfig::Rdp(rdp_session_config("rdp").into()),
+        launch_config: SessionLaunchConfig::Telnet(riftterm_transport::TelnetSessionConfig {
+            name: "telnet".into(),
+            host: "127.0.0.1".into(),
+            port: 23,
+            ..Default::default()
+        }),
         disconnected: false,
     }
 }
@@ -3108,27 +3092,27 @@ mod start_tab_placement;
 mod tab_actions;
 
 #[test]
-fn independent_rdp_instances_can_reference_the_same_saved_connection() {
-    let root = TestConfigDir::new("riftterm-rdp-multiple-instances");
+fn independent_sessions_can_reference_the_same_saved_connection() {
+    let root = TestConfigDir::new("riftterm-saved-ref-multiple-instances");
     let mut cx = TestAppContext::single();
     let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
     let first = app_with_visible_local_session(&mut cx, root.path(), "local");
-    let other_root = TestConfigDir::new("riftterm-rdp-other-window");
+    let other_root = TestConfigDir::new("riftterm-saved-ref-other-window");
     let second = app_with_visible_local_session(&mut cx, other_root.path(), "other");
     first.update(&mut cx, |app, _| {
         app.session
-            .register_session_metadata("rdp-one", remote_desktop_metadata("saved-rdp"));
+            .register_session_metadata("ref-one", referenced_saved_connection_metadata("saved"));
         app.session
-            .register_session_metadata("rdp-two", remote_desktop_metadata("saved-rdp"));
-        assert!(app.session.has_session("rdp-one"));
-        assert!(app.session.has_session("rdp-two"));
-        app.session.remove_session_catalog("rdp-one");
-        assert!(app.session.has_session("rdp-two"));
+            .register_session_metadata("ref-two", referenced_saved_connection_metadata("saved"));
+        assert!(app.session.has_session("ref-one"));
+        assert!(app.session.has_session("ref-two"));
+        app.session.remove_session_catalog("ref-one");
+        assert!(app.session.has_session("ref-two"));
     });
     second.update(&mut cx, |app, _| {
         app.session
-            .register_session_metadata("rdp-three", remote_desktop_metadata("saved-rdp"));
-        assert!(app.session.has_session("rdp-three"));
+            .register_session_metadata("ref-three", referenced_saved_connection_metadata("saved"));
+        assert!(app.session.has_session("ref-three"));
     });
 }
 

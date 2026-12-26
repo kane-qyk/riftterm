@@ -114,7 +114,7 @@ fn connection_editor_round_trip_preserves_saved_password_reference() {
 
 #[test]
 fn connection_editor_preserves_direct_password_whitespace_when_saving_and_reopening() {
-    for kind in ["ssh", "telnet", "rdp", "vnc"] {
+    for kind in ["ssh", "telnet"] {
         let connection: SavedConnection = serde_json::from_value(serde_json::json!({
             "id": "password-whitespace", "name": "Password whitespace", "type": kind,
             "host": "example.com", "username": "non-root",
@@ -196,7 +196,7 @@ fn connection_editor_preserves_locked_ciphertext_until_password_is_replaced() {
 fn connection_password_edits_preserve_or_replace_or_remove_supported_saved_formats() {
     use crate::models::ConnectionPasswordEdit;
 
-    for kind in ["ssh", "telnet", "rdp", "vnc"] {
+    for kind in ["ssh", "telnet"] {
         for locked in [false, true] {
             let connection: SavedConnection = serde_json::from_value(serde_json::json!({
                 "id": "password-edits", "name": "Password edits", "type": kind,
@@ -298,7 +298,7 @@ fn account_validation_uses_effective_username_and_preserves_missing_references()
 
 #[test]
 fn legacy_local_password_override_keeps_its_source_until_account_is_reselected() {
-    for kind in ["ssh", "telnet", "rdp", "vnc"] {
+    for kind in ["ssh", "telnet"] {
         for locked in [false, true] {
             let original: riftterm_core::SavedConnection = serde_json::from_value(serde_json::json!({
                     "id":"legacy", "name":"Legacy", "type":kind, "host":"example.test", "username":"user",
@@ -324,7 +324,7 @@ fn legacy_local_password_override_keeps_its_source_until_account_is_reselected()
 
 #[test]
 fn password_only_account_references_survive_empty_passwords_and_report_missing_accounts() {
-    for kind in ["ssh", "telnet", "rdp", "vnc"] {
+    for kind in ["ssh", "telnet"] {
         let original: riftterm_core::SavedConnection = serde_json::from_value(serde_json::json!({
             "id":"account", "name":"Account", "type":kind, "host":"example.test", "username":"user",
             "auth":{"mode":"password", "password_id":"account"}

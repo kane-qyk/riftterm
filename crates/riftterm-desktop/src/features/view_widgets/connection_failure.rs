@@ -131,10 +131,7 @@ impl RiftTermApp {
             retry,
             secondary,
             allow_focus: active && !self.root_overlay_visibility(cx).blocks_workspace_focus(),
-            surface_focus: vec![
-                self.terminal.input_focus().clone(),
-                self.remote_desktop.focus().clone(),
-            ],
+            surface_focus: vec![self.terminal.input_focus().clone()],
         }
     }
 }

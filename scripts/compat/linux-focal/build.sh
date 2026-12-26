@@ -40,5 +40,5 @@ fi
 python3 scripts/compat/linux-focal/package.py --binary-dir "$binary_dir" \
   --opengl "$CARGO_TARGET_DIR/opengl" --output "${RIFTTERM_FOCAL_DIST:-dist}" "${package_options[@]}"
 if [[ "${RIFTTERM_FOCAL_TESTS:-1}" == 1 ]]; then
-  cargo test --release --locked --target "$target" -p riftterm-remote-desktop -p riftterm-android
+  cargo test --release --locked --target "$target" -p riftterm-android
 fi

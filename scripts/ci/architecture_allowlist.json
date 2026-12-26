@@ -8,11 +8,9 @@
     {"path": "crates/riftterm-terminal-runtime/src/frame/frame_pipeline.rs", "max_count": 1, "reason": "TerminalFramePipeline owns, closes, and joins its frame worker."}
   ],
   "desktop_thread_builder": [
-    {"path": "crates/riftterm-desktop/src/features/remote_desktop/runtime/clipboard/worker.rs", "max_count": 1, "reason": "The application-owned ClipboardWorker keeps OS clipboard access and cache I/O on one persistent thread across RDP helper lifetimes; dropping the owner invalidates pending publications, signals stop, and disconnects its bounded channels."},
     {"path": "crates/riftterm-desktop/src/features/assets/batch_edit/tests.rs", "max_count": 1, "reason": "The batch-edit fixture runs its large debug patch-builder frame on an eight-MiB test thread and joins it before returning."},
     {"path": "crates/riftterm-desktop/src/thread_owner.rs", "max_count": 1, "reason": "The central named-thread factory returns join handles to explicit lifecycle owners."},
     {"path": "crates/riftterm-desktop/src/models/connections.rs", "max_count": 1, "reason": "CredentialAutofillMatchPipeline owns, stops, and joins its matcher worker."},
-    {"path": "crates/riftterm-desktop/src/features/remote_desktop/keyboard_capture.rs", "max_count": 1, "reason": "Windows keyboard capture owns the hook thread, posts WM_QUIT, unhooks, and joins it."},
     {"path": "crates/riftterm-desktop/src/features/root.rs", "max_count": 1, "reason": "The ignored root-render benchmark joins its large-stack test thread."},
     {"path": "crates/riftterm-desktop/src/features/pages/workspace/group_tests.rs", "max_count": 1, "reason": "The workspace stack-regression test uses a named one-MiB-stack thread and joins it before returning."},
     {"path": "crates/riftterm-desktop/src/features/notes/editor/preview_tests.rs", "max_count": 1, "reason": "The note-preview stack regression uses a named thread with a constrained UI stack and joins it before returning."},

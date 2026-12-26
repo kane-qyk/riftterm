@@ -1592,18 +1592,7 @@ impl RiftTermApp {
         if bytes.is_empty() || self.session.is_disconnected(session_id) {
             return false;
         }
-        let is_terminal = self
-            .session
-            .session_info(session_id)
-            .is_some_and(|session| {
-                !matches!(
-                    session.kind,
-                    riftterm_transport::SessionKind::Rdp
-                        | riftterm_transport::SessionKind::Vnc
-                        | riftterm_transport::SessionKind::Spice
-                )
-            });
-        if !is_terminal {
+        if self.session.session_info(session_id).is_none() {
             return false;
         }
         self.terminal.view.frame_pipeline.arm_output_event_wake();

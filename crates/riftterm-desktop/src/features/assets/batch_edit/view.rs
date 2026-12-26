@@ -1,5 +1,5 @@
 use super::ASSET_BATCH_SELECT_PREFIX;
-use super::basis::{asset_batch_kind_counts_label, batch_skip_reasons_label};
+use super::basis::asset_batch_kind_counts_label;
 use super::fields::{
     BatchFieldAction, BatchFieldKey, BatchFieldSpec, BatchRowLayout, FieldBasis,
     batch_field_is_select, batch_rows,
@@ -155,10 +155,7 @@ impl RiftTermApp {
                 let visible = row
                     .fields
                     .iter()
-                    .filter(|spec| {
-                        draft.basis(spec.key) != FieldBasis::Inapplicable
-                            || draft.rdp_applicability(spec.key).is_some()
-                    })
+                    .filter(|spec| draft.basis(spec.key) != FieldBasis::Inapplicable)
                     .collect::<Vec<_>>();
                 if visible.is_empty() {
                     return None;
@@ -385,7 +382,6 @@ impl RiftTermApp {
         let editable = field.is_editable();
         let basis = draft.basis(field);
         let dirty = mode != BatchEditMode::Keep;
-        let applicability = draft.rdp_applicability(field);
         debug_assert_eq!(action, field.action(), "batch table action drift");
         let control = if editable {
             if field.is_bool() {
@@ -434,38 +430,10 @@ impl RiftTermApp {
                             .map(|entity| RiftSelect::new(&entity)),
                     )
                     .into_any_element()
-            } else if field == BatchFieldKey::RdpCustomDrivePath {
-                let configured = draft.value(field);
-                let display = if configured.is_empty() {
-                    t!("dialog.rdpCustomDriveSelect").to_string()
-                } else {
-                    configured.to_string()
-                };
-                div()
-                    .w_full()
-                    .h(px(32.))
-                    .child(
-                        RiftButton::new(
-                            SharedString::from(format!("asset-batch-picker-{}", field.key())),
-                            display,
-                        )
-                        .form_control()
-                        .full_width()
-                        .label_left()
-                        .icon("icons/conn/folder.svg")
-                        .tooltip(t!("dialog.rdpCustomDrivePickPrompt"))
-                        .disabled(draft.saving() || !draft.field_available(field))
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.prompt_asset_batch_custom_drive_path(cx)
-                        })),
-                    )
-                    .into_any_element()
             } else {
                 let multi_line = matches!(
                     field,
-                    BatchFieldKey::Description
-                        | BatchFieldKey::PostLoginCommand
-                        | BatchFieldKey::SpiceCaPem
+                    BatchFieldKey::Description | BatchFieldKey::PostLoginCommand
                 );
                 div()
                     .w_full()
@@ -625,27 +593,6 @@ impl RiftTermApp {
                     )
                     .children(actions),
             )
-            .when_some(applicability, |this, applicability| {
-                let reasons = batch_skip_reasons_label(applicability.skipped_reasons);
-                this.child(
-                    div()
-                        .text_xs()
-                        .text_color(rgb(palette.text_muted))
-                        .child(t!(
-                            "assets.batch.fieldApplicability",
-                            applicable = applicability.applicable,
-                            total = applicability.total
-                        )),
-                )
-                .when(!reasons.is_empty(), |this| {
-                    this.child(
-                        div()
-                            .text_xs()
-                            .text_color(rgb(palette.text_muted))
-                            .child(reasons),
-                    )
-                })
-            })
             .child(control)
             .when(
                 field == BatchFieldKey::Password && mode == BatchEditMode::Clear,

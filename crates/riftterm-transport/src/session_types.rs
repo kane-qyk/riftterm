@@ -27,9 +27,6 @@ pub enum SessionKind {
     Telnet,
     RawTcp,
     Serial,
-    Rdp,
-    Vnc,
-    Spice,
     Ftp,
 }
 

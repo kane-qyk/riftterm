@@ -61,12 +61,7 @@ fn terminal(kind: SessionKind) -> bool {
         | SessionKind::RawTcp
         | SessionKind::Serial
         | SessionKind::AdbShell => true,
-        SessionKind::AdbFiles
-        | SessionKind::AdbScreen
-        | SessionKind::Ftp
-        | SessionKind::Rdp
-        | SessionKind::Vnc
-        | SessionKind::Spice => false,
+        SessionKind::AdbFiles | SessionKind::AdbScreen | SessionKind::Ftp => false,
     }
 }
 
@@ -78,7 +73,6 @@ impl RiftTermApp {
         sender: futures::channel::mpsc::UnboundedSender<SessionActivityChanged>,
     ) {
         let signal = ActivitySignal::for_workspace(workspace, sender);
-        self.remote_desktop.observe_activity(signal.clone());
         self.session.activity = signal;
         self.session.activity.changed();
     }
@@ -88,24 +82,8 @@ impl RiftTermApp {
         tasks: &mut Vec<gpui::Task<()>>,
         cx: &mut gpui::Context<Self>,
     ) {
-        // Dispatch disconnects before waiting for any worker, native RDP host
-        // or persistence job. GPUI bounds all quit observers to one deadline.
-        let remote_sessions = self
-            .session
-            .metadata_entries()
-            .filter_map(|(id, meta)| {
-                let kind = meta.launch_config.session_kind();
-                matches!(
-                    kind,
-                    SessionKind::Rdp | SessionKind::Vnc | SessionKind::Spice
-                )
-                .then_some((id.to_owned(), kind))
-            })
-            .collect::<Vec<_>>();
-        let remote = self
-            .remote_desktop
-            .request_system_disconnect(remote_sessions);
-        tasks.push(cx.background_spawn(async move { remote() }));
+        // Dispatch disconnects before waiting for any worker or persistence
+        // job. GPUI bounds all quit observers to one deadline.
         if self.session.shutdown_started() {
             return;
         }
@@ -126,12 +104,11 @@ impl RiftTermApp {
 
     pub(crate) fn has_active_system_sessions(&self) -> bool {
         // Terminal metadata is registered on successful backend handoff.
-        // Remote desktops register before connecting, so use their own state.
         self.session.metadata_entries().any(|(id, meta)| {
             !meta.disconnected
                 && !self.session.session_is_busy(id)
                 && terminal(meta.launch_config.session_kind())
-        }) || self.remote_desktop.has_connected_sessions()
+        })
     }
 }
 
@@ -162,9 +139,6 @@ mod tests {
             SessionKind::AdbFiles,
             SessionKind::AdbScreen,
             SessionKind::Ftp,
-            SessionKind::Rdp,
-            SessionKind::Vnc,
-            SessionKind::Spice,
         ] {
             assert!(!terminal(kind));
         }

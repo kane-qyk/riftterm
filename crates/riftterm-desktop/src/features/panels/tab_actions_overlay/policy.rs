@@ -8,9 +8,6 @@ pub(in crate::features) enum TabSessionCapability {
     Et,
     Telnet,
     Serial,
-    Rdp,
-    Vnc,
-    Spice,
     AdbShell,
     AdbView,
     MtpFiles,
@@ -25,9 +22,6 @@ impl TabSessionCapability {
             SessionLaunchConfig::Ssh(_) => Self::Ssh,
             SessionLaunchConfig::Telnet(_) => Self::Telnet,
             SessionLaunchConfig::Serial(_) => Self::Serial,
-            SessionLaunchConfig::Rdp(_) => Self::Rdp,
-            SessionLaunchConfig::Vnc(_) => Self::Vnc,
-            SessionLaunchConfig::Spice(_) => Self::Spice,
             SessionLaunchConfig::AdbShell(_) => Self::AdbShell,
             SessionLaunchConfig::AdbFiles(config) if config.is_mtp() => Self::MtpFiles,
             SessionLaunchConfig::AdbFiles(_) | SessionLaunchConfig::AdbScreen(_) => Self::AdbView,
@@ -270,31 +264,6 @@ mod tests {
     }
 
     #[test]
-    fn remote_desktop_tabs_omit_session_actions_moved_to_the_toolbar() {
-        for session in [
-            TabSessionCapability::Rdp,
-            TabSessionCapability::Vnc,
-            TabSessionCapability::Spice,
-        ] {
-            let mut context = input(session);
-            context.has_source_connection = true;
-            let policy = TabActionPolicy::from_input(context);
-
-            assert!(!policy.support.session_spawn);
-            assert!(!policy.support.ssh_multiplex);
-            assert!(!policy.support.reconnect);
-            assert!(!policy.support.disconnect);
-            assert!(!policy.support.ai);
-            assert!(!policy.support.split);
-            assert!(policy.support.session_info);
-            assert_eq!(
-                policy.menu_groups(),
-                vec![TabActionMenuGroup::General, TabActionMenuGroup::Close]
-            );
-        }
-    }
-
-    #[test]
     fn live_and_disconnected_terminals_allow_reconnect_when_idle() {
         let live = TabActionPolicy::from_input(input(TabSessionCapability::Ssh));
         assert!(live.support.reconnect);
@@ -372,12 +341,6 @@ mod tests {
 
     #[test]
     fn menu_groups_never_create_empty_or_adjacent_separator_slots() {
-        let remote = TabActionPolicy::from_input(input(TabSessionCapability::Vnc));
-        assert_eq!(
-            remote.menu_groups(),
-            vec![TabActionMenuGroup::General, TabActionMenuGroup::Close]
-        );
-
         let terminal = TabActionPolicy::from_input(input(TabSessionCapability::Ssh));
         let groups = terminal.menu_groups();
         assert_eq!(groups.first(), Some(&TabActionMenuGroup::General));
@@ -392,8 +355,6 @@ mod tests {
             TabSessionCapability::Ssh,
             TabSessionCapability::Telnet,
             TabSessionCapability::Serial,
-            TabSessionCapability::Rdp,
-            TabSessionCapability::Vnc,
         ] {
             assert!(
                 !TabActionPolicy::from_input(input(session))

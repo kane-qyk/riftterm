@@ -10,13 +10,11 @@ use crate::models::{FtpSessionConfig, SessionLaunchConfig};
 use gpui::{Context, Window};
 use riftterm_core::terminal::connection_input::{UnclosedShellQuote, parse_shell_args};
 use riftterm_core::{AiExecutionProfile, ConnectionType, SavedConnection};
-use riftterm_remote_desktop::parse_rdp_backend;
 use riftterm_store::{StoreDomain, store_request};
 use riftterm_transport::{
     LocalSessionConfig, SerialSessionConfig, TelnetAutoLoginConfig, TelnetSessionConfig,
 };
 use rust_i18n::t;
-use std::sync::Arc;
 
 impl RiftTermApp {
     pub(in crate::features) fn start_local_session(
@@ -105,14 +103,9 @@ impl RiftTermApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let external_rdp =
-            matches!(&connection.config, ConnectionType::Rdp { backend, .. } if backend == "mstsc");
-        // This hands the user to another application. Pulling focus back
-        // to a terminal input would take it away from the window that just opened.
-        let opens_outside_app = external_rdp;
         let focus_target = session_start_focus_target(&connection.config);
         // A connect-time serial dialog owns focus until it resolves.
-        if self.continue_saved_connection_start(connection, options, cx) && !opens_outside_app {
+        if self.continue_saved_connection_start(connection, options, cx) {
             self.focus_user_started_session_surface(focus_target, window, cx);
         }
     }
@@ -124,7 +117,6 @@ impl RiftTermApp {
     ) {
         let focus = match target {
             SessionStartFocusTarget::Terminal => self.terminal.input_focus().clone(),
-            SessionStartFocusTarget::RemoteDesktop => self.remote_desktop.focus().clone(),
         };
         window.focus(&focus, cx);
 
@@ -135,20 +127,6 @@ impl RiftTermApp {
             let _ = window.update(cx, |_, window, cx| window.focus(&focus, cx));
         });
     }
-    pub(in crate::features) fn continue_saved_connection_start(
-        &mut self,
-        connection: SavedConnection,
-        options: SavedConnectionStartOptions,
-        cx: &mut Context<Self>,
-    ) -> bool {
-        self.continue_saved_connection_start_with_launcher(
-            connection,
-            options,
-            crate::platform::mstsc::launch,
-            cx,
-        )
-    }
-
     /// A script controls text login and post-login commands, while SSH keeps its
     /// normal authentication, host-key and credential providers.
     pub(in crate::features) fn start_script_saved_connection(
@@ -179,15 +157,10 @@ impl RiftTermApp {
         }
     }
 
-    pub(in crate::features::session::session_runtime::start) fn continue_saved_connection_start_with_launcher(
+    pub(in crate::features) fn continue_saved_connection_start(
         &mut self,
         connection: SavedConnection,
         options: SavedConnectionStartOptions,
-        launcher: impl FnOnce(
-            crate::platform::mstsc::MstscTarget,
-        ) -> Result<(), crate::platform::mstsc::MstscError>
-        + Send
-        + 'static,
         cx: &mut Context<Self>,
     ) -> bool {
         // Removed connection types keep their frozen records, but this build
@@ -257,11 +230,6 @@ impl RiftTermApp {
             return true;
         }
 
-        // External clients own no application tab, credential request, or Relay.
-        if matches!(&connection.config, ConnectionType::Rdp { backend, .. } if backend == "mstsc") {
-            self.start_mstsc_connection(connection, launcher, cx);
-            return true;
-        }
         self.continue_saved_connection_start_in_app(connection, options, cx);
         true
     }
@@ -291,29 +259,6 @@ impl RiftTermApp {
         self.shell.show_workspace();
         self.ensure_pending_session_status_clock(cx);
         cx.notify();
-        if let ConnectionType::Rdp { backend, .. } = &connection.config {
-            let has_relay = connection.network.as_ref().is_some_and(|network| {
-                network.proxy_id.is_some() || network.proxy_jump_id.is_some()
-            });
-            if let Err(error) =
-                parse_rdp_backend(backend).and_then(|backend| backend.validate_route(has_relay))
-            {
-                let message = error.to_string();
-                self.fail_start_preparation(&options, message.clone(), cx);
-                self.complete_mcp_session_open_failure(
-                    options.mcp_open_operation_id.as_deref().unwrap_or(""),
-                    &message,
-                );
-                self.shell.set_status(message.clone());
-                self.notify_operation(
-                    "rdp-backend",
-                    riftterm_ui::notification::RiftNotificationKind::Error,
-                    message,
-                    cx,
-                );
-                return;
-            }
-        }
         if matches!(
             connection.config,
             ConnectionType::Telnet { .. } | ConnectionType::Ftp { .. }
@@ -388,7 +333,7 @@ impl RiftTermApp {
                                             auth.password = password;
                                             auth.has_password = false;
                                         }
-                                        this.start_saved_connection_ready(connection, options, None, cx);
+                                        this.start_saved_connection_ready(connection, options, cx);
                                     }
                                     Err(error) => {
                                         let error = account_auth_error_message(error);
@@ -451,7 +396,7 @@ impl RiftTermApp {
                         auth.password = Some(password);
                         auth.has_password = false;
                     }
-                    this.start_saved_connection_ready(connection, options, None, cx);
+                    this.start_saved_connection_ready(connection, options, cx);
                 },
                 cx,
             );
@@ -459,65 +404,18 @@ impl RiftTermApp {
             return;
         }
 
-        self.start_saved_connection_ready(connection, options, None, cx);
+        self.start_saved_connection_ready(connection, options, cx);
     }
     pub(in crate::features::session::session_runtime::start) fn start_saved_connection_ready(
         &mut self,
         connection: SavedConnection,
         options: SavedConnectionStartOptions,
-        route: Option<Arc<riftterm_transport::network_route::NetworkRoute>>,
         cx: &mut Context<Self>,
     ) {
         if !self.session.start.request_can_start(&options) {
             return;
         }
         let options = self.prepare_session_start_options(options);
-        if matches!(
-            connection.config,
-            ConnectionType::Rdp { .. } | ConnectionType::Vnc { .. }
-        ) && connection
-            .network
-            .as_ref()
-            .is_some_and(|network| network.proxy_id.is_some() || network.proxy_jump_id.is_some())
-            && route.is_none()
-        {
-            let attempt = self
-                .session
-                .start
-                .attempt(options.request_id.as_deref().expect("saved request"));
-            self.prepare_remote_route(
-                connection.clone(),
-                attempt,
-                move |app, result, cx| {
-                    if !app.session.start.request_can_start(&options) {
-                        return;
-                    }
-                    match result {
-                        Ok(route) => app.start_saved_connection_ready(
-                            connection.clone(),
-                            options.clone(),
-                            Some(route),
-                            cx,
-                        ),
-                        Err(error) => {
-                            app.fail_start_preparation(&options, error.clone(), cx);
-                            app.shell.set_status(error.clone());
-                            app.notify_operation(
-                                "remote-route",
-                                riftterm_ui::notification::RiftNotificationKind::Error,
-                                error,
-                                cx,
-                            );
-                        }
-                    }
-                },
-                cx,
-            );
-            return;
-        }
-        let workspace_split = options.workspace_split.clone();
-        let tab_placement = options.tab_placement;
-        let fallback_insert_index = options.insert_index.filter(|_| tab_placement.is_none());
         match connection.config.clone() {
             ConnectionType::Adb { .. } => {
                 unreachable!("Android start is routed before credential resolution")
@@ -806,101 +704,15 @@ impl RiftTermApp {
             ConnectionType::Rdp { .. }
             | ConnectionType::Vnc { .. }
             | ConnectionType::Spice { .. } => {
-                let relay = route.as_ref().map(|route| route.endpoint.clone());
-                let config = match self.saved_remote_desktop_launch_config(&connection, relay) {
-                    Ok(config) => config,
-                    Err(error) => {
-                        self.fail_start_preparation(&options, error.clone(), cx);
-                        self.shell.set_status(error);
-                        cx.notify();
-                        return;
-                    }
-                };
-                // An explicit "no authentication" connection is allowed to open a
-                // TLS-only session and let the server show its own login screen.
-                // Every other RDP connection without a secret must ask first:
-                // launching the helper now would silently drop CredSSP and a host
-                // that requires NLA would reject the negotiation (issue #1407).
-                let rdp_password_required = match &config {
-                    SessionLaunchConfig::Rdp(config) => {
-                        config.session.backend == riftterm_remote_desktop::RdpBackend::Builtin
-                            && config.session.password.is_none()
-                            && config.session.use_nla
-                            && !connection
-                                .auth
-                                .as_ref()
-                                .is_some_and(|auth| auth.mode == "none")
-                    }
-                    _ => false,
-                };
-                let request_id = options.request_id.as_deref().expect("saved request");
-                let crate::features::session::SessionStartEventRequest::Pending {
-                    pending: Some(pending),
-                    was_active,
-                } = self.session.start.take_event_request(request_id)
-                else {
-                    return;
-                };
-                let session_id = match &config {
-                    SessionLaunchConfig::Rdp(config) => self.schedule_rdp_runtime(
-                        config.clone(),
-                        request_id.to_string(),
-                        pending.attempt.clone(),
-                        rdp_password_required,
-                        cx,
-                    ),
-                    SessionLaunchConfig::Spice(config) => self.schedule_spice_runtime(
-                        config.clone(),
-                        connection.clone(),
-                        request_id.to_string(),
-                        pending.attempt.clone(),
-                        cx,
-                    ),
-                    SessionLaunchConfig::Vnc(config) => self.schedule_vnc_runtime(
-                        config.clone(),
-                        request_id.to_string(),
-                        pending.attempt.clone(),
-                        cx,
-                    ),
-                    _ => unreachable!("remote desktop config"),
-                };
-                if let Some(route) = route {
-                    self.remote_desktop.routes.insert(session_id.clone(), route);
-                }
-                self.register_session_for_start(
-                    &session_id,
-                    crate::models::SessionRuntimeMetadata {
-                        temporary_encoding: None,
-                        confirmed_ssh_runtime_mode: None,
-                        pending_ssh_startup_command: None,
-                        ssh_config: None,
-                        ssh_multiplex_key: None,
-                        source_connection_id: Some(connection.id.clone()),
-                        ai_execution_profile: AiExecutionProfile::Disabled,
-                        launch_config: config,
-                        disconnected: false,
-                    },
-                    tab_placement,
-                    fallback_insert_index,
+                // Remote-desktop support is removed; surface the same notice the
+                // entry intercept uses instead of reaching a dead runtime.
+                let message = t!("dialog.connectionTypeNoLongerSupported").to_string();
+                self.fail_start_preparation(&options, message.clone(), cx);
+                self.complete_mcp_session_open_failure(
+                    options.mcp_open_operation_id.as_deref().unwrap_or(""),
+                    &message,
                 );
-                if rdp_password_required {
-                    // The session and its launch config are registered now, so the
-                    // dialog can fill the secret and restart exactly this session.
-                    self.prompt_remote_desktop_password(&session_id, false, cx);
-                }
-                if let Some(name) = pending.custom_name {
-                    self.session.set_custom_name(session_id.clone(), name);
-                }
-                self.session.set_tab_color(&session_id, pending.tab_color);
-                self.session.set_tab_locked(&session_id, pending.locked);
-                self.persist_connection_used(connection.id, cx);
-                if self.session_start_should_activate(was_active) {
-                    self.activate_session_id(&session_id, cx);
-                }
-                self.apply_workspace_split_for_duplicate(cx, workspace_split, &session_id);
-                self.shell
-                    .set_status(format!("connecting {}", connection.name));
-                self.settle_session_start_tab_placements_if_idle();
+                self.shell.set_status(message);
                 cx.notify();
             }
         }
@@ -952,10 +764,10 @@ pub(in crate::features::session::session_runtime::start) fn session_start_focus_
     config: &ConnectionType,
 ) -> SessionStartFocusTarget {
     match config {
-        ConnectionType::Rdp { .. } | ConnectionType::Vnc { .. } | ConnectionType::Spice { .. } => {
-            SessionStartFocusTarget::RemoteDesktop
-        }
-        ConnectionType::Adb { .. }
+        ConnectionType::Rdp { .. }
+        | ConnectionType::Vnc { .. }
+        | ConnectionType::Spice { .. }
+        | ConnectionType::Adb { .. }
         | ConnectionType::Et { .. }
         | ConnectionType::Mosh { .. }
         | ConnectionType::Browser { .. }

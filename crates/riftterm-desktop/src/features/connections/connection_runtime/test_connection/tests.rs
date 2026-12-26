@@ -1,7 +1,7 @@
 use riftterm_transport::connection_attempt::ConnectionAttempt;
 
 use super::connection_kind_supports_test;
-use super::credentials::{ftp_login_from_draft, telnet_config_from_draft, vnc_password_from_draft};
+use super::credentials::{ftp_login_from_draft, telnet_config_from_draft};
 use super::errors::{self, ConnectionTestError};
 use crate::models::{ConnectionEditorPasswordSource, ConnectionKindTab, ConnectionPasswordEdit};
 
@@ -14,76 +14,15 @@ fn only_kinds_with_a_network_or_device_target_offer_a_test() {
         ConnectionKindTab::Telnet,
         ConnectionKindTab::Serial,
         ConnectionKindTab::Ftp,
-        ConnectionKindTab::Rdp,
-        ConnectionKindTab::Vnc,
-        ConnectionKindTab::Spice,
         ConnectionKindTab::Adb,
     ] {
         assert!(connection_kind_supports_test(kind), "{kind:?}");
     }
     assert!(!connection_kind_supports_test(ConnectionKindTab::Local));
-}
-
-#[test]
-fn rdp_probe_errors_use_localized_certificate_and_tls_text() {
-    use riftterm_remote_desktop::RdpErrorKind;
-
-    let certificate = errors::rdp_probe_error_text(
-        Some(RdpErrorKind::Tls),
-        "[TLS upgrade] custom error, caused by: invalid peer certificate: UnknownIssuer",
-    );
-    assert_eq!(
-        certificate,
-        rust_i18n::t!("dialog.testConnectionRdpCertificate")
-            .to_string()
-            .into()
-    );
-    let native = errors::rdp_probe_error_text(
-        None,
-        "the remote certificate needs interactive approval, which a test never grants",
-    );
-    assert_eq!(
-        native,
-        rust_i18n::t!("dialog.testConnectionRdpCertificate")
-            .to_string()
-            .into()
-    );
-    let strict_native = errors::rdp_probe_error_text(
-        None,
-        "RDP server certificate verification needs interactive approval, which a test never grants",
-    );
-    assert_eq!(
-        strict_native,
-        rust_i18n::t!("dialog.testConnectionRdpCertificate")
-            .to_string()
-            .into()
-    );
-    let tls = errors::rdp_probe_error_text(Some(RdpErrorKind::Tls), "handshake failure");
-    assert_eq!(
-        tls,
-        rust_i18n::t!("dialog.testConnectionRdpTls")
-            .to_string()
-            .into()
-    );
-    let authentication =
-        errors::rdp_probe_error_text(Some(RdpErrorKind::Authentication), "STATUS_LOGON_FAILURE");
-    assert_eq!(
-        authentication,
-        rust_i18n::t!("dialog.testConnectionRdpAuthenticationFailed")
-            .to_string()
-            .into()
-    );
-    let timeout = errors::rdp_probe_error_text(Some(RdpErrorKind::Timeout), "timed out");
-    assert_eq!(timeout, errors::test_timeout_error());
-    let refused = errors::rdp_probe_error_text(Some(RdpErrorKind::ConnectionRefused), "refused");
-    assert_eq!(
-        refused,
-        rust_i18n::t!("dialog.testConnectionConnectionRefused")
-            .to_string()
-            .into()
-    );
-    let other = errors::rdp_probe_error_text(Some(RdpErrorKind::Protocol), "decode failure");
-    assert_eq!(other, ConnectionTestError::Failure("decode failure".into()));
+    // Remote-desktop tabs no longer offer a connection test.
+    assert!(!connection_kind_supports_test(ConnectionKindTab::Rdp));
+    assert!(!connection_kind_supports_test(ConnectionKindTab::Vnc));
+    assert!(!connection_kind_supports_test(ConnectionKindTab::Spice));
 }
 
 #[test]
@@ -103,18 +42,6 @@ fn transport_failures_use_localized_categories() {
     assert_eq!(
         errors::classify_telnet_failure("Telnet auto-login did not complete"),
         rust_i18n::t!("dialog.testConnectionTelnetAuthenticationFailed")
-            .to_string()
-            .into()
-    );
-    assert_eq!(
-        errors::classify_vnc_failure("VNC authentication failed"),
-        rust_i18n::t!("dialog.testConnectionVncAuthenticationFailed")
-            .to_string()
-            .into()
-    );
-    assert_eq!(
-        errors::classify_vnc_failure("The VNC server requires an unsupported security type."),
-        rust_i18n::t!("dialog.testConnectionVncUnsupported")
             .to_string()
             .into()
     );
@@ -219,44 +146,6 @@ fn telnet_test_uses_the_draft_auto_login_credentials() {
             Some("telnet-secret")
         );
         assert!(config.auto_login.enabled);
-    });
-}
-
-#[test]
-fn vnc_test_uses_the_draft_password() {
-    use crate::features::connections::connection_runtime::helpers::build_saved_connection_from_editor;
-    use crate::features::test_support::app_with_visible_local_session;
-    use crate::test_support::{TestAppCleanup, TestConfigDir};
-
-    let config_dir = TestConfigDir::new("riftterm-connection-test-vnc-draft");
-    let mut cx = gpui::TestAppContext::single();
-    let _cleanup = TestAppCleanup::new(&cx);
-    let app = app_with_visible_local_session(&mut cx, config_dir.path(), "local");
-    app.update(&mut cx, |app, cx| {
-        let mut editor = app.new_preferred_connection_editor_state(None, false, cx);
-        editor.kind = ConnectionKindTab::Vnc;
-        editor.host = "vnc.example.test".into();
-        editor.port = "5900".into();
-        editor.auth_mode = "password".into();
-        editor.password_source = ConnectionEditorPasswordSource::Direct;
-        editor.password_edit = ConnectionPasswordEdit::Replace;
-        editor.password = "vnc-secret".into();
-        editor.vnc_security.mode = "vnc-auth".into();
-
-        let built = build_saved_connection_from_editor(&editor).expect("draft builds");
-        let context = app.ssh_session_config_build_context();
-        let password = vnc_password_from_draft(&built, &context).expect("draft VNC password");
-        assert_eq!(
-            password.as_ref().map(|value| value.expose_secret()),
-            Some("vnc-secret")
-        );
-        let riftterm_core::ConnectionType::Vnc { security, .. } = &built.config else {
-            panic!("draft must stay VNC");
-        };
-        assert_eq!(
-            riftterm_remote_desktop::parse_vnc_security_mode(&security.mode),
-            riftterm_remote_desktop::VncSecurityMode::VncAuth
-        );
     });
 }
 
@@ -545,28 +434,50 @@ fn removed_connection_type_test_reports_the_localized_unsupported_error() {
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app_with_visible_local_session(&mut cx, config_dir.path(), "local");
     app.update(&mut cx, |app, _cx| {
-        let connection: riftterm_core::SavedConnection =
-            serde_json::from_value(serde_json::json!({
+        let removed = [
+            serde_json::json!({
                 "id": "browser",
                 "name": "Browser",
                 "type": "browser",
                 "url": "https://console.example.test"
-            }))
-            .unwrap();
+            }),
+            serde_json::json!({
+                "id": "rdp",
+                "name": "Windows host",
+                "type": "rdp",
+                "host": "192.168.1.20"
+            }),
+            serde_json::json!({
+                "id": "vnc",
+                "name": "Remote X",
+                "type": "vnc",
+                "host": "192.168.1.30"
+            }),
+            serde_json::json!({
+                "id": "spice",
+                "name": "Virtualized host",
+                "type": "spice",
+                "endpoint": {"host": "spice.example.test"}
+            }),
+        ];
         let context = app.ssh_session_config_build_context();
-        let result = super::runtime::run_connection_test(
-            &connection,
-            &context,
-            ConnectionAttempt::default(),
-            None,
-        );
-        let error = match result {
-            Err(error) => error,
-            Ok(_) => panic!("a removed connection type has no connection test to run"),
-        };
-        assert_eq!(
-            error.message(),
-            rust_i18n::t!("dialog.connectionTypeNoLongerSupported").to_string()
-        );
+        for fixture in removed {
+            let connection: riftterm_core::SavedConnection =
+                serde_json::from_value(fixture).unwrap();
+            let result = super::runtime::run_connection_test(
+                &connection,
+                &context,
+                ConnectionAttempt::default(),
+                None,
+            );
+            let error = match result {
+                Err(error) => error,
+                Ok(_) => panic!("a removed connection type has no connection test to run"),
+            };
+            assert_eq!(
+                error.message(),
+                rust_i18n::t!("dialog.connectionTypeNoLongerSupported").to_string()
+            );
+        }
     });
 }

@@ -1,16 +1,9 @@
-use super::credentials::{
-    connection_credentials_from_draft, ftp_login_from_draft, start_test_route,
-    telnet_config_from_draft, vnc_session_config_from_draft,
-};
-#[cfg(windows)]
-use super::errors::native_probe_error;
+use super::ConnectionTestSuccess;
+use super::credentials::{ftp_login_from_draft, telnet_config_from_draft};
 use super::errors::{
     ConnectionTestError, adb_test_error, classify_ssh_failure, classify_telnet_failure,
-    ftp_test_error, probe_error, test_timeout_error,
+    ftp_test_error,
 };
-use super::trust::{verify_rdp_certificate, verify_vnc_server_key};
-use super::{CONNECTION_TEST_TIMEOUT, ConnectionTestSuccess};
-use crate::features::remote_desktop::spice_error_message;
 use crate::features::session::SshSessionConfigBuildContext;
 use riftterm_core::{ConnectionType, SavedConnection};
 use riftterm_files::ftp::{
@@ -148,139 +141,10 @@ pub(super) fn run_connection_test(
             service.disconnect();
             Ok(ConnectionTestSuccess::FtpAuthenticated)
         }
-        ConnectionType::Rdp {
-            host,
-            port,
-            username,
-            domain,
-            backend,
-            security,
-            display,
-            clipboard,
-            redirection,
-            reconnect: _,
-            swap_control_command: _,
-        } => {
-            let backend = riftterm_remote_desktop::parse_rdp_backend(backend)
-                .map_err(|error| error.to_string())?;
-            let (username, password) =
-                connection_credentials_from_draft(connection, username, &context)?;
-            let route = start_test_route(connection, host, *port, &context)?;
-            let config = riftterm_remote_desktop::RdpSessionConfig {
-                relay: route.as_ref().map(|route| route.endpoint.clone().into()),
-                backend,
-                windows_authentication: security.windows_authentication.clone(),
-                name: connection.name.clone(),
-                host: host.clone(),
-                port: *port,
-                username,
-                domain: domain.clone(),
-                password: password.map(Into::into),
-                use_nla: security.use_nla,
-                certificate_policy: riftterm_remote_desktop::parse_rdp_certificate_policy(
-                    &security.certificate_policy,
-                ),
-                administrative_session: security.administrative_session,
-                display: riftterm_remote_desktop::RdpDisplayConfig::from(display),
-                clipboard: riftterm_remote_desktop::RdpClipboardConfig {
-                    mode: riftterm_remote_desktop::parse_rdp_clipboard_mode(&clipboard.mode),
-                },
-                redirection: redirection.into(),
-                reconnect: riftterm_remote_desktop::RdpReconnectConfig {
-                    enabled: false,
-                    max_attempts: 0,
-                },
-            };
-            if backend == riftterm_remote_desktop::RdpBackend::Windows {
-                #[cfg(windows)]
-                {
-                    // The system ActiveX control is thread-affine, so the probe owns
-                    // a short-lived STA thread with a hidden parent window instead of
-                    // running on this worker thread. It also declines any system
-                    // dialog, so an unattended test can never block on one.
-                    let cancel = attempt.clone();
-                    let result = riftterm_windows_rdp::probe_native_rdp(
-                        &config,
-                        CONNECTION_TEST_TIMEOUT,
-                        move || cancel.is_cancelled(),
-                    );
-                    drop(route);
-                    result.map_err(native_probe_error)?;
-                    return Ok(ConnectionTestSuccess::RdpAuthenticated);
-                }
-                #[cfg(not(windows))]
-                {
-                    drop(route);
-                    return Err(t!("dialog.rdpBackendUnsupported").to_string().into());
-                }
-            }
-            let policy = config.certificate_policy;
-            let result = riftterm_remote_desktop::rdp_probe::probe_rdp_connection_with_launch(
-                config,
-                native_launch,
-                CONNECTION_TEST_TIMEOUT,
-                || attempt.is_cancelled(),
-                |request| verify_rdp_certificate(&context.store, &attempt, policy, request),
-            );
-            drop(route);
-            result.map_err(probe_error)?;
-            Ok(ConnectionTestSuccess::RdpAuthenticated)
-        }
-        ConnectionType::Vnc { host, port, .. } => {
-            let route = start_test_route(connection, host, *port, &context)?;
-            let relay = route.as_ref().map(|route| route.endpoint.clone());
-            let config = vnc_session_config_from_draft(connection, relay, &context)?;
-            let result =
-                riftterm_remote_desktop::vnc_helper_probe::probe_vnc_connection_with_launch(
-                    config,
-                    native_launch,
-                    CONNECTION_TEST_TIMEOUT,
-                    || attempt.is_cancelled(),
-                    |request| verify_vnc_server_key(&context.store, &attempt, request),
-                );
-            drop(route);
-            result.map_err(probe_error)?;
-            Ok(ConnectionTestSuccess::VncConnected)
-        }
-        ConnectionType::Spice {
-            endpoint,
-            username,
-            settings,
-        } => {
-            let (username, password) =
-                connection_credentials_from_draft(connection, username, &context)?;
-            let mut settings = settings.clone();
-            settings.reconnect_attempts = 0;
-            let mut config = riftterm_remote_desktop::spice::protocol::SpiceSessionConfig {
-                session_id: riftterm_core::uuid(),
-                endpoint: endpoint.clone().into(),
-                username: username.clone().into(),
-                password: password.unwrap_or_default().into(),
-                settings: settings.into(),
-                credential_lifetime:
-                    riftterm_remote_desktop::spice::protocol::SpiceCredentialLifetime::Temporary,
-                tcp_relay: None,
-                tls_relay: None,
-            };
-            // A configured proxy or jump must be exercised, not skipped: the
-            // real session prepares one relay per enabled transport.
-            let routes = context.prepare_spice_routes(connection, &mut config)?;
-            config.validate().map_err(str::to_owned)?;
-            let result = riftterm_remote_desktop::probe_spice_connection(
-                config,
-                native_launch,
-                CONNECTION_TEST_TIMEOUT,
-                || attempt.is_cancelled(),
-            );
-            drop(routes);
-            result.map_err(|kind| {
-                if kind == riftterm_remote_desktop::spice::protocol::SpiceErrorKind::Timeout {
-                    test_timeout_error()
-                } else {
-                    ConnectionTestError::Failure(spice_error_message(kind))
-                }
-            })?;
-            Ok(ConnectionTestSuccess::SpiceConnected)
+        // Remote-desktop types have no probe left; the typed error keeps the
+        // notice localized until core validation marks them unsupported.
+        ConnectionType::Rdp { .. } | ConnectionType::Vnc { .. } | ConnectionType::Spice { .. } => {
+            Err(ConnectionTestError::Unsupported)
         }
         ConnectionType::Serial {
             port_name,
@@ -387,35 +251,15 @@ pub(super) fn needed_native_component(
     use riftterm_core::native_protocol::NativeComponentId;
 
     match &connection.config {
-        ConnectionType::Rdp { backend, .. }
-            if matches!(
-                riftterm_remote_desktop::parse_rdp_backend(backend),
-                Ok(riftterm_remote_desktop::RdpBackend::Builtin)
-            ) =>
-        {
-            Some(NativeComponentId::Rdp)
-        }
         ConnectionType::Adb { device, .. } if device.is_mtp() => Some(NativeComponentId::Mtp),
-        ConnectionType::Spice { .. } => Some(NativeComponentId::Spice),
-        ConnectionType::Vnc { .. } => Some(NativeComponentId::Vnc),
         _ => None,
     }
 }
 
 pub(super) fn helper_available_beside_exe(
-    component: riftterm_core::native_protocol::NativeComponentId,
+    _component: riftterm_core::native_protocol::NativeComponentId,
 ) -> bool {
-    use riftterm_core::native_protocol::NativeComponentId;
-
-    match component {
-        NativeComponentId::Rdp => riftterm_remote_desktop::resolve_helper_path().is_ok(),
-        NativeComponentId::Spice => {
-            riftterm_remote_desktop::spice::session::SpiceSessionManager::resolve_spice_helper_path(
-            )
-            .is_ok()
-        }
-        NativeComponentId::Vnc => riftterm_remote_desktop::resolve_vnc_helper_path().is_ok(),
-        NativeComponentId::Android => false,
-        NativeComponentId::X11 | NativeComponentId::Mtp | NativeComponentId::Browser => false,
-    }
+    // Remote-desktop helpers are removed; no native component resolves a
+    // helper beside the executable anymore.
+    false
 }

@@ -10192,7 +10192,6 @@ version = "2.1.4"
 dependencies = [
  "anyhow",
  "arboard",
- "async-io",
  "base64 0.22.1",
  "block2 0.6.2",
  "core-foundation 0.10.1",
@@ -10234,7 +10233,6 @@ dependencies = [
  "riftterm-otp",
  "riftterm-preview",
  "riftterm-recording",
- "riftterm-remote-desktop",
  "riftterm-remote-monitor-gpui",
  "riftterm-remote-ops",
  "riftterm-store",
@@ -10246,7 +10244,6 @@ dependencies = [
  "riftterm-transport",
  "riftterm-ui",
  "riftterm-updater",
- "riftterm-windows-rdp",
  "russh",
  "rust-i18n",
  "same-file",
@@ -10266,7 +10263,6 @@ dependencies = [
  "windows 0.62.2",
  "windows-sys 0.61.2",
  "x11rb",
- "zbus 5.19.0",
  "zeroize",
  "zip",
 ]
@@ -10487,21 +10483,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "riftterm-remote-desktop"
-version = "2.1.4"
-dependencies = [
- "anyhow",
- "nyaterm-native-protocol",
- "riftterm-core",
- "serde",
- "serde_json",
- "sha2 0.11.0",
- "thiserror 2.0.21",
- "tracing",
- "uuid",
-]
-
-[[package]]
 name = "riftterm-remote-monitor-gpui"
 version = "2.1.4"
 dependencies = [
@@ -10713,24 +10694,6 @@ dependencies = [
  "windows-sys 0.61.2",
  "zed-reqwest",
  "zip",
-]
-
-[[package]]
-name = "riftterm-windows-rdp"
-version = "2.1.4"
-dependencies = [
- "anyhow",
- "cc",
- "gpui",
- "gpui_platform",
- "raw-window-handle",
- "riftterm-core",
- "riftterm-remote-desktop",
- "riftterm-store",
- "serde_json",
- "tracing",
- "windows 0.62.2",
- "zeroize",
 ]
 
 [[package]]

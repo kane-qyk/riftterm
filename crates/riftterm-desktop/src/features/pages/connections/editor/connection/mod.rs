@@ -24,14 +24,11 @@ mod layout;
 mod local;
 mod mosh;
 pub(in crate::features) mod options;
-mod rdp;
 mod recording;
 mod serial;
-mod spice;
 mod ssh;
 mod tags;
 mod telnet;
-mod vnc;
 
 use rust_i18n::t;
 
@@ -52,13 +49,11 @@ use riftterm_ui::{
 
 use self::ftp::connection_editor_ftp_section;
 use self::local::connection_editor_local_section;
-use self::rdp::connection_editor_rdp_section;
 use self::serial::connection_editor_serial_section;
 use self::ssh::{
     SshConnectionSectionLabels, SshConnectionSectionOptions, connection_editor_ssh_section,
 };
 use self::telnet::connection_editor_telnet_section;
-use self::vnc::connection_editor_vnc_section;
 use super::super::list::{ConnectionEditorChoice, ConnectionEditorFields, editor_field};
 use crate::features::selects::NO_SELECTION_VALUE;
 use crate::features::{
@@ -176,37 +171,16 @@ impl RiftTermApp {
             .ensure_editor_forwarding_endpoint_fields(cx);
         self.connection_state
             .sync_editor_password_input_for_render(cx);
-        let password_disabled =
-            editor.kind == ConnectionKindTab::Vnc && editor.vnc_security.mode == "none";
-        if let Some(input) = self
+        let sftp_timeout_disabled = editor.kind == ConnectionKindTab::Ssh && !editor.sftp_enabled;
+        if let Some(entity) = self
             .connection_state
-            .editor_fields()
-            .get(&ConnectionEditorField::Password)
+            .editor_number_fields()
+            .get(&ConnectionEditorField::SftpShellDetectionTimeout)
+            .cloned()
         {
-            input.update(cx, |state, cx| state.set_disabled(password_disabled, cx));
-        }
-        for (field, disabled) in [
-            (
-                ConnectionEditorField::SftpShellDetectionTimeout,
-                editor.kind == ConnectionKindTab::Ssh && !editor.sftp_enabled,
-            ),
-            (
-                ConnectionEditorField::RdpReconnectAttempts,
-                editor.kind == ConnectionKindTab::Rdp && !editor.rdp_reconnect.enabled,
-            ),
-            (
-                ConnectionEditorField::VncReconnectAttempts,
-                editor.kind == ConnectionKindTab::Vnc && !editor.vnc_reconnect.enabled,
-            ),
-        ] {
-            if let Some(entity) = self
-                .connection_state
-                .editor_number_fields()
-                .get(&field)
-                .cloned()
-            {
-                entity.update(cx, |entity, cx| entity.set_disabled(disabled, cx));
-            }
+            entity.update(cx, |entity, cx| {
+                entity.set_disabled(sftp_timeout_disabled, cx)
+            });
         }
         let palette = self.theme_palette();
         let title = if editor.defaults_mode {
@@ -404,14 +378,6 @@ impl RiftTermApp {
         let ssh_profile_options = options::ssh_profile_choices(editor.ssh_profile);
         let ssh_terminal_options =
             options::ssh_terminal_type_choices(editor.ssh_profile, editor.terminal_type);
-        let rdp_backend_options =
-            options::rdp_backend_choices(&editor.rdp_backend, editor.uses_mstsc_rdp());
-        let rdp_certificate_options =
-            options::rdp_certificate_policy_choices(&editor.rdp_security.certificate_policy);
-        let rdp_display_options = options::rdp_display_mode_choices(&editor.rdp_display.mode);
-        let rdp_audio_options = options::rdp_audio_choices(&editor.rdp_redirection.audio);
-        let vnc_security_options = options::vnc_security_choices(&editor.vnc_security.mode);
-        let vnc_scale_options = options::vnc_scale_choices(&editor.vnc_display.scale_mode);
         let recording_mode = editor
             .recording
             .as_ref()
@@ -564,36 +530,6 @@ impl RiftTermApp {
                 String::new(),
             ),
             (
-                ConnectionEditorSelect::RdpBackend,
-                rdp_backend_options.as_slice(),
-                String::new(),
-            ),
-            (
-                ConnectionEditorSelect::RdpCertificatePolicy,
-                rdp_certificate_options.as_slice(),
-                String::new(),
-            ),
-            (
-                ConnectionEditorSelect::RdpDisplayMode,
-                rdp_display_options.as_slice(),
-                String::new(),
-            ),
-            (
-                ConnectionEditorSelect::RdpAudio,
-                rdp_audio_options.as_slice(),
-                String::new(),
-            ),
-            (
-                ConnectionEditorSelect::VncSecurityMode,
-                vnc_security_options.as_slice(),
-                String::new(),
-            ),
-            (
-                ConnectionEditorSelect::VncScaleMode,
-                vnc_scale_options.as_slice(),
-                String::new(),
-            ),
-            (
                 ConnectionEditorSelect::RecordingMode,
                 recording_mode_options.as_slice(),
                 String::new(),
@@ -648,7 +584,6 @@ impl RiftTermApp {
             ) && !editor.sftp_enabled
                 || select_key == ConnectionEditorSelect::FtpFilenameEncoding
                     && editor.ftp_filename_encoding_mode != "custom"
-                || select_key == ConnectionEditorSelect::SavedPassword && password_disabled
                 || select_key == ConnectionEditorSelect::SerialPort
                     && self.connection_state.serial_ports_loading();
             select.update(cx, |select, cx| select.set_disabled(disabled, cx));
@@ -1162,15 +1097,6 @@ impl RiftTermApp {
             })
             .when(editor.kind == ConnectionKindTab::Serial, |this| {
                 this.child(connection_editor_serial_section(section_context, cx))
-            })
-            .when(editor.kind == ConnectionKindTab::Rdp, |this| {
-                this.child(connection_editor_rdp_section(section_context, cx))
-            })
-            .when(editor.kind == ConnectionKindTab::Spice, |this| {
-                this.child(spice::section(section_context, cx))
-            })
-            .when(editor.kind == ConnectionKindTab::Vnc, |this| {
-                this.child(connection_editor_vnc_section(section_context, cx))
             })
             .when(editor.kind == ConnectionKindTab::Ftp, |this| {
                 this.child(connection_editor_ftp_section(section_context, cx))
