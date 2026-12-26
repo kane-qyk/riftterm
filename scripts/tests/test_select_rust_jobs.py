@@ -51,13 +51,11 @@ class PathSelectionTests(unittest.TestCase):
             ("crates/riftterm-ai-client/src/lib.rs", {"run_rust"}),
             ("crates/riftterm-terminal/src/lib.rs", {"run_rust", "run_tmux"}),
             ("crates/riftterm-terminal-runtime/src/lib.rs", {"run_rust"}),
-            ("crates/riftterm-core/src/lib.rs", {"run_rust", "run_tmux", "run_plugin_sdk"}),
-            ("crates/riftterm-plugin-api/wit/plugin.wit", {"run_rust", "run_tmux", "run_plugin_sdk"}),
-            ("crates/riftterm-mcp-protocol/src/lib.rs", {"run_rust", "run_tmux", "run_plugin_sdk"}),
-            ("crates/riftterm-store/src/lib.rs", {"run_rust", "run_plugin_sdk"}),
-            ("crates/riftterm-sync/src/lib.rs", {"run_rust", "run_plugin_sdk"}),
-            ("crates/riftterm-plugin-host/tests/fixtures/text-tools.wasm", {"run_rust", "run_plugin_sdk"}),
-            ("crates/riftterm-core/tests/fixtures/README.md", {"run_rust", "run_tmux", "run_plugin_sdk"}),
+            ("crates/riftterm-core/src/lib.rs", {"run_rust", "run_tmux"}),
+            ("crates/riftterm-mcp-protocol/src/lib.rs", {"run_rust", "run_tmux"}),
+            ("crates/riftterm-store/src/lib.rs", {"run_rust"}),
+            ("crates/riftterm-sync/src/lib.rs", {"run_rust"}),
+            ("crates/riftterm-core/tests/fixtures/README.md", {"run_rust", "run_tmux"}),
             ("crates/riftterm-app/assets/icons/terminal.svg", {"run_rust"}),
             ("crates/riftterm-app/build.rs", {"run_rust", "run_python"}),
             ("crates/riftterm-app/resources/icons/icon.ico", {"run_rust", "run_python"}),
@@ -66,9 +64,6 @@ class PathSelectionTests(unittest.TestCase):
             ("scripts/tests/test_windows_resources.py", {"run_rust", "run_python"}),
             ("scripts/tests/test_prepare_android.py", {"run_rust", "run_python"}),
             ("scripts/release/prepare_android.py", {"run_rust", "run_python"}),
-            ("scripts/plugins/build.py", {"run_python", "run_plugin_sdk"}),
-            ("examples/plugins/guests/text-tools/src/lib.rs", {"run_plugin_sdk"}),
-            ("examples/plugins/templates/templates/inspect.txt", {"run_plugin_sdk"}),
             (".github/workflows/release.yml", ALL),
             (".github/workflows/docs.yml", {"run_python", "run_workflows", "run_docs"}),
             (".github/actionlint.yaml", {"run_workflows"}),
@@ -80,8 +75,8 @@ class PathSelectionTests(unittest.TestCase):
     def test_shared_configuration_enables_every_job(self):
         paths = (
             "Cargo.toml", "Cargo.lock", "crates/riftterm-desktop/Cargo.toml",
-            "examples/plugins/guests/Cargo.lock", ".cargo/config.toml",
-            "examples/plugins/guests/.cargo/config.toml", "rust-toolchain",
+            "nested/Cargo.lock", ".cargo/config.toml",
+            "nested/.cargo/config.toml", "rust-toolchain",
             "rust-toolchain.toml", "rustfmt.toml", ".rustfmt.toml",
             "clippy.toml", ".clippy.toml", ".github/workflows/rust.yml",
             ".github/workflows/native-package.yml",
@@ -100,7 +95,7 @@ class PathSelectionTests(unittest.TestCase):
     def test_mixed_changes_union_all_jobs_and_preserve_reasons(self):
         selection = selector.select_paths([
             "README.md", "crates/riftterm-transport/src/lib.rs",
-            "scripts/plugins/verify.py", ".github/actionlint.yaml",
+            "scripts/release/bump_version.py", ".github/actionlint.yaml",
         ])
         self.assertEqual(selection.enabled, ALL)
         self.assertEqual(len(selection.reasons), 4)
@@ -240,7 +235,7 @@ class GitSelectionTests(unittest.TestCase):
         event = self.event(base, action="labeled", labels=("bug",))
         self.assertEqual(
             selector.select_event("pull_request", event, head, self.root).enabled,
-            {"run_rust", "run_tmux", "run_plugin_sdk"},
+            {"run_rust", "run_tmux"},
         )
 
     def test_non_pr_events_run_full_suite_without_a_diff(self):
@@ -272,7 +267,7 @@ class GitSelectionTests(unittest.TestCase):
         }
         self.assertEqual(selector.main(environment, self.root), 0)
         self.assertEqual(dict(line.split("=") for line in output.read_text(encoding="utf-8").splitlines()), {
-            "run_rust": "false", "run_tmux": "true", "run_plugin_sdk": "false",
+            "run_rust": "false", "run_tmux": "true",
             "run_python": "false", "run_workflows": "false", "run_docs": "true",
         })
         self.assertIn("run-tmux", summary.read_text(encoding="utf-8"))
@@ -345,14 +340,11 @@ class ManifestCoverageTests(unittest.TestCase):
 
     def test_heavy_job_sets_cover_transitive_workspace_dependencies(self):
         graph = manifest_graph(ROOT)
-        cases = (
-            ({"riftterm-transport"}, selector.TMUX_CRATES),
-            ({"riftterm-plugin-api", "riftterm-plugin-host", "riftterm-core", "riftterm-store"}, selector.PLUGIN_SDK_CRATES),
+        self.assertLessEqual(
+            dependency_closure(graph, {"riftterm-transport"}), selector.TMUX_CRATES,
+            "Update CI dependency sets in select_rust_jobs.py",
         )
-        for roots, registered in cases:
-            with self.subTest(roots=roots):
-                self.assertLessEqual(dependency_closure(graph, roots), registered, "Update CI dependency sets in select_rust_jobs.py")
-                self.assertLessEqual(registered, selector.KNOWN_CRATES)
+        self.assertLessEqual(selector.TMUX_CRATES, selector.KNOWN_CRATES)
 
     def test_manifest_guard_follows_aliases_paths_optional_target_build_and_dev_dependencies(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -383,7 +375,7 @@ class WorkflowWiringTests(unittest.TestCase):
         jobs = workflow_jobs("rust.yml")
         mapping = {
             "lint": "run_rust", "test": "run_rust", "tmux-compatibility": "run_tmux",
-            "plugin-sdk": "run_plugin_sdk", "python": "run_python", "workflows": "run_workflows",
+            "python": "run_python", "workflows": "run_workflows",
         }
         for job, output in mapping.items():
             with self.subTest(job=job):

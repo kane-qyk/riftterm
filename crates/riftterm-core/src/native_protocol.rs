@@ -3,6 +3,9 @@ use crate::RdpRedirectionSettings;
 use nyaterm_native_protocol::protocol::{
     RdpDisplayConfig, RdpRedirectionConfig, parse_rdp_audio_mode, parse_rdp_display_mode,
 };
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+use std::sync::Arc;
 impl From<&crate::RdpDisplaySettings> for RdpDisplayConfig {
     fn from(settings: &crate::RdpDisplaySettings) -> Self {
         Self {
@@ -228,5 +231,124 @@ mod tests {
         let wire: nyaterm_native_protocol::android::settings::AndroidScreenSettings =
             settings.into();
         assert_eq!(serde_json::to_value(wire).unwrap(), persisted);
+    }
+}
+
+// Native component contract, retained until the remote-desktop (PR3) and
+// Android (PR4) phases delete their crates and desktop integrations, which
+// still consume these types. Moved verbatim from the removed plugins tree;
+// this module and the native-protocol pin behind it go away in the
+// finishing phase.
+
+// Platform-support gate for the component contract above.
+const RUNTIME: &str = env!("RIFTTERM_COMPONENT_RUNTIME");
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NativeComponentId {
+    Spice,
+    Rdp,
+    Vnc,
+    Android,
+    X11,
+    Mtp,
+    Browser,
+}
+
+impl NativeComponentId {
+    pub const ALL: [Self; 7] = [
+        Self::Spice,
+        Self::Rdp,
+        Self::Vnc,
+        Self::Android,
+        Self::X11,
+        Self::Mtp,
+        Self::Browser,
+    ];
+    pub fn supported(self) -> bool {
+        if self == Self::X11 {
+            return cfg!(all(windows, target_arch = "x86_64"));
+        }
+        if self == Self::Browser {
+            return cfg!(all(
+                any(windows, all(target_os = "linux", target_env = "gnu")),
+                any(target_arch = "x86_64", target_arch = "aarch64")
+            )) && (cfg!(windows) || RUNTIME == "glibc-2.35");
+        }
+        true
+    }
+    pub fn ipc_version(self) -> u32 {
+        match self {
+            Self::Vnc => nyaterm_native_protocol::protocol::VNC_PROTOCOL_VERSION,
+            Self::Rdp => nyaterm_native_protocol::protocol::PROTOCOL_VERSION,
+            Self::Spice => nyaterm_native_protocol::spice::protocol::SPICE_PROTOCOL_VERSION.into(),
+            Self::Android => nyaterm_native_protocol::android::ipc::PROTOCOL_VERSION,
+            Self::X11 => nyaterm_native_protocol::x11::X11_PROTOCOL_VERSION,
+            Self::Mtp => nyaterm_native_protocol::mtp::MTP_PROTOCOL_VERSION,
+            Self::Browser => nyaterm_native_protocol::browser::PROTOCOL_VERSION,
+        }
+    }
+    pub fn slug(self) -> &'static str {
+        match self {
+            Self::Spice => "spice",
+            Self::Rdp => "rdp",
+            Self::Vnc => "vnc",
+            Self::Android => "android",
+            Self::X11 => "x11",
+            Self::Mtp => "mtp",
+            Self::Browser => "browser",
+        }
+    }
+    pub fn plugin_id(self) -> String {
+        format!("riftterm-native-{}", self.slug())
+    }
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Spice => "SPICE",
+            Self::Rdp => "RDP Builtin",
+            Self::Vnc => "VNC",
+            Self::Android => "Android",
+            Self::X11 => "X11 Server",
+            Self::Mtp => "Android MTP",
+            Self::Browser => "Browser",
+        }
+    }
+    pub fn helper(self, target: &str) -> String {
+        // Helper executables ship from the external nyaterm-plugins
+        // repository; the nyaterm-*-helper names are a protected component
+        // ABI and must not follow the RiftTerm rename.
+        format!(
+            "nyaterm-{}-helper{}",
+            self.slug(),
+            if target.contains("windows") {
+                ".exe"
+            } else {
+                ""
+            }
+        )
+    }
+    pub fn override_variable(self) -> &'static str {
+        match self {
+            Self::Spice => "RIFTTERM_SPICE_HELPER",
+            Self::Rdp => "RIFTTERM_RDP_HELPER",
+            Self::Vnc => "RIFTTERM_VNC_HELPER",
+            Self::Android => "RIFTTERM_ANDROID_HELPER",
+            Self::X11 => "RIFTTERM_X11_HELPER",
+            Self::Mtp => "RIFTTERM_MTP_HELPER",
+            Self::Browser => "RIFTTERM_BROWSER_HELPER",
+        }
+    }
+}
+
+/// Lifetime proof retained until all children using this immutable directory have exited.
+#[derive(Clone)]
+pub struct NativeLaunch {
+    pub executable: PathBuf,
+    pub root: PathBuf,
+    pub lease: Arc<dyn Send + Sync>,
+}
+impl std::fmt::Debug for NativeLaunch {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("NativeLaunch").finish_non_exhaustive()
     }
 }

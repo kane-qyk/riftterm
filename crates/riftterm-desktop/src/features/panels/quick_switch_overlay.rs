@@ -31,7 +31,6 @@ struct QuickSwitchView {
     connection_revision: Option<u64>,
     connections: Vec<QuickSwitchItem>,
     search_index: QuickSwitchSearchIndex,
-    plugins: Vec<riftterm_plugin_host::manager::Contribution>,
     session_key: Vec<String>,
     query: Option<String>,
     matches: Arc<[QuickSwitchItem]>,
@@ -48,25 +47,17 @@ impl RiftTermApp {
         cx: &mut Context<Self>,
     ) -> gpui::AnyView {
         let app = cx.entity();
-        let plugins = self.plugins.panel.clone();
         cx.new(|cx| QuickSwitchView {
             app: app.downgrade(),
             command,
-            _observations: vec![
-                cx.observe(&app, |this: &mut QuickSwitchView, _, cx| {
-                    this.dirty = true;
-                    cx.notify();
-                }),
-                cx.observe(&plugins, |this: &mut QuickSwitchView, _, cx| {
-                    this.dirty = true;
-                    cx.notify();
-                }),
-            ],
+            _observations: vec![cx.observe(&app, |this: &mut QuickSwitchView, _, cx| {
+                this.dirty = true;
+                cx.notify();
+            })],
             dirty: true,
             connection_revision: None,
             connections: Vec::new(),
             search_index: QuickSwitchSearchIndex::default(),
-            plugins: Vec::new(),
             session_key: Vec::new(),
             query: None,
             matches: Arc::from([]),
@@ -133,12 +124,10 @@ impl Render for QuickSwitchView {
                     ]
                 })
                 .collect::<Vec<_>>();
-            let plugins = app.plugins.panel.read(cx).catalog(cx).contributions;
-            if connections_changed || session_key != self.session_key || plugins != self.plugins {
+            if connections_changed || session_key != self.session_key {
                 self.session_key = session_key;
                 sessions.extend(self.connections.iter().cloned());
                 self.search_index = QuickSwitchSearchIndex::new(sessions);
-                self.plugins = plugins;
                 self.query = None;
             }
             self.dirty = false;
@@ -146,23 +135,7 @@ impl Render for QuickSwitchView {
         let command_state = self.command.clone();
         let query = command_state.read(cx).query(cx).trim().to_lowercase();
         if self.query.as_deref() != Some(&query) {
-            let mut items = self.search_index.search(&query);
-            for contribution in &self.plugins {
-                if query.is_empty()
-                    || format!(
-                        "{} {}",
-                        contribution.action.name, contribution.action.description
-                    )
-                    .to_lowercase()
-                    .contains(&query)
-                {
-                    items.push(QuickSwitchItem::Extension {
-                        contribution: contribution.clone(),
-                        title: contribution.action.name.clone(),
-                        subtitle: contribution.plugin_id.clone(),
-                    });
-                }
-            }
+            let items = self.search_index.search(&query);
             self.matches = items.into();
             self.query = Some(query);
             #[cfg(test)]
@@ -170,7 +143,7 @@ impl Render for QuickSwitchView {
                 self.searches += 1;
             }
         }
-        let catalog_empty = self.search_index.is_empty() && self.plugins.is_empty();
+        let catalog_empty = self.search_index.is_empty();
         let items = self.matches.clone();
         // Enter opens this row. The command list's own highlight is the theme
         // accent, which is only a hover step away from the dialog surface.
@@ -188,9 +161,9 @@ impl Render for QuickSwitchView {
                     QuickSwitchItem::Session { active: true, .. }
                     | QuickSwitchItem::Pending { active: true, .. } => QuickSwitchBadge::Active,
                     QuickSwitchItem::Connection { .. } => QuickSwitchBadge::Saved,
-                    QuickSwitchItem::Session { .. }
-                    | QuickSwitchItem::Pending { .. }
-                    | QuickSwitchItem::Extension { .. } => QuickSwitchBadge::None,
+                    QuickSwitchItem::Session { .. } | QuickSwitchItem::Pending { .. } => {
+                        QuickSwitchBadge::None
+                    }
                 };
                 let row_title = title.clone();
                 RiftCommandItem::new()

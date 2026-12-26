@@ -349,19 +349,13 @@ impl AppShell {
             overlays: self.overlays.clone(),
         };
         let update_store = self.controller.read(cx).update_store();
-        let plugin_process = self.controller.read(cx).plugin_process();
         let sync_operations = self.controller.read(cx).sync_operations();
         let app = cx.new(|cx| {
             let session_hub = self.session_hub.read(cx).clone();
             RiftTermApp::from_bootstrap(
                 self.runtime.clone(),
                 stores,
-                RiftTermProcessEntities::new(
-                    process_state,
-                    update_store.clone(),
-                    plugin_process,
-                    sync_operations,
-                ),
+                RiftTermProcessEntities::new(process_state, update_store.clone(), sync_operations),
                 workspace_init,
                 RiftTermStoreClients::new(
                     store_runtime.ui_client(),
@@ -823,9 +817,7 @@ impl AppShell {
             "shutdown stage started"
         );
         let mut tasks = self.controller.update(cx, |controller, cx| {
-            let mut tasks = controller.shutdown_other_workspaces(self.workspace_id, cx);
-            tasks.push(controller.shutdown_plugins(cx));
-            tasks
+            controller.shutdown_other_workspaces(self.workspace_id, cx)
         });
         // The current shell is already borrowed by the persistence completion callback.
         if let Some(app) = &self.app {

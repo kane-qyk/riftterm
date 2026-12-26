@@ -312,7 +312,7 @@ fn item_endpoint(item: &QuickSwitchItem) -> Option<(&str, u16)> {
             | ConnectionType::LocalTerminal { .. }
             | ConnectionType::Serial { .. } => None,
         },
-        QuickSwitchItem::Pending { .. } | QuickSwitchItem::Extension { .. } => None,
+        QuickSwitchItem::Pending { .. } => None,
     }
 }
 

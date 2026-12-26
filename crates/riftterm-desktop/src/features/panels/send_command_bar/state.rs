@@ -2,8 +2,6 @@ use rust_i18n::t;
 
 use std::borrow::Cow;
 
-use riftterm_core::command_draft::DraftOrigin;
-
 use crate::features::{RiftTermApp, panels::SendCommandPresentationState};
 use crate::send_command::{SendCommandDataType, SendCommandMode, SendCommandTarget};
 
@@ -168,27 +166,6 @@ impl RiftTermApp {
                 "serialSend.unavailableTargets",
                 count = targets.unavailable()
             ));
-        }
-        let sources = send
-            .provenance
-            .origins
-            .iter()
-            .filter_map(|origin| match origin {
-                DraftOrigin::Plugin {
-                    plugin_id,
-                    action_id,
-                    ..
-                } => Some(format!("{plugin_id}:{action_id}")),
-                DraftOrigin::User => None,
-            })
-            .collect::<Vec<_>>();
-        if !sources.is_empty() {
-            status.push_str(" · ");
-            status.push_str(&t!("plugins.draftOrigin", source = sources.join(", ")));
-            if send.provenance.edited {
-                status.push_str(" · ");
-                status.push_str(&t!("plugins.draftEdited"));
-            }
         }
         let input_hint = if send.data_type == SendCommandDataType::Hex {
             Cow::Owned(send_hex_placeholder())

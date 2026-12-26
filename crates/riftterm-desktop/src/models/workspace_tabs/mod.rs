@@ -19,14 +19,12 @@ pub(crate) enum WorkspaceTabId {
     /// The asset monitoring surface. It is a transient tab and is never
     /// persisted in a restored workspace layout.
     Assets,
-    Plugin(riftterm_core::plugins::management::PluginKey),
 }
 
 impl WorkspaceTabId {
     const NOTE_PREFIX: &str = "\0note:";
     const EDITOR_PREFIX: &str = "\0editor:";
     const FILE_MANAGER_PREFIX: &str = "\0filemgr:";
-    const PLUGIN_PREFIX: &str = "\0plugin:";
     const SETTINGS_KEY: &str = "\0settings:";
     const ASSETS_KEY: &str = "\0assets:";
 
@@ -39,9 +37,6 @@ impl WorkspaceTabId {
         }
         if let Some(id) = key.strip_prefix(Self::FILE_MANAGER_PREFIX) {
             return Self::FileManager(id.to_string());
-        }
-        if let Some(id) = key.strip_prefix(Self::PLUGIN_PREFIX) {
-            return Self::Plugin(riftterm_core::plugins::management::PluginKey::from_id(id));
         }
         if key == Self::SETTINGS_KEY {
             return Self::Settings;
@@ -68,7 +63,6 @@ impl WorkspaceTabId {
             Self::FileManager(id) => format!("{}{id}", Self::FILE_MANAGER_PREFIX),
             Self::Settings => Self::SETTINGS_KEY.to_string(),
             Self::Assets => Self::ASSETS_KEY.to_string(),
-            Self::Plugin(key) => format!("{}{}", Self::PLUGIN_PREFIX, key.id()),
         }
     }
 

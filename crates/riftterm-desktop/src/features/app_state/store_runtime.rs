@@ -180,7 +180,6 @@ impl RiftTermApp {
             .capabilities
             .terminal_executions
             .take_background_shutdown();
-        self.plugins.shutdown(cx);
         self.ai.invalidate_provider_jobs();
         self.ai.cancel_all_chats_and_agents();
         let agent_worker = self.ai.shutdown_agent_management_worker();

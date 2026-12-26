@@ -70,20 +70,12 @@ fn send_tabs_close_right_neighbor_then_left_without_reusing_numbers() {
 }
 
 #[test]
-fn duplicated_send_tabs_copy_provenance_but_not_entities_or_runs() {
+fn duplicated_send_tabs_copy_draft_but_not_entities_or_runs() {
     let cx = TestAppContext::single();
     let mut state = send_command_state(&cx);
     cx.update(|cx| {
         let first = state.active_id();
-        state.fill_plugin_draft(
-            "plugin".into(),
-            riftterm_core::command_draft::DraftOrigin::Plugin {
-                plugin_id: "p".into(),
-                action_id: "a".into(),
-                revision: 1,
-            },
-            true,
-        );
+        state.apply_draft("plugin".into());
         let source = state.presentation(cx);
         source
             .hex
@@ -94,7 +86,6 @@ fn duplicated_send_tabs_copy_provenance_but_not_entities_or_runs() {
         let snapshot = state.presentation(cx);
         assert_ne!(copy, first);
         assert_eq!(snapshot.draft, source.draft);
-        assert_eq!(snapshot.provenance, source.provenance);
         assert_ne!(snapshot.hex.entity_id(), source.hex.entity_id());
         assert!(!snapshot.sending);
         assert!(state.tab_is_sending(first));
@@ -196,11 +187,7 @@ fn composer_statistics_refresh_on_edits_clears_and_hex_decoding() {
         assert_eq!((stats.units, stats.bytes), (6, 8));
         state.clear_draft(cx);
         assert_eq!(state.payload_statistics(None, cx).unwrap().units, 0);
-        state.fill_plugin_draft(
-            "next".into(),
-            riftterm_core::command_draft::DraftOrigin::User,
-            true,
-        );
+        state.apply_draft("next".into());
         assert_eq!(state.payload_statistics(None, cx).unwrap().units, 4);
         state.set_data_type(SendCommandDataType::Hex);
         state

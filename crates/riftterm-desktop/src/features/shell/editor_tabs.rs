@@ -101,7 +101,6 @@ impl RiftTermApp {
             WorkspaceTabId::FileManager(_)
             | WorkspaceTabId::Settings
             | WorkspaceTabId::Assets
-            | WorkspaceTabId::Plugin(_)
             | WorkspaceTabId::Note(_) => None,
         }
     }
@@ -159,7 +158,6 @@ impl RiftTermApp {
             WorkspaceTabId::FileManager(id) => self.activate_file_manager_tab(&id, cx),
             WorkspaceTabId::Settings => self.activate_settings_workspace_tab(cx),
             WorkspaceTabId::Assets => self.activate_assets_workspace_tab(cx),
-            WorkspaceTabId::Plugin(id) => self.activate_plugin_tab(&id, cx),
             WorkspaceTabId::Note(id) => self.activate_note_tab(&id, cx),
         }
     }
@@ -435,7 +433,6 @@ impl RiftTermApp {
                     // Filtered out in `request_workspace_tabs_close`.
                     WorkspaceTabId::Settings => {}
                     WorkspaceTabId::Assets => self.remove_assets_workspace_tab(cx),
-                    WorkspaceTabId::Plugin(id) => self.close_plugin_details(&id, cx),
                     WorkspaceTabId::Note(id) => self.remove_note_editor(&id, cx),
                 }
             }

@@ -856,7 +856,7 @@ impl RiftTermApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        let close_button = (panel != NavItem::Plugins).then(|| {
+        let close_button = Some(
             header_svg_icon_button(
                 self.effective_ui_metrics(),
                 self.theme_palette(),
@@ -872,8 +872,8 @@ impl RiftTermApp {
                     this.focus_active_workspace_surface(window, cx);
                 }),
             )
-            .into_any_element()
-        });
+            .into_any_element(),
+        );
         let close_button = if self.workspace_focus_active() {
             Some(
                 div()
@@ -1197,12 +1197,6 @@ impl RiftTermApp {
             );
         }
         match panel {
-            NavItem::Plugins => Some(
-                self.plugins
-                    .panel
-                    .update(cx, |panel, cx| panel.header_actions(cx))
-                    .into_any_element(),
-            ),
             NavItem::Transfers => {
                 let can_browse = self.session.active_id().is_some_and(|session_id| {
                     self.session

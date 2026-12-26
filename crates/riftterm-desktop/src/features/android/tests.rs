@@ -991,7 +991,7 @@ fn a_disconnected_android_tab_releases_discovery_and_its_native_component() {
     app.update(&mut cx, |app, _| {
         let proof = Arc::new(());
         let weak = Arc::downgrade(&proof);
-        let component = riftterm_core::plugins::native::NativeLaunch {
+        let component = riftterm_core::native_protocol::NativeLaunch {
             executable: root.join("fixture.exe"),
             root: root.path().into(),
             lease: proof,
@@ -1072,12 +1072,12 @@ fn a_new_view_uses_the_newly_acquired_component_instead_of_the_source_sessions_v
     app.update(&mut cx, |app, cx| {
         let mut config = app.android_config_for_session("fixture").unwrap();
         config.adb_mut().expect("ADB session").client.component =
-            Some(riftterm_core::plugins::native::NativeLaunch {
+            Some(riftterm_core::native_protocol::NativeLaunch {
                 executable: root.join("old/helper"),
                 root: root.join("old"),
                 lease: Arc::new(()),
             });
-        app.plugins.native_launch_fixture = Some(riftterm_core::plugins::native::NativeLaunch {
+        app.native_launch_fixture = Some(riftterm_core::native_protocol::NativeLaunch {
             executable: root.join("new/helper"),
             root: root.join("new"),
             lease: Arc::new(()),
@@ -1124,8 +1124,7 @@ fn a_cached_session_launch_cannot_open_a_view_without_component_acquisition() {
     let app = app_with_visible_android_session(&mut cx, root.path(), "fixture", "/sdcard/");
     app.update(&mut cx, |app, cx| {
         let mut config = app.android_config_for_session("fixture").unwrap();
-        config.adb_mut().expect("ADB session").client.component =
-            app.plugins.native_launch_fixture.take();
+        config.adb_mut().expect("ADB session").client.component = app.native_launch_fixture.take();
         assert!(
             config
                 .adb()

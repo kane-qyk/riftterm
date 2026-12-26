@@ -75,7 +75,7 @@ impl RiftTermApp {
         config: SessionLaunchConfig,
         cx: &mut Context<Self>,
     ) {
-        use riftterm_core::plugins::native::NativeComponentId;
+        use riftterm_core::native_protocol::NativeComponentId;
         if self.remote_desktop.helper_launches.contains_key(session_id) {
             return;
         }
@@ -159,7 +159,7 @@ impl RiftTermApp {
         &mut self,
         session_id: &str,
         config: SessionLaunchConfig,
-        component: riftterm_core::plugins::native::NativeLaunch,
+        component: riftterm_core::native_protocol::NativeLaunch,
         cx: &mut Context<Self>,
     ) {
         if self.remote_desktop.helper_launches.contains_key(session_id) {
@@ -283,9 +283,9 @@ impl RiftTermApp {
 /// package is signed and immutable, so iterating on helper code otherwise
 /// requires packaging and signing a fresh component build.
 fn development_helper_override(
-    component: riftterm_core::plugins::native::NativeComponentId,
-) -> Option<riftterm_core::plugins::native::NativeLaunch> {
-    use riftterm_core::plugins::native::NativeComponentId;
+    component: riftterm_core::native_protocol::NativeComponentId,
+) -> Option<riftterm_core::native_protocol::NativeLaunch> {
+    use riftterm_core::native_protocol::NativeComponentId;
 
     let variable = match component {
         NativeComponentId::Rdp => "RIFTTERM_RDP_HELPER",
@@ -304,7 +304,7 @@ fn development_helper_override(
         return None;
     }
     let root = executable.parent()?.to_path_buf();
-    Some(riftterm_core::plugins::native::NativeLaunch {
+    Some(riftterm_core::native_protocol::NativeLaunch {
         executable,
         root,
         lease: Arc::new(()),

@@ -440,7 +440,6 @@ impl RiftTermApp {
                     }
                     SessionEvent::Exited { session_id, reason } => {
                         self.terminal.cancel_pending_automatic_input(&session_id);
-                        self.extension_session_event(&session_id, false, cx);
                         self.flush_pending_session_frame_outputs(
                             &mut pending_frame_outputs,
                             &mut drain_timings,

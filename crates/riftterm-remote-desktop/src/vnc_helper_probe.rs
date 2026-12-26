@@ -3,7 +3,7 @@
 
 use std::time::{Duration, Instant};
 
-use riftterm_core::plugins::native::NativeLaunch;
+use riftterm_core::native_protocol::NativeLaunch;
 
 use crate::probe::{ProbeError, check_attempt, verify_trust};
 use crate::protocol::{

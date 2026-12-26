@@ -13,6 +13,10 @@ use riftterm_remote_desktop::{
     VncRuntimeEvent, VncServerCapabilities, VncSessionState,
 };
 use riftterm_store::StoreDomain;
+// The only consumer (`has_active_rift_dialog` in `drive_remote_desktop_periodic`)
+// sits behind `#[cfg(windows)]` for the native RDP overlay; ungated, Linux clippy
+// reports the import unused.
+#[cfg(windows)]
 use riftterm_ui::RiftDialogWindowExt as _;
 use std::time::{Duration, Instant};
 

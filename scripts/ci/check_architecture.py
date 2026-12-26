@@ -108,8 +108,6 @@ def dependency_errors() -> list[str]:
         "riftterm-store",
         "riftterm-sync",
         "riftterm-remote-desktop",
-        "riftterm-plugin-api",
-        "riftterm-plugin-host",
     )
     for crate in low_level:
         manifest = ROOT / "crates" / crate / "Cargo.toml"
@@ -149,12 +147,6 @@ def dependency_errors() -> list[str]:
             "reqwest", "zed-reqwest", "hyper", "ureq", "isahc", "surf",
             "redb", "rusqlite", "sqlx", "tokio",
         }),
-        ("riftterm-plugin-api", {
-            "riftterm-core", "riftterm-desktop", "riftterm-store", "riftterm-transport",
-            "riftterm-plugin-host", "riftterm-ui", "riftterm-terminal-gpui",
-            "riftterm-files", "riftterm-recording", "riftterm-remote-ops",
-        }),
-        ("riftterm-plugin-host", {"riftterm-desktop", "riftterm-transport", "riftterm-ui", "riftterm-terminal-gpui", "riftterm-files", "riftterm-recording", "riftterm-remote-ops"}),
     ):
         document = tomllib.loads((ROOT / "crates" / crate / "Cargo.toml").read_text(encoding="utf-8"))
         for package in dependency_packages(document, workspace_dependencies):

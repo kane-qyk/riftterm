@@ -1148,7 +1148,7 @@ mod lifecycle_tests {
     use crate::adb::client::{AdbClient, DeviceBinding};
     use crate::devices::SharedDeviceService;
     use crate::screen::{CleanupSpec, CleanupStatus, Resources};
-    use riftterm_core::plugins::native::NativeLaunch;
+    use riftterm_core::native_protocol::NativeLaunch;
     use std::sync::Arc;
 
     #[test]

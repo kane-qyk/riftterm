@@ -1,137 +1,55 @@
-//! Local-only extension grants, isolated from legacy preferences and sync documents.
-use redb::{Database, ReadableDatabase, ReadableTable, TableDefinition};
-use riftterm_core::plugins::extension::Authorization;
-use riftterm_core::plugins::{ErrorCode, PluginError, PluginResult};
-use std::path::Path;
+//! Frozen data contract for local-only extension grants, isolated from legacy
+//! preferences and sync documents.
+//!
+//! The extension store is removed and nothing reads or writes these grants at
+//! runtime. The table name and payload shape are retained verbatim so existing
+//! grant databases and any backup/restore path referencing them stay valid.
+//! Do not rename or drop the table.
+use redb::TableDefinition;
+use serde::{Deserialize, Serialize};
 
-const GRANTS: TableDefinition<&str, &str> = TableDefinition::new("extension_authorizations_v2");
+pub const GRANTS: TableDefinition<&str, &str> = TableDefinition::new("extension_authorizations_v2");
 
-pub struct AuthorizationStore(Database);
-
-fn failure() -> PluginError {
-    PluginError::new(ErrorCode::Storage, "Cannot access extension authorizations")
+/// Verbatim payload contract of the removed `riftterm_plugin_api` protocol.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Capability {
+    Network,
+    LocalFilesRead,
+    LocalFilesWrite,
+    RemoteFilesRead,
+    RemoteFilesWrite,
+    SessionsRead,
+    TerminalRead,
+    TerminalWrite,
+    RemoteExecute,
+    ProcessExecute,
+    Storage,
+    Ui,
 }
 
-impl AuthorizationStore {
-    pub fn open(path: &Path) -> PluginResult<Self> {
-        Database::create(path).map(Self).map_err(|_| failure())
-    }
-
-    pub fn load(&self, identity: &str) -> PluginResult<Option<Authorization>> {
-        let transaction = self.0.begin_read().map_err(|_| failure())?;
-        let table = match transaction.open_table(GRANTS) {
-            Ok(table) => table,
-            Err(redb::TableError::TableDoesNotExist(_)) => return Ok(None),
-            Err(_) => return Err(failure()),
-        };
-        table
-            .get(identity)
-            .map_err(|_| failure())?
-            .map(|value| {
-                if value.value().len() > 128 * 1024 {
-                    return Err(failure());
-                }
-                serde_json::from_str(value.value()).map_err(|_| failure())
-            })
-            .transpose()
-    }
-
-    pub fn save(&self, identity: &str, authorization: &Authorization) -> PluginResult<()> {
-        let value = serde_json::to_string(authorization).map_err(|_| failure())?;
-        if value.len() > 128 * 1024 {
-            return Err(failure());
-        }
-        let transaction = self.0.begin_write().map_err(|_| failure())?;
-        transaction
-            .open_table(GRANTS)
-            .map_err(|_| failure())?
-            .insert(identity, value.as_str())
-            .map_err(|_| failure())?;
-        transaction.commit().map_err(|_| failure())
-    }
-
-    /// Revoke every reviewed build, so reinstalling an older build cannot restore grants.
-    pub fn revoke_plugin(&self, plugin_id: &str) -> PluginResult<()> {
-        let transaction = self.0.begin_write().map_err(|_| failure())?;
-        {
-            let mut table = transaction.open_table(GRANTS).map_err(|_| failure())?;
-            let mut identities = Vec::new();
-            for entry in table.iter().map_err(|_| failure())? {
-                let (key, value) = entry.map_err(|_| failure())?;
-                let authorization: Authorization =
-                    serde_json::from_str(value.value()).map_err(|_| failure())?;
-                if authorization.plugin_id == plugin_id {
-                    identities.push(key.value().to_owned());
-                }
-            }
-            for identity in identities {
-                table.remove(identity.as_str()).map_err(|_| failure())?;
-            }
-        }
-        transaction.commit().map_err(|_| failure())
-    }
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Scope {
+    Plugin,
+    Origin { origin: String },
+    Directory { path: String },
+    Connection { id: String },
+    Executable { path: String },
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{AuthorizationStore, GRANTS};
-    use riftterm_core::plugins::extension::{Authorization, Capability, Grant, Scope};
-    use riftterm_core::test_support::TestTempDir;
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Grant {
+    pub capability: Capability,
+    pub scope: Scope,
+}
 
-    #[test]
-    fn grants_survive_reopen_and_revocation_covers_all_builds_only_for_that_plugin() {
-        let root = TestTempDir::new("riftterm-extension-grants");
-        std::fs::create_dir_all(root.path()).unwrap();
-        let path = root.join("grants.redb");
-        let auth = Authorization {
-            plugin_id: "one".into(),
-            source: "digest".into(),
-            grants: vec![Grant {
-                capability: Capability::Network,
-                scope: Scope::Origin {
-                    origin: "https://example.com".into(),
-                },
-            }],
-        };
-        {
-            let store = AuthorizationStore::open(&path).unwrap();
-            store.save("build-one", &auth).unwrap();
-            store.save("build-two", &auth).unwrap();
-            store
-                .save(
-                    "other",
-                    &Authorization {
-                        plugin_id: "two".into(),
-                        ..auth.clone()
-                    },
-                )
-                .unwrap();
-        }
-        let store = AuthorizationStore::open(&path).unwrap();
-        assert_eq!(store.load("build-one").unwrap(), Some(auth));
-        store.revoke_plugin("one").unwrap();
-        assert!(store.load("build-one").unwrap().is_none());
-        assert!(store.load("build-two").unwrap().is_none());
-        assert!(store.load("other").unwrap().is_some());
-    }
-
-    #[test]
-    fn unsupported_grant_fields_fail_closed_without_overwriting_data() {
-        let root = TestTempDir::new("riftterm-extension-invalid-grants");
-        std::fs::create_dir_all(root.path()).unwrap();
-        let store = AuthorizationStore::open(&root.join("grants.redb")).unwrap();
-        let transaction = store.0.begin_write().unwrap();
-        transaction
-            .open_table(GRANTS)
-            .unwrap()
-            .insert(
-                "future",
-                r#"{"plugin_id":"one","source":"digest","grants":[],"future":true}"#,
-            )
-            .unwrap();
-        transaction.commit().unwrap();
-        assert!(store.load("future").is_err());
-        assert!(store.revoke_plugin("one").is_err());
-        assert!(store.load("future").is_err());
-    }
+/// Bound to immutable package provenance, not just a mutable display name.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Authorization {
+    pub plugin_id: String,
+    pub source: String,
+    pub grants: Vec<Grant>,
 }

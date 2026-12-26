@@ -8,7 +8,6 @@ use crate::send_command::{
 };
 use gpui::App;
 use gpui::AppContext as _;
-use riftterm_core::command_draft::DraftProvenance;
 use riftterm_core::hex_document::{HexCopyFormat, format_hex};
 use riftterm_core::send_command::TextSendStatistics;
 use riftterm_ui::hex_editor::RiftHexEditorState;
@@ -23,7 +22,6 @@ impl SendCommandTab {
                 text_draft: String::new(),
                 text_statistics: TextSendStatistics::default(),
                 script_statistics: Default::default(),
-                provenance: DraftProvenance::default(),
                 hex: cx.new(RiftHexEditorState::new),
             },
             options: SendCommandOptionsState {
@@ -128,7 +126,6 @@ impl SendCommandFeatureState {
     ) -> Option<SendCommandTabId> {
         let source = self.tabs.iter().find(|tab| tab.id == id)?;
         let text = source.composer.text_draft.clone();
-        let provenance = source.composer.provenance.clone();
         let document = source.composer.hex.read(cx).document().clone();
         let mut options = source.options.clone();
         options.apply_count_input(false);
@@ -141,7 +138,6 @@ impl SendCommandFeatureState {
         let tab = self.active_mut();
         tab.options = options;
         tab.composer.set_text(text);
-        tab.composer.provenance = provenance;
         tab.composer
             .hex
             .update(cx, |hex, cx| hex.replace_document(document, cx));
@@ -196,9 +192,6 @@ impl SendCommandFeatureState {
         let Some(tab) = self.tabs.iter_mut().find(|tab| tab.id == id) else {
             return false;
         };
-        if tab.composer.text_draft != text {
-            tab.composer.provenance.edit(text.is_empty());
-        }
         tab.composer.set_text(text);
         true
     }
@@ -248,7 +241,6 @@ impl SendCommandFeatureState {
                     return false;
                 }
                 tab.composer.set_text(String::new());
-                tab.composer.provenance = DraftProvenance::default();
             }
             SendCommandDataType::Hex => {
                 let document = tab.composer.hex.read(cx).document();

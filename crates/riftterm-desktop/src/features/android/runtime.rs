@@ -150,7 +150,7 @@ impl RiftTermApp {
         cx.notify();
         let request_options = options.clone();
         self.ensure_native_component(
-            riftterm_core::plugins::native::NativeComponentId::Android,
+            riftterm_core::native_protocol::NativeComponentId::Android,
             move |app| app.session.start_request_can_start(&request_options),
             move |app, result, cx| {
                 if app.android.pending.get(&pending_key) == options.request_id.as_ref() {
@@ -178,7 +178,7 @@ impl RiftTermApp {
         mut config: AndroidSessionConfig,
         options: SavedConnectionStartOptions,
         kind: AndroidViewKind,
-        component: riftterm_core::plugins::native::NativeLaunch,
+        component: riftterm_core::native_protocol::NativeLaunch,
         cx: &mut Context<Self>,
     ) {
         if !self.session.start_request_can_start(&options) {
@@ -416,7 +416,7 @@ impl RiftTermApp {
             }
             let key = config.device_key.clone();
             self.ensure_native_component(
-                riftterm_core::plugins::native::NativeComponentId::Mtp,
+                riftterm_core::native_protocol::NativeComponentId::Mtp,
                 move |app| app.mtp_file_service(&key).is_ok(),
                 move |app, result, cx| {
                     if result.is_ok() {
@@ -432,7 +432,7 @@ impl RiftTermApp {
         let key = config.device_key.clone();
         let discovery = self.android.tracker.lease();
         self.ensure_native_component(
-            riftterm_core::plugins::native::NativeComponentId::Android,
+            riftterm_core::native_protocol::NativeComponentId::Android,
             move |app| {
                 app.android.devices.get(&key).is_some_and(|device| {
                     device.config.generation() == generation && device.files.runtime.is_valid()
@@ -825,14 +825,12 @@ impl RiftTermApp {
     }
 
     pub(in crate::features) fn prepare_android_editor_tracker(&mut self, cx: &mut Context<Self>) {
-        let installed = self.native_component_service(cx).is_some_and(|service| {
-            service.snapshot().iter().any(|entry| {
-                entry.id == riftterm_core::plugins::native::NativeComponentId::Android
-                    && entry.installed_version.is_some()
-            })
-        });
+        // The native-component installer is removed; the transitional fixture
+        // models an already-acquired Android component for tests.
         #[cfg(test)]
-        let installed = installed || self.plugins.native_launch_fixture.is_some();
+        let installed = self.native_launch_fixture.is_some();
+        #[cfg(not(test))]
+        let installed = false;
         // Let a new Android editor select MTP without first installing ADB.
         // Explicit ADB refresh and connection starts still acquire the component.
         if installed {
@@ -884,7 +882,7 @@ impl RiftTermApp {
         self.android.tracker_start_pending = Some((attempt, ticket.clone()));
         let valid_ticket = ticket.clone();
         self.ensure_native_component(
-            riftterm_core::plugins::native::NativeComponentId::Android,
+            riftterm_core::native_protocol::NativeComponentId::Android,
             move |_| !valid_ticket.is_cancelled(),
             move |app, result, cx| {
                 if app
@@ -916,7 +914,7 @@ impl RiftTermApp {
 
     fn start_android_tracker(
         &mut self,
-        component: riftterm_core::plugins::native::NativeLaunch,
+        component: riftterm_core::native_protocol::NativeLaunch,
         ticket: riftterm_android::operation::AdbOperationControl,
         attempt: u64,
         cx: &mut Context<Self>,

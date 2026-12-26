@@ -319,7 +319,7 @@ impl EventQueue {
 }
 
 struct SessionRecord {
-    _component: Option<riftterm_core::plugins::native::NativeLaunch>,
+    _component: Option<riftterm_core::native_protocol::NativeLaunch>,
     presentation_worker: Option<PresentationWorker>,
     state: Arc<Mutex<VncSessionState>>,
     capabilities: Arc<Mutex<Option<VncServerCapabilities>>>,
@@ -445,7 +445,7 @@ impl VncSessionManager {
         &self,
         session_id: String,
         config: VncSessionConfig,
-        component: riftterm_core::plugins::native::NativeLaunch,
+        component: riftterm_core::native_protocol::NativeLaunch,
     ) -> Result<String, VncError> {
         self.create_session_with_component(session_id, config, Some(component))
     }
@@ -454,7 +454,7 @@ impl VncSessionManager {
         &self,
         session_id: String,
         config: VncSessionConfig,
-        component: Option<riftterm_core::plugins::native::NativeLaunch>,
+        component: Option<riftterm_core::native_protocol::NativeLaunch>,
     ) -> Result<String, VncError> {
         // Validate before spawning so a bad configuration never costs a process.
         validate_vnc_config(&config)?;

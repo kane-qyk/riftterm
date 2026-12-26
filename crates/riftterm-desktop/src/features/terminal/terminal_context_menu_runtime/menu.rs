@@ -479,10 +479,6 @@ impl RiftTermApp {
                 this.activate_workspace_pane(select_all_session_id.clone(), cx);
                 this.select_all_terminal(cx);
             }))]);
-        groups.insert(
-            "extensions",
-            self.extension_context_menu(&session_id, &selected, false, cx),
-        );
         groups.insert("encoding", self.terminal_encoding_menu(&session_id, cx));
         let layout = &self.settings.summary().action_layouts.terminal_menu;
         let mut previous_group = None;

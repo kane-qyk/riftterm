@@ -23,7 +23,6 @@ permissions:
 
 env:
   RIFTTERM_GITHUB_GIST_CLIENT_ID: ${{ vars.RIFTTERM_GITHUB_GIST_CLIENT_ID }}
-  RIFTTERM_EXTENSION_PUBLIC_KEY: ${{ vars.RIFTTERM_EXTENSION_PUBLIC_KEY }}
   # Hosted Linux runners are 4-core/16GB and the workspace release build with
   # codegen-units=1 exhausts them at full parallelism; cap cargo jobs there.
   # Empty on self-hosted runners so build.sh falls back to nproc.
@@ -102,7 +101,6 @@ jobs:
           -e "GITHUB_RUN_ID=$GITHUB_RUN_ID" -e "GITHUB_RUN_ATTEMPT=$GITHUB_RUN_ATTEMPT"
           -e "RIFTTERM_FOCAL_DEB=$RIFTTERM_FOCAL_DEB"
           -e "RIFTTERM_GITHUB_GIST_CLIENT_ID=$RIFTTERM_GITHUB_GIST_CLIENT_ID"
-          -e "RIFTTERM_EXTENSION_PUBLIC_KEY=$RIFTTERM_EXTENSION_PUBLIC_KEY"
           -e "CARGO_BUILD_JOBS=$FOCAL_BUILD_JOBS"
           -v "$PWD:/src" -w /src riftterm-focal
       - name: Verify CPU fallback without Vulkan or NVIDIA

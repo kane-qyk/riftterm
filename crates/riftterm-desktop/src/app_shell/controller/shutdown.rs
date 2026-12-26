@@ -670,8 +670,7 @@ impl DesktopController {
     }
 
     pub(super) fn quit_after_workspace_shutdown(&mut self, cx: &mut Context<Self>) {
-        let mut tasks = self.shutdown_workspaces_except(None, cx);
-        tasks.push(self.shutdown_plugins(cx));
+        let tasks = self.shutdown_workspaces_except(None, cx);
         cx.spawn(async move |this, cx| {
             for task in tasks {
                 task.await;

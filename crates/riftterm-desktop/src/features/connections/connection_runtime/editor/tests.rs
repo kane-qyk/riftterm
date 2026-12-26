@@ -1076,13 +1076,13 @@ fn explicit_adb_discovery_is_scoped_to_the_android_editor_tab() {
         assert!(!app.android.holds_discovery());
 
         // The new Android editor must allow choosing MTP before installing ADB.
-        let installed_component = app.plugins.native_launch_fixture.take();
+        let installed_component = app.native_launch_fixture.take();
         app.connection_state.set_editor_kind(ConnectionKindTab::Adb);
         app.prepare_android_editor_tracker(cx);
         app.sync_android_discovery();
         assert!(!app.android.holds_discovery());
         // Explicit ADB refresh acquires discovery while this editor is visible.
-        app.plugins.native_launch_fixture = installed_component;
+        app.native_launch_fixture = installed_component;
         app.prepare_android_tracker(cx);
         app.sync_android_discovery();
         assert!(app.android.holds_discovery());

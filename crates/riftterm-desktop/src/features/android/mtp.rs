@@ -6,7 +6,7 @@ use crate::models::session::{AndroidSessionAccess, AndroidSessionConfig};
 use gpui::Context;
 use riftterm_android::mtp::{Client, Device};
 use riftterm_core::models::android::AndroidViewKind;
-use riftterm_core::plugins::native::NativeComponentId;
+use riftterm_core::native_protocol::NativeComponentId;
 use riftterm_core::{ConnectionType, SavedConnection};
 use riftterm_files::mtp::MtpFileService;
 use std::sync::Arc;
