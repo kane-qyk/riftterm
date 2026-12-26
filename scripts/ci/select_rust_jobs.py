@@ -25,7 +25,7 @@ KNOWN_CRATES = frozenset({
     "riftterm-i18n", "riftterm-completion-runtime", "riftterm-automation-runtime",
     "riftterm-ai-client", "riftterm-cloud-storage", "riftterm-updater", "riftterm-preview", "riftterm-translation-client",
     "riftterm-agent-client", "riftterm-app", "riftterm-core",
-    "riftterm-android", "riftterm-desktop", "riftterm-mcp",
+    "riftterm-desktop", "riftterm-mcp",
     "riftterm-mosh", "riftterm-et",
     "riftterm-files", "riftterm-recording", "riftterm-remote-ops",
     "riftterm-mcp-host", "riftterm-mcp-protocol", "riftterm-otp",
@@ -37,7 +37,7 @@ KNOWN_CRATES = frozenset({
 # tests exercise transport. Manifest-closure tests guard the set against
 # dependency drift.
 TMUX_CRATES = frozenset({
-    "riftterm-transport", "riftterm-terminal", "riftterm-core", "riftterm-android",
+    "riftterm-transport", "riftterm-terminal", "riftterm-core",
     "riftterm-mcp-protocol", "riftterm-mosh", "riftterm-et",
 })
 GLOBAL_CONFIG_NAMES = frozenset({
