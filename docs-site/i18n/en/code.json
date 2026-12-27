@@ -335,6 +335,12 @@
   "glibc 2.31 兼容包": {
     "message": "glibc 2.31 compatibility packages"
   },
+  "Ubuntu 20.04 请使用 {compat}；Arch Linux 可以从 AUR 安装 {aur}。": {
+    "message": "On Ubuntu 20.04, use the {compat}. Arch Linux users can install {aur} from the AUR."
+  },
+  "安装步骤见 {guide}。": {
+    "message": "See the {guide} for installation steps."
+  },
   "下载适用于 Windows、macOS 和 Linux 的 RiftTerm 安装包": {
     "message": "Download RiftTerm packages for Windows, macOS and Linux"
   },
