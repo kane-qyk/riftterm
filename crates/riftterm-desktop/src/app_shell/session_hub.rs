@@ -14,7 +14,6 @@ pub struct SessionHub {
     manager: Arc<SessionManager>,
     security_keys: Arc<riftterm_transport::security_key::SecurityKeyService>,
     ssh_connections: SshConnectionPool,
-    android_devices: riftterm_android::devices::SharedDeviceService,
 }
 
 impl SessionHub {
@@ -29,7 +28,6 @@ impl SessionHub {
             )),
             security_keys: Default::default(),
             ssh_connections: SshConnectionPool::default(),
-            android_devices: Default::default(),
         }
     }
 
@@ -45,9 +43,6 @@ impl SessionHub {
 
     pub fn manager(&self) -> Arc<SessionManager> {
         Arc::clone(&self.manager)
-    }
-    pub(crate) fn android_devices(&self) -> riftterm_android::devices::SharedDeviceService {
-        self.android_devices.clone()
     }
 }
 

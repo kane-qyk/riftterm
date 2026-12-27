@@ -4,7 +4,6 @@ use riftterm_files::sftp::{SftpFileEntry, SftpFileType};
 
 pub(in crate::features::pages::transfers) fn browser_entry(index: usize) -> SftpFileEntry {
     SftpFileEntry {
-        mtp_object: None,
         name: format!("entry-{index:04}"),
         path: format!("/remote/entry-{index:04}"),
         file_type: SftpFileType::File,

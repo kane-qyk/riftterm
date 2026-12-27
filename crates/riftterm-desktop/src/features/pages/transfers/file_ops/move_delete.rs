@@ -210,7 +210,6 @@ impl RiftTermApp {
                 }
                 self.start_sftp_move_job(
                     RemoteFilePath {
-                        mtp_object: None,
                         display_path: entry.old_path,
                         raw_path_token: entry.raw_path_token,
                     },
@@ -236,7 +235,6 @@ impl RiftTermApp {
         self.transfer.close_move_dialog();
         self.start_sftp_move_job(
             RemoteFilePath {
-                mtp_object: None,
                 display_path: state.old_path,
                 raw_path_token: state.raw_path_token,
             },

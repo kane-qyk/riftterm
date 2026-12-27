@@ -239,15 +239,7 @@ impl RiftTermApp {
         let mut closed_any = false;
         for close_id in &close_ids {
             let disconnected = self.session.is_disconnected(close_id);
-            let close_result = if matches!(
-                self.android.kind(close_id),
-                Some(
-                    riftterm_core::models::android::AndroidViewKind::Files
-                        | riftterm_core::models::android::AndroidViewKind::Screen
-                )
-            ) {
-                Ok(())
-            } else if self
+            let close_result = if self
                 .session
                 .session_info(close_id)
                 .is_some_and(|info| info.kind == riftterm_transport::SessionKind::Ftp)

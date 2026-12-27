@@ -32,7 +32,6 @@ riftterm-ai-client.workspace = true
 riftterm-agent-client.workspace = true
 riftterm-cloud-storage.workspace = true
 riftterm-core.workspace = true
-riftterm-android.workspace = true
 riftterm-mcp-protocol.workspace = true
 riftterm-mcp-host.workspace = true
 riftterm-otp.workspace = true
@@ -69,7 +68,6 @@ zeroize.workspace = true
 
 [dev-dependencies]
 riftterm-connections-gpui = { workspace = true, features = ["test-support"] }
-riftterm-android = { workspace = true, features = ["test-support"] }
 riftterm-agent-client = { workspace = true, features = ["test-support"] }
 gpui-kit-assets.workspace = true
 riftterm-remote-monitor-gpui = { workspace = true, features = ["test-support"] }

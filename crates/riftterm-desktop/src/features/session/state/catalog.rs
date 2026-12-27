@@ -64,29 +64,6 @@ pub(super) fn session_info_from_metadata(
     metadata: &SessionRuntimeMetadata,
 ) -> SessionInfo {
     match &metadata.launch_config {
-        SessionLaunchConfig::AdbShell(config)
-        | SessionLaunchConfig::AdbFiles(config)
-        | SessionLaunchConfig::AdbScreen(config) => SessionInfo {
-            id: session_id.to_string(),
-            name: match metadata.launch_config {
-                SessionLaunchConfig::AdbShell(_) => {
-                    std::borrow::Cow::Borrowed(config.name.as_str())
-                }
-                SessionLaunchConfig::AdbFiles(_) => {
-                    rust_i18n::t!("android.filesTitle", name = config.name)
-                }
-                _ => rust_i18n::t!("android.screenTitle", name = config.name),
-            }
-            .into_owned(),
-            kind: match metadata.launch_config {
-                SessionLaunchConfig::AdbShell(_) => SessionKind::AdbShell,
-                SessionLaunchConfig::AdbFiles(_) => SessionKind::AdbFiles,
-                _ => SessionKind::AdbScreen,
-            },
-            working_dir: None,
-            cols: config.cols,
-            rows: config.rows,
-        },
         SessionLaunchConfig::Local(config) => SessionInfo {
             id: session_id.to_string(),
             name: config.name.clone(),
@@ -506,15 +483,6 @@ impl SessionFeatureState {
         session_id: &str,
     ) -> Option<FileBrowserBackendKind> {
         match self.session_info(session_id)?.kind {
-            SessionKind::AdbShell | SessionKind::AdbFiles | SessionKind::AdbScreen => Some(
-                if self.metadata(session_id).is_some_and(
-                    |m| matches!(&m.launch_config, SessionLaunchConfig::AdbFiles(c) if c.is_mtp()),
-                ) {
-                    FileBrowserBackendKind::Mtp
-                } else {
-                    FileBrowserBackendKind::Adb
-                },
-            ),
             SessionKind::LocalPty => Some(FileBrowserBackendKind::Local),
             SessionKind::Ftp => Some(FileBrowserBackendKind::Remote),
             SessionKind::Et | SessionKind::Mosh | SessionKind::Ssh => self
@@ -901,9 +869,6 @@ impl SessionFeatureState {
     pub(in crate::features) fn endpoint(&self, session_id: &str) -> Option<String> {
         let metadata = self.metadata(session_id)?;
         match &metadata.launch_config {
-            SessionLaunchConfig::AdbShell(config)
-            | SessionLaunchConfig::AdbFiles(config)
-            | SessionLaunchConfig::AdbScreen(config) => Some(config.device.serial()),
             SessionLaunchConfig::Local(config) => {
                 let shell = config
                     .shell_path

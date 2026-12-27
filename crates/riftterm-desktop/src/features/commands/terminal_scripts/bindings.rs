@@ -80,7 +80,6 @@ impl RiftTermApp {
                             | SessionLaunchConfig::Et(_)
                             | SessionLaunchConfig::Telnet(_)
                             | SessionLaunchConfig::Serial(_)
-                            | SessionLaunchConfig::AdbShell(_)
                     ) {
                         return None;
                     }

@@ -1640,15 +1640,7 @@ impl RemoteFileService {
 
 #[derive(Debug, Clone)]
 pub enum FileTransferEndpoint {
-    Mtp {
-        service: Arc<crate::mtp::MtpFileService>,
-        path: RemoteFilePath,
-    },
     Local(PathBuf),
-    Adb {
-        service: Arc<crate::adb::AdbFileService>,
-        path: RemoteFilePath,
-    },
     Remote {
         service: Arc<RemoteFileService>,
         path: RemoteFilePath,
@@ -1688,16 +1680,6 @@ impl FileCopyRequest {
     where
         F: FnMut(SftpTransferProgress) + Send + 'static,
     {
-        if matches!(self.source, FileTransferEndpoint::Mtp { .. })
-            || matches!(self.destination, FileTransferEndpoint::Mtp { .. })
-        {
-            return crate::mtp::copy::execute(self, progress);
-        }
-        if matches!(self.source, FileTransferEndpoint::Adb { .. })
-            || matches!(self.destination, FileTransferEndpoint::Adb { .. })
-        {
-            return crate::adb::copy::execute(self, progress).map_err(crate::adb::file_error);
-        }
         if matches!(self.source, FileTransferEndpoint::Ftp { .. })
             || matches!(self.destination, FileTransferEndpoint::Ftp { .. })
         {
@@ -1710,14 +1692,6 @@ impl FileCopyRequest {
             ),
             FileTransferEndpoint::Remote { service, path } => (
                 crate::file_browser::FileBrowserService::Remote(service.clone()),
-                path.clone(),
-            ),
-            FileTransferEndpoint::Mtp { service, path } => (
-                crate::file_browser::FileBrowserService::Mtp(service.clone()),
-                path.clone(),
-            ),
-            FileTransferEndpoint::Adb { service, path } => (
-                crate::file_browser::FileBrowserService::Adb(service.clone()),
                 path.clone(),
             ),
             FileTransferEndpoint::Ftp { service, path } => (
@@ -1769,12 +1743,6 @@ impl FileCopyRequest {
         let control = self.control;
         let options = self.options;
         match (self.source, self.destination) {
-            (FileTransferEndpoint::Mtp { .. }, _) | (_, FileTransferEndpoint::Mtp { .. }) => {
-                unreachable!("MTP uses its copy adapter")
-            }
-            (FileTransferEndpoint::Adb { .. }, _) | (_, FileTransferEndpoint::Adb { .. }) => {
-                unreachable!("Android copies use the isolated copy adapter")
-            }
             (FileTransferEndpoint::Ftp { .. }, _) | (_, FileTransferEndpoint::Ftp { .. }) => {
                 unreachable!("FTP copies use the shared copy adapter")
             }
@@ -2600,7 +2568,6 @@ fn parse_enhanced_listing(
             _ => SftpFileType::Other,
         };
         entries.push(SftpFileEntry {
-            mtp_object: None,
             path: remote_join(&parent.display_path, &name),
             name,
             file_type,
@@ -2644,7 +2611,6 @@ fn parse_normal_listing(
             _ => SftpFileType::Other,
         };
         entries.push(SftpFileEntry {
-            mtp_object: None,
             path: remote_join(&parent.display_path, &name),
             name,
             file_type,
@@ -2732,7 +2698,6 @@ fn shell_properties_with_follow(
             .exit_status
             == Some(0);
     Ok(SftpFileProperties {
-        mtp_object: None,
         symlink_target: None,
         name: path
             .display_path
@@ -2793,7 +2758,6 @@ fn normal_shell_properties(
             .exit_status
             == Some(0);
     Ok(SftpFileProperties {
-        mtp_object: None,
         symlink_target: None,
         name: path
             .display_path

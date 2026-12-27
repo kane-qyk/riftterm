@@ -16,7 +16,7 @@ impl RiftTermApp {
         let service = match self.active_file_browser_service() {
             Ok(service) => service,
             Err(error) => {
-                crate::features::android::labels::log_file_error(
+                crate::features::file_manager::error_labels::log_file_error(
                     "initial-directory",
                     self.session
                         .active_file_browser_backend()
@@ -25,7 +25,7 @@ impl RiftTermApp {
                     &error,
                 );
                 self.transfer.browser.error =
-                    Some(crate::features::android::labels::file_error_message(&error));
+                    Some(crate::features::file_manager::error_labels::file_error_message(&error));
                 cx.notify();
                 return;
             }
@@ -126,7 +126,7 @@ impl RiftTermApp {
                 let result =
                     resolve_initial_directory(|| service.home_dir(), |path| service.list_dir(path));
                 if let Err(error) = &result {
-                    crate::features::android::labels::log_file_error(
+                    crate::features::file_manager::error_labels::log_file_error(
                         "list-directory",
                         service.kind(),
                         &id,
@@ -156,7 +156,7 @@ impl RiftTermApp {
         let service = match self.active_file_browser_service() {
             Ok(service) => service,
             Err(error) => {
-                crate::features::android::labels::log_file_error(
+                crate::features::file_manager::error_labels::log_file_error(
                     "resolve-directory",
                     self.session
                         .active_file_browser_backend()
@@ -165,7 +165,7 @@ impl RiftTermApp {
                     &error,
                 );
                 self.transfer.browser.status =
-                    crate::features::android::labels::file_error_message(&error);
+                    crate::features::file_manager::error_labels::file_error_message(&error);
                 cx.notify();
                 return;
             }
@@ -234,7 +234,7 @@ impl RiftTermApp {
                             entries,
                         });
                 if let Err(error) = &result {
-                    crate::features::android::labels::log_file_error(
+                    crate::features::file_manager::error_labels::log_file_error(
                         "list-directory",
                         service.kind(),
                         &id,
@@ -269,7 +269,7 @@ impl RiftTermApp {
         let service = match self.active_file_browser_service() {
             Ok(service) => service,
             Err(error) => {
-                crate::features::android::labels::log_file_error(
+                crate::features::file_manager::error_labels::log_file_error(
                     "list-directory",
                     self.session
                         .active_file_browser_backend()
@@ -278,8 +278,9 @@ impl RiftTermApp {
                     &error,
                 );
                 self.restore_transfer_browser_navigation(rollback);
-                self.shell
-                    .set_status(crate::features::android::labels::file_error_message(&error));
+                self.shell.set_status(
+                    crate::features::file_manager::error_labels::file_error_message(&error),
+                );
                 cx.notify();
                 return;
             }
@@ -364,7 +365,7 @@ impl RiftTermApp {
                             None => TransferJobOutput::Entries(entries),
                         });
                 if let Err(error) = &result {
-                    crate::features::android::labels::log_file_error(
+                    crate::features::file_manager::error_labels::log_file_error(
                         "list-directory",
                         service.kind(),
                         &id,
@@ -402,7 +403,7 @@ impl RiftTermApp {
         let service = match self.active_file_browser_service() {
             Ok(service) => service,
             Err(error) => {
-                crate::features::android::labels::log_file_error(
+                crate::features::file_manager::error_labels::log_file_error(
                     "resolve-directory",
                     self.session
                         .active_file_browser_backend()
@@ -411,7 +412,7 @@ impl RiftTermApp {
                     &error,
                 );
                 self.transfer.browser.status =
-                    crate::features::android::labels::file_error_message(&error);
+                    crate::features::file_manager::error_labels::file_error_message(&error);
                 cx.notify();
                 return;
             }
@@ -446,7 +447,7 @@ impl RiftTermApp {
                     Ok(TransferJobOutput::HomeDir(home_dir))
                 })();
                 if let Err(error) = &result {
-                    crate::features::android::labels::log_file_error(
+                    crate::features::file_manager::error_labels::log_file_error(
                         "resolve-home",
                         service.kind(),
                         &id,

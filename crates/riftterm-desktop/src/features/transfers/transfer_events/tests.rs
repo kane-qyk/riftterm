@@ -417,7 +417,6 @@ fn hosted<'a>(
 
 fn browser_entry(name: &str) -> riftterm_files::sftp::SftpFileEntry {
     riftterm_files::sftp::SftpFileEntry {
-        mtp_object: None,
         name: name.to_string(),
         path: format!("/remote/{name}"),
         file_type: riftterm_files::sftp::SftpFileType::File,
@@ -451,79 +450,6 @@ fn running_job(id: &str) -> TransferJobState {
         control: None,
         speed: Default::default(),
     }
-}
-
-#[test]
-fn adb_upload_completion_updates_the_original_sessions_cache_after_a_tab_switch() {
-    let mut cx = TestAppContext::single();
-    let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let root = riftterm_core::test_support::TestTempDir::new("riftterm-adb-upload-refresh");
-    let app = crate::features::test_support::app_with_visible_android_session(
-        &mut cx,
-        root.path(),
-        "original",
-        "/device",
-    );
-    let vcx = crate::features::test_support::session_focus_test_window(&mut cx, &app);
-    vcx.update(|window, cx| {
-        app.update(cx, |app, cx| {
-            let service = app.browser_transfer_session().unwrap().service;
-            app.transfer.browser.path = "/device".into();
-            app.cache_transfer_browser_session("original");
-            let mut job = running_job("adb-upload");
-            job.session_id = Some("original".into());
-            job.kind = TransferJobKind::Upload {
-                local_path: root.path().join("input"),
-                remote_path: "/device/new-file".into(),
-            };
-            app.transfer.enqueue_transfer_job(job);
-            let options = app.sftp_download_path_options();
-            app.transfer
-                .bind_transfer_job_path_options("adb-upload", options);
-            app.transfer
-                .bind_transfer_job_source("adb-upload", &service);
-            let metadata = app.session.metadata("original").unwrap().clone();
-            app.session.register_session_metadata("other", metadata);
-            app.session.select_active_session("other");
-            app.transfer.browser.path = "/other".into();
-            app.transfer.browser.status = "other status".into();
-            let mut entry = browser_entry("new-file");
-            entry.name = "new-file".into();
-            entry.path = "/device/new-file".into();
-            entry.raw_path_token = None;
-            app.apply_transfer_event(
-                TransferJobResult {
-                    id: "adb-upload".into(),
-                    event: TransferJobEvent::FileFinished(Ok(TransferJobOutput::Uploaded {
-                        summary: riftterm_files::sftp_transfer_types::SftpTransferSummary {
-                            retained_backups: Vec::new(),
-                            remote_path: "/device/new-file".into(),
-                            local_path: root.path().join("input"),
-                            bytes: 3,
-                            skipped: false,
-                        },
-                        parent_path: "/device".into(),
-                        entries: vec![entry],
-                    })),
-                },
-                window,
-                cx,
-            );
-            assert_eq!(app.transfer.browser.path, "/other");
-            assert_eq!(app.transfer.browser.status, "other status");
-            let cache = app.transfer.browser.session_cache.get("original").unwrap();
-            assert!(
-                cache
-                    .entries
-                    .iter()
-                    .any(|entry| entry.path == "/device/new-file")
-            );
-            assert_eq!(
-                app.transfer.transfer_job("adb-upload").unwrap().status,
-                TransferJobStatus::Completed
-            );
-        })
-    });
 }
 
 fn sync_cwd_job(id: &str) -> TransferJobState {

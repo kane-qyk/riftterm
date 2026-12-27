@@ -17,7 +17,7 @@ fn cleanup_sender() -> io::Result<&'static std::sync::mpsc::Sender<tempfile::Tem
     }
     let (sender, receiver) = std::sync::mpsc::channel::<tempfile::TempDir>();
     std::thread::Builder::new()
-        .name("adb-export-cleanup".into())
+        .name("export-cleanup".into())
         .spawn(move || {
             for directory in receiver {
                 drop(directory);
@@ -227,7 +227,6 @@ impl SnapshotReadStream {
                 if matches!(service, FileBrowserService::Ftp(_)) {
                     self.options.secure_staging_directory(directory.path())?;
                 }
-                let mut transferred = 0u64;
                 let progress = |bytes| {
                     (self.observer)(ExportReadEvent::Progress {
                         bytes,
@@ -235,16 +234,6 @@ impl SnapshotReadStream {
                     });
                 };
                 let bytes = match &service {
-                    FileBrowserService::Adb(adb) => adb.download(
-                        &self.file.remote_path,
-                        &target,
-                        false,
-                        &self.control,
-                        |bytes| {
-                            transferred += bytes;
-                            progress(transferred);
-                        },
-                    )?,
                     FileBrowserService::Ftp(ftp) => self.options.ftp_runtime.download(
                         ftp,
                         &self.file.remote_path.display_path,
@@ -319,198 +308,11 @@ fn wait_for_source(
     control: &SftpTransferControl,
 ) -> anyhow::Result<()> {
     match service {
-        FileBrowserService::Adb(adb) => adb.wait_for_transfer(control),
         FileBrowserService::Ftp(ftp) => Ok(crate::ftp::resume::wait(
             ftp,
             control,
             std::time::Duration::ZERO,
         )?),
         _ => anyhow::bail!(FileTransferEntryError::UnsupportedBackend),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::adb::test_support::AdbFixture;
-    use crate::drag_export::{AdbReadSource, RemoteDragFile};
-    use crate::sftp::{RemoteFilePath, SftpTransferControl};
-    use std::sync::Arc;
-
-    fn wait_for_cleanup(path: &std::path::Path) {
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
-        while path.exists() {
-            assert!(
-                std::time::Instant::now() < deadline,
-                "snapshot was not cleaned up"
-            );
-            std::thread::sleep(std::time::Duration::from_millis(1));
-        }
-    }
-
-    #[test]
-    fn native_adb_paused_read_exits_when_the_binding_is_invalidated() {
-        let fixture = AdbFixture::new();
-        fixture.file(b"/device/content", b"data");
-        let control = SftpTransferControl::new();
-        control.pause();
-        let source = AdbReadSource::new(
-            Arc::downgrade(&fixture.service),
-            RemoteDragFile {
-                display_name: "content".into(),
-                size: Some(4),
-                remote_path: RemoteFilePath::new("/device/content"),
-                modified_at: None,
-            },
-            Arc::new(|| Arc::new(|_| {})),
-            control.clone(),
-        );
-        let mut stream = source.open().unwrap();
-        let (sender, receiver) = std::sync::mpsc::channel();
-        let worker = std::thread::spawn(move || {
-            sender
-                .send(stream.read_at(0, &mut [0; 4]).is_err())
-                .unwrap();
-        });
-        fixture.service.runtime.invalidate();
-        let result = receiver.recv_timeout(std::time::Duration::from_secs(2));
-        control.cancel();
-        worker.join().unwrap();
-        assert!(result.unwrap());
-        assert_eq!(fixture.device.lock().unwrap().receives, 0);
-    }
-
-    #[test]
-    fn native_adb_reads_share_one_disk_snapshot_and_support_arbitrary_offsets() {
-        let fixture = AdbFixture::new();
-        let data: Vec<u8> = (0..150_000).map(|n| (n * 31) as u8).collect();
-        fixture.file(b"/device/content", &data);
-        let source = AdbReadSource::new(
-            Arc::downgrade(&fixture.service),
-            RemoteDragFile {
-                display_name: "content".into(),
-                size: Some(data.len() as u64),
-                remote_path: RemoteFilePath::new("/device/content"),
-                modified_at: None,
-            },
-            Arc::new(|| Arc::new(|_| {})),
-            SftpTransferControl::new(),
-        );
-        let mut first = source.open().unwrap();
-        let mut second = source.open().unwrap();
-        assert_eq!(fixture.device.lock().unwrap().receives, 0);
-        for (use_first, offset) in [(true, 100_000), (false, 3), (true, 100_000)] {
-            let stream = if use_first { &mut first } else { &mut second };
-            let mut buffer = [0; 1024];
-            assert_eq!(stream.read_at(offset, &mut buffer).unwrap(), buffer.len());
-            assert_eq!(
-                buffer.as_slice(),
-                &data[offset as usize..offset as usize + buffer.len()]
-            );
-        }
-        assert_eq!(fixture.device.lock().unwrap().receives, 1);
-        let path = source
-            .snapshot
-            .lock()
-            .unwrap()
-            .directory
-            .as_ref()
-            .unwrap()
-            .path()
-            .to_path_buf();
-        assert!(path.exists());
-        source.cancel();
-        assert!(first.read_at(0, &mut [0; 1]).is_err());
-        wait_for_cleanup(&path);
-    }
-
-    #[test]
-    fn native_adb_snapshot_is_removed_after_its_last_consumer_and_device_disconnect_stops_reads() {
-        let fixture = AdbFixture::new();
-        fixture.file(b"/device/content", b"content");
-        let source = AdbReadSource::new(
-            Arc::downgrade(&fixture.service),
-            RemoteDragFile {
-                display_name: "content".into(),
-                size: Some(7),
-                remote_path: RemoteFilePath::new("/device/content"),
-                modified_at: None,
-            },
-            Arc::new(|| Arc::new(|_| {})),
-            SftpTransferControl::new(),
-        );
-        let mut stream = source.open().unwrap();
-        stream.read_at(0, &mut [0; 7]).unwrap();
-        let path = source
-            .snapshot
-            .lock()
-            .unwrap()
-            .directory
-            .as_ref()
-            .unwrap()
-            .path()
-            .to_path_buf();
-        fixture.service.cancel();
-        assert!(stream.read_at(0, &mut [0; 1]).is_err());
-        drop(stream);
-        drop(source);
-        wait_for_cleanup(&path);
-    }
-
-    #[test]
-    fn native_adb_stream_limit_and_release_keep_sibling_files_running() {
-        let fixture = AdbFixture::new();
-        let parent = SftpTransferControl::new();
-        let source = AdbReadSource::new(
-            Arc::downgrade(&fixture.service),
-            RemoteDragFile {
-                display_name: "file".into(),
-                remote_path: RemoteFilePath::new("/device/file"),
-                size: None,
-                modified_at: None,
-            },
-            Arc::new(|| Arc::new(|_| {})),
-            parent.clone(),
-        );
-        let mut streams = (0..16).map(|_| source.open().unwrap()).collect::<Vec<_>>();
-        assert!(source.open().is_err());
-        streams.pop();
-        assert!(source.open().is_ok());
-        source.cancel();
-        assert!(!parent.is_cancelled());
-    }
-
-    #[test]
-    fn native_adb_source_change_fails_once_without_retaining_a_snapshot() {
-        use crate::drag_export::ExportReadEvent;
-        use std::sync::atomic::{AtomicUsize, Ordering};
-        let fixture = AdbFixture::new();
-        fixture.file(b"/device/file", b"changed");
-        let errors = Arc::new(AtomicUsize::new(0));
-        let observed = errors.clone();
-        let source = AdbReadSource::new(
-            Arc::downgrade(&fixture.service),
-            RemoteDragFile {
-                display_name: "file".into(),
-                remote_path: RemoteFilePath::new("/device/file"),
-                size: Some(3),
-                modified_at: None,
-            },
-            Arc::new(move || {
-                let observed = observed.clone();
-                Arc::new(move |event| {
-                    if matches!(event, ExportReadEvent::Failed { .. }) {
-                        observed.fetch_add(1, Ordering::Relaxed);
-                    }
-                })
-            }),
-            SftpTransferControl::new(),
-        );
-        let mut stream = source.open().unwrap();
-        for _ in 0..2 {
-            assert!(stream.read_at(0, &mut [0; 1]).is_err());
-        }
-        assert_eq!(errors.load(Ordering::Relaxed), 1);
-        assert!(source.snapshot.lock().unwrap().directory.is_none());
-        assert_eq!(fixture.device.lock().unwrap().receives, 0);
     }
 }

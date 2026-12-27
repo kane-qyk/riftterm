@@ -24,7 +24,6 @@ fn connection_type_preferences_initialize_protocol_defaults_and_route_narrow_sel
         for (kind, port) in [
             (ConnectionKindTab::Ssh, "22"),
             (ConnectionKindTab::Telnet, "23"),
-            (ConnectionKindTab::Adb, "5555"),
             (ConnectionKindTab::Ftp, "21"),
         ] {
             app.settings.reset_connection_type_layout();
@@ -35,8 +34,8 @@ fn connection_type_preferences_initialize_protocol_defaults_and_route_narrow_sel
         }
         let draft = app.new_preferred_connection_editor_state(None, false, cx);
         app.connection_state.begin_editor(draft);
-        // These two protocols previously had no narrow-selector event routing.
-        for kind in [ConnectionKindTab::Adb, ConnectionKindTab::Ftp] {
+        // This protocol previously had no narrow-selector event routing.
+        for kind in [ConnectionKindTab::Ftp] {
             app.on_select_changed("connection-editor-kind", Some(kind.persistence_id()), cx);
             assert_eq!(
                 app.connection_state.active_editor_draft().unwrap().kind,
@@ -575,7 +574,6 @@ fn default_editor_loads_each_protocol_and_keeps_its_unsaved_draft() {
             ConnectionKindTab::Local,
             ConnectionKindTab::Telnet,
             ConnectionKindTab::Serial,
-            ConnectionKindTab::Adb,
         ];
         let mut catalog = serde_json::Map::new();
         for kind in kinds {
@@ -979,86 +977,6 @@ fn connection_test_slot_is_generation_scoped_and_cancelled_on_close() {
             !app.connection_state.finish_editor_test(generation),
             "a cancelled generation cannot publish a late result"
         );
-    });
-}
-
-#[test]
-fn explicit_adb_discovery_is_scoped_to_the_android_editor_tab() {
-    use crate::features::test_support::app_with_visible_local_session;
-    use crate::models::ConnectionKindTab;
-    use crate::test_support::TestAppCleanup;
-    use gpui::TestAppContext;
-
-    let root = TestTempDir::new("riftterm-android-discovery-lease");
-    let mut cx = TestAppContext::single();
-    let _cleanup = TestAppCleanup::new(&cx);
-    let app = app_with_visible_local_session(&mut cx, root.path(), "local");
-    app.update(&mut cx, |app, cx| {
-        // Nothing consumes discovery before an Android tab or view exists.
-        assert!(!app.android_discovery_needed());
-        assert!(!app.android.holds_discovery());
-
-        let draft = app.new_preferred_connection_editor_state(None, false, cx);
-        app.connection_state.begin_editor(draft);
-        app.connection_state.set_editor_kind(ConnectionKindTab::Ssh);
-        app.sync_android_discovery();
-        assert!(!app.android.holds_discovery());
-
-        // The new Android editor must allow choosing MTP before installing ADB.
-        let installed_component = app.native_launch_fixture.take();
-        app.connection_state.set_editor_kind(ConnectionKindTab::Adb);
-        app.prepare_android_editor_tracker(cx);
-        app.sync_android_discovery();
-        assert!(!app.android.holds_discovery());
-        // Explicit ADB refresh acquires discovery while this editor is visible.
-        app.native_launch_fixture = installed_component;
-        app.prepare_android_tracker(cx);
-        app.sync_android_discovery();
-        assert!(app.android.holds_discovery());
-
-        // Switching the tab away releases it, so adb does not outlive the tab.
-        app.connection_state.set_editor_kind(ConnectionKindTab::Ssh);
-        app.sync_android_discovery();
-        assert!(!app.android.holds_discovery());
-
-        // Closing the editor is the other exit.
-        app.connection_state.set_editor_kind(ConnectionKindTab::Adb);
-        app.prepare_android_tracker(cx);
-        app.sync_android_discovery();
-        assert!(app.android.holds_discovery());
-        app.close_connection_editor(cx);
-        assert!(!app.android_discovery_needed());
-        assert!(!app.android.holds_discovery());
-    });
-}
-
-#[test]
-fn discovery_without_a_tracker_is_restarted_after_a_release() {
-    use crate::features::test_support::app_with_visible_local_session;
-    use crate::test_support::TestAppCleanup;
-    use gpui::TestAppContext;
-
-    let root = TestTempDir::new("riftterm-android-tracker-restart");
-    let mut cx = TestAppContext::single();
-    let _cleanup = TestAppCleanup::new(&cx);
-    let app = app_with_visible_local_session(&mut cx, root.path(), "local");
-    app.update(&mut cx, |app, _cx| {
-        // Nothing consumes discovery, so nothing may start a tracker.
-        assert!(!app.android.holds_discovery());
-        assert!(!app.android_needs_tracker());
-
-        // A consumer without an editor tab (a saved connection opening a view)
-        // still needs a tracker of its own.
-        app.android.sync_discovery(true);
-        assert!(app.android.holds_discovery());
-        assert!(!app.android.tracker.is_active());
-        assert!(app.android_needs_tracker());
-
-        // Releasing stops it; a later consumer must be able to start it again.
-        app.android.sync_discovery(false);
-        assert!(!app.android_needs_tracker());
-        app.android.sync_discovery(true);
-        assert!(app.android_needs_tracker());
     });
 }
 

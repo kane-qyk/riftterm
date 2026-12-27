@@ -3,7 +3,6 @@ use super::fields::{BatchFieldKey, EDITABLE_FIELDS, FieldBasis};
 use crate::models::ConnectionEditorSection;
 use gpui::{FocusHandle, ScrollHandle, SharedString};
 use riftterm_core::SecretString;
-use riftterm_core::models::android::{CaptureOrientation, ScreenQualityPreset};
 use riftterm_core::models::connection_batch::{
     BatchField, ConnectionBatchEdit, ConnectionBatchKind, validate_connection_batch_edit,
 };
@@ -280,15 +279,6 @@ impl BatchScopeDraft {
                         edit.recording_auto_start = BatchField::Clear
                     }
                     BatchFieldKey::RecordingMode => edit.recording_mode = BatchField::Clear,
-                    BatchFieldKey::AdbDirectory => edit.adb_directory = BatchField::Clear,
-                    BatchFieldKey::AdbScreenQuality => edit.adb_screen_quality = BatchField::Clear,
-                    BatchFieldKey::AdbScreenMaxSize => edit.adb_screen_max_size = BatchField::Clear,
-                    BatchFieldKey::AdbScreenFps => edit.adb_screen_max_fps = BatchField::Clear,
-                    BatchFieldKey::AdbScreenBitRate => edit.adb_screen_bit_rate = BatchField::Clear,
-                    BatchFieldKey::AdbScreenPowerOn => edit.adb_screen_power_on = BatchField::Clear,
-                    BatchFieldKey::AdbScreenOrientation => {
-                        edit.adb_screen_orientation = BatchField::Clear
-                    }
                     BatchFieldKey::FtpInitialDirectory => {
                         edit.ftp_initial_directory = BatchField::Clear
                     }
@@ -745,85 +735,6 @@ impl BatchScopeDraft {
                 }
                 BatchFieldKey::TelnetAutoLoginFailurePrompt => {
                     edit.telnet_auto_login_failure_prompt = self.text_field(field, true);
-                }
-                BatchFieldKey::AdbDirectory => {
-                    edit.adb_directory = self.text_field(field, true);
-                }
-                BatchFieldKey::AdbScreenQuality => {
-                    edit.adb_screen_quality = if self.empty_is_clear(field) {
-                        BatchField::Clear
-                    } else {
-                        let preset = match self.value(field).trim() {
-                            "smooth" => ScreenQualityPreset::Smooth,
-                            "balanced" => ScreenQualityPreset::Balanced,
-                            "sharp" => ScreenQualityPreset::Sharp,
-                            _ => return Err(self.invalid_option(field)),
-                        };
-                        BatchField::Set(preset)
-                    };
-                }
-                BatchFieldKey::AdbScreenMaxSize => {
-                    edit.adb_screen_max_size = if self.empty_is_clear(field) {
-                        BatchField::Clear
-                    } else {
-                        let value = self.require_number::<u32>(field)?;
-                        if !(128..=2560).contains(&value) {
-                            return Err(t!(
-                                "assets.batch.errorAndroidMaxSize",
-                                min = 128,
-                                max = 2560
-                            )
-                            .to_string());
-                        }
-                        BatchField::Set(value)
-                    };
-                }
-                BatchFieldKey::AdbScreenFps => {
-                    edit.adb_screen_max_fps = if self.empty_is_clear(field) {
-                        BatchField::Clear
-                    } else {
-                        let value = self.require_number::<u32>(field)?;
-                        if !(1..=120).contains(&value) {
-                            return Err(t!("assets.batch.errorAndroidMaxFps", min = 1, max = 120)
-                                .to_string());
-                        }
-                        BatchField::Set(value)
-                    };
-                }
-                BatchFieldKey::AdbScreenBitRate => {
-                    edit.adb_screen_bit_rate = if self.empty_is_clear(field) {
-                        BatchField::Clear
-                    } else {
-                        let value = self.require_number::<u32>(field)?;
-                        if !(100_000..=100_000_000).contains(&value) {
-                            return Err(t!(
-                                "assets.batch.errorAndroidBitRate",
-                                min = 100_000,
-                                max = 100_000_000
-                            )
-                            .to_string());
-                        }
-                        BatchField::Set(value)
-                    };
-                }
-                BatchFieldKey::AdbScreenPowerOn => {
-                    edit.adb_screen_power_on = self.bool_field(field);
-                }
-                BatchFieldKey::AdbScreenOrientation => {
-                    edit.adb_screen_orientation = if self.empty_is_clear(field) {
-                        BatchField::Clear
-                    } else {
-                        let orientation = match self.value(field).trim() {
-                            "0" => CaptureOrientation::FollowDevice,
-                            "@" => CaptureOrientation::LockInitial,
-                            "@0" => CaptureOrientation::Degrees0,
-                            "@90" => CaptureOrientation::Degrees90,
-                            "@180" => CaptureOrientation::Degrees180,
-                            "@270" => CaptureOrientation::Degrees270,
-                            _ => return Err(self.invalid_option(field)),
-                        };
-                        BatchField::Set(orientation)
-                    };
                 }
                 BatchFieldKey::FtpInitialDirectory => {
                     edit.ftp_initial_directory = self.text_field(field, true);

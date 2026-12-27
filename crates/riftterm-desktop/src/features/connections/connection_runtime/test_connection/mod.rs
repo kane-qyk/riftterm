@@ -12,7 +12,7 @@ use errors::ConnectionTestError;
 use gpui::{Context, Window};
 use riftterm_core::SavedConnection;
 use riftterm_transport::connection_attempt::ConnectionAttempt;
-use runtime::{helper_available_beside_exe, needed_native_component, run_connection_test};
+use runtime::run_connection_test;
 use rust_i18n::t;
 use std::sync::{
     Arc,
@@ -32,14 +32,12 @@ pub(super) enum ConnectionTestSuccess {
     FtpAuthenticated,
     TelnetAuthenticated,
     SerialOpened,
-    AdbDeviceConnected,
-    MtpConnected,
 }
 
 /// Whether the editor can probe this connection kind.
 ///
-/// Local shells have nothing to dial. Android devices are probed through the
-/// local ADB server: the device must be online and authorize a shell command.
+/// Local shells have nothing to dial. Android devices are no longer
+/// probeable: the kind is kept for saved-connection compatibility only.
 pub(in crate::features) fn connection_kind_supports_test(kind: ConnectionKindTab) -> bool {
     matches!(
         kind,
@@ -49,7 +47,6 @@ pub(in crate::features) fn connection_kind_supports_test(kind: ConnectionKindTab
             | ConnectionKindTab::Telnet
             | ConnectionKindTab::Serial
             | ConnectionKindTab::Ftp
-            | ConnectionKindTab::Adb
     )
 }
 
@@ -106,43 +103,7 @@ impl RiftTermApp {
             .set_status(t!("dialog.testingConnection").to_string());
         cx.notify();
 
-        // Packaged builds install the RDP helper as a native component rather
-        // than beside the executable. Resolve that component before the
-        // blocking test starts; portable and debug builds find the helper
-        // directly beside the executable.
-        if let Some(component) = needed_native_component(&built)
-            && !helper_available_beside_exe(component)
-        {
-            let built = built.clone();
-            let context = context.clone();
-            let attempt_for_start = attempt.clone();
-            let valid_attempt = attempt.clone();
-            self.ensure_native_component(
-                component,
-                move |app| {
-                    app.connection_state.editor_test_in_flight() && !valid_attempt.is_cancelled()
-                },
-                move |app, result, cx| match result {
-                    Ok(launch) => app.start_connection_editor_test(
-                        generation,
-                        built,
-                        context,
-                        attempt_for_start,
-                        Some(launch),
-                        cx,
-                    ),
-                    Err(error) => app.finish_connection_editor_test(
-                        generation,
-                        Ok(Err(error.message.into())),
-                        cx,
-                    ),
-                },
-                cx,
-            );
-            return;
-        }
-
-        self.start_connection_editor_test(generation, built, context, attempt, None, cx);
+        self.start_connection_editor_test(generation, built, context, attempt, cx);
     }
 
     fn start_connection_editor_test(
@@ -151,12 +112,11 @@ impl RiftTermApp {
         built: SavedConnection,
         context: SshSessionConfigBuildContext,
         attempt: ConnectionAttempt,
-        native_launch: Option<riftterm_core::native_protocol::NativeLaunch>,
         cx: &mut Context<Self>,
     ) {
         let timeout_attempt = attempt.clone();
         let task = self.blocking_jobs.submit_task("connection-test", move |_| {
-            run_connection_test(&built, &context, attempt, native_launch)
+            run_connection_test(&built, &context, attempt)
         });
         let Ok(task) = task else {
             self.connection_state.finish_editor_test(generation);
@@ -229,14 +189,6 @@ impl RiftTermApp {
             ),
             Ok(Ok(ConnectionTestSuccess::SerialOpened)) => (
                 t!("dialog.testConnectionSerialOk").to_string(),
-                riftterm_ui::notification::RiftNotificationKind::Success,
-            ),
-            Ok(Ok(ConnectionTestSuccess::MtpConnected)) => (
-                t!("android.mtpConnected").to_string(),
-                riftterm_ui::notification::RiftNotificationKind::Success,
-            ),
-            Ok(Ok(ConnectionTestSuccess::AdbDeviceConnected)) => (
-                t!("dialog.testConnectionAdbOk").to_string(),
                 riftterm_ui::notification::RiftNotificationKind::Success,
             ),
             Ok(Err(error)) => {

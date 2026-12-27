@@ -3,7 +3,6 @@ use crate::features::RiftTermApp;
 use crate::features::file_manager::{FileManagerSeed, PaneEndpoint};
 use crate::features::panels::SendCommandTabId;
 use crate::features::test_support::{app_with_visible_local_session, editor_document};
-use crate::models::session::{AndroidSessionAccess, AndroidSessionConfig};
 use crate::models::{SessionLaunchConfig, WorkspaceTabId};
 use crate::test_support::{TestAppCleanup, TestConfigDir};
 use gpui::{AppContext as _, Entity, TestAppContext};
@@ -937,44 +936,21 @@ fn explicit_send_to_all_respects_excluded_targets_for_immediate_and_staged_comma
     }
 }
 
-fn helper_backed_android_session(name: &str) -> AndroidSessionConfig {
-    AndroidSessionConfig {
-        name: name.into(),
-        temporary: false,
-        device_key: format!("key-{name}"),
-        device: riftterm_core::models::android::AdbDeviceSelector::Usb {
-            serial: "synthetic".into(),
-        },
-        directory: "/sdcard/".into(),
-        screen: riftterm_core::models::android::AndroidScreenSettings::default(),
-        access: AndroidSessionAccess::UnboundAdb,
-        cols: 80,
-        rows: 24,
-    }
-}
-
 #[test]
-fn helper_backed_and_disconnected_sessions_are_never_terminal_sync_targets() {
-    let mut fixture = WireFixture::new(4);
+fn disconnected_sessions_are_never_terminal_sync_targets() {
+    let mut fixture = WireFixture::new(2);
     fixture.cx.update_entity(&fixture.app, |app, cx| {
         app.sync_input.toggle_broadcast_to_all();
         app.session
             .metadata_mut(&fixture.ids[1])
             .unwrap()
-            .launch_config = SessionLaunchConfig::AdbFiles(helper_backed_android_session("files"));
-        app.session
-            .metadata_mut(&fixture.ids[2])
-            .unwrap()
-            .launch_config =
-            SessionLaunchConfig::AdbScreen(helper_backed_android_session("screen"));
-        app.session
-            .metadata_mut(&fixture.ids[3])
-            .unwrap()
             .disconnected = true;
+        // The input layer still accepts the session, but the terminal sync
+        // target gate excludes anything disconnected.
+        assert!(app.sync_input.target_allowed(&fixture.ids[1]));
+        assert!(!app.sync_target_allowed(&fixture.ids[1]));
         assert!(app.sync_peer_session_ids(&fixture.ids[0]).is_empty());
         app.set_sessions_receive_sync_input(&fixture.ids, false, cx);
-        assert!(app.sync_input.target_allowed(&fixture.ids[1]));
-        assert!(app.sync_input.target_allowed(&fixture.ids[2]));
     });
 }
 

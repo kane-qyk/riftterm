@@ -1,8 +1,7 @@
 use super::ConnectionTestSuccess;
 use super::credentials::{ftp_login_from_draft, telnet_config_from_draft};
 use super::errors::{
-    ConnectionTestError, adb_test_error, classify_ssh_failure, classify_telnet_failure,
-    ftp_test_error,
+    ConnectionTestError, classify_ssh_failure, classify_telnet_failure, ftp_test_error,
 };
 use crate::features::session::SshSessionConfigBuildContext;
 use riftterm_core::{ConnectionType, SavedConnection};
@@ -19,7 +18,6 @@ pub(super) fn run_connection_test(
     connection: &SavedConnection,
     context: &SshSessionConfigBuildContext,
     attempt: ConnectionAttempt,
-    native_launch: Option<riftterm_core::native_protocol::NativeLaunch>,
 ) -> Result<ConnectionTestSuccess, ConnectionTestError> {
     // A removed type has no transport left to authenticate against; the
     // typed error keeps the notice localized instead of a hardcoded string.
@@ -184,82 +182,11 @@ pub(super) fn run_connection_test(
             attempt.check()?;
             Ok(ConnectionTestSuccess::SerialOpened)
         }
-        ConnectionType::Adb {
-            device: riftterm_core::models::android::AndroidDeviceSelector::Mtp { id },
-            ..
-        } => {
-            let launch = native_launch.ok_or_else(|| {
-                ConnectionTestError::from(t!("android.mtpUnavailable").to_string())
-            })?;
-            let cancel = attempt.clone();
-            riftterm_android::mtp::Client::test(
-                launch,
-                id,
-                std::sync::Arc::new(move || cancel.is_cancelled()),
-            )
-            .map_err(|_| ConnectionTestError::from(t!("android.mtpUnavailable").to_string()))?;
-            attempt.check()?;
-            Ok(ConnectionTestSuccess::MtpConnected)
-        }
-        ConnectionType::Adb { device, .. } => {
-            use riftterm_android::adb::client::AdbClient;
-            use riftterm_android::adb::shell;
-            use riftterm_android::error::AdbError;
-
-            attempt.check()?;
-            let client = AdbClient::local(None).map_err(|error| adb_test_error(&error))?;
-            // Binding proves the server sees this exact transport and that the
-            // device is online and authorized. A wireless `adb connect` can take
-            // a moment to publish the transport, so retry a bounded number of
-            // times before reporting the device offline.
-            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
-            let binding = loop {
-                match client.bind(device, 1) {
-                    Ok(binding) => break binding,
-                    Err(AdbError::Offline) if std::time::Instant::now() < deadline => {
-                        attempt.check()?;
-                        std::thread::sleep(std::time::Duration::from_millis(250));
-                    }
-                    Err(error) => {
-                        return Err(adb_test_error(&error));
-                    }
-                }
-            };
-            let output =
-                shell::execute_with_cancel(&binding, b"echo riftterm-adb-ok", 4096, || {
-                    if attempt.is_cancelled() {
-                        Err(AdbError::Cancelled)
-                    } else {
-                        Ok(())
-                    }
-                })
-                .map_err(|error| adb_test_error(&error))?;
-            if !String::from_utf8_lossy(&output).contains("riftterm-adb-ok") {
-                return Err(t!("dialog.testConnectionAdbProbeFailed").to_string().into());
-            }
-            Ok(ConnectionTestSuccess::AdbDeviceConnected)
-        }
+        // Android connections have no transport left to probe; the unsupported
+        // guard above rejects them first, so this arm only keeps the match total.
+        ConnectionType::Adb { .. } => Err(ConnectionTestError::Unsupported),
         ConnectionType::LocalTerminal { .. } => {
             Err(t!("dialog.testConnectionUnavailable").to_string().into())
         }
     }
-}
-
-pub(super) fn needed_native_component(
-    connection: &SavedConnection,
-) -> Option<riftterm_core::native_protocol::NativeComponentId> {
-    use riftterm_core::native_protocol::NativeComponentId;
-
-    match &connection.config {
-        ConnectionType::Adb { device, .. } if device.is_mtp() => Some(NativeComponentId::Mtp),
-        _ => None,
-    }
-}
-
-pub(super) fn helper_available_beside_exe(
-    _component: riftterm_core::native_protocol::NativeComponentId,
-) -> bool {
-    // Remote-desktop helpers are removed; no native component resolves a
-    // helper beside the executable anymore.
-    false
 }

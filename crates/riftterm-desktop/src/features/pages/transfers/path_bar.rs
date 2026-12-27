@@ -600,7 +600,6 @@ impl RiftTermApp {
         let path = normalized_transfer_browser_path(self.transfer.browser_view().path);
         self.transfer.begin_browser_path_edit(path);
         let anchor = riftterm_files::sftp::RemoteFilePath {
-            mtp_object: None,
             display_path: self.transfer.browser_view().path.clone(),
             raw_path_token: self.transfer.browser_view().raw_path_token.clone(),
         };
@@ -1115,7 +1114,6 @@ mod tests {
 
     fn entry(name: &str, path: &str, file_type: SftpFileType) -> SftpFileEntry {
         SftpFileEntry {
-            mtp_object: None,
             name: name.to_string(),
             path: path.to_string(),
             file_type,

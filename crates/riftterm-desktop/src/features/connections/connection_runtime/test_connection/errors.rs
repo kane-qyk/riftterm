@@ -34,15 +34,6 @@ pub(super) fn test_timeout_error() -> ConnectionTestError {
     ConnectionTestError::TimedOut
 }
 
-pub(super) fn adb_test_error(error: &riftterm_android::error::AdbError) -> ConnectionTestError {
-    use riftterm_android::error::AdbError;
-    match error {
-        AdbError::Cancelled => ConnectionTestError::Cancelled,
-        AdbError::Timeout => ConnectionTestError::TimedOut,
-        _ => crate::features::android::labels::adb_error_message(error).into(),
-    }
-}
-
 pub(super) fn ftp_test_error(error: &riftterm_files::ftp::FtpError) -> ConnectionTestError {
     use riftterm_files::ftp::FtpError;
     match error {

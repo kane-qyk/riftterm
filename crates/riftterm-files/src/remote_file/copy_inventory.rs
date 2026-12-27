@@ -16,24 +16,20 @@ struct Entry {
 }
 fn key(endpoint: &FileTransferEndpoint) -> anyhow::Result<Vec<u8>> {
     match endpoint {
-        FileTransferEndpoint::Mtp { path, .. } => Ok(path.identity_key().into_bytes()),
         FileTransferEndpoint::Local(path) => Ok(path
             .to_str()
             .ok_or(FileTransferEntryError::InvalidDestination)?
             .as_bytes()
             .to_vec()),
-        FileTransferEndpoint::Remote { path, .. }
-        | FileTransferEndpoint::Adb { path, .. }
-        | FileTransferEndpoint::Ftp { path, .. } => Ok(path
-            .raw_path()?
-            .unwrap_or_else(|| path.display_path.as_bytes().to_vec())),
+        FileTransferEndpoint::Remote { path, .. } | FileTransferEndpoint::Ftp { path, .. } => {
+            Ok(path
+                .raw_path()?
+                .unwrap_or_else(|| path.display_path.as_bytes().to_vec()))
+        }
     }
 }
 fn browser(endpoint: &FileTransferEndpoint) -> (FileBrowserService, RemoteFilePath) {
     match endpoint {
-        FileTransferEndpoint::Mtp { service, path } => {
-            (FileBrowserService::Mtp(service.clone()), path.clone())
-        }
         FileTransferEndpoint::Local(path) => (
             FileBrowserService::local(),
             RemoteFilePath::new(path.to_string_lossy()),
@@ -41,30 +37,12 @@ fn browser(endpoint: &FileTransferEndpoint) -> (FileBrowserService, RemoteFilePa
         FileTransferEndpoint::Remote { service, path } => {
             (FileBrowserService::Remote(service.clone()), path.clone())
         }
-        FileTransferEndpoint::Adb { service, path } => {
-            (FileBrowserService::Adb(service.clone()), path.clone())
-        }
         FileTransferEndpoint::Ftp { service, path } => {
             (FileBrowserService::Ftp(service.clone()), path.clone())
         }
     }
 }
 impl Inventory {
-    pub(crate) fn scan_with_limit(
-        source: &FileTransferEndpoint,
-        control: &SftpTransferControl,
-        limit: usize,
-    ) -> anyhow::Result<Self> {
-        Self::scan_with_wait(source, control, limit, |control| {
-            if let FileTransferEndpoint::Adb { service, .. } = source {
-                service.wait_for_transfer(control)
-            } else {
-                control
-                    .wait_if_paused_blocking()
-                    .map_err(anyhow::Error::msg)
-            }
-        })
-    }
     pub(crate) fn scan_with_wait(
         source: &FileTransferEndpoint,
         control: &SftpTransferControl,
@@ -86,9 +64,6 @@ impl Inventory {
                 FileBrowserService::Ftp(ftp) => crate::file_browser::properties_from_ftp_entry(
                     &ftp.stat_with_control(&path.display_path, control)?,
                 ),
-                FileBrowserService::Adb(adb) => {
-                    adb.remote_file_properties_with_control(&path, control)?
-                }
                 _ => service.remote_file_properties(&path)?,
             };
             anyhow::ensure!(
@@ -106,9 +81,6 @@ impl Inventory {
                         .iter()
                         .map(crate::file_browser::entry_from_ftp_entry)
                         .collect(),
-                    FileBrowserService::Adb(adb) => {
-                        adb.list_dir_path_with_control(&path, control)?
-                    }
                     _ => service.list_dir_path(&path)?,
                 };
                 for child in listed {
@@ -206,32 +178,5 @@ impl Inventory {
             .ok_or(FileTransferEntryError::SourceChanged)?
             .children
             .clone())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::adb::test_support::AdbFixture;
-    use crate::remote_file::FileTransferEndpoint;
-    use crate::remote_file::copy_inventory::Inventory;
-    use crate::sftp::{RemoteFilePath, SftpTransferControl};
-    #[test]
-    fn adb_inventory_checks_entry_limits_before_enqueuing_children() {
-        let fixture = AdbFixture::new();
-        for name in [b"/device/a", b"/device/b"] {
-            fixture.file(name, b"data");
-        }
-        let source = FileTransferEndpoint::Adb {
-            service: fixture.service.clone(),
-            path: RemoteFilePath::new("/device"),
-        };
-        assert!(Inventory::scan_with_limit(&source, &SftpTransferControl::new(), 2).is_err());
-        assert_eq!(
-            Inventory::scan_with_limit(&source, &SftpTransferControl::new(), 3)
-                .unwrap()
-                .len(),
-            3
-        );
-        assert_eq!(fixture.device.lock().unwrap().receives, 0);
     }
 }

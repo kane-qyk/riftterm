@@ -358,9 +358,8 @@ impl RiftTermApp {
             self.exit_terminal_local_mode(cx);
         }
         self.terminal.cancel_pending_automatic_input(session_id);
-        // A tmux host closing takes its virtual pane sessions with it —
-        self.android.close_view(session_id);
-        // detached or not, they only exist as projections of this session.
+        // A tmux host closing takes its virtual pane sessions with it — detached
+        // or not, they only exist as projections of this session.
         // The converse (a pane leaf being removed) drops its host-side index
         // entry so `pane_for_session` cannot resurrect it.
         if let Some(pane_sessions) = self.tmux.remove_host(session_id) {
@@ -371,12 +370,7 @@ impl RiftTermApp {
             self.tmux.drop_pane_session(session_id);
         }
         self.clear_terminal_composition_for_session(session_id, cx);
-        let adb = self
-            .session
-            .file_browser_backend_support_for_session(session_id)
-            == Some(riftterm_files::file_browser::FileBrowserBackendKind::Adb);
-        self.transfer
-            .cancel_bulk_jobs_for_closed_view(session_id, adb);
+        self.transfer.cancel_bulk_jobs_for_closed_view(session_id);
         self.reconcile_bulk_transfer_jobs();
         self.commands.cancel_staged_quick_command(session_id);
         self.close_terminal_executions_for_session(session_id, cx);
@@ -409,7 +403,5 @@ impl RiftTermApp {
         if self.session.restore_is_complete() {
             self.persist_open_tabs();
         }
-        // The closed session may have been the last discovery consumer.
-        self.sync_android_discovery();
     }
 }

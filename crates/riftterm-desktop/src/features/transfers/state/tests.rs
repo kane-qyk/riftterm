@@ -284,7 +284,6 @@ fn each_browser_filter_input_invalidates_the_memo_and_nothing_else_does() {
 
 fn file_entry(path: &str) -> SftpFileEntry {
     SftpFileEntry {
-        mtp_object: None,
         name: path.rsplit('/').next().unwrap_or(path).to_string(),
         path: path.to_string(),
         file_type: SftpFileType::File,
@@ -576,7 +575,6 @@ fn browser_navigation_clears_the_rename_click_candidate() {
 
 fn file_properties(path: &str) -> SftpFileProperties {
     SftpFileProperties {
-        mtp_object: None,
         symlink_target: None,
         name: path.rsplit('/').next().unwrap_or(path).to_string(),
         path: path.to_string(),
@@ -2439,7 +2437,6 @@ fn file_operation_context_retains_both_sessions_and_migrates_retry_identity() {
     state.track_file_operation(
         "frozen".into(),
         FileOperationContext {
-            mtp_generation: None,
             source_label: "source".into(),
             target_label: "target".into(),
             request: FileOperationRequest::Transfer(FileTransferIntent {
@@ -2501,7 +2498,6 @@ fn metadata_file_operations_are_excluded_from_shared_pause() {
     state.track_file_operation(
         "metadata".into(),
         FileOperationContext {
-            mtp_generation: None,
             source_label: "source".into(),
             target_label: "source".into(),
             request: FileOperationRequest::Mutation(FileMutationIntent {

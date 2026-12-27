@@ -48,7 +48,6 @@ pub fn init(cx: &mut gpui::App) {
     platform::windows::init_system_shutdown(cx);
     app_shell::init(cx);
     features::init(cx);
-    app_shell::android_shutdown::init(cx);
     #[cfg(windows)]
     cx.on_app_quit(|cx| {
         let tasks = if platform::windows::system_shutdown_ending(cx) {

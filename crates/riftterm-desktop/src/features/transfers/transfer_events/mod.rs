@@ -60,10 +60,10 @@ impl RiftTermApp {
             return file_operation || job.session_id.as_deref() == active_session.as_deref();
         }
         if let TransferJobEvent::FileRefreshFailed(error) = &event.event {
-            if crate::features::android::labels::file_error_code(error) != "Cancelled" {
+            if crate::features::file_manager::error_labels::file_error_code(error) != "Cancelled" {
                 let message = t!(
                     "fileExplorer.transferRefreshFailed",
-                    error = crate::features::android::labels::file_error_message(error)
+                    error = crate::features::file_manager::error_labels::file_error_message(error)
                 )
                 .to_string();
                 self.shell.set_status(message.clone());
@@ -96,7 +96,7 @@ impl RiftTermApp {
                         riftterm_files::file_browser::FileBrowserBackendKind::Remote
                     }
                 });
-            crate::features::android::labels::log_file_error(
+            crate::features::file_manager::error_labels::log_file_error(
                 "transfer-worker",
                 backend,
                 &event.id,
@@ -115,11 +115,12 @@ impl RiftTermApp {
             event: match event.event {
                 TransferJobEvent::FileFinished(result) => {
                     TransferJobEvent::Finished(result.map_err(|error| {
-                        if crate::features::android::labels::file_error_code(&error) == "Cancelled"
+                        if crate::features::file_manager::error_labels::file_error_code(&error)
+                            == "Cancelled"
                         {
                             SFTP_TRANSFER_CANCELLED.into()
                         } else {
-                            crate::features::android::labels::file_error_message(&error)
+                            crate::features::file_manager::error_labels::file_error_message(&error)
                         }
                     }))
                 }
@@ -151,11 +152,6 @@ impl RiftTermApp {
         };
         let uploaded_directory = if let Some(parent_path) = upload_parent {
             let endpoint = match self.transfer.promised_download_source(&event.id) {
-                Some(riftterm_files::file_browser::WeakFileBrowserService::Mtp(_)) => None,
-                Some(riftterm_files::file_browser::WeakFileBrowserService::Adb(service)) => self
-                    .android
-                    .key_for_file_service(&service)
-                    .map(crate::features::file_manager::PaneEndpoint::Adb),
                 Some(
                     riftterm_files::file_browser::WeakFileBrowserService::Remote(_)
                     | riftterm_files::file_browser::WeakFileBrowserService::Ftp(_),
@@ -353,7 +349,6 @@ impl RiftTermApp {
                             !self.transfer.tree_paths_equal(
                                 backend,
                                 &RemoteFilePath {
-                                    mtp_object: None,
                                     display_path: snapshot.browser_path.clone(),
                                     raw_path_token: snapshot.browser_raw_path_token.clone(),
                                 },

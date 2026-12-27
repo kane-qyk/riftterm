@@ -75,7 +75,6 @@ impl RiftTermApp {
                     service,
                     &job_id,
                     riftterm_files::sftp::RemoteFilePath {
-                        mtp_object: None,
                         display_path: remote_path,
                         raw_path_token,
                     },

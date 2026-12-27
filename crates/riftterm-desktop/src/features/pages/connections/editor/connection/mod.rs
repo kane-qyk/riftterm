@@ -16,7 +16,6 @@ use self::selectors::{
 pub(in crate::features::pages::connections) use groups::ordered_connection_groups;
 
 use crate::models::ConnectionEditorFocusTarget;
-mod android;
 mod authentication;
 mod et;
 mod ftp;
@@ -1084,10 +1083,6 @@ impl RiftTermApp {
                     SshConnectionSectionOptions { auth: auth_options },
                     cx,
                 ))
-            })
-            .when(editor.kind == ConnectionKindTab::Adb, |this| {
-                let snapshot = self.android.device_snapshot();
-                this.child(android::section(self, section_context, snapshot, cx))
             })
             .when(editor.kind == ConnectionKindTab::Local, |this| {
                 this.child(connection_editor_local_section(section_context, cx))

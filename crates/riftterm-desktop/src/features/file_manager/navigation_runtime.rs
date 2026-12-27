@@ -36,7 +36,9 @@ impl RiftTermApp {
             .submit_task("file-manager-path-home", move |_| {
                 service
                     .and_then(|service| service.home_dir())
-                    .map_err(|error| crate::features::android::labels::file_error_message(&error))
+                    .map_err(|error| {
+                        crate::features::file_manager::error_labels::file_error_message(&error)
+                    })
             });
         let workspace = workspace.downgrade();
         cx.spawn(async move |app, cx| {
@@ -159,7 +161,9 @@ impl RiftTermApp {
             move |_| {
                 service
                     .and_then(|service| service.list_dir_path(&path))
-                    .map_err(|error| crate::features::android::labels::file_error_message(&error))
+                    .map_err(|error| {
+                        crate::features::file_manager::error_labels::file_error_message(&error)
+                    })
             }
         });
         let workspace = workspace.downgrade();

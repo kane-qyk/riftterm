@@ -410,7 +410,6 @@ impl RiftTermApp {
                             .find(|entry| entry.path == remote_path)
                             .cloned()
                             .unwrap_or_else(|| SftpFileEntry {
-                                mtp_object: None,
                                 name: remote_path
                                     .rsplit('/')
                                     .next()

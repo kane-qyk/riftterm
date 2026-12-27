@@ -6,7 +6,6 @@ use std::time::{Duration, UNIX_EPOCH};
 
 fn entry(path: &str, file_type: SftpFileType) -> SftpFileEntry {
     SftpFileEntry {
-        mtp_object: None,
         name: path.rsplit('/').next().unwrap().into(),
         path: path.into(),
         file_type,

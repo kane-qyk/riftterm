@@ -1,5 +1,5 @@
 use crate::features::RiftTermApp;
-use crate::features::android::labels::{file_error_message, log_file_error};
+use crate::features::file_manager::error_labels::{file_error_message, log_file_error};
 use crate::features::transfers::FileTransferSession;
 use gpui::Context;
 use riftterm_files::file_browser::{FileBrowserBackendKind, FileTransferEntryError};
@@ -22,12 +22,6 @@ impl RiftTermApp {
             service.capabilities().ordinary_transfer,
             FileTransferEntryError::UnsupportedBackend
         );
-        if let riftterm_files::file_browser::FileBrowserService::Adb(service) = &service {
-            anyhow::ensure!(
-                !service.control.is_cancelled(),
-                FileTransferEntryError::Unavailable
-            );
-        }
         Ok(FileTransferSession {
             session_id: Some(id),
             service,

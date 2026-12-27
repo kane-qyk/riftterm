@@ -44,7 +44,6 @@ impl RiftTermApp {
         }
         let endpoint = FileOperationEndpoint::Session(session.clone());
         let current = RemoteFilePath {
-            mtp_object: None,
             display_path: browser.path.clone(),
             raw_path_token: browser.raw_path_token.clone(),
         };
@@ -177,7 +176,6 @@ impl RiftTermApp {
             return;
         }
         let current = RemoteFilePath {
-            mtp_object: None,
             display_path: browser.path.clone(),
             raw_path_token: browser.raw_path_token.clone(),
         };

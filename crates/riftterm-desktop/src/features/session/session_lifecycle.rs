@@ -71,37 +71,6 @@ impl RiftTermApp {
         let workspace_split = self.session.start_take_pending_workspace_split();
 
         match metadata.launch_config_for_restart() {
-            SessionLaunchConfig::AdbShell(config) => {
-                self.request_android_view(
-                    config,
-                    riftterm_core::models::android::AndroidViewKind::Shell,
-                    SavedConnectionStartOptions {
-                        custom_name,
-                        tab_color: custom_color,
-                        after_session_id: Some(source_session_id),
-                        workspace_split,
-                        ..Default::default()
-                    },
-                    cx,
-                );
-            }
-            SessionLaunchConfig::AdbFiles(config) | SessionLaunchConfig::AdbScreen(config) => {
-                let kind = match metadata.launch_config {
-                    SessionLaunchConfig::AdbFiles(_) => {
-                        riftterm_core::models::android::AndroidViewKind::Files
-                    }
-                    _ => riftterm_core::models::android::AndroidViewKind::Screen,
-                };
-                self.request_android_view(
-                    config,
-                    kind,
-                    SavedConnectionStartOptions {
-                        workspace_split,
-                        ..Default::default()
-                    },
-                    cx,
-                );
-            }
             SessionLaunchConfig::Local(mut config) => {
                 if let Some(working_dir) = working_dir {
                     config.working_dir = Some(working_dir);
@@ -348,16 +317,7 @@ impl RiftTermApp {
 
         self.session.begin_disconnect_action(session_id.clone());
         // Backend may already be gone (race with Exited); still mark disconnected.
-        if matches!(
-            self.android.kind(&session_id),
-            Some(
-                riftterm_core::models::android::AndroidViewKind::Files
-                    | riftterm_core::models::android::AndroidViewKind::Screen
-            )
-        ) {
-            self.android.release_inputs(&session_id);
-            self.android.stop_screen(&session_id);
-        } else if self
+        if self
             .session
             .session_info(&session_id)
             .is_some_and(|info| info.kind == riftterm_transport::SessionKind::Ftp)
@@ -415,9 +375,6 @@ impl RiftTermApp {
         };
         if update.already_disconnected {
             return;
-        }
-        if self.android.kind(session_id).is_some() {
-            self.sync_android_discovery();
         }
         self.close_terminal_executions_for_session(session_id, cx);
         if self
@@ -614,25 +571,12 @@ impl RiftTermApp {
         self.commands.cancel_staged_quick_command(&old_id);
         self.session.mark_session_disconnected(&old_id);
         self.close_terminal_executions_for_session(&old_id, cx);
-        let android_view = match &metadata.launch_config {
-            SessionLaunchConfig::AdbShell(_) => {
-                Some(riftterm_core::models::android::AndroidViewKind::Shell)
-            }
-            SessionLaunchConfig::AdbFiles(_) => {
-                Some(riftterm_core::models::android::AndroidViewKind::Files)
-            }
-            SessionLaunchConfig::AdbScreen(_) => {
-                Some(riftterm_core::models::android::AndroidViewKind::Screen)
-            }
-            _ => None,
-        };
         if let Some(connection) = saved.filter(|_| serial_config.is_none()) {
             let ssh_runtime_mode = metadata.ssh_runtime_mode();
             self.continue_saved_connection_start(
                 connection,
                 SavedConnectionStartOptions {
                     ssh_runtime_mode,
-                    android_view,
                     custom_name,
                     tab_color: custom_color,
                     locked,
@@ -664,28 +608,6 @@ impl RiftTermApp {
         let source_connection_id = metadata.source_connection_id;
         let ai_execution_profile = metadata.ai_execution_profile;
         match launch_config {
-            SessionLaunchConfig::AdbShell(config)
-            | SessionLaunchConfig::AdbFiles(config)
-            | SessionLaunchConfig::AdbScreen(config) => {
-                if config.temporary {
-                    self.start_adb_target(
-                        config,
-                        SavedConnectionStartOptions {
-                            custom_name,
-                            tab_color: custom_color,
-                            locked,
-                            insert_index: Some(source_index),
-                            reconnect_session_id: Some(old_id.clone()),
-                            ..Default::default()
-                        },
-                        android_view.expect("ADB view"),
-                        cx,
-                    );
-                } else {
-                    self.shell
-                        .set_status(rust_i18n::t!("android.connectionUnavailable").into_owned());
-                }
-            }
             SessionLaunchConfig::Local(mut config) => {
                 self.apply_desired_geometry_to_local_config(&mut config);
                 self.begin_background_session_start(

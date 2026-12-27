@@ -134,6 +134,12 @@ fn opening_a_saved_connection_of_a_removed_type_shows_the_unsupported_notice() {
                 "type": "spice",
                 "endpoint": {"host": "spice.example.test"}
             }),
+            serde_json::json!({
+                "id": "adb-1",
+                "name": "Android device",
+                "type": "adb",
+                "device": {"kind": "tcp", "host": "127.0.0.1", "port": 5555}
+            }),
         ];
         for fixture in removed {
             let connection: riftterm_core::SavedConnection =

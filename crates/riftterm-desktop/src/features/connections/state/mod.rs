@@ -1008,35 +1008,6 @@ impl ConnectionFeatureState {
     pub fn active_editor_draft(&self) -> Option<ConnectionEditorState> {
         self.editor.active_draft()
     }
-    pub(in crate::features) fn set_android_screen_settings(
-        &mut self,
-        settings: riftterm_core::models::android::AndroidScreenSettings,
-    ) {
-        if self.editor_save_in_flight() {
-            return;
-        }
-        if let Some(draft) = self.editor.draft.as_mut() {
-            draft.android_screen = settings;
-        }
-    }
-    pub(in crate::features) fn set_android_editor_mtp(&mut self, value: bool) {
-        if self.editor_save_in_flight() {
-            return;
-        }
-        if let Some(draft) = self.editor.draft.as_mut() {
-            draft.android_mtp = value;
-            draft.host.clear();
-            draft.working_dir = if value { "/" } else { "/sdcard/" }.into();
-        }
-    }
-    pub(in crate::features) fn set_android_editor_usb(&mut self, value: bool) {
-        if self.editor_save_in_flight() {
-            return;
-        }
-        if let Some(draft) = self.editor.draft.as_mut() {
-            draft.android_usb = value;
-        }
-    }
 
     pub fn begin_editor_agent_preview(&mut self) -> Option<(u64, ConnectionEditorState)> {
         let editor = self.editor.draft.as_mut()?;

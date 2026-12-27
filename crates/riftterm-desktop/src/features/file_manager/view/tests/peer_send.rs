@@ -54,9 +54,9 @@ fn peer_send_rechecks_availability_and_keeps_the_selected_group(cx: &mut TestApp
         state.right.endpoint = PaneEndpoint::OfflineConnection("offline".into());
         assert!(!state.can_send_to_peer(PaneId::Left));
         assert!(!state.can_send_to_peer(PaneId::Right));
-        state.right.endpoint = PaneEndpoint::Mtp("device".into());
+        state.right.endpoint = PaneEndpoint::Local;
         assert!(state.can_send_to_peer(PaneId::Left));
-        state.left.endpoint = PaneEndpoint::Session("ssh".into());
+        state.left.endpoint = PaneEndpoint::OfflineConnection("offline".into());
         assert!(!state.can_send_to_peer(PaneId::Left));
         assert!(!state.can_send_to_peer(PaneId::Right));
     });

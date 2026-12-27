@@ -204,7 +204,6 @@ impl RiftTermApp {
                         | SessionLaunchConfig::Et(_)
                         | SessionLaunchConfig::Telnet(_)
                         | SessionLaunchConfig::Serial(_)
-                        | SessionLaunchConfig::AdbShell(_)
                 )
             })
             && self.session.input_instance(session).is_some()

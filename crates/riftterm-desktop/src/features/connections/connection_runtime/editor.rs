@@ -100,24 +100,6 @@ impl RiftTermApp {
             ConnectionEditorValidationError::MissingAccount => {
                 t!("passwordManager.missingAccount").into()
             }
-            ConnectionEditorValidationError::AndroidSettings(error) => {
-                crate::features::android::labels::screen_validation_message(*error)
-            }
-            ConnectionEditorValidationError::AndroidUnsupported => {
-                t!("android.unsupportedSettings").into()
-            }
-            ConnectionEditorValidationError::AndroidDeviceRequired => {
-                t!("android.errors.deviceRequired").into()
-            }
-            ConnectionEditorValidationError::AndroidHostInvalid => {
-                t!("android.errors.hostInvalid").into()
-            }
-            ConnectionEditorValidationError::AndroidDirectoryNul => {
-                t!("android.errors.directoryNul").into()
-            }
-            ConnectionEditorValidationError::AndroidDirectoryInvalid => {
-                t!("android.errors.directoryInvalid").into()
-            }
             ConnectionEditorValidationError::HostRequired => t!("dialog.hostRequired").into(),
             ConnectionEditorValidationError::PortInvalid => t!("dialog.portInvalid").into(),
             ConnectionEditorValidationError::TelnetKeepAliveIntervalInvalid => {
@@ -436,19 +418,10 @@ impl RiftTermApp {
             self.new_preferred_connection_editor_state(parent_group_id, connect_after_save, cx)
         };
 
-        let android = editor.kind == ConnectionKindTab::Adb;
-        let mtp = editor.android_mtp;
         if editor.kind == ConnectionKindTab::Serial {
             self.request_connection_serial_ports_refresh(cx);
         }
         self.connection_state.begin_editor(editor);
-        if android {
-            if mtp {
-                self.discover_mtp_devices(cx);
-            } else {
-                self.prepare_android_editor_tracker(cx);
-            }
-        }
         self.reconcile_open_editor_password_source();
         if self.security_secrets_locked() {
             self.connection_state.clear_editor_secrets(cx);
@@ -520,19 +493,10 @@ impl RiftTermApp {
             editor.name = name;
         }
 
-        let android = editor.kind == ConnectionKindTab::Adb;
-        let mtp = editor.android_mtp;
         if editor.kind == ConnectionKindTab::Serial {
             self.request_connection_serial_ports_refresh(cx);
         }
         self.connection_state.begin_editor(editor);
-        if android {
-            if mtp {
-                self.discover_mtp_devices(cx);
-            } else {
-                self.prepare_android_editor_tracker(cx);
-            }
-        }
         self.reconcile_open_editor_password_source();
         if self.security_secrets_locked() {
             self.connection_state.clear_editor_secrets(cx);
@@ -550,8 +514,6 @@ impl RiftTermApp {
         }
         self.connection_state.close_editor();
         self.connection_state.clear_editor_fields();
-        // The tab was what kept discovery (and our adb server) alive.
-        self.sync_android_discovery();
         self.shell
             .set_status(t!("dialog.connectionEditorClosed").to_string());
         cx.notify();
@@ -574,16 +536,7 @@ impl RiftTermApp {
             .unwrap_or(crate::models::ConnectionEditorSection::Network);
         editor.focused_field = ConnectionEditorField::Port;
 
-        let android = editor.kind == ConnectionKindTab::Adb;
-        let mtp = editor.android_mtp;
         self.connection_state.begin_editor(editor);
-        if android {
-            if mtp {
-                self.discover_mtp_devices(cx);
-            } else {
-                self.prepare_android_editor_tracker(cx);
-            }
-        }
         self.connection_state.build_editor_fields(cx);
         if !self.open_connection_editor_window(cx) {
             let editor_focus = self.connection_state.editor_focus_handle();
@@ -1320,12 +1273,6 @@ impl RiftTermApp {
             };
             self.shell
                 .set_status(t!("dialog.connectionTypeChanged", "type" => kind_label));
-        }
-        if kind == ConnectionKindTab::Adb {
-            self.prepare_android_editor_tracker(cx);
-        } else {
-            // Leaving the Android tab releases the device list's adb server.
-            self.sync_android_discovery();
         }
         cx.notify();
     }

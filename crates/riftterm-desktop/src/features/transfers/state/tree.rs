@@ -74,20 +74,12 @@ pub(super) struct TransferTreeState {
 // UTF-8 paths must retain their byte identity even when their labels collide.
 fn key(backend: FileBrowserBackendKind, path: &RemoteFilePath) -> String {
     match (backend, path.raw_path()) {
-        (
-            FileBrowserBackendKind::Remote
-            | FileBrowserBackendKind::Adb
-            | FileBrowserBackendKind::Mtp,
-            Ok(Some(raw)),
-        ) if std::str::from_utf8(&raw).ok() == Some(path.display_path.as_str()) => {
+        (FileBrowserBackendKind::Remote, Ok(Some(raw)))
+            if std::str::from_utf8(&raw).ok() == Some(path.display_path.as_str()) =>
+        {
             path.display_path.clone()
         }
-        (
-            FileBrowserBackendKind::Remote
-            | FileBrowserBackendKind::Adb
-            | FileBrowserBackendKind::Mtp,
-            _,
-        ) => path.identity_key(),
+        (FileBrowserBackendKind::Remote, _) => path.identity_key(),
         (FileBrowserBackendKind::Local, _) => file_browser_identity(backend, &path.display_path),
     }
 }
@@ -155,9 +147,7 @@ impl TransferTreeState {
         let state = self.sessions.entry(session.to_string()).or_default();
         state.ensure_backend(backend);
         let root = RemoteFilePath::new(match backend {
-            FileBrowserBackendKind::Remote
-            | FileBrowserBackendKind::Mtp
-            | FileBrowserBackendKind::Adb => "/".to_string(),
+            FileBrowserBackendKind::Remote => "/".to_string(),
             FileBrowserBackendKind::Local => file_browser_root(backend, &path.display_path),
         });
         let path =
@@ -187,9 +177,7 @@ impl TransferTreeState {
                 break;
             }
             let parent = match backend {
-                FileBrowserBackendKind::Remote
-                | FileBrowserBackendKind::Mtp
-                | FileBrowserBackendKind::Adb => match current.parent() {
+                FileBrowserBackendKind::Remote => match current.parent() {
                     Ok(parent) => parent,
                     Err(_) => break,
                 },

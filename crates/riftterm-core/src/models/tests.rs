@@ -209,6 +209,10 @@ fn removed_connection_types_report_unsupported_in_this_build() {
         serde_json::json!({"type": "vnc", "host": "vnc.example.test"}),
         serde_json::json!({"type": "spice", "endpoint": {"host": "spice.example.test"}}),
         serde_json::json!({"type": "browser", "url": "https://console.example.test"}),
+        serde_json::json!({
+            "type": "adb",
+            "device": {"kind": "tcp", "host": "127.0.0.1", "port": 5555}
+        }),
     ];
     for input in removed {
         let decoded: ConnectionType = serde_json::from_value(input).expect("valid connection");

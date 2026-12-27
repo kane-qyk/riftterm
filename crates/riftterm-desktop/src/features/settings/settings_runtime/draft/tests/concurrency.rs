@@ -56,8 +56,10 @@ fn connection_type_layout_draft_cancel_apply_and_reset_preserve_committed_prefer
     }
     let catalog = ConnectionKindTab::catalog_ids();
     let ordered = saved.ordered(&catalog);
+    // Moving Ftp up swaps it past its former neighbor Serial; the assertion
+    // pins that the applied order reflects the move (Adb left the catalog).
     assert!(
-        ordered.iter().position(|id| *id == "ftp") < ordered.iter().position(|id| *id == "adb")
+        ordered.iter().position(|id| *id == "ftp") < ordered.iter().position(|id| *id == "serial")
     );
     app.update(&mut cx, |app, cx| {
         app.begin_settings_draft(cx);

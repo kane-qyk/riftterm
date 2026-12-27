@@ -75,8 +75,6 @@ impl FileManagerWorkspace {
         selection.entries.sort_by(|left, right| {
             compare_entries(left, right, state.sort_column, state.sort_direction)
         });
-        let restricted =
-            state.endpoint.kind() == riftterm_files::file_browser::FileBrowserBackendKind::Mtp;
         let available = !state.disconnected;
         let has_selection = !selection.entries.is_empty();
         let can_paste =
@@ -94,7 +92,7 @@ impl FileManagerWorkspace {
                 .disabled(if paste {
                     !can_paste
                 } else {
-                    !available || !has_selection || (cut && restricted)
+                    !available || !has_selection
                 })
                 .on_click(self.menu_listener(pane, cx, move |this, _, window, cx| {
                     let selection = selection.clone();
@@ -121,7 +119,7 @@ impl FileManagerWorkspace {
             .icon("icons/delete.svg")
             .shortcut("Delete")
             .danger()
-            .disabled(!available || !has_selection || restricted)
+            .disabled(!available || !has_selection)
             .on_click(self.menu_listener(pane, cx, move |this, _, window, cx| {
                 let id = this.id.clone();
                 let selection = delete_selection.clone();
@@ -186,7 +184,7 @@ impl FileManagerWorkspace {
                 RiftMenuItem::action(label)
                     .icon(icon)
                     .shortcut(shortcut)
-                    .disabled(!available || (restricted && !entry.is_directory()))
+                    .disabled(!available)
                     .on_click(self.menu_listener(pane, cx, move |this, _, window, cx| {
                         if entry.is_directory() {
                             this.navigate_to(pane, entry.remote_path(), window, cx);
@@ -237,25 +235,7 @@ impl FileManagerWorkspace {
                 ))
                 .icon(icon)
                 .shortcut(shortcut)
-                .disabled(
-                    !available
-                        || !has_selection
-                        || target.disconnected
-                        || ((restricted
-                            || target.endpoint.kind()
-                                == riftterm_files::file_browser::FileBrowserBackendKind::Mtp)
-                            && (operation == FileTransferOperation::Move
-                                || !matches!(
-                                    (&selection.endpoint, &target.endpoint),
-                                    (
-                                        super::super::pane::PaneEndpoint::Mtp(_),
-                                        super::super::pane::PaneEndpoint::Local
-                                    ) | (
-                                        super::super::pane::PaneEndpoint::Local,
-                                        super::super::pane::PaneEndpoint::Mtp(_)
-                                    )
-                                ))),
-                )
+                .disabled(!available || !has_selection || target.disconnected)
                 .on_click(self.menu_listener(
                     pane,
                     cx,
@@ -332,8 +312,6 @@ impl FileManagerWorkspace {
         kind: FileManagerNameKind,
         cx: &Context<Self>,
     ) -> RiftMenuItem {
-        let restricted =
-            selection.endpoint.kind() == riftterm_files::file_browser::FileBrowserBackendKind::Mtp;
         let label = match kind {
             FileManagerNameKind::Rename => t!("fileExplorer.cmRename"),
             FileManagerNameKind::Folder => t!("fileExplorer.newFolder"),
@@ -343,7 +321,7 @@ impl FileManagerWorkspace {
             || (matches!(kind, FileManagerNameKind::Rename) && selection.entries.len() != 1);
         let selection = selection.clone();
         RiftMenuItem::action(label)
-            .disabled(disabled || (restricted && !matches!(kind, FileManagerNameKind::Folder)))
+            .disabled(disabled)
             .on_click(self.menu_listener(pane, cx, move |this, _, window, cx| {
                 let id = this.id.clone();
                 let selection = selection.clone();
@@ -363,7 +341,6 @@ mod tests {
 
     fn entry(name: &str, path: &str) -> SftpFileEntry {
         SftpFileEntry {
-            mtp_object: None,
             name: name.into(),
             path: path.into(),
             file_type: SftpFileType::File,

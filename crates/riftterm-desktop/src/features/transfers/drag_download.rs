@@ -77,7 +77,7 @@ impl PromisedFileProvider for RemoteDownloadProvider {
                 riftterm_files::download_path::validate_name(name).map_err(|_| {
                     riftterm_files::file_browser::FileTransferEntryError::InvalidDestination
                 })?;
-                if matches!(service, riftterm_files::file_browser::FileBrowserService::Adb(_) | riftterm_files::file_browser::FileBrowserService::Ftp(_))
+                if matches!(service, riftterm_files::file_browser::FileBrowserService::Ftp(_))
                     && self.entry.is_directory()
                 {
                     // Finder requests the promise on a worker. Validate the same
@@ -109,7 +109,7 @@ impl PromisedFileProvider for RemoteDownloadProvider {
             }))
             .unwrap_or_else(|_| Err(anyhow::anyhow!("drag download failed")));
         if let Err(error) = &result {
-            crate::features::android::labels::log_file_error(
+            crate::features::file_manager::error_labels::log_file_error(
                 "drag-download",
                 self.service.kind(),
                 &id,
@@ -124,7 +124,8 @@ impl PromisedFileProvider for RemoteDownloadProvider {
                 Ok(())
             }
             Err(error) => {
-                let message = crate::features::android::labels::file_error_message(&error);
+                let message =
+                    crate::features::file_manager::error_labels::file_error_message(&error);
                 send(TransferJobEvent::FileFinished(Err(error)));
                 Err(io::Error::other(message))
             }
@@ -143,10 +144,9 @@ impl Drop for RemoteDownloadProvider {
 #[cfg(test)]
 mod tests {
     use super::RemoteDownloadProvider;
-    use crate::features::android::labels::file_error_code;
+    use crate::features::file_manager::error_labels::file_error_code;
     use crate::models::TransferJobEvent;
     use gpui::PromisedFileProvider as _;
-    use riftterm_files::adb::AdbFileService;
     use riftterm_files::drag_export::DragSourceLifetime;
     use riftterm_files::file_browser::FileBrowserService;
     use riftterm_files::sftp::{SftpFileEntry, SftpFileType, SftpTransferControl};
@@ -154,14 +154,10 @@ mod tests {
 
     #[test]
     fn cancelled_file_promises_create_a_terminal_task_without_fetching_content() {
-        let service = FileBrowserService::Adb(Arc::new(AdbFileService::new(
-            riftterm_android::adb::client::DeviceBinding {
-                server: "127.0.0.1:1".parse().unwrap(),
-                serial: "fixture".into(),
-                transport_id: None,
-                generation: 1,
-            },
-        )));
+        let service =
+            FileBrowserService::remote(riftterm_files::remote_file::RemoteFileService::new(
+                riftterm_transport::SshSessionConfig::default(),
+            ));
         let weak = service.downgrade().unwrap();
         let control = SftpTransferControl::new();
         let lifetime =
@@ -171,7 +167,6 @@ mod tests {
             "original".into(),
             weak,
             SftpFileEntry {
-                mtp_object: None,
                 name: "file".into(),
                 path: "/device/file".into(),
                 file_type: SftpFileType::File,

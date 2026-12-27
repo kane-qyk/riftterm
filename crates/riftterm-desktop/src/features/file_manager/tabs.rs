@@ -79,26 +79,10 @@ impl RiftTermApp {
             .file_browser_backend_support_for_session(session_id)?;
         let path = self.transfer.browser_view().path.clone();
         let path = (!path.is_empty()).then(|| RemoteFilePath {
-            mtp_object: None,
             display_path: path,
             raw_path_token: self.transfer.browser_view().raw_path_token.clone(),
         });
-        let path = if self.android_file_initial_directory(session_id).is_some() {
-            path.filter(|path| riftterm_files::adb::raw_path(path).is_ok())
-                .or_else(|| {
-                    self.android_file_initial_directory(session_id)
-                        .map(RemoteFilePath::new)
-                })
-        } else {
-            path
-        };
-        let endpoint = if let Some(config) = self.android_config_for_session(session_id) {
-            if config.is_mtp() {
-                PaneEndpoint::Mtp(config.device_key)
-            } else {
-                PaneEndpoint::Adb(config.device_key)
-            }
-        } else if self
+        let endpoint = if self
             .session
             .file_browser_backend_support_for_session(session_id)
             == Some(riftterm_files::file_browser::FileBrowserBackendKind::Local)
@@ -115,7 +99,6 @@ impl RiftTermApp {
         restore: &FileManagerPaneRestore,
     ) -> (PaneEndpoint, Option<RemoteFilePath>) {
         let path = (!restore.path.is_empty()).then(|| RemoteFilePath {
-            mtp_object: None,
             display_path: restore.path.clone(),
             raw_path_token: restore.raw_path_token.clone(),
         });
@@ -330,9 +313,7 @@ impl RiftTermApp {
         FileManagerPaneRestore {
             source: match &pane.endpoint {
                 PaneEndpoint::Local => FileManagerSourceRestore::Local,
-                PaneEndpoint::Mtp(id)
-                | PaneEndpoint::Adb(id)
-                | PaneEndpoint::OfflineConnection(id) => {
+                PaneEndpoint::OfflineConnection(id) => {
                     FileManagerSourceRestore::Connection { id: id.clone() }
                 }
                 PaneEndpoint::Session(session_id) => {
@@ -375,9 +356,7 @@ impl RiftTermApp {
         let mut remember = |endpoint: &PaneEndpoint, path: &RemoteFilePath| {
             let source = match endpoint {
                 PaneEndpoint::Local => FileManagerSourceRestore::Local,
-                PaneEndpoint::Mtp(id)
-                | PaneEndpoint::Adb(id)
-                | PaneEndpoint::OfflineConnection(id) => {
+                PaneEndpoint::OfflineConnection(id) => {
                     FileManagerSourceRestore::Connection { id: id.clone() }
                 }
                 PaneEndpoint::Session(session) => {
@@ -426,7 +405,7 @@ impl RiftTermApp {
         };
         let source = match &endpoint {
             PaneEndpoint::Local => Some(FileManagerSourceRestore::Local),
-            PaneEndpoint::Mtp(id) | PaneEndpoint::Adb(id) | PaneEndpoint::OfflineConnection(id) => {
+            PaneEndpoint::OfflineConnection(id) => {
                 Some(FileManagerSourceRestore::Connection { id: id.clone() })
             }
             PaneEndpoint::Session(session) => self
@@ -445,7 +424,6 @@ impl RiftTermApp {
                     .find(|entry| &entry.source == source)
             {
                 state.path = RemoteFilePath {
-                    mtp_object: None,
                     display_path: restore.path.clone(),
                     raw_path_token: restore.raw_path_token.clone(),
                 };
@@ -500,9 +478,7 @@ impl RiftTermApp {
     ) {
         match endpoint {
             PaneEndpoint::Session(session) => self.reconnect_session(session, window, cx),
-            PaneEndpoint::Mtp(connection)
-            | PaneEndpoint::Adb(connection)
-            | PaneEndpoint::OfflineConnection(connection) => {
+            PaneEndpoint::OfflineConnection(connection) => {
                 if let Some(saved) = self.connection_state.connection_by_id(&connection).cloned() {
                     self.start_saved_connection(saved, window, cx);
                 } else {
@@ -544,14 +520,6 @@ impl RiftTermApp {
     pub(in crate::features) fn endpoint_label(&self, endpoint: &PaneEndpoint) -> String {
         match endpoint {
             PaneEndpoint::Local => t!("fileManager.local").to_string(),
-            PaneEndpoint::Adb(key) => self.android.device_name(key),
-            PaneEndpoint::Mtp(key) => self
-                .connection_state
-                .connections()
-                .iter()
-                .find(|c| &c.id == key)
-                .map(|c| c.name.clone())
-                .unwrap_or_else(|| "Android MTP".into()),
             PaneEndpoint::OfflineConnection(id) => self
                 .connection_state
                 .connection_by_id(id)

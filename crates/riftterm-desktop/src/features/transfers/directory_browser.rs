@@ -37,8 +37,6 @@ impl DirectoryKey {
     ) -> Self {
         let service = match service {
             FileBrowserService::Remote(s) => Arc::as_ptr(s) as usize,
-            FileBrowserService::Adb(s) => Arc::as_ptr(s) as usize,
-            FileBrowserService::Mtp(s) => Arc::as_ptr(s) as usize,
             FileBrowserService::Ftp(s) => Arc::as_ptr(s) as usize,
             FileBrowserService::Local(_) => 0,
         };
@@ -296,8 +294,11 @@ impl DirectoryBrowser {
                         let mut snapshot = builder.snapshot();
                         snapshot.finished = true;
                         if let Err(error) = &result {
-                            snapshot.error =
-                                Some(crate::features::android::labels::file_error_message(error));
+                            snapshot.error = Some(
+                                crate::features::file_manager::error_labels::file_error_message(
+                                    error,
+                                ),
+                            );
                             // Retain the previously displayed cache on a failed revalidation.
                             if worker.sender.borrow().cached {
                                 let old = worker.sender.borrow().clone();

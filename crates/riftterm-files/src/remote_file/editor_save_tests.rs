@@ -3,7 +3,6 @@ use crate::sftp::{SftpFileProperties, SftpFileType};
 
 fn properties(uid: u32, gid: u32, mode: u32) -> SftpFileProperties {
     SftpFileProperties {
-        mtp_object: None,
         symlink_target: None,
         name: String::new(),
         path: String::new(),

@@ -59,9 +59,8 @@ fn terminal(kind: SessionKind) -> bool {
         | SessionKind::Et
         | SessionKind::Telnet
         | SessionKind::RawTcp
-        | SessionKind::Serial
-        | SessionKind::AdbShell => true,
-        SessionKind::AdbFiles | SessionKind::AdbScreen | SessionKind::Ftp => false,
+        | SessionKind::Serial => true,
+        SessionKind::Ftp => false,
     }
 }
 
@@ -131,15 +130,10 @@ mod tests {
             SessionKind::Telnet,
             SessionKind::RawTcp,
             SessionKind::Serial,
-            SessionKind::AdbShell,
         ] {
             assert!(terminal(kind));
         }
-        for kind in [
-            SessionKind::AdbFiles,
-            SessionKind::AdbScreen,
-            SessionKind::Ftp,
-        ] {
+        for kind in [SessionKind::Ftp] {
             assert!(!terminal(kind));
         }
     }

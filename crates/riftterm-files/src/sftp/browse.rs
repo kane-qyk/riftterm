@@ -117,7 +117,6 @@ impl SftpService {
                 uids.extend(attrs.uid);
                 gids.extend(attrs.gid);
                 let entry = SftpFileEntry {
-                    mtp_object: None,
                     path: remote_join(&path.display_path, &name),
                     name,
                     file_type,

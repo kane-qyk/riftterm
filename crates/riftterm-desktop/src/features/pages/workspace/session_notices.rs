@@ -12,14 +12,7 @@ impl RiftTermApp {
         content: AnyElement,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let terminal = !self.session_is_sftp_only(session_id)
-            && !matches!(
-                self.android.kind(session_id),
-                Some(
-                    riftterm_core::models::android::AndroidViewKind::Files
-                        | riftterm_core::models::android::AndroidViewKind::Screen
-                )
-            );
+        let terminal = !self.session_is_sftp_only(session_id);
         let pending = terminal && self.session.start_reconnect_is_pending(session_id);
         let error = terminal
             .then(|| self.session.start_reconnect_failure(session_id))

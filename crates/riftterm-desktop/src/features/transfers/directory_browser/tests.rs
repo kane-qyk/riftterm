@@ -11,7 +11,6 @@ use tokio::sync::watch;
 
 fn entry(name: &str) -> SftpFileEntry {
     SftpFileEntry {
-        mtp_object: None,
         name: name.into(),
         path: format!("/{name}"),
         file_type: SftpFileType::File,

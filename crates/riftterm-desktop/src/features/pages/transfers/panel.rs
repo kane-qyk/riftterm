@@ -2110,13 +2110,30 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-upload-menu-actions");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let app = crate::features::test_support::app_with_visible_android_session(
-            &mut cx,
-            test_dir.path(),
-            "upload-test",
-            "/device",
-        );
-        let (app, vcx) = host_app(&mut cx, app);
+        let (app, vcx) = hosted_file_browser(&mut cx, test_dir.path());
+        vcx.update(|_, cx| {
+            app.update(cx, |app, cx| {
+                // Uploads need a transfer-capable backend, and the local file
+                // browser has none. Re-register the fixture session as SSH so
+                // the browser transfer session resolves a remote service.
+                let config = riftterm_transport::SshSessionConfig::default();
+                app.session.register_session_metadata(
+                    "path-test",
+                    crate::models::SessionRuntimeMetadata {
+                        temporary_encoding: None,
+                        confirmed_ssh_runtime_mode: None,
+                        pending_ssh_startup_command: None,
+                        ssh_config: Some(config.clone()),
+                        ssh_multiplex_key: None,
+                        source_connection_id: None,
+                        ai_execution_profile: riftterm_core::AiExecutionProfile::Posix,
+                        launch_config: crate::models::SessionLaunchConfig::Ssh(Box::new(config)),
+                        disconnected: false,
+                    },
+                );
+                app.flush_transfer_panel_snapshot(cx);
+            })
+        });
         assert!(vcx.activate_accessibility());
         for (selector, kind, hint) in [
             (

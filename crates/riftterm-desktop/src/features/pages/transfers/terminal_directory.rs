@@ -78,9 +78,7 @@ impl RiftTermApp {
                     }
                 }
             }
-            SessionLaunchConfig::Ssh(_) | SessionLaunchConfig::AdbShell(_) => {
-                Some(DirectoryShell::Posix)
-            }
+            SessionLaunchConfig::Ssh(_) => Some(DirectoryShell::Posix),
             _ => None,
         }
     }

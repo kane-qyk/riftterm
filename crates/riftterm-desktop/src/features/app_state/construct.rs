@@ -67,7 +67,6 @@ impl RiftTermApp {
         } = process_entities;
         let completion_specs_dir = Some(runtime.config_dir().join("completions"));
         let session_manager = session_hub.manager();
-        let android_devices = session_hub.android_devices();
         let ssh_connections = session_hub.ssh_connections();
         let security_keys = session_hub.security_keys();
         riftterm_core::warm_terminal_input_tracker();
@@ -342,7 +341,6 @@ impl RiftTermApp {
         cx.observe(&send_command.presentation(cx).hex, |_, _, cx| cx.notify())
             .detach();
         let mut app = Self {
-            native_launch_fixture: None,
             workspace_id,
             workspace_revision: 0,
             desktop_controller: None,
@@ -457,7 +455,6 @@ impl RiftTermApp {
             remote_panels,
             host_tool_panels,
             networktools,
-            android: crate::features::android::AndroidFeatureState::new(android_devices),
             ftp: crate::features::ftp::FtpFeatureState::default(),
             translation: TranslationFeatureState::new(translation_settings),
             update,

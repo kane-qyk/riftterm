@@ -300,14 +300,6 @@ pub(in crate::features) fn batch_field_in_kind(
         | BatchFieldKey::AgentStoredKeys
         | BatchFieldKey::AgentPolicy
         | BatchFieldKey::AgentEndpoints => kind == Ssh,
-        BatchFieldKey::AdbDirectory
-        | BatchFieldKey::AdbSerial
-        | BatchFieldKey::AdbScreenQuality
-        | BatchFieldKey::AdbScreenMaxSize
-        | BatchFieldKey::AdbScreenFps
-        | BatchFieldKey::AdbScreenBitRate
-        | BatchFieldKey::AdbScreenPowerOn
-        | BatchFieldKey::AdbScreenOrientation => kind == ConnectionBatchKind::Adb,
         BatchFieldKey::FtpInitialDirectory
         | BatchFieldKey::FtpLocalInitialDirectory
         | BatchFieldKey::FtpPassiveMode
@@ -630,51 +622,6 @@ pub(in crate::features) fn field_display_value(
         BatchFieldKey::TelnetAutoLoginFailurePrompt => match &connection.config {
             ConnectionType::Telnet { auto_login, .. } => {
                 Some(auto_login.failure_prompt_regex.clone().unwrap_or_default())
-            }
-            _ => None,
-        },
-        BatchFieldKey::AdbSerial => match &connection.config {
-            ConnectionType::Adb { device, .. } => Some(device.serial()),
-            _ => None,
-        },
-        BatchFieldKey::AdbDirectory => match &connection.config {
-            ConnectionType::Adb { directory, .. } => Some(directory.clone()),
-            _ => None,
-        },
-        BatchFieldKey::AdbScreenQuality => match &connection.config {
-            ConnectionType::Adb { screen, .. } => Some(
-                riftterm_core::models::android::ScreenQualityPreset::ALL
-                    .into_iter()
-                    .find(|preset| preset.matches(*screen))
-                    .map(|preset| match preset {
-                        riftterm_core::models::android::ScreenQualityPreset::Smooth => "smooth",
-                        riftterm_core::models::android::ScreenQualityPreset::Balanced => "balanced",
-                        riftterm_core::models::android::ScreenQualityPreset::Sharp => "sharp",
-                    })
-                    .unwrap_or("custom")
-                    .to_string(),
-            ),
-            _ => None,
-        },
-        BatchFieldKey::AdbScreenMaxSize => match &connection.config {
-            ConnectionType::Adb { screen, .. } => Some(screen.max_size.to_string()),
-            _ => None,
-        },
-        BatchFieldKey::AdbScreenFps => match &connection.config {
-            ConnectionType::Adb { screen, .. } => Some(screen.max_fps.to_string()),
-            _ => None,
-        },
-        BatchFieldKey::AdbScreenBitRate => match &connection.config {
-            ConnectionType::Adb { screen, .. } => Some(screen.bit_rate.to_string()),
-            _ => None,
-        },
-        BatchFieldKey::AdbScreenPowerOn => match &connection.config {
-            ConnectionType::Adb { screen, .. } => Some(bool_text(screen.power_on)),
-            _ => None,
-        },
-        BatchFieldKey::AdbScreenOrientation => match &connection.config {
-            ConnectionType::Adb { screen, .. } => {
-                Some(screen.capture_orientation.server_value().to_string())
             }
             _ => None,
         },

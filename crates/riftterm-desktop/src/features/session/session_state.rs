@@ -62,11 +62,6 @@ impl RiftTermApp {
         }
 
         match &metadata.launch_config {
-            SessionLaunchConfig::AdbShell(config)
-            | SessionLaunchConfig::AdbFiles(config)
-            | SessionLaunchConfig::AdbScreen(config) => {
-                details.push((t!("sessionInfo.host"), config.device.serial()));
-            }
             SessionLaunchConfig::Local(config) => {
                 details.push((
                     t!("sessionInfo.launch"),
@@ -191,9 +186,6 @@ impl RiftTermApp {
                 self.transfer.cancel_tree_session_requests(previous_id);
             }
             self.transfer.clear_pending_cwd_sync();
-        }
-        if switching_sessions && let Some(previous_session_id) = previous_session_id.as_deref() {
-            self.android.release_inputs(previous_session_id);
         }
         if switching_sessions && let Some(previous_session_id) = previous_session_id.as_deref() {
             self.clear_terminal_selection_state_for_session(previous_session_id);

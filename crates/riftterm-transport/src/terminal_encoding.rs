@@ -48,7 +48,7 @@ impl SessionManager {
                 }
                 tcp.config.encoding = encoding.label().to_owned();
             }
-            ManagedSession::Mosh(_) | ManagedSession::Adb(_) => {
+            ManagedSession::Mosh(_) => {
                 return Err(TerminalEncodingChangeError::Unsupported);
             }
             ManagedSession::Ssh(ssh) if !ssh.shell_enabled => {

@@ -21,8 +21,6 @@ use rust_i18n::t;
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(in crate::features) enum FileOperationEndpoint {
     Local,
-    Adb(String),
-    Mtp(String),
     Session(String),
     /// A saved source with no live session. It must never fall back to local I/O.
     OfflineConnection(String),
@@ -39,8 +37,6 @@ impl FileOperationEndpoint {
     pub(in crate::features) fn kind(&self) -> FileBrowserBackendKind {
         match self {
             Self::Local => FileBrowserBackendKind::Local,
-            Self::Adb(_) => FileBrowserBackendKind::Adb,
-            Self::Mtp(_) => FileBrowserBackendKind::Mtp,
             _ => FileBrowserBackendKind::Remote,
         }
     }
@@ -76,7 +72,6 @@ pub(in crate::features) enum FileOperationRequest {
 
 #[derive(Clone)]
 pub(in crate::features) struct FileOperationContext {
-    pub mtp_generation: Option<u64>,
     pub request: FileOperationRequest,
     pub source_label: String,
     pub target_label: String,
@@ -119,10 +114,6 @@ impl FileOperationContext {
 
     pub(in crate::features) fn can_pause(&self) -> bool {
         matches!(self.request, FileOperationRequest::Transfer(_))
-            && !matches!(
-                self.endpoints(),
-                (FileOperationEndpoint::Mtp(_), _) | (_, FileOperationEndpoint::Mtp(_))
-            )
     }
 
     pub(in crate::features) fn is_delete(&self) -> bool {
@@ -143,21 +134,6 @@ impl RiftTermApp {
         intent: FileTransferIntent,
         cx: &mut Context<Self>,
     ) {
-        if matches!(
-            (&intent.source, &intent.target),
-            (FileOperationEndpoint::Mtp(_), _) | (_, FileOperationEndpoint::Mtp(_))
-        ) && (intent.operation != FileTransferOperation::Copy
-            || !matches!(
-                (&intent.source, &intent.target),
-                (FileOperationEndpoint::Mtp(_), FileOperationEndpoint::Local)
-                    | (FileOperationEndpoint::Local, FileOperationEndpoint::Mtp(_))
-            ))
-        {
-            self.shell
-                .set_status(riftterm_android::mtp::ErrorCode::Unsupported.to_string());
-            cx.notify();
-            return;
-        }
         // Each queue item retains its own source. A failed item can be retried
         // without replaying siblings that already completed (especially moves).
         let FileTransferIntent {
@@ -185,7 +161,6 @@ impl RiftTermApp {
                 operation,
             };
             let context = FileOperationContext {
-                mtp_generation: None,
                 source_label: self.endpoint_label(&item.source),
                 target_label: self.endpoint_label(&item.target),
                 request: FileOperationRequest::Transfer(item),
@@ -200,18 +175,9 @@ impl RiftTermApp {
         intent: FileMutationIntent,
         cx: &mut Context<Self>,
     ) {
-        if matches!(intent.endpoint, FileOperationEndpoint::Mtp(_))
-            && !matches!(intent.mutation, FileMutation::CreateDirectory(_))
-        {
-            self.shell
-                .set_status(riftterm_android::mtp::ErrorCode::Unsupported.to_string());
-            cx.notify();
-            return;
-        }
         let label = self.endpoint_label(&intent.endpoint);
         self.enqueue_file_operation(
             FileOperationContext {
-                mtp_generation: None,
                 source_label: label.clone(),
                 target_label: label,
                 request: FileOperationRequest::Mutation(intent),
@@ -223,7 +189,7 @@ impl RiftTermApp {
 
     fn enqueue_file_operation(
         &mut self,
-        mut context: FileOperationContext,
+        context: FileOperationContext,
         retry: Option<String>,
         cx: &mut Context<Self>,
     ) {
@@ -242,25 +208,6 @@ impl RiftTermApp {
                 return;
             }
         };
-        let mtp_generation = [&source_service, &target_service]
-            .into_iter()
-            .find_map(|service| {
-                if let riftterm_files::file_browser::FileBrowserService::Mtp(service) = service {
-                    Some(service.client.generation())
-                } else {
-                    None
-                }
-            });
-        if context.mtp_generation.is_some() && context.mtp_generation != mtp_generation {
-            self.report_transfer_entry_error(
-                "file-operation",
-                source.kind(),
-                &riftterm_android::mtp::Error::Disconnected.into(),
-                cx,
-            );
-            return;
-        }
-        context.mtp_generation = mtp_generation;
         let (source_path, target_path, parent, name) = match &context.request {
             FileOperationRequest::Transfer(intent) => {
                 let Some(entry) = intent.entries.first() else {
@@ -370,14 +317,7 @@ impl RiftTermApp {
         let policy = if moving {
             SftpDuplicatePolicy::Skip
         } else {
-            if matches!(
-                context.endpoints(),
-                (FileOperationEndpoint::Mtp(_), _) | (_, FileOperationEndpoint::Mtp(_))
-            ) {
-                SftpDuplicatePolicy::Ask
-            } else {
-                self.transfer.duplicate_policy()
-            }
+            self.transfer.duplicate_policy()
         };
         let resolver = (policy == SftpDuplicatePolicy::Ask).then(|| {
             self.session.prompt_duplicate_broker() as std::sync::Arc<dyn SftpDuplicateResolver>
@@ -392,19 +332,7 @@ impl RiftTermApp {
         self.submit_bulk_transfer_job("file-operation", id.clone(), tx.clone(), move || {
             let mut progress = TransferProgressEventSender::new(id.clone(), tx.clone());
             let target_session_id = context.request.endpoints_target_session_id();
-            let android = matches!(
-                source_service,
-                riftterm_files::file_browser::FileBrowserService::Adb(_)
-            ) || matches!(
-                target_service,
-                riftterm_files::file_browser::FileBrowserService::Adb(_)
-            );
-            let backend = if android {
-                FileBrowserBackendKind::Adb
-            } else {
-                target_service.kind()
-            };
-            let cancelled = control.clone();
+            let backend = target_service.kind();
             if let FileOperationRequest::Transfer(intent) = &context.request
                 && let Some(entry) = intent.entries.first()
                 && let Ok(properties) = source_service.remote_file_properties(&entry.remote_path())
@@ -442,24 +370,9 @@ impl RiftTermApp {
                         move |value| progress.send(value),
                     )
                     .map(|result| file_operation_output(result, target_session_id))
-                })
-                .map_err(|error| {
-                    // Cancellation must not hide paths that need manual recovery.
-                    if matches!(
-                        error.downcast_ref::<riftterm_files::ftp::FtpError>(),
-                        Some(riftterm_files::ftp::FtpError::RecoveryRequired { .. })
-                    ) {
-                        error
-                    } else if cancelled.is_cancelled() {
-                        anyhow::Error::new(riftterm_android::error::AdbError::Cancelled)
-                    } else if android {
-                        error.context(riftterm_files::adb::AdbFileError)
-                    } else {
-                        error
-                    }
                 });
             if let Err(error) = &result {
-                crate::features::android::labels::log_file_error(
+                crate::features::file_manager::error_labels::log_file_error(
                     "file-operation",
                     backend,
                     &id,

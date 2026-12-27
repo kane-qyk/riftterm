@@ -92,11 +92,6 @@ pub struct RiftTermApp {
     /// Component-backed selects keyed by stable feature ids.
     pub(in crate::features) selects: SelectRegistry,
     pub(in crate::features) commands: CommandFeatureState,
-    /// Transitional fixture modelling an already-acquired native component for
-    /// tests; production never sets it. Removed with the remote-desktop and
-    /// Android phases that still consume `ensure_native_component`.
-    pub(in crate::features) native_launch_fixture:
-        Option<riftterm_core::native_protocol::NativeLaunch>,
     pub(in crate::features) remote_ops: RemoteOpsFeatureState,
     /// The five polling panels. They own their refresh schedules; `remote_ops` stays
     /// the authoritative owner of the data those schedules fetch.
@@ -104,7 +99,6 @@ pub struct RiftTermApp {
     /// Ports and Services: self-contained entities that own their data.
     pub(in crate::features) host_tool_panels: crate::features::remote::HostToolPanels,
     pub(in crate::features) networktools: NetworkToolsFeatureState,
-    pub(in crate::features) android: crate::features::android::AndroidFeatureState,
     pub(in crate::features) ftp: FtpFeatureState,
     pub(in crate::features) security: SecurityFeatureState,
     pub(in crate::features) settings: SettingsFeatureState,

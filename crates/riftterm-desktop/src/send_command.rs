@@ -22,7 +22,6 @@ pub(crate) fn is_send_command_session_kind(kind: SessionKind) -> bool {
             | SessionKind::Ssh
             | SessionKind::Telnet
             | SessionKind::RawTcp
-            | SessionKind::AdbShell
     )
 }
 
@@ -112,11 +111,7 @@ mod tests {
     fn explicit_selection_rejects_non_terminal_sessions() {
         use super::SendCommandSelection;
         let mut selection = SendCommandSelection::default();
-        for kind in [
-            SessionKind::AdbFiles,
-            SessionKind::AdbScreen,
-            SessionKind::Ftp,
-        ] {
+        for kind in [SessionKind::Ftp] {
             selection.toggle("not-a-terminal".into(), kind);
         }
         assert!(selection.ids().is_empty());

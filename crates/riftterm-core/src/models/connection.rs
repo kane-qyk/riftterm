@@ -1111,7 +1111,11 @@ impl ConnectionType {
     pub fn is_unsupported_in_this_build(&self) -> bool {
         matches!(
             self,
-            Self::Browser { .. } | Self::Rdp { .. } | Self::Vnc { .. } | Self::Spice { .. }
+            Self::Adb { .. }
+                | Self::Browser { .. }
+                | Self::Rdp { .. }
+                | Self::Vnc { .. }
+                | Self::Spice { .. }
         )
     }
 

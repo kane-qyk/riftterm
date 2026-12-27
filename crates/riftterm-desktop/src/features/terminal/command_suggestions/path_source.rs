@@ -546,8 +546,7 @@ impl RiftTermApp {
         dialect: ShellDialect,
     ) -> Option<PathSource> {
         let backend = self.session.file_browser_backend_for_session(session_id)?;
-        if backend == FileBrowserBackendKind::Adb
-            || (backend == FileBrowserBackendKind::Local && cfg!(windows))
+        if (backend == FileBrowserBackendKind::Local && cfg!(windows))
             || self.session.is_disconnected(session_id)
         {
             return None;
@@ -575,7 +574,6 @@ impl RiftTermApp {
                     .ok()?,
                 )
             }
-            FileBrowserBackendKind::Mtp | FileBrowserBackendKind::Adb => return None,
         };
         let runtime = &mut self.terminal.assist.commands.path_completion;
         if runtime.jobs.is_none() {

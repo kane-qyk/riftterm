@@ -2,7 +2,7 @@ use super::interaction::{
     FileManagerDragPayload, FileManagerDragPreview, accepts_drop, drag_operation,
 };
 use crate::features::file_manager::layout::{COLUMNS, column_key};
-use crate::features::file_manager::pane::{PaneEndpoint, PaneId};
+use crate::features::file_manager::pane::PaneId;
 use crate::features::file_manager::workspace::FileManagerWorkspace;
 use crate::features::transfers::file_open::FileOpenMode;
 use crate::features::transfers::file_operations::FileTransferOperation;
@@ -22,36 +22,23 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
 
-fn directory_failure(endpoint: &PaneEndpoint, error: &str, locale: &str) -> String {
-    if matches!(endpoint, PaneEndpoint::Adb(_)) {
-        t!(
-            "android.directoryLoadFailed",
-            locale = locale,
-            error = error
-        )
-        .into_owned()
-    } else {
-        t!(
-            "fileManager.directoryLoadFailed",
-            locale = locale,
-            error = error
-        )
-        .into_owned()
-    }
+fn directory_failure(error: &str, locale: &str) -> String {
+    t!(
+        "fileManager.directoryLoadFailed",
+        locale = locale,
+        error = error
+    )
+    .into_owned()
 }
 
 #[test]
 fn directory_failure_uses_the_display_locale_and_preserves_detail() {
     crate::preload_i18n().unwrap();
-    let endpoint = PaneEndpoint::Local;
     assert_eq!(
-        directory_failure(&endpoint, "denied", "en"),
+        directory_failure("denied", "en"),
         "Directory load failed: denied"
     );
-    assert_eq!(
-        directory_failure(&endpoint, "denied", "zh-CN"),
-        "目录加载失败：denied"
-    );
+    assert_eq!(directory_failure("denied", "zh-CN"), "目录加载失败：denied");
 }
 
 impl FileManagerWorkspace {
@@ -94,7 +81,7 @@ impl FileManagerWorkspace {
         } else if state.disconnected {
             t!("fileManager.disconnected").into_owned()
         } else if let Some(error) = &state.error {
-            directory_failure(&endpoint, error, &rust_i18n::locale())
+            directory_failure(error, &rust_i18n::locale())
         } else {
             t!(
                 "fileManager.selectionStatus",

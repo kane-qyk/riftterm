@@ -494,20 +494,9 @@ impl RiftTermApp {
                     riftterm_transport::SessionKind::Telnet => "Telnet",
                     riftterm_transport::SessionKind::Serial => "Serial",
                     riftterm_transport::SessionKind::RawTcp => "SSH",
-                    riftterm_transport::SessionKind::AdbShell
-                    | riftterm_transport::SessionKind::AdbFiles
-                    | riftterm_transport::SessionKind::AdbScreen => "ADB",
                     riftterm_transport::SessionKind::Ftp => "FTP",
                 };
                 resolve_connection_icon(Some(icon), kind)
-            })
-            .or_else(|| {
-                use riftterm_transport::SessionKind;
-                matches!(
-                    session.kind,
-                    SessionKind::AdbShell | SessionKind::AdbFiles | SessionKind::AdbScreen
-                )
-                .then(|| resolve_connection_icon(None, "ADB"))
             });
         let is_locked = self.tab_tree_is_locked(&session.id);
         let drop_target_session_id = session.id.clone();

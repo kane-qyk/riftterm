@@ -1362,7 +1362,7 @@ impl RiftTermApp {
             if error.is_backpressure() {
                 return Err(StagedQuickCommandWriteError::Backpressure);
             }
-            let error = self.terminal_session_write_error_text(session_id, error);
+            let error = error.to_string();
             self.record_terminal_session_write_failure(session_id, "input", &error);
             return Err(error.into());
         }
@@ -1459,7 +1459,7 @@ impl RiftTermApp {
             if error.is_backpressure() {
                 return Err(StagedQuickCommandWriteError::Backpressure);
             }
-            let error = self.terminal_session_write_error_text(session_id, error);
+            let error = error.to_string();
             self.record_terminal_session_write_failure(session_id, "raw input", &error);
             return Err(error.into());
         }
@@ -1556,7 +1556,7 @@ impl RiftTermApp {
         self.session
             .manager()
             .write(session_id, &encoded)
-            .map_err(|error| self.terminal_session_write_error_text(session_id, error))?;
+            .map_err(|error| error.to_string())?;
         self.invalidate_terminal_shell_evidence_after_input(session_id, bytes);
         if !bytes.is_empty() {
             self.terminal.cancel_pending_automatic_input(session_id);
@@ -1667,9 +1667,7 @@ impl RiftTermApp {
         } else {
             self.session.manager().write(session_id, wire_bytes)
         };
-        if let Err(error) =
-            result.map_err(|error| self.terminal_session_write_error_text(session_id, error))
-        {
+        if let Err(error) = result.map_err(|error| error.to_string()) {
             self.record_terminal_session_write_failure(session_id, "framed input", &error);
             return Err(error);
         }
@@ -1716,28 +1714,12 @@ impl RiftTermApp {
             .session
             .manager()
             .write_raw(session_id, bytes)
-            .map_err(|error| self.terminal_session_write_error_text(session_id, error))
+            .map_err(|error| error.to_string())
         {
             self.record_terminal_session_write_failure(session_id, "protocol response", &error);
             return Err(error);
         }
         Ok(())
-    }
-
-    fn terminal_session_write_error_text(
-        &self,
-        session_id: &str,
-        error: riftterm_transport::SessionError,
-    ) -> String {
-        if self
-            .session
-            .session_info(session_id)
-            .is_some_and(|session| session.kind == riftterm_transport::SessionKind::AdbShell)
-        {
-            rust_i18n::t!("android.errors.inputFailed").into_owned()
-        } else {
-            error.to_string()
-        }
     }
 
     fn record_terminal_session_write_failure(
@@ -1755,18 +1737,7 @@ impl RiftTermApp {
         if session_id.is_empty() {
             return;
         }
-        let log = if self
-            .session
-            .session_info(session_id)
-            .is_some_and(|session| session.kind == riftterm_transport::SessionKind::AdbShell)
-        {
-            format!(
-                "\n# {}: {error}\n",
-                rust_i18n::t!("sessionNotice.writeFailed")
-            )
-        } else {
-            terminal_session_write_failure_log(context, error)
-        };
+        let log = terminal_session_write_failure_log(context, error);
         self.recording
             .write_local_message(session_id.to_string(), log.clone());
         self.publish_session_notice(

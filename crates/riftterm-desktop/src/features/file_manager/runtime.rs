@@ -34,8 +34,6 @@ impl RiftTermApp {
     ) -> anyhow::Result<FileBrowserService> {
         match endpoint {
             PaneEndpoint::Local => Ok(FileBrowserService::local()),
-            PaneEndpoint::Adb(key) => self.android.file_service(key).map(FileBrowserService::Adb),
-            PaneEndpoint::Mtp(key) => self.mtp_file_service(key).map(FileBrowserService::Mtp),
             PaneEndpoint::Session(id) => self.file_browser_service_for_session(id),
             PaneEndpoint::OfflineConnection(_) => {
                 anyhow::bail!("reconnect the source before browsing files")
@@ -65,7 +63,7 @@ impl RiftTermApp {
         let service = match self.file_browser_service_for_endpoint(&endpoint) {
             Ok(service) => service,
             Err(error) => {
-                crate::features::android::labels::log_file_error(
+                crate::features::file_manager::error_labels::log_file_error(
                     "list-directory",
                     backend,
                     &request_id,
@@ -80,9 +78,11 @@ impl RiftTermApp {
                             endpoint,
                             path,
                             snapshot,
-                            result: Err(crate::features::android::labels::file_error_message(
-                                &error,
-                            )),
+                            result: Err(
+                                crate::features::file_manager::error_labels::file_error_message(
+                                    &error,
+                                ),
+                            ),
                         },
                         show_hidden,
                     );
@@ -112,28 +112,18 @@ impl RiftTermApp {
             let path = path.clone();
             move |_| {
                 service.list_dir_path(&path).map_err(|error| {
-                    crate::features::android::labels::log_file_error(
+                    crate::features::file_manager::error_labels::log_file_error(
                         "list-directory",
                         service.kind(),
                         &request_id,
                         &error,
                     );
                     let missing = error.chain().any(|cause| {
-                        if matches!(
-                            cause.downcast_ref::<riftterm_android::mtp::ErrorCode>(),
-                            Some(riftterm_android::mtp::ErrorCode::NotFound)
-                        ) {
-                            return true;
-                        }
-                        matches!(
-                            cause.downcast_ref::<riftterm_android::error::AdbError>(),
-                            Some(riftterm_android::error::AdbError::FileMissing)
-                        ) || cause
+                        cause
                             .downcast_ref::<std::io::Error>()
                             .is_some_and(|error| error.kind() == std::io::ErrorKind::NotFound)
-                    }) || (!matches!(service, FileBrowserService::Adb(_))
-                        && (error.to_string().contains("No such file")
-                            || error.to_string().contains("no such file")));
+                    }) || (error.to_string().contains("No such file")
+                        || error.to_string().contains("no such file"));
                     (missing, error)
                 })
             }
@@ -141,14 +131,7 @@ impl RiftTermApp {
         cx.spawn(async move |this, cx| {
             let result = match await_blocking_job(task).await {
                 Ok(result) => result,
-                Err(error) => Err((
-                    false,
-                    if backend == FileBrowserBackendKind::Adb {
-                        anyhow::Error::new(riftterm_files::adb::AdbFileError)
-                    } else {
-                        anyhow::Error::msg(error)
-                    },
-                )),
+                Err(error) => Err((false, anyhow::Error::msg(error))),
             };
             let missing = result.as_ref().err().is_some_and(|(missing, _)| *missing);
             let success = result.is_ok();
@@ -163,7 +146,9 @@ impl RiftTermApp {
                             path: path.clone(),
                             snapshot,
                             result: result.map_err(|(_, error)| {
-                                crate::features::android::labels::file_error_message(&error)
+                                crate::features::file_manager::error_labels::file_error_message(
+                                    &error,
+                                )
                             }),
                         },
                         show_hidden,
@@ -204,7 +189,7 @@ impl RiftTermApp {
         let service = match self.file_browser_service_for_endpoint(&endpoint) {
             Ok(service) => service,
             Err(error) => {
-                crate::features::android::labels::log_file_error(
+                crate::features::file_manager::error_labels::log_file_error(
                     "resolve-home",
                     backend,
                     &request_id,
@@ -215,7 +200,9 @@ impl RiftTermApp {
                     pane.disconnected = true;
                     pane.loading = false;
                     pane.home_dir_pending = false;
-                    pane.error = Some(crate::features::android::labels::file_error_message(&error));
+                    pane.error = Some(
+                        crate::features::file_manager::error_labels::file_error_message(&error),
+                    );
                     cx.notify();
                 });
                 return;
@@ -235,7 +222,7 @@ impl RiftTermApp {
             .blocking_jobs
             .submit_task("file-manager-home", move |_| {
                 service.home_dir().inspect_err(|error| {
-                    crate::features::android::labels::log_file_error(
+                    crate::features::file_manager::error_labels::log_file_error(
                         "resolve-home",
                         service.kind(),
                         &request_id,
@@ -246,13 +233,7 @@ impl RiftTermApp {
         cx.spawn(async move |this, cx| {
             let result = await_blocking_job(task)
                 .await
-                .map_err(|error| {
-                    if backend == FileBrowserBackendKind::Adb {
-                        anyhow::Error::new(riftterm_files::adb::AdbFileError)
-                    } else {
-                        anyhow::Error::msg(error)
-                    }
-                })
+                .map_err(|error| anyhow::Error::msg(error))
                 .and_then(|result| result);
             let _ = this.update(cx, |app, cx| {
                 if workspace.read(cx).pane(pane_id).generation != generation
@@ -278,8 +259,9 @@ impl RiftTermApp {
                         let pane = workspace.pane_mut(pane_id);
                         pane.loading = false;
                         pane.home_dir_pending = false;
-                        pane.error =
-                            Some(crate::features::android::labels::file_error_message(&error));
+                        pane.error = Some(
+                            crate::features::file_manager::error_labels::file_error_message(&error),
+                        );
                         cx.notify();
                     }),
                 }
@@ -379,9 +361,6 @@ impl RiftTermApp {
                         .file_browser_backend_support_for_session(session)
                         == Some(riftterm_files::file_browser::FileBrowserBackendKind::Local)
                 }
-                PaneEndpoint::Mtp(key) | PaneEndpoint::Adb(key) => self
-                    .android_config_for_session(session)
-                    .is_some_and(|config| config.device_key == *key),
                 PaneEndpoint::Session(id) => *session == id,
                 PaneEndpoint::OfflineConnection(_) => false,
             })
@@ -398,10 +377,6 @@ impl RiftTermApp {
                 self.session.active_file_browser_backend()
                     == Some(riftterm_files::file_browser::FileBrowserBackendKind::Local)
             }
-            PaneEndpoint::Mtp(key) | PaneEndpoint::Adb(key) => active
-                .as_deref()
-                .and_then(|id| self.android_config_for_session(id))
-                .is_some_and(|config| config.device_key == *key),
             PaneEndpoint::Session(id) => active.as_ref() == Some(id),
             PaneEndpoint::OfflineConnection(_) => false,
         };
@@ -605,14 +580,7 @@ impl FileManagerWorkspace {
         {
             return false;
         }
-        !matches!(
-            (&source.endpoint, &target.endpoint),
-            (PaneEndpoint::Mtp(_), _) | (_, PaneEndpoint::Mtp(_))
-        ) || matches!(
-            (&source.endpoint, &target.endpoint),
-            (PaneEndpoint::Mtp(_), PaneEndpoint::Local)
-                | (PaneEndpoint::Local, PaneEndpoint::Mtp(_))
-        )
+        true
     }
 
     pub(super) fn peer_transfer_intent(

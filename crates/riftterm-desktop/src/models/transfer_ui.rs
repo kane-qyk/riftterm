@@ -272,7 +272,6 @@ impl TransferEditorState {
 
     pub(crate) fn remote_file_path(&self) -> riftterm_files::sftp::RemoteFilePath {
         riftterm_files::sftp::RemoteFilePath {
-            mtp_object: None,
             display_path: self.remote_path.clone(),
             raw_path_token: self.raw_path_token.clone(),
         }

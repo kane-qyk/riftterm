@@ -31,7 +31,6 @@ impl RiftTermApp {
         }
 
         let SavedConnectionStartOptions {
-            android_view: _,
             mcp_open_operation_id,
             ssh_runtime_mode,
             custom_name,

@@ -14,10 +14,7 @@ impl RiftTermApp {
         let Some(metadata) = self.session.metadata(id) else {
             return Vec::new();
         };
-        let fixed_utf8 = matches!(
-            metadata.launch_config,
-            SessionLaunchConfig::Mosh(_) | SessionLaunchConfig::AdbShell(_)
-        );
+        let fixed_utf8 = matches!(metadata.launch_config, SessionLaunchConfig::Mosh(_));
         if fixed_utf8 {
             return vec![
                 RiftMenuItem::submenu(

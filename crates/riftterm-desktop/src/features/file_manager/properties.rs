@@ -119,7 +119,7 @@ impl RiftTermApp {
             let result = await_blocking_job(task).await.and_then(
                 |result: anyhow::Result<PropertiesResult>| {
                     result.map_err(|error| {
-                        crate::features::android::labels::file_error_message(&error)
+                        crate::features::file_manager::error_labels::file_error_message(&error)
                     })
                 },
             );

@@ -1,6 +1,5 @@
 use super::super::text::non_empty_optional;
 use super::super::validation::ConnectionEditorValidationError;
-use super::android;
 use super::auth;
 use super::ftp;
 use super::ssh;
@@ -21,9 +20,6 @@ use riftterm_core::uuid;
 pub(in crate::features::connections::connection_runtime) fn build_saved_connection_from_editor(
     editor: &ConnectionEditorState,
 ) -> Result<SavedConnection, ConnectionEditorValidationError> {
-    if editor.android_unsupported {
-        return Err(ConnectionEditorValidationError::AndroidUnsupported);
-    }
     if editor.kind == ConnectionKindTab::Et {
         let settings = editor
             .et
@@ -115,7 +111,9 @@ pub(in crate::features::connections::connection_runtime) fn build_saved_connecti
         ConnectionKindTab::Rdp | ConnectionKindTab::Spice | ConnectionKindTab::Vnc => {
             unreachable!("remote desktop connections are no longer supported")
         }
-        ConnectionKindTab::Adb => android::build(editor)?,
+        // Android connections are no longer editable; the unsupported notice
+        // keeps their editor unreachable.
+        ConnectionKindTab::Adb => unreachable!("android connections are no longer supported"),
         ConnectionKindTab::Ftp => ftp::build(editor)?,
         // Saved browser connections are no longer editable. The unsupported
         // notice keeps their editor unreachable; this arm asserts that.

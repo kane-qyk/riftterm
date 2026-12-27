@@ -126,15 +126,16 @@ impl DragAggregate {
         self.observe(NativeFileDragEvent::Started);
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         if let Some(root) = state.roots.first() {
-            crate::features::android::labels::log_file_error(
+            crate::features::file_manager::error_labels::log_file_error(
                 "drag-inventory",
                 backend,
                 &root.id,
                 error,
             );
         }
-        let cancelled = crate::features::android::labels::file_error_code(error) == "Cancelled";
-        let message = crate::features::android::labels::file_error_message(error);
+        let cancelled =
+            crate::features::file_manager::error_labels::file_error_code(error) == "Cancelled";
+        let message = crate::features::file_manager::error_labels::file_error_message(error);
         for root in &mut state.roots {
             if cancelled {
                 root.control.cancel();
@@ -211,17 +212,19 @@ impl DragAggregate {
                 }
                 ExportReadEvent::Failed { backend, error } => {
                     root.active = root.active.saturating_sub(1);
-                    if crate::features::android::labels::file_error_code(&error) != "Cancelled"
+                    if crate::features::file_manager::error_labels::file_error_code(&error)
+                        != "Cancelled"
                         && root.error.is_none()
                     {
-                        crate::features::android::labels::log_file_error(
+                        crate::features::file_manager::error_labels::log_file_error(
                             "drag-export",
                             backend,
                             &root.id,
                             &error,
                         );
-                        root.error =
-                            Some(crate::features::android::labels::file_error_message(&error));
+                        root.error = Some(
+                            crate::features::file_manager::error_labels::file_error_message(&error),
+                        );
                     }
                     aggregate.settle(root, outcome);
                 }
@@ -345,7 +348,6 @@ mod tests {
 
     fn root() -> SftpFileEntry {
         SftpFileEntry {
-            mtp_object: None,
             name: "folder".into(),
             path: "/folder".into(),
             file_type: SftpFileType::Directory,

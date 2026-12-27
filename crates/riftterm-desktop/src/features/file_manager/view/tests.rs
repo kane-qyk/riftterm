@@ -70,7 +70,6 @@ fn wait_for_listings(cx: &mut VisualTestContext, workspace: &Entity<FileManagerW
 
 fn menu_fixture(name: &str, directory: bool) -> riftterm_files::sftp::SftpFileEntry {
     riftterm_files::sftp::SftpFileEntry {
-        mtp_object: None,
         name: name.into(),
         path: format!("/fixture/{name}"),
         file_type: if directory {
@@ -1343,7 +1342,6 @@ fn parent_listing_reveals_selected_directory_after_list_layout(cx: &mut TestAppC
         let entries = (0..2000)
             .rev()
             .map(|index| SftpFileEntry {
-                mtp_object: None,
                 name: format!("item{index}"),
                 path: format!("/parent/item{index}"),
                 file_type: SftpFileType::Directory,
@@ -1635,7 +1633,6 @@ fn frozen_workspace_intent_survives_source_selection_changes_and_swap(cx: &mut T
     let workspace = workspace(cx, &app, "/initial");
     workspace.update(cx, |state, cx| {
         let entry = riftterm_files::sftp::SftpFileEntry {
-            mtp_object: None,
             name: "�".into(),
             path: "/initial/�".into(),
             raw_path_token: RemoteFilePath::from_raw("", b"/initial/\xff").raw_path_token,
@@ -1749,35 +1746,28 @@ fn rendered_context_menu_keeps_multi_selection_and_activates_the_clicked_pane(
 }
 
 #[gpui::test]
-fn system_file_drop_on_an_offline_adb_pane_paints_a_localized_error_notification(
+fn system_file_drop_on_an_offline_pane_paints_a_localized_error_notification(
     cx: &mut TestAppContext,
 ) {
     use gpui::{ExternalPaths, FileDropEvent};
     cx.executor().allow_parking();
-    let root = TestTempDir::new("riftterm-file-manager-offline-adb-drop");
+    let root = TestTempDir::new("riftterm-file-manager-offline-drop");
     std::fs::create_dir_all(root.path().join("target")).unwrap();
     let input = root.path().join("input.txt");
     std::fs::write(&input, b"offline drop").unwrap();
-    let app = crate::features::test_support::app_with_visible_android_session(
+    let app = crate::features::test_support::app_with_visible_local_session(
         cx,
         root.path(),
-        "adb-drop-test",
-        "/device",
+        "offline-drop-test",
     );
     let palette = crate::theme::theme_palette("dark");
     cx.update(|cx| {
         cx.set_reduce_motion(true);
         riftterm_ui::apply_component_theme(palette, gpui::font("Segoe UI"), gpui::px(14.), cx);
     });
-    let workspace = workspace(cx, &app, "/device");
-    let key = cx.read(|cx| {
-        app.read(cx)
-            .android_config_for_session("adb-drop-test")
-            .unwrap()
-            .device_key
-    });
+    let workspace = workspace(cx, &app, &root.path().to_string_lossy());
     workspace.update(cx, |state, _| {
-        state.left.endpoint = PaneEndpoint::Adb(key);
+        state.left.endpoint = PaneEndpoint::OfflineConnection("missing-connection".into());
         state.left.disconnected = true;
         state.left.entries = std::sync::Arc::new(
             riftterm_files::file_browser::FileBrowserService::local()

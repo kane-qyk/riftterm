@@ -20,6 +20,9 @@ pub fn supports_automatic_start(config: &ConnectionType) -> bool {
         // A browser connection leaves the application entirely, so there is no
         // session to restore and nothing to put back on the next launch.
         ConnectionType::Browser { .. } => false,
+        // Android records stay in the serde contract, but the ADB runtime is
+        // gone, so there is no session to put back on the next launch.
+        ConnectionType::Adb { .. } => false,
         _ => true,
     }
 }
