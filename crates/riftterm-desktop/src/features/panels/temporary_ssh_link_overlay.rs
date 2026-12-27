@@ -66,7 +66,7 @@ impl RiftTermApp {
                                 // The ADB temporary link is no longer offered; this arm only
                                 // keeps the match total for the frozen protocol variant.
                                 TemporaryLinkProtocol::Adb | TemporaryLinkProtocol::Ssh => {
-                                    t!("temporarySsh.placeholder").into()
+                                    t!("temporarySsh.placeholder")
                                 }
                                 TemporaryLinkProtocol::Et => "et://user@host:22".into(),
                                 TemporaryLinkProtocol::Mosh => "mosh://user@host:22".into(),

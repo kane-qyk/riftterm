@@ -233,7 +233,7 @@ impl RiftTermApp {
         cx.spawn(async move |this, cx| {
             let result = await_blocking_job(task)
                 .await
-                .map_err(|error| anyhow::Error::msg(error))
+                .map_err(anyhow::Error::msg)
                 .and_then(|result| result);
             let _ = this.update(cx, |app, cx| {
                 if workspace.read(cx).pane(pane_id).generation != generation
@@ -570,17 +570,13 @@ impl FileManagerWorkspace {
     pub(super) fn can_send_to_peer(&self, pane: PaneId) -> bool {
         let source = self.pane(pane);
         let target = self.pane(pane.other());
-        if source.disconnected
+        !(source.disconnected
             || target.disconnected
             || source.loading
             || target.loading
             || target.path.display_path.is_empty()
             || matches!(source.endpoint, PaneEndpoint::OfflineConnection(_))
-            || matches!(target.endpoint, PaneEndpoint::OfflineConnection(_))
-        {
-            return false;
-        }
-        true
+            || matches!(target.endpoint, PaneEndpoint::OfflineConnection(_)))
     }
 
     pub(super) fn peer_transfer_intent(

@@ -111,9 +111,7 @@ mod tests {
     fn explicit_selection_rejects_non_terminal_sessions() {
         use super::SendCommandSelection;
         let mut selection = SendCommandSelection::default();
-        for kind in [SessionKind::Ftp] {
-            selection.toggle("not-a-terminal".into(), kind);
-        }
+        selection.toggle("not-a-terminal".into(), SessionKind::Ftp);
         assert!(selection.ids().is_empty());
     }
 
