@@ -532,8 +532,6 @@ impl RiftTermApp {
             self.apply_settings_number_input(rest, &text, cx);
         } else if let Some(rest) = id.strip_prefix("ai.number.") {
             self.apply_ai_number_input(rest, &text, cx);
-        } else if let Some(rest) = id.strip_prefix("cloud-sync.number.") {
-            self.apply_cloud_sync_number_input(rest, &text, cx);
         } else if let Some(field) = crate::features::settings::spacing::TerminalSpacing::ALL
             .into_iter()
             .find(|field| id.as_ref() == field.input_id())
@@ -674,11 +672,6 @@ impl RiftTermApp {
             .and_then(crate::models::TranslateInputField::from_input_key)
         {
             self.apply_translate_input(field, text, cx);
-        } else if let Some(field) = id
-            .strip_prefix("cloud-sync.input.")
-            .and_then(crate::models::CloudSyncInputField::from_input_key)
-        {
-            self.apply_cloud_sync_input(field, text, cx);
         } else if id.as_ref() == "sessions.filter" {
             self.apply_active_sessions_search(text, cx);
         } else if id.as_ref() == "remote.docker.filter" {
@@ -778,15 +771,6 @@ impl RiftTermApp {
             "terminal-output-lines" => self.set_ai_terminal_output_lines(value as u16, cx),
             "file-size-mb" => self.set_ai_file_size_mb(value, cx),
             _ => {}
-        }
-    }
-
-    fn apply_cloud_sync_number_input(&mut self, id: &str, text: &str, cx: &mut Context<Self>) {
-        let Some(value) = parse_u64_input(text) else {
-            return;
-        };
-        if id == "debounce" {
-            self.set_cloud_sync_debounce(value, cx);
         }
     }
 

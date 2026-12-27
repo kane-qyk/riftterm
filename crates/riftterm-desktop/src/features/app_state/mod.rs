@@ -21,7 +21,6 @@ use super::selects::SelectRegistry;
 use super::session::SessionFeatureState;
 use super::settings::{SecurityFeatureState, SettingsFeatureState};
 use super::shell::ShellFeatureState;
-use super::sync::CloudSyncFeatureState;
 use super::sync_input::SyncInputFeatureState;
 use super::terminal::TerminalFeatureState;
 use super::text_inputs::TextInputRegistry;
@@ -42,19 +41,16 @@ pub(crate) struct RiftTermStoreClients {
 pub(crate) struct RiftTermProcessEntities {
     pub(crate) process_state: gpui::Entity<crate::app_shell::ProcessStateStore>,
     pub(crate) update: gpui::Entity<super::update::UpdateStore>,
-    pub(crate) sync_operations: super::sync::operation::CloudSyncOperationRegistry,
 }
 
 impl RiftTermProcessEntities {
     pub(crate) fn new(
         process_state: gpui::Entity<crate::app_shell::ProcessStateStore>,
         update: gpui::Entity<super::update::UpdateStore>,
-        sync_operations: super::sync::operation::CloudSyncOperationRegistry,
     ) -> Self {
         Self {
             process_state,
             update,
-            sync_operations,
         }
     }
 }
@@ -111,10 +107,15 @@ pub struct RiftTermApp {
     pub(in crate::features) file_manager: FileManagerFeatureState,
     pub(in crate::features) translation: TranslationFeatureState,
     pub(in crate::features) update: gpui::Entity<super::update::UpdateStore>,
-    pub(in crate::features) cloud_sync: CloudSyncFeatureState,
     pub(in crate::features) session: SessionFeatureState,
     pub(in crate::features) activation: super::activation::ActivationFeatureState,
     pub(in crate::features) shell: ShellFeatureState,
+    /// `.rift` configuration-replacement admission barrier. Per-window default
+    /// until window registration replaces it with the DesktopController's
+    /// shared gate, so all windows admit replacement together. Written by
+    /// `AppShell::complete_bootstrap`, hence crate visibility.
+    pub(crate) configuration_replacement_gate:
+        crate::app_shell::configuration_replacement::ConfigurationReplacementGate,
     pub(in crate::features) sync_input: SyncInputFeatureState,
     pub(in crate::features) recording: RecordingFeatureState,
     pub(in crate::features) tmux: super::tmux::TmuxFeatureState,

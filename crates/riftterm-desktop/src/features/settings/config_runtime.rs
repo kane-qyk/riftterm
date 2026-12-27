@@ -520,16 +520,6 @@ impl RiftTermApp {
         else {
             return false;
         };
-        let Some(registration) =
-            self.cloud_sync
-                .operations
-                .register("portable-snapshot-import", vec![], None)
-        else {
-            self.shell
-                .set_status(t!("settings.configurationReplacementInProgress"));
-            cx.notify();
-            return false;
-        };
         replacement.begin_backup_layout_restore(self.workspace_id);
         let worker_replacement = replacement.clone();
         let replacement_controller = self.desktop_controller.clone();
@@ -566,7 +556,6 @@ impl RiftTermApp {
                 cx.notify();
             });
             Self::finish_configuration_replacement(replacement, replacement_controller, &this, cx);
-            drop(registration);
         })
         .detach();
         cx.notify();
@@ -681,17 +670,6 @@ impl RiftTermApp {
         success_message: String,
         cx: &mut Context<Self>,
     ) {
-        if self
-            .cloud_sync
-            .operations
-            .replacement_gate()
-            .block_reason()
-            .is_some()
-        {
-            self.settings.update_store_status(success_message, true);
-            self.request_settings_panel_refresh(cx);
-            return;
-        }
         self.submit_store_request(
             0,
             LoadBootstrap,
@@ -730,19 +708,6 @@ impl RiftTermApp {
         &mut self,
         cx: &mut Context<Self>,
     ) {
-        if self
-            .cloud_sync
-            .operations
-            .replacement_gate()
-            .block_reason()
-            .is_some()
-        {
-            return;
-        }
-        let registration = self
-            .cloud_sync
-            .operations
-            .followup("cloud-sync-store-refresh");
         self.submit_store_request(
             0,
             LoadBootstrap,
@@ -770,7 +735,6 @@ impl RiftTermApp {
                         cx.notify();
                     }
                 }
-                drop(registration);
             },
             cx,
         );
@@ -819,8 +783,6 @@ impl RiftTermApp {
         self.schedule_http_mcp(false, cx);
         self.sync_ai_drafts_from_active_profile();
         self.settings.rebase_master_password();
-        self.cloud_sync
-            .replace_loaded(snapshot.cloud_sync_settings, snapshot.cloud_sync_state);
         self.transfer
             .set_duplicate_policy(SftpDuplicatePolicy::from_legacy_value(
                 &self.settings.summary().transfer_duplicate_strategy,
@@ -845,13 +807,6 @@ impl RiftTermApp {
     ) {
         use crate::app_shell::SharedStateDomain;
 
-        if let Some(mut draft) = self.settings.settings_draft_snapshot().cloned() {
-            self.cloud_sync.rebase_credential_rotation(
-                &mut draft.cloud_sync_settings,
-                &snapshot.cloud_sync_settings,
-            );
-            self.settings.set_settings_draft_snapshot(draft);
-        }
         let has_clean_settings_draft =
             self.settings.has_settings_draft() && !self.settings_draft_dirty();
         let settings_blocked = self.settings_draft_dirty()
@@ -860,7 +815,6 @@ impl RiftTermApp {
                 SharedStateDomain::Settings
                     | SharedStateDomain::Ai
                     | SharedStateDomain::Translation
-                    | SharedStateDomain::CloudSync
                     | SharedStateDomain::All
             );
         if settings_blocked {
@@ -962,22 +916,12 @@ impl RiftTermApp {
                 TranslationSecretDraft::default(),
             );
         }
-        if !settings_blocked
-            && matches!(
-                event.domain,
-                SharedStateDomain::CloudSync | SharedStateDomain::All
-            )
-        {
-            self.cloud_sync
-                .replace_loaded(snapshot.cloud_sync_settings, snapshot.cloud_sync_state);
-        }
         if has_clean_settings_draft
             && matches!(
                 event.domain,
                 SharedStateDomain::Settings
                     | SharedStateDomain::Ai
                     | SharedStateDomain::Translation
-                    | SharedStateDomain::CloudSync
                     | SharedStateDomain::All
             )
         {

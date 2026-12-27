@@ -28,14 +28,30 @@ impl RiftTermApp {
         }
     }
 
+    /// This window is busy with remote work: a live remote session, background
+    /// MCP operations, active MCP requests, or a session start that has not
+    /// settled. Configuration replacement treats the window as unavailable
+    /// while any is in flight; the controller's cross-window admission check
+    /// reuses this for every other window.
+    pub(crate) fn remote_work_in_flight(&self) -> bool {
+        self.session.has_live_remote_sessions()
+            || self
+                .mcp
+                .capabilities
+                .terminal_executions
+                .has_background_operations()
+            || self.mcp.capabilities.has_active_requests()
+            || self.session.start_is_busy()
+    }
+
     pub(in crate::features) fn configuration_replacement_block_reason(
         &self,
         cx: &gpui::App,
     ) -> Option<ConfigurationReplacementBlockReason> {
-        if let Some(reason) = self.cloud_sync.operations.replacement_gate().block_reason() {
+        if let Some(reason) = self.configuration_replacement_gate.block_reason() {
             return Some(reason);
         }
-        if self.cloud_sync_session_restore_blocked() {
+        if self.remote_work_in_flight() {
             return Some(ConfigurationReplacementBlockReason::CurrentWindowSession);
         }
         if self
@@ -45,7 +61,7 @@ impl RiftTermApp {
             .is_some_and(|controller| {
                 controller
                     .read(cx)
-                    .cloud_sync_pull_blocked_excluding(self.workspace_id, cx)
+                    .configuration_replacement_blocked_excluding(self.workspace_id, cx)
             })
         {
             return Some(ConfigurationReplacementBlockReason::OtherWindowSession);
@@ -81,20 +97,19 @@ impl RiftTermApp {
     ) -> Option<ConfigurationReplacementLease> {
         if let Some(message) = self.configuration_replacement_message(local_key, cx) {
             self.shell.set_status(message.clone());
-            self.cloud_sync.set_status(message.clone());
             self.settings.set_store_message(message);
             self.retry_configuration_refresh(cx);
             cx.notify();
             return None;
         }
-        self.cloud_sync.operations.replacement_gate().try_acquire()
+        self.configuration_replacement_gate.try_acquire()
     }
 
     pub(in crate::features) fn remote_start_blocked_by_configuration_replacement(
         &mut self,
         cx: &mut Context<Self>,
     ) -> bool {
-        let Some(reason) = self.cloud_sync.operations.replacement_gate().block_reason() else {
+        let Some(reason) = self.configuration_replacement_gate.block_reason() else {
             return false;
         };
         let key = if reason == ConfigurationReplacementBlockReason::RefreshRequired {
@@ -116,7 +131,7 @@ impl RiftTermApp {
     }
 
     pub(in crate::features) fn retry_configuration_refresh(&mut self, cx: &mut Context<Self>) {
-        if let Some(lease) = self.cloud_sync.operations.replacement_gate().try_recover() {
+        if let Some(lease) = self.configuration_replacement_gate.try_recover() {
             self.refresh_configuration_replacement(lease, cx);
         }
     }
@@ -276,13 +291,13 @@ mod tests {
         let controller = cx.new(|cx| DesktopController::new(runtime.clone(), startup, cx));
         let first = app_with_visible_local_session(&mut cx, first_root.path(), "first");
         let second = app_with_visible_local_session(&mut cx, second_root.path(), "second");
-        let operations = cx.read(|cx| controller.read(cx).sync_operations());
+        let gate = cx.read(|cx| controller.read(cx).replacement_gate());
         for app in [&first, &second] {
             let id = WorkspaceId::new();
             app.update(&mut cx, |app, _| {
                 app.workspace_id = id;
                 app.desktop_controller = Some(controller.downgrade());
-                app.cloud_sync.operations = operations.clone();
+                app.configuration_replacement_gate = gate.clone();
             });
             controller.update(&mut cx, |controller, cx| {
                 controller.attach_configuration_test_window(id, app.clone(), cx)
@@ -306,13 +321,6 @@ mod tests {
                     .is_none()
             );
         });
-        second.update(&mut cx, |app, cx| {
-            app.apply_cloud_sync_v3_preview(cx);
-            assert_eq!(
-                app.cloud_sync.status(),
-                rust_i18n::t!("settings.configurationSessionInAnotherWindow")
-            );
-        });
         first.update(&mut cx, |app, _| {
             app.session.mark_session_disconnected("first");
         });
@@ -327,15 +335,14 @@ mod tests {
         controller.update(&mut cx, |controller, cx| {
             controller.refresh_after_configuration_replacement(lease, cx)
         });
-        assert!(operations.replacement_gate().block_reason().is_some());
+        assert!(gate.block_reason().is_some());
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
-        while operations.replacement_gate().block_reason().is_some()
-            && std::time::Instant::now() < deadline
+        while gate.block_reason().is_some() && std::time::Instant::now() < deadline
         {
             cx.run_until_parked();
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
-        assert!(operations.replacement_gate().block_reason().is_none());
+        assert!(gate.block_reason().is_none());
         first.update(&mut cx, |app, cx| {
             assert!(!app.remote_start_blocked_by_configuration_replacement(cx))
         });

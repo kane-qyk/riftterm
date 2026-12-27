@@ -751,7 +751,7 @@ fn keyword_master_switch_retains_output_and_rule_preferences_while_disabled() {
 #[test]
 fn settings_owner_exposes_master_password_as_a_borrowed_view() {
     let mut state = settings_state();
-    assert_eq!(state.toggle_master_password(false), Ok(true));
+    assert_eq!(state.toggle_master_password(), Ok(true));
     assert!(state.edit_master_password_draft("replacement secret".to_string()));
 
     let view = state.master_password();

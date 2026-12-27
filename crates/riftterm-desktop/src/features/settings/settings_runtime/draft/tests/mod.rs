@@ -9,7 +9,6 @@ use riftterm_core::RuntimeMode;
 use riftterm_core::uuid;
 
 mod appearance;
-mod cloud;
 mod concurrency;
 mod keyword_import;
 mod lifecycle;
@@ -75,43 +74,26 @@ pub(super) fn finish_theme_jobs(app: &gpui::Entity<RiftTermApp>, cx: &mut TestAp
     cx.run_until_parked();
 }
 
-pub(super) fn stage_invalid_cloud_draft(
-    app: &mut RiftTermApp,
-    cx: &mut gpui::Context<RiftTermApp>,
-) {
+/// Makes the ordinary settings draft invalid: the master-password switch is
+/// enabled with no stored password and no staged draft, so apply must block.
+pub(super) fn stage_invalid_draft(app: &mut RiftTermApp) {
     app.settings
-        .toggle_master_password(false)
+        .toggle_master_password()
         .expect("stage master password");
-    assert!(
-        app.settings
-            .edit_master_password_draft("fixture password".into())
-    );
-    app.cloud_sync.toggle_enabled();
-    app.apply_cloud_sync_input(
-        crate::models::CloudSyncInputField::WebdavEndpoint,
-        "   ".into(),
-        cx,
-    );
     assert!(app.settings_draft_dirty());
     assert!(app.pending_settings_validation_error().is_some());
 }
 
-pub(super) fn stored_settings_and_cloud(
+pub(super) fn stored_settings(
     app: &gpui::Entity<RiftTermApp>,
     cx: &mut TestAppContext,
-) -> (
-    riftterm_core::AppSettingsSummary,
-    riftterm_core::CloudSyncSettings,
-) {
+) -> riftterm_core::AppSettingsSummary {
     app.update(cx, |app, _| {
         app.store_blocking_client()
             .request_fn(riftterm_store::StoreDomain::Settings, |store| {
-                Ok((
-                    store.load_app_settings_summary()?,
-                    store.load_cloud_sync_settings()?,
-                ))
+                Ok(store.load_app_settings_summary()?)
             })
-            .expect("load saved settings and cloud configuration")
+            .expect("load saved settings")
     })
 }
 

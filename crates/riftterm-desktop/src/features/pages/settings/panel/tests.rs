@@ -704,7 +704,6 @@ fn settings_footer_wraps_validation_and_keeps_actions_inside_narrow_panes() {
             SettingsTab::Keybindings,
             SettingsTab::AiModels,
             SettingsTab::AiAgents,
-            SettingsTab::SyncBackup,
             SettingsTab::General,
         ] {
             app.update(vcx, |app, cx| app.focus_settings_tab(tab, cx));
@@ -1125,37 +1124,6 @@ fn settings_segmented_choice_and_select_fallback_share_draft_and_cancel() {
 }
 
 #[test]
-fn enabled_cloud_sync_switch_can_be_clicked_without_a_master_password() {
-    let dir = TestConfigDir::new("riftterm-settings-cloud-sync-recovery");
-    let mut cx = TestAppContext::single();
-    let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, dir.path());
-    vcx.update(|_, cx| {
-        app.update(cx, |app, cx| {
-            assert!(!app.settings.summary().has_master_password);
-            app.cloud_sync.toggle_enabled();
-            app.rebase_open_settings_draft(cx);
-            app.focus_settings_tab(SettingsTab::SyncBackup, cx);
-        });
-    });
-    draw(&app, vcx);
-    let control = vcx.debug_bounds("cloud-sync-enabled-control").unwrap();
-    vcx.simulate_click(control.center(), Modifiers::default());
-    draw(&app, vcx);
-    vcx.update(|_, cx| {
-        let app = app.read(cx);
-        assert!(!app.cloud_sync.settings().enabled);
-        assert!(app.settings_draft_dirty());
-        assert!(app.pending_settings_validation_error().is_none());
-    });
-    // Once disabled, the same rendered control must refuse re-enabling it.
-    let control = vcx.debug_bounds("cloud-sync-enabled-control").unwrap();
-    vcx.simulate_click(control.center(), Modifiers::default());
-    draw(&app, vcx);
-    vcx.update(|_, cx| assert!(!app.read(cx).cloud_sync.settings().enabled));
-}
-
-#[test]
 fn invalid_draft_footer_buttons_report_validation_and_keep_settings_open() {
     let dir = TestConfigDir::new("riftterm-settings-footer-invalid");
     let mut cx = TestAppContext::single();
@@ -1164,7 +1132,7 @@ fn invalid_draft_footer_buttons_report_validation_and_keep_settings_open() {
     let error = vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.settings
-                .toggle_master_password(false)
+                .toggle_master_password()
                 .expect("stage enabled");
             app.request_settings_panel_refresh(cx);
             app.pending_settings_validation_error().unwrap()
@@ -1467,8 +1435,10 @@ fn clean_footer_disables_apply_and_allows_confirm_even_with_a_validation_error()
         vcx.update(|_, cx| {
             app.update(cx, |app, cx| {
                 if invalid_baseline {
-                    app.cloud_sync.toggle_enabled();
-                    app.rebase_open_settings_draft(cx);
+                    app.settings
+                        .toggle_master_password()
+                        .expect("stage invalid baseline");
+                    app.begin_settings_draft(cx);
                 }
                 assert!(!app.settings_draft_dirty());
                 assert_eq!(
@@ -1857,53 +1827,6 @@ fn keyword_swatches_follow_independent_terminal_themes_in_the_cached_panel() {
     }
 }
 
-#[test]
-fn inactive_cloud_sync_state_does_not_rebuild_settings_snapshot() {
-    let test_dir = TestConfigDir::new("riftterm-settings-panel");
-    let mut cx = TestAppContext::single();
-    let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, test_dir.path());
-    let panel = vcx.update(|_, cx| main_panel(&app, cx));
-    let (initial_rebuilds, initial_status) = vcx.update(|_, cx| {
-        let panel = panel.read(cx);
-        (
-            panel.rebuild_count,
-            panel
-                .snapshot()
-                .expect("initial snapshot")
-                .cloud_sync
-                .status
-                .clone(),
-        )
-    });
-
-    vcx.update(|_, cx| {
-        app.update(cx, |app, cx| {
-            app.shell.set_settings_active_tab(SettingsTab::General);
-            app.cloud_sync.set_status("background cloud sync status");
-            app.request_settings_panel_refresh(cx);
-        });
-    });
-    vcx.run_until_parked();
-
-    vcx.update(|_, cx| {
-        let panel = panel.read(cx);
-        assert_eq!(
-            panel.rebuild_count, initial_rebuilds,
-            "inactive Cloud Sync state must not move the active Settings snapshot"
-        );
-        assert_eq!(
-            panel
-                .snapshot()
-                .expect("snapshot still present")
-                .cloud_sync
-                .status,
-            initial_status,
-            "inactive facade data must not be copied into the panel"
-        );
-    });
-}
-
 fn activate(app: &Entity<RiftTermApp>, vcx: &mut VisualTestContext, tab: SettingsTab) {
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| app.focus_settings_tab(tab, cx));
@@ -1965,22 +1888,6 @@ fn every_settings_surface_draws_only_inputs_it_built() {
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
     let (app, vcx) = hosted(&mut cx, test_dir.path());
-
-    // First, before the loop below has visited Security: enabling cloud sync
-    // without a master password redirects there, and that jump is not the tab
-    // strip.
-    vcx.update(|_, cx| {
-        app.update(cx, |app, cx| app.toggle_cloud_sync_enabled(cx));
-    });
-    draw(&app, vcx);
-    vcx.update(|_, cx| {
-        assert_eq!(
-            app.read(cx).shell.settings_active_tab(),
-            SettingsTab::Security,
-            "enabling cloud sync without a master password must land on Security"
-        );
-    });
-    drawn_text_inputs(&app, vcx, &["settings.security.master-password"]);
 
     let before = vcx.update(|_, cx| paints(&app, cx));
     for tab in ALL_SETTINGS_TABS {
@@ -2132,48 +2039,6 @@ fn settings_action_menus_support_keyboard_selection_and_cancel_restores_the_draf
         );
         assert_eq!(profiles(&app.ai.pending_settings()).len(), initial_agents);
     });
-}
-
-#[test]
-fn cloud_provider_fields_fill_their_columns_and_stack_in_narrow_panes() {
-    let dir = TestConfigDir::new("riftterm-cloud-settings-columns");
-    let mut cx = TestAppContext::single();
-    let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let app = app(&mut cx, dir.path());
-    app.update(&mut cx, |app, cx| {
-        app.sync_component_theme(cx);
-        app.open_page(NavItem::Settings, cx);
-        app.focus_settings_tab(SettingsTab::SyncBackup, cx);
-        app.flush_settings_panel_snapshots(cx);
-    });
-    let panel = app.read_with(&cx, |app, _| app.settings_panel.clone());
-    let (host, vcx) = cx.add_window_view(|_, _| SettingsBodyHost { panel, width: 760. });
-    vcx.simulate_resize(gpui::size(px(1100.), px(1600.)));
-    for width in [1024., 760., 619., 307.] {
-        host.update(vcx, |host, cx| {
-            host.width = width;
-            cx.notify();
-        });
-        for _ in 0..4 {
-            draw(&app, vcx);
-        }
-        let endpoint = vcx
-            .debug_bounds("cloud-provider-field-webdav-endpoint")
-            .unwrap();
-        let root = vcx
-            .debug_bounds("cloud-provider-field-webdav-root")
-            .unwrap();
-        assert!(endpoint.left() >= px(0.) && root.right() <= px(width));
-        assert!((f32::from(endpoint.size.width - root.size.width)).abs() < 1.);
-        if width >= 620. {
-            assert_eq!(endpoint.top(), root.top());
-            assert!(endpoint.right() < root.left());
-            assert!(endpoint.size.width > px(260.));
-        } else {
-            assert_eq!(endpoint.left(), root.left());
-            assert!(endpoint.bottom() < root.top());
-        }
-    }
 }
 
 struct WorkspaceLayoutHost {

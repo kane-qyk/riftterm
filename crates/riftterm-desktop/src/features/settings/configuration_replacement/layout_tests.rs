@@ -126,9 +126,7 @@ fn encrypted_backup_restores_legacy_layout_and_profiles_through_refresh_and_rest
             .unwrap();
         assert_eq!(imported_manifest.workspaces.len(), 1);
         assert_eq!(imported_manifest.workspaces[0].id, WorkspaceId::legacy());
-        let gate = app.update(&mut cx, |app, _| {
-            app.cloud_sync.operations.replacement_gate().clone()
-        });
+        let gate = app.read_with(&cx, |app, _| app.configuration_replacement_gate.clone());
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
         while gate.block_reason().is_some() {
             assert!(
@@ -232,7 +230,7 @@ fn controller_backup_refresh_restores_matching_windows_without_copying_over_unre
     let origin = app_from_store(&mut cx, root.path(), &store);
     let matching = app_from_store(&mut cx, root.path(), &store);
     let unrelated = app_from_store(&mut cx, root.path(), &store);
-    let operations = cx.read(|cx| controller.read(cx).sync_operations());
+    let gate = cx.read(|cx| controller.read(cx).replacement_gate());
     let mut ids = Vec::new();
     for app in [&origin, &matching, &unrelated] {
         let id = WorkspaceId::new();
@@ -240,7 +238,7 @@ fn controller_backup_refresh_restores_matching_windows_without_copying_over_unre
         app.update(&mut cx, |app, _| {
             app.workspace_id = id;
             app.desktop_controller = Some(controller.downgrade());
-            app.cloud_sync.operations = operations.clone();
+            app.configuration_replacement_gate = gate.clone();
             app.shell.set_left_panel_width_for_test(600.);
             app.persist_ui_layout();
         });
@@ -292,12 +290,12 @@ fn controller_backup_refresh_restores_matching_windows_without_copying_over_unre
     assert_eq!(saved.workspaces.len(), 1);
     assert_eq!(saved.most_recent().unwrap().id, ids[1]);
     assert_eq!(saved.workspaces[0].ui.left_panel_width, 370);
-    let lease = operations.replacement_gate().try_recover().unwrap();
+    let lease = gate.try_recover().unwrap();
     controller.update(&mut cx, |controller, cx| {
         controller.refresh_after_configuration_replacement(lease, cx)
     });
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
-    while operations.replacement_gate().block_reason().is_some() {
+    while gate.block_reason().is_some() {
         assert!(
             std::time::Instant::now() < deadline,
             "all windows refreshed"

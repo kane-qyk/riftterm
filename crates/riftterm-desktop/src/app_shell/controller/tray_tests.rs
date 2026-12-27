@@ -116,7 +116,7 @@ fn tray_routes_live_ownership_after_move_and_ignores_closed_sessions() {
                 .tray_snapshot(cx)
                 .action_enabled(&TrayAction::FocusSession("second-session".into()))
         );
-        assert!(controller.cloud_sync_pull_blocked_excluding(second_id, cx));
+        assert!(controller.configuration_replacement_blocked_excluding(second_id, cx));
     });
     // Transfer the owning application catalog between shells; the action contains
     // only the stable session id, never the window captured by an old menu.
@@ -138,6 +138,6 @@ fn tray_routes_live_ownership_after_move_and_ignores_closed_sessions() {
             controller.tray_action_workspace(&TrayAction::Settings, cx),
             Some(first_id)
         );
-        assert!(controller.cloud_sync_pull_blocked_excluding(first_id, cx));
+        assert!(controller.configuration_replacement_blocked_excluding(first_id, cx));
     });
 }

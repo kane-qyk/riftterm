@@ -11,7 +11,6 @@ pub(crate) enum SharedStateDomain {
     Commands,
     Ai,
     Translation,
-    CloudSync,
     All,
 }
 
@@ -24,7 +23,6 @@ impl SharedStateDomain {
             StoreDomain::Tunnels => Some(Self::Tunnels),
             StoreDomain::Commands => Some(Self::Commands),
             StoreDomain::Ai => Some(Self::Ai),
-            StoreDomain::CloudSync => Some(Self::CloudSync),
             _ => None,
         }
     }
@@ -42,7 +40,6 @@ pub(crate) struct SettingsDraftRevisions {
     pub(crate) settings: u64,
     pub(crate) ai: u64,
     pub(crate) translation: u64,
-    pub(crate) cloud_sync: u64,
 }
 
 pub(crate) enum GlobalStateMutation {
@@ -158,18 +155,12 @@ impl ProcessStateStore {
                 self.settings_revisions.translation =
                     self.settings_revisions.translation.saturating_add(1);
             }
-            SharedStateDomain::CloudSync => {
-                self.settings_revisions.cloud_sync =
-                    self.settings_revisions.cloud_sync.saturating_add(1);
-            }
             SharedStateDomain::All => {
                 self.settings_revisions.settings =
                     self.settings_revisions.settings.saturating_add(1);
                 self.settings_revisions.ai = self.settings_revisions.ai.saturating_add(1);
                 self.settings_revisions.translation =
                     self.settings_revisions.translation.saturating_add(1);
-                self.settings_revisions.cloud_sync =
-                    self.settings_revisions.cloud_sync.saturating_add(1);
             }
             SharedStateDomain::Connections
             | SharedStateDomain::Security
@@ -355,7 +346,6 @@ mod tests {
                 settings: 1,
                 ai: 1,
                 translation: 1,
-                cloud_sync: 1,
             }
         );
     }

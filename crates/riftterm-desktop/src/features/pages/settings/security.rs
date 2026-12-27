@@ -7,7 +7,6 @@ use gpui::{Context, IntoElement, SharedString, div, prelude::*, rgb};
 use riftterm_ui::RiftSelectOption;
 
 use crate::features::pages::settings::panel::SettingsPanel;
-use riftterm_ui::RiftTooltip;
 
 use super::{
     settings_input_control, settings_preference_row, settings_preference_section, settings_switch,
@@ -26,7 +25,6 @@ impl SettingsPanel {
         let master_password_input = self
             .existing_text_input_box("settings.security.master-password", false)
             .into_any_element();
-        let master_password_switch_enabled = !self.cloud_sync.settings().enabled;
         let has_stored_master_password = self.settings.summary().has_master_password;
         let _idle_minutes = self.settings.summary().idle_lock_minutes;
         let host_key_policy = match self.settings.summary().host_key_policy.as_str() {
@@ -38,7 +36,6 @@ impl SettingsPanel {
         let master_section_label = t!("settings.masterPasswordSection");
         let master_switch_label = t!("settings.masterPasswordSwitch");
         let master_switch_desc = t!("settings.masterPasswordSwitchDesc");
-        let master_locked_desc = t!("settings.masterPasswordLockedByCloudSync");
         let master_set_label = t!("settings.masterPasswordIsSet");
         let master_input_label = t!(if has_stored_master_password {
             "settings.masterPasswordNew"
@@ -74,17 +71,11 @@ impl SettingsPanel {
                                 Some(SharedString::from(master_switch_desc)),
                                 div()
                                     .id("settings-master-password-switch-wrap")
-                                    .when(!master_password_switch_enabled, |this| {
-                                        this.tooltip(move |window, cx| {
-                                            RiftTooltip::new(master_locked_desc.clone())
-                                                .build(window, cx)
-                                        })
-                                    })
                                     .child(settings_switch_with_enabled(
                                         palette,
                                         "settings-master-password-enabled",
                                         master_password_enabled,
-                                        master_password_switch_enabled,
+                                        true,
                                         cx.listener(|this, _, _, cx| {
                                             this.toggle_settings_master_password(cx);
                                         }),

@@ -1,7 +1,6 @@
 pub(crate) mod model;
 
 use crate::features::RiftTermApp;
-use crate::features::sync::CloudSyncLiveState;
 use crate::models::NavItem;
 use gpui::{Context, Window};
 
@@ -11,8 +10,7 @@ use tray_icon::{
 };
 
 use model::{
-    TrayAction, TrayEntry, TraySession, TraySnapshot, TraySyncState, TrayWindowSnapshot,
-    escape_menu_text,
+    TrayAction, TrayEntry, TraySession, TraySnapshot, TrayWindowSnapshot, escape_menu_text,
 };
 
 #[cfg(target_os = "linux")]
@@ -227,37 +225,10 @@ fn build_tray(
 }
 
 impl RiftTermApp {
-    fn tray_sync_state(&self) -> TraySyncState {
-        if self.cloud_sync.job_running() {
-            TraySyncState::Running
-        } else if self.cloud_sync.conflict().is_some() {
-            TraySyncState::Conflict
-        } else {
-            match self.cloud_sync.live_state() {
-                CloudSyncLiveState::Running => TraySyncState::Running,
-                CloudSyncLiveState::Success => TraySyncState::Success,
-                CloudSyncLiveState::Failed => TraySyncState::Failed,
-                CloudSyncLiveState::Idle => match self
-                    .cloud_sync
-                    .history()
-                    .first()
-                    .map(|entry| entry.status.as_str())
-                {
-                    Some("success") => TraySyncState::Success,
-                    Some("failed") => TraySyncState::Failed,
-                    Some("conflict") => TraySyncState::Conflict,
-                    _ => TraySyncState::Idle,
-                },
-            }
-        }
-    }
-
     pub(crate) fn tray_change_key(&self) -> impl PartialEq + use<> {
         (
             self.session.tray_revision(),
-            self.tray_sync_state(),
             self.tray_screen_locked(),
-            self.cloud_sync.settings().enabled,
             self.settings.summary().minimize_to_tray,
             self.settings.summary().enable_startup_lock || self.settings.summary().enable_idle_lock,
         )
@@ -275,8 +246,6 @@ impl RiftTermApp {
                     kind: session.kind,
                 })
                 .collect(),
-            sync_state: self.tray_sync_state(),
-            sync_enabled: self.cloud_sync.settings().enabled,
             minimize_to_tray: self.settings.summary().minimize_to_tray,
             lock_available: self.settings.summary().enable_startup_lock
                 || self.settings.summary().enable_idle_lock,
@@ -319,16 +288,9 @@ impl RiftTermApp {
                 }
             }
             TrayAction::NewConnection => self.open_connection_editor(None, None, false, window, cx),
-            TrayAction::SyncPush => self.prompt_provider_cloud_sync_push(window, cx),
-            TrayAction::SyncPull => self.prompt_provider_cloud_sync_pull(window, cx),
             TrayAction::ActiveSessions => {
                 self.ensure_panel_open(NavItem::ActiveSessions, cx);
                 self.persist_ui_layout();
-            }
-            TrayAction::SyncHistory => {
-                self.ensure_panel_open(NavItem::SyncBackupHistory, cx);
-                self.persist_ui_layout();
-                self.queue_cloud_sync_history_refresh(None, cx);
             }
             TrayAction::Settings => self.open_page(NavItem::Settings, cx),
             TrayAction::MinimizeMode => self.toggle_minimize_to_tray_from_tray(cx),
@@ -633,7 +595,7 @@ mod tests {
         cx.update_entity(&app, |app, cx| {
             for multi_open in [false, true] {
                 app.shell.panels.multi_open = multi_open;
-                for item in [NavItem::ActiveSessions, NavItem::SyncBackupHistory] {
+                for item in [NavItem::ActiveSessions] {
                     app.ensure_panel_open(item, cx);
                     app.ensure_panel_open(item, cx);
                     assert!(
@@ -643,7 +605,7 @@ mod tests {
                 }
             }
             app.shell.panels.set_open_mode(PanelOpenMode::Floating);
-            for item in [NavItem::ActiveSessions, NavItem::SyncBackupHistory] {
+            for item in [NavItem::ActiveSessions] {
                 let side = app.panel_side_for_item(item).unwrap_or(PanelSide::Right);
                 app.ensure_panel_open(item, cx);
                 app.ensure_panel_open(item, cx);
@@ -656,7 +618,7 @@ mod tests {
     #[test]
     fn native_menu_contains_checked_items_submenus_and_disabled_status_rows() {
         use super::menu;
-        use super::model::{TraySession, TraySnapshot, TraySyncState};
+        use super::model::{TraySession, TraySnapshot};
         use riftterm_transport::SessionKind;
 
         let snapshot = TraySnapshot::new(
@@ -665,7 +627,6 @@ mod tests {
                 name: "R&D".into(),
                 kind: SessionKind::Ssh,
             }],
-            TraySyncState::Running,
             true,
             true,
             false,

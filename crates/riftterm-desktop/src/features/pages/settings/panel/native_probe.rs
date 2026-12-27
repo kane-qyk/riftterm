@@ -109,7 +109,6 @@ fn settings_layout_native_probe() {
                     SettingsTab::AiRules,
                     SettingsTab::Transfer,
                     SettingsTab::Security,
-                    SettingsTab::SyncBackup,
                 ];
                 let cases = tabs
                     .into_iter()
@@ -121,7 +120,6 @@ fn settings_layout_native_probe() {
                         (SettingsTab::AiRules, 395., "github-dark", "zh-CN"),
                         (SettingsTab::AiRules, 760., "github-light", "en"),
                         (SettingsTab::AiRules, 1024., "rift-high-contrast", "en"),
-                        (SettingsTab::SyncBackup, 395., "github-dark", "fr"),
                         (SettingsTab::AiModels, 640., "github-light", "en"),
                         (SettingsTab::Appearance, 640., "github-dark", "fr"),
                         (SettingsTab::Interaction, 395., "github-dark", "fr"),

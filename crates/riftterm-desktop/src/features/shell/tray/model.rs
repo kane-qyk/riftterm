@@ -12,9 +12,6 @@ pub(crate) enum TrayAction {
     NewWindow,
     NewConnection,
     ActiveSessions,
-    SyncPush,
-    SyncPull,
-    SyncHistory,
     Settings,
     MinimizeMode,
     Lock,
@@ -31,9 +28,6 @@ impl TrayAction {
             Self::NewWindow => "new-window",
             Self::NewConnection => "new",
             Self::ActiveSessions => "active-sessions",
-            Self::SyncPush => "push",
-            Self::SyncPull => "pull",
-            Self::SyncHistory => "sync-history",
             Self::Settings => "settings",
             Self::MinimizeMode => "minimize-mode",
             Self::Lock => "lock",
@@ -51,9 +45,6 @@ impl TrayAction {
             "new-window" => Self::NewWindow,
             "new" => Self::NewConnection,
             "active-sessions" => Self::ActiveSessions,
-            "push" => Self::SyncPush,
-            "pull" => Self::SyncPull,
-            "sync-history" => Self::SyncHistory,
             "settings" => Self::Settings,
             "minimize-mode" => Self::MinimizeMode,
             "lock" => Self::Lock,
@@ -72,49 +63,6 @@ impl TrayAction {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum TraySyncState {
-    Disabled,
-    Idle,
-    Running,
-    Success,
-    Failed,
-    Conflict,
-}
-
-impl TraySyncState {
-    pub(crate) fn aggregate(
-        enabled: bool,
-        auto_running: bool,
-        states: impl IntoIterator<Item = Self>,
-        target: Self,
-    ) -> Self {
-        if !enabled {
-            return Self::Disabled;
-        }
-        let states: Vec<_> = states.into_iter().collect();
-        if auto_running || states.contains(&Self::Running) {
-            Self::Running
-        } else if states.contains(&Self::Conflict) {
-            Self::Conflict
-        } else {
-            target
-        }
-    }
-
-    fn label(self) -> String {
-        match self {
-            Self::Disabled => t!("settings.syncState.disabled"),
-            Self::Idle => t!("settings.syncState.idle"),
-            Self::Running => t!("settings.syncState.running"),
-            Self::Success => t!("settings.syncState.success"),
-            Self::Failed => t!("settings.syncState.failed"),
-            Self::Conflict => t!("settings.syncState.conflict"),
-        }
-        .to_string()
-    }
-}
-
 #[derive(Clone)]
 pub(crate) struct TraySession {
     pub(crate) id: String,
@@ -124,8 +72,6 @@ pub(crate) struct TraySession {
 
 pub(crate) struct TrayWindowSnapshot {
     pub(crate) sessions: Vec<TraySession>,
-    pub(crate) sync_state: TraySyncState,
-    pub(crate) sync_enabled: bool,
     pub(crate) minimize_to_tray: bool,
     pub(crate) lock_available: bool,
 }
@@ -204,14 +150,12 @@ impl TraySnapshot {
 
     pub(crate) fn new(
         sessions: Vec<TraySession>,
-        sync: TraySyncState,
         minimize_to_tray: bool,
         lock_available: bool,
         locked: bool,
     ) -> Self {
         Self::new_with_update_policy(
             sessions,
-            sync,
             minimize_to_tray,
             lock_available,
             locked,
@@ -223,7 +167,6 @@ impl TraySnapshot {
     /// the ordinary and the externally managed menu.
     pub(crate) fn new_with_update_policy(
         mut sessions: Vec<TraySession>,
-        sync: TraySyncState,
         minimize_to_tray: bool,
         lock_available: bool,
         locked: bool,
@@ -270,37 +213,6 @@ impl TraySnapshot {
             locked,
         ));
 
-        let status = sync.label();
-        let mut sync_entries = vec![TrayEntry::Info {
-            id: "sync-status",
-            label: t!("tray.currentStatus", status = status).to_string(),
-        }];
-        if matches!(
-            sync,
-            TraySyncState::Idle
-                | TraySyncState::Success
-                | TraySyncState::Failed
-                | TraySyncState::Running
-        ) {
-            sync_entries.push(TrayEntry::Separator);
-            for (action, label) in [
-                (TrayAction::SyncPush, t!("tray.push")),
-                (TrayAction::SyncPull, t!("tray.pull")),
-            ] {
-                sync_entries.push(TrayEntry::Action {
-                    action,
-                    label: label.to_string(),
-                    enabled: !locked && sync != TraySyncState::Running,
-                });
-            }
-        }
-        sync_entries.push(TrayEntry::Separator);
-        sync_entries.push(TrayEntry::action(
-            TrayAction::SyncHistory,
-            t!("tray.openSyncHistory").to_string(),
-            locked,
-        ));
-
         let mut entries = vec![
             TrayEntry::action(TrayAction::Show, t!("tray.show").to_string(), locked),
             TrayEntry::action(TrayAction::Hide, t!("tray.hide").to_string(), locked),
@@ -319,11 +231,6 @@ impl TraySnapshot {
                 id: "sessions",
                 label: t!("tray.activeSessions", count = count).to_string(),
                 entries: session_entries,
-            },
-            TrayEntry::Submenu {
-                id: "sync",
-                label: t!("tray.cloudSync", status = status).to_string(),
-                entries: sync_entries,
             },
             TrayEntry::Separator,
             TrayEntry::action(
@@ -389,9 +296,7 @@ pub(super) fn escape_menu_text(text: &str) -> String {
 mod tests {
     use riftterm_transport::SessionKind;
 
-    use super::{
-        TrayAction, TrayEntry, TraySession, TraySnapshot, TraySyncState, escape_menu_text,
-    };
+    use super::{TrayAction, TrayEntry, TraySession, TraySnapshot, escape_menu_text};
 
     fn sessions(count: usize) -> Vec<TraySession> {
         (0..count)
@@ -423,7 +328,7 @@ mod tests {
     fn session_menu_reports_full_count_and_limits_only_shortcuts() {
         for count in [0, 8, 9] {
             let snapshot =
-                TraySnapshot::new(sessions(count), TraySyncState::Idle, false, false, false);
+                TraySnapshot::new(sessions(count), false, false, false);
             let entries = submenu(&snapshot, "sessions");
             let shortcuts = entries
                 .iter()
@@ -487,7 +392,7 @@ mod tests {
                 kind: SessionKind::Ftp,
             },
         ];
-        let snapshot = TraySnapshot::new(input, TraySyncState::Idle, false, false, false);
+        let snapshot = TraySnapshot::new(input, false, false, false);
         let entries = submenu(&snapshot, "sessions");
         let ids: Vec<_> = entries
             .iter()
@@ -507,73 +412,10 @@ mod tests {
     }
 
     #[test]
-    fn sync_menu_gates_manual_operations_for_all_six_states() {
-        for state in [
-            TraySyncState::Disabled,
-            TraySyncState::Idle,
-            TraySyncState::Running,
-            TraySyncState::Success,
-            TraySyncState::Failed,
-            TraySyncState::Conflict,
-        ] {
-            let snapshot = TraySnapshot::new(vec![], state, false, false, false);
-            let entries = submenu(&snapshot, "sync");
-            let visible = !matches!(state, TraySyncState::Disabled | TraySyncState::Conflict);
-            let enabled = matches!(
-                state,
-                TraySyncState::Idle | TraySyncState::Success | TraySyncState::Failed
-            );
-            for action in [TrayAction::SyncPush, TrayAction::SyncPull] {
-                assert_eq!(entries.iter().any(|entry| matches!(entry, TrayEntry::Action { action: candidate, .. } if *candidate == action)), visible);
-                assert_eq!(snapshot.action_enabled(&action), enabled);
-            }
-            assert!(matches!(
-                &entries[0],
-                TrayEntry::Info {
-                    id: "sync-status",
-                    ..
-                }
-            ));
-            assert!(snapshot.action_enabled(&TrayAction::SyncHistory));
-        }
-    }
-
-    #[test]
-    fn sync_aggregation_prioritizes_saved_disable_then_any_running_then_conflict() {
-        let states = [TraySyncState::Conflict, TraySyncState::Running];
-        assert_eq!(
-            TraySyncState::aggregate(false, true, states, TraySyncState::Success),
-            TraySyncState::Disabled
-        );
-        assert_eq!(
-            TraySyncState::aggregate(true, false, states, TraySyncState::Success),
-            TraySyncState::Running
-        );
-        assert_eq!(
-            TraySyncState::aggregate(true, true, [], TraySyncState::Idle),
-            TraySyncState::Running
-        );
-        assert_eq!(
-            TraySyncState::aggregate(
-                true,
-                false,
-                [TraySyncState::Conflict],
-                TraySyncState::Success
-            ),
-            TraySyncState::Conflict
-        );
-        assert_eq!(
-            TraySyncState::aggregate(true, false, [TraySyncState::Failed], TraySyncState::Success),
-            TraySyncState::Success
-        );
-    }
-
-    #[test]
     fn root_menu_groups_actions_and_uses_a_conditional_lock_and_typed_check() {
         for updates_managed_externally in [false, true] {
             let snapshot = TraySnapshot::new_with_update_policy(
                 vec![],
-                TraySyncState::Idle,
                 true,
                 true,
                 false,
@@ -598,7 +440,6 @@ mod tests {
                 "riftterm::tray::new-window",
                 "riftterm::tray::new",
                 "sessions",
-                "sync",
                 "separator",
                 "riftterm::tray::settings",
                 "riftterm::tray::minimize-mode",
@@ -614,30 +455,27 @@ mod tests {
             }
             assert_eq!(structure, expected);
             assert!(matches!(
-                &snapshot.entries[9],
+                &snapshot.entries[8],
                 TrayEntry::Check { checked: true, .. }
             ));
         }
-        let snapshot = TraySnapshot::new(vec![], TraySyncState::Idle, false, false, false);
+        let snapshot = TraySnapshot::new(vec![], false, false, false);
         assert!(!snapshot.action_enabled(&TrayAction::Lock));
         assert!(matches!(
-            &snapshot.entries[9],
+            &snapshot.entries[8],
             TrayEntry::Check { checked: false, .. }
         ));
     }
 
     #[test]
     fn locked_menu_disables_feature_actions_but_keeps_window_and_quit_controls() {
-        let snapshot = TraySnapshot::new(sessions(1), TraySyncState::Idle, false, true, true);
+        let snapshot = TraySnapshot::new(sessions(1), false, true, true);
         for action in [
             TrayAction::NewWindow,
             TrayAction::NewConnection,
             TrayAction::Settings,
             TrayAction::MinimizeMode,
-            TrayAction::SyncPush,
-            TrayAction::SyncPull,
             TrayAction::ActiveSessions,
-            TrayAction::SyncHistory,
             TrayAction::FocusSession("0".into()),
             TrayAction::Update,
         ] {
@@ -664,7 +502,7 @@ mod tests {
         assert_eq!(TrayAction::from_menu_id(&action.menu_id()), Some(action));
         assert_eq!(TrayAction::from_menu_id("settings"), None);
         assert_eq!(
-            TrayAction::from_menu_id("riftterm::tray::info::sync-status"),
+            TrayAction::from_menu_id("riftterm::tray::info::empty-sessions"),
             None
         );
     }

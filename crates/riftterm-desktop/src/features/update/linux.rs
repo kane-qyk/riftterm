@@ -12,9 +12,6 @@ impl RiftTermApp {
         authorization: Authorization,
         cx: &mut Context<Self>,
     ) {
-        if !self.cloud_sync.operations.accepting() {
-            return;
-        }
         self.discard_update_password(cx);
         let Some((package, generation, tx)) = self.update.update(cx, |store, cx| {
             let request = store.begin_package_install();

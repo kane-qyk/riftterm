@@ -602,9 +602,7 @@ mod tests {
 
     use crate::entities::{OverlayStore, StartupRestoreStore, UiStoreHandles};
     use crate::features::RiftTermApp;
-    use crate::models::{
-        GithubGistAuthEvent, GithubGistAuthJobEvent, SessionLaunchConfig, SessionRuntimeMetadata,
-    };
+    use crate::models::{SessionLaunchConfig, SessionRuntimeMetadata};
 
     use super::helpers::{SESSION_EVENT_DRAIN_BATCH, TERMINAL_FRAME_APPLY_PRESSURE_INTERVAL};
 
@@ -912,44 +910,6 @@ mod tests {
                 app.session.cwd(SESSION_ID),
                 Some("/srv/beyond-the-budget"),
                 "a queue left non-empty by a budget must be finished by the paced re-arm"
-            );
-        });
-    }
-
-    /// The replacement for the quiet-gate term this queue used to need.
-    ///
-    /// No window runtime tick exists in this fixture at all, and
-    /// `run_until_parked` advances the executor without advancing the clock, so
-    /// the event can only have arrived through the drain task. That is what makes
-    /// the old 500ms trap structurally impossible here: a queue with its own
-    /// drain task needs no central predicate to stay responsive.
-    #[test]
-    fn github_gist_auth_events_arrive_without_any_timer() {
-        let mut cx = TestAppContext::single();
-        let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let app = quiet_app_with_visible_session(&mut cx);
-        let (tx, job_id) = cx.update_entity(&app, |app, cx| {
-            let start = app
-                .cloud_sync
-                .begin_github_auth_for_test()
-                .expect("the device flow should start");
-            let handles = (start.sender(), start.job_id());
-            app.start_github_gist_auth_event_drain(cx);
-            handles
-        });
-
-        tx.unbounded_send(GithubGistAuthJobEvent {
-            job_id,
-            event: GithubGistAuthEvent::Polling { slow_down: true },
-        })
-        .expect("the drain task holds the receiver");
-        cx.run_until_parked();
-
-        cx.update_entity(&app, |app, _| {
-            assert_eq!(
-                app.cloud_sync.github_auth().message.as_deref(),
-                Some(rust_i18n::t!("settings.githubGistSlowDown").as_ref()),
-                "the polling event should already be applied"
             );
         });
     }

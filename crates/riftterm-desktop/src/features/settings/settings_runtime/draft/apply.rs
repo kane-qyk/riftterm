@@ -109,9 +109,6 @@ impl RiftTermApp {
             &base.ai_base_url_draft,
             &base.ai_secret_draft,
         );
-        let cloud_changed = !self
-            .cloud_sync
-            .settings_draft_matches(&base.cloud_sync_settings, &base.cloud_sync_secret_draft);
         let translation_changed = !self
             .translation
             .settings_draft_matches(&base.translation_settings, &base.translation_secret_draft);
@@ -123,8 +120,6 @@ impl RiftTermApp {
             (settings_changed || keyword_changed || master_password_changed)
                 && revisions.settings != base.revisions.settings;
         let ai_revision_conflict = ai_changed && revisions.ai != base.revisions.ai;
-        let cloud_revision_conflict =
-            cloud_changed && revisions.cloud_sync != base.revisions.cloud_sync;
         let translation_revision_conflict =
             translation_changed && revisions.translation != base.revisions.translation;
         let layout_conflict = workspace_layout_edited
@@ -136,7 +131,6 @@ impl RiftTermApp {
         if layout_conflict
             || settings_revision_conflict
             || ai_revision_conflict
-            || cloud_revision_conflict
             || translation_revision_conflict
         {
             let message = t!("settings.changedInAnotherWindow").to_string();
@@ -147,7 +141,6 @@ impl RiftTermApp {
             return;
         }
         let ai_settings = self.pending_ai_settings();
-        let mut cloud_sync_settings = self.cloud_sync.pending_settings();
         let translation_settings = self.translation.pending_settings();
         let keyword_highlights = self.settings.keyword_config().clone();
         let master_password_update = if master_password.draft.is_empty() {
@@ -156,31 +149,10 @@ impl RiftTermApp {
         } else {
             Some(Some(master_password.draft.to_string()))
         };
-        let password_rotation =
-            (crate::features::sync::effective_protocol_version(&base.cloud_sync_settings) == 4
-                && base.settings.has_master_password)
-                .then(|| {
-                    master_password_update
-                        .as_ref()
-                        .and_then(|value| value.as_ref())
-                        .cloned()
-                })
-                .flatten()
-                .map(riftterm_core::SecretString::from);
-        let sync_configuration_changed = cloud_changed || master_password_update.is_some();
-        if password_rotation.is_some() && cloud_changed {
-            let message = t!("settings.syncV3RotateSeparately").to_string();
-            self.settings.update_store_status(message.clone(), false);
-            self.shell.set_status(message);
-            self.request_settings_panel_refresh(cx);
-            cx.notify();
-            return;
-        }
         self.settings
             .update_store_status(t!("settings.applying").to_string(), false);
-        self.submit_store_request_with_password_rotation(
+        self.submit_store_request(
             0,
-            password_rotation,
             riftterm_store::store_mutation(StoreDomain::Settings, move |store| {
                 let conflict = || {
                     riftterm_store::StorageError::InvalidData(
@@ -203,16 +175,6 @@ impl RiftTermApp {
                     return Err(conflict());
                 }
                 if ai_changed && store.load_ai_settings()? != base.ai_settings {
-                    return Err(conflict());
-                }
-                let current_cloud = store.load_cloud_sync_settings()?;
-                let mut cloud_base = base.cloud_sync_settings.clone();
-                riftterm_core::cloud_sync::credentials::rebase_rotated_tokens(
-                    &mut cloud_base,
-                    &mut cloud_sync_settings,
-                    &current_cloud,
-                );
-                if cloud_changed && current_cloud != cloud_base {
                     return Err(conflict());
                 }
                 if translation_changed
@@ -283,11 +245,6 @@ impl RiftTermApp {
                 } else {
                     store.load_translation_settings()?
                 };
-                let saved_cloud_sync_settings = if cloud_changed {
-                    store.save_cloud_sync_settings(cloud_sync_settings)?
-                } else {
-                    store.load_cloud_sync_settings()?
-                };
                 let saved_ai_settings = if ai_changed {
                     store.save_ai_settings(ai_settings)?
                 } else {
@@ -297,8 +254,6 @@ impl RiftTermApp {
                     store.load_app_settings_summary()?,
                     saved_keyword_highlights,
                     saved_translation_settings,
-                    saved_cloud_sync_settings,
-                    store.load_cloud_sync_state()?,
                     saved_ai_settings,
                 ))
             }),
@@ -307,8 +262,6 @@ impl RiftTermApp {
                     saved_settings,
                     saved_keyword_highlights,
                     saved_translation_settings,
-                    saved_cloud_sync_settings,
-                    saved_cloud_sync_state,
                     saved_ai_settings,
                 )) => {
                     // Apply owns settings, not the workspace projection. In particular,
@@ -317,22 +270,11 @@ impl RiftTermApp {
                     copy_settings_shell_state(&mut live_settings, this.settings.summary());
                     this.apply_gpui_settings(live_settings, cx);
                     this.publish_shared_settings(saved_settings, cx);
-                    if sync_configuration_changed
-                        && let Some(controller) = this.desktop_controller.clone()
-                    {
-                        cx.defer(move |cx| {
-                            let _ = controller.update(cx, |controller, _| {
-                                controller.cloud_sync_settings_changed();
-                            });
-                        });
-                    }
                     this.request_shared_state_refresh(crate::app_shell::SharedStateDomain::All, cx);
                     this.settings.rebase_master_password();
                     let previous_mcp = this.http_mcp_settings();
                     this.ai.replace_settings_config(saved_ai_settings, true);
                     this.reconcile_mcp_after_shared_settings(&previous_mcp, cx);
-                    this.cloud_sync
-                        .replace_loaded(saved_cloud_sync_settings, saved_cloud_sync_state);
                     this.translation.replace_settings(
                         saved_translation_settings,
                         TranslationSecretDraft::default(),

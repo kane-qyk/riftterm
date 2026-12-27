@@ -204,7 +204,6 @@ mod tests {
                 store.install_generation = 7;
             });
             assert!(!controller.begin_process_quit(cx));
-            assert!(controller.sync_operations().accepting());
             controller.update_store().update(cx, |store, _| {
                 store.apply_install_event(7, InstallOutcome::Installed);
             });

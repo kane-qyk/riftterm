@@ -104,12 +104,7 @@ impl RiftTermApp {
         if !self.shell.has_pending_persistence() {
             return None;
         }
-        if self
-            .cloud_sync
-            .operations
-            .replacement_gate()
-            .backup_layout_pending()
-        {
+        if self.configuration_replacement_gate.backup_layout_pending() {
             return Some(SHELL_PERSISTENCE_RETRY);
         }
         let now = Instant::now();

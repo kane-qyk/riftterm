@@ -11,18 +11,6 @@ use gpui::Window;
 use super::SettingsPanel;
 
 impl SettingsPanel {
-    pub(in crate::features) fn settings_draft_dirty(&self) -> bool {
-        self.snapshot
-            .as_ref()
-            .is_some_and(|snapshot| snapshot.draft_dirty)
-    }
-
-    pub(in crate::features) fn cloud_sync_form_enabled(&self) -> bool {
-        let master_password = self.settings.master_password();
-        master_password.enabled
-            && (self.settings.summary().has_master_password || !master_password.draft.is_empty())
-    }
-
     pub(in crate::features) fn terminal_theme_is_dark(&self) -> bool {
         self.settings.terminal_theme_is_dark()
     }
@@ -32,59 +20,6 @@ impl SettingsPanel {
             app.settings.clear_keybinding_search();
             app.reset_text_input("settings.keybindings.search", "", cx);
             cx.notify();
-        });
-    }
-
-    pub(in crate::features) fn prompt_provider_cloud_sync_push(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.with_app(cx, |app, cx| {
-            app.prompt_provider_cloud_sync_push(window, cx)
-        });
-    }
-
-    pub(in crate::features) fn prompt_provider_cloud_sync_pull(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.with_app(cx, |app, cx| {
-            app.prompt_provider_cloud_sync_pull(window, cx)
-        });
-    }
-
-    pub(in crate::features) fn prompt_cloud_sync_force_push(
-        &mut self,
-        provider_action: bool,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.with_app(cx, |app, cx| {
-            app.prompt_cloud_sync_force_push(provider_action, window, cx);
-        });
-    }
-
-    pub(in crate::features) fn prompt_cloud_sync_force_pull(
-        &mut self,
-        provider_action: bool,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.with_app(cx, |app, cx| {
-            app.prompt_cloud_sync_force_pull(provider_action, window, cx);
-        });
-    }
-
-    pub(in crate::features) fn prompt_cloud_sync_recover_current(
-        &mut self,
-        provider_action: bool,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.with_app(cx, |app, cx| {
-            app.prompt_cloud_sync_recover_current(provider_action, window, cx);
         });
     }
 
@@ -432,21 +367,16 @@ forward_app_action!(toggle_font_smoothing);
 
 forward_app_action!(
     add_search_engine,
-    cancel_github_gist_auth,
     cancel_keybinding_recording,
     clear_background_image,
     confirm_keybinding_recording,
-    copy_github_gist_user_code,
     refresh_ai_agents,
-    open_github_gist_verification_url,
     prompt_background_image,
     prompt_diagnostics_export,
     prompt_keyword_highlight_import,
     reset_all_keybindings,
     reset_remote_monitoring,
     reveal_log_dir,
-    run_provider_cloud_sync_test,
-    start_github_gist_auth,
     toggle_ai_allow_save_command,
     toggle_ai_enabled,
     toggle_ai_mcp_enabled,
@@ -456,10 +386,6 @@ forward_app_action!(
     toggle_ai_redaction,
     toggle_ai_terminal_error_detection,
     toggle_alt_as_meta,
-    toggle_cloud_sync_auto_check,
-    toggle_cloud_sync_auto_pull_remote_changes,
-    toggle_cloud_sync_auto_push,
-    toggle_cloud_sync_enabled,
     toggle_command_suggestions,
     toggle_confirm_on_close,
     toggle_credential_autofill,
@@ -484,7 +410,6 @@ forward_app_action!(
     toggle_recording_input,
     toggle_recording_session_metadata,
     toggle_recording_timestamps,
-    toggle_s3_virtual_host_style,
     toggle_startup_lock_enabled,
     toggle_idle_lock_enabled,
     toggle_settings_master_password,

@@ -30,7 +30,6 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 keyring.workspace = true
 riftterm-ai-client.workspace = true
 riftterm-agent-client.workspace = true
-riftterm-cloud-storage.workspace = true
 riftterm-core.workspace = true
 riftterm-mcp-protocol.workspace = true
 riftterm-mcp-host.workspace = true
@@ -38,7 +37,6 @@ riftterm-otp.workspace = true
 riftterm-preview.workspace = true
 riftterm-translation-client.workspace = true
 riftterm-store.workspace = true
-riftterm-sync.workspace = true
 riftterm-terminal.workspace = true
 riftterm-terminal-gpui.workspace = true
 riftterm-terminal-runtime.workspace = true
@@ -75,7 +73,6 @@ riftterm-host-tools-gpui = { workspace = true, features = ["test-support"] }
 riftterm-terminal-runtime = { workspace = true, features = ["test-support"] }
 russh.workspace = true
 riftterm-recording = { workspace = true, features = ["test-support"] }
-riftterm-cloud-storage = { workspace = true, features = ["test-support"] }
 tracing-subscriber.workspace = true
 gpui = { workspace = true, features = ["test-support", "profiler"] }
 gpui_platform = { workspace = true, features = ["test-support"] }

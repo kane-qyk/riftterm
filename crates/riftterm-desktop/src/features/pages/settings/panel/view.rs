@@ -212,7 +212,6 @@ impl SettingsPanel {
             RiftSettingsNavGroup::standalone([
                 settings_nav_item(SettingsTab::Transfer),
                 settings_nav_item(SettingsTab::Security),
-                settings_nav_item(SettingsTab::SyncBackup),
             ]),
         ]
     }
@@ -241,7 +240,6 @@ impl SettingsPanel {
             SettingsTab::AiAgents => self.ai_agents_settings_section(cx).into_any_element(),
             SettingsTab::Transfer => self.transfer_settings_section(cx).into_any_element(),
             SettingsTab::Security => self.security_settings_section(cx).into_any_element(),
-            SettingsTab::SyncBackup => self.cloud_sync_settings_section(cx).into_any_element(),
         }
     }
 
@@ -378,7 +376,6 @@ fn settings_tab_nav_id(tab: SettingsTab) -> &'static str {
         SettingsTab::AiAgents => "settings-tab-ai-agents",
         SettingsTab::Transfer => "settings-tab-transfer",
         SettingsTab::Security => "settings-tab-security",
-        SettingsTab::SyncBackup => "settings-tab-sync-backup",
     }
 }
 
@@ -398,7 +395,6 @@ fn settings_tab_from_nav_id(id: &str) -> Option<SettingsTab> {
         "settings-tab-ai-agents" => Some(SettingsTab::AiAgents),
         "settings-tab-transfer" => Some(SettingsTab::Transfer),
         "settings-tab-security" => Some(SettingsTab::Security),
-        "settings-tab-sync-backup" => Some(SettingsTab::SyncBackup),
         _ => None,
     }
 }

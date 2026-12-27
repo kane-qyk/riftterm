@@ -14,8 +14,6 @@ impl RiftTermApp {
         self.translation.open_settings_editor();
         let (translation_settings, translation_secret_draft) =
             self.translation.settings_draft_snapshot();
-        let (cloud_sync_settings, cloud_sync_secret_draft) =
-            self.cloud_sync.settings_draft_snapshot();
         let (ai_settings, ai_model_draft, ai_base_url_draft, ai_secret_draft) =
             self.ai.settings_draft_snapshot();
         let master_password = self.settings.master_password();
@@ -28,8 +26,6 @@ impl RiftTermApp {
                 ai_model_draft,
                 ai_base_url_draft,
                 ai_secret_draft,
-                cloud_sync_settings,
-                cloud_sync_secret_draft,
                 translation_settings,
                 translation_secret_draft,
                 keyword_highlights: self.settings.keyword_config().clone(),
@@ -53,10 +49,6 @@ impl RiftTermApp {
                 &snapshot.ai_model_draft,
                 &snapshot.ai_base_url_draft,
                 &snapshot.ai_secret_draft,
-            )
-            || !self.cloud_sync.settings_draft_matches(
-                &snapshot.cloud_sync_settings,
-                &snapshot.cloud_sync_secret_draft,
             )
             || !self.translation.settings_draft_matches(
                 &snapshot.translation_settings,
@@ -93,20 +85,6 @@ impl RiftTermApp {
             return false;
         }
         self.settings.mark_draft_domain_dirty(domain);
-        true
-    }
-
-    pub(in crate::features) fn block_cloud_sync_for_settings_draft(
-        &mut self,
-        cx: &mut Context<Self>,
-    ) -> bool {
-        if !self.settings_draft_dirty() {
-            return false;
-        }
-        self.cloud_sync
-            .set_status(t!("settings.applySettingsFirst"));
-        self.shell.set_status(self.cloud_sync.status().to_string());
-        cx.notify();
         true
     }
 
@@ -163,10 +141,6 @@ impl RiftTermApp {
                 snapshot.ai_secret_draft,
             );
             self.reconcile_mcp_after_shared_settings(&previous_mcp, cx);
-            self.cloud_sync.replace_settings(
-                snapshot.cloud_sync_settings,
-                snapshot.cloud_sync_secret_draft,
-            );
             self.translation.replace_settings(
                 snapshot.translation_settings,
                 snapshot.translation_secret_draft,
@@ -209,10 +183,7 @@ impl RiftTermApp {
 
     pub(in crate::features) fn toggle_settings_master_password(&mut self, cx: &mut Context<Self>) {
         self.shell.set_status(
-            match self
-                .settings
-                .toggle_master_password(self.cloud_sync.settings().enabled)
-            {
+            match self.settings.toggle_master_password() {
                 Ok(true) => t!("settings.masterPasswordEnabled").to_string(),
                 Ok(false) => t!("settings.masterPasswordRemovalStaged").to_string(),
                 Err(error) => error.to_string(),
@@ -224,10 +195,10 @@ impl RiftTermApp {
 
     /// Apply an edit from the master password box.
     ///
-    /// Like the cloud sync fields, the box must publish into the panel snapshot:
-    /// the switch state, the "is set" badge, and the apply button all read the
-    /// flushed snapshot, so an edit that only notifies leaves the button grey and
-    /// looks like the keystroke never arrived.
+    /// The box must publish into the panel snapshot: the switch state, the
+    /// "is set" badge, and the apply button all read the flushed snapshot, so an
+    /// edit that only notifies leaves the button grey and looks like the
+    /// keystroke never arrived.
     pub(in crate::features) fn apply_settings_master_password(
         &mut self,
         text: String,
@@ -249,7 +220,6 @@ impl RiftTermApp {
         self.hide_secret_inputs(cx);
         self.settings.theme_designer_mut().reset();
         self.forget_text_inputs("theme.designer.");
-        self.cancel_github_gist_auth(cx);
         self.hide_ai_provider_secret(cx);
         self.ai.close_settings_editors();
         self.forget_text_inputs("ai.credential.");

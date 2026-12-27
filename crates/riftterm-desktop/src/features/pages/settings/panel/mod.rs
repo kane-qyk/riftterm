@@ -26,12 +26,9 @@ use riftterm_ui::RiftNumberInputState;
 use riftterm_ui::RiftSliderState;
 use riftterm_ui::RiftSliderValue;
 pub(in crate::features) use snapshot::{
-    AiSettingsPresentation, CloudSyncPresentation, MasterPasswordPresentation, SettingsChrome,
-    SettingsPresentation, SettingsSectionPresentation, SettingsSnapshot,
-    TransferSettingsPresentation,
+    AiSettingsPresentation, MasterPasswordPresentation, SettingsChrome, SettingsPresentation,
+    SettingsSectionPresentation, SettingsSnapshot, TransferSettingsPresentation,
 };
-use std::collections::BTreeMap;
-use std::collections::BTreeSet;
 use std::collections::HashMap;
 
 pub(in crate::features) struct SettingsPanel {
@@ -43,20 +40,10 @@ pub(in crate::features) struct SettingsPanel {
     pub(in crate::features::pages::settings) pane_width: f32,
     pub(in crate::features::pages::settings) pane_height: f32,
     pub(in crate::features::pages::settings) content_width: f32,
-    /// Staged V4 conflict selections and candidate choices. They survive
-    /// presentation refreshes and are reset whenever the conflict summary
-    /// changes (a new preview or an applied batch).
-    pub(in crate::features::pages::settings) cloud_sync_conflict_selection: BTreeSet<usize>,
-    pub(in crate::features::pages::settings) cloud_sync_conflict_choices: BTreeMap<usize, usize>,
-    pub(in crate::features::pages::settings) cloud_sync_conflict_signature: u64,
-    /// Whether the per-field conflict rows are expanded below the group cards.
-    /// Off by default: the grouped cards are the primary surface.
-    pub(in crate::features::pages::settings) cloud_sync_conflict_rows_visible: bool,
     app: WeakEntity<RiftTermApp>,
     snapshot: Option<SettingsSnapshot>,
     pub(in crate::features) settings: SettingsPresentation,
     pub(in crate::features) ai: AiSettingsPresentation,
-    pub(in crate::features) cloud_sync: CloudSyncPresentation,
     pub(in crate::features) translation: TranslationSettingsView,
     pub(super) ai_rule_focus: super::ai::rules::AiRuleFocus,
     pub(super) translation_focus: super::translation::TranslationPanelFocus,
@@ -161,17 +148,12 @@ impl SettingsPanel {
             pane_width: 0.,
             pane_height: 0.,
             content_width: 0.,
-            cloud_sync_conflict_selection: BTreeSet::new(),
-            cloud_sync_conflict_choices: BTreeMap::new(),
-            cloud_sync_conflict_signature: 0,
-            cloud_sync_conflict_rows_visible: false,
             app,
             focus: cx.focus_handle(),
             agent_disclosure_focus: HashMap::new(),
             snapshot: None,
             settings: SettingsPresentation::empty(cx),
             ai: AiSettingsPresentation::empty(cx),
-            cloud_sync: CloudSyncPresentation::default(),
             translation: TranslationSettingsView::default(),
             ai_rule_focus: Default::default(),
             translation_focus: super::translation::TranslationPanelFocus::default(),
@@ -306,7 +288,6 @@ impl SettingsPanel {
         }
         self.settings = snapshot.settings.clone();
         self.ai = snapshot.ai.clone();
-        self.cloud_sync = snapshot.cloud_sync.clone();
         self.translation = snapshot.translation.clone();
         self.transfer = snapshot.transfer.clone();
         self.text_inputs = snapshot.text_inputs.clone();
