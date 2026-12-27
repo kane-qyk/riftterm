@@ -13,6 +13,7 @@ Run from the repository root:
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -99,6 +100,37 @@ def changelog_failures() -> list[str]:
     ]
 
 
+CODE_CATALOG = SITE / "i18n" / "en" / "code.json"
+SRC_ROOT = SITE / "src"
+
+# Docusaurus code-i18n looks messages up by their source text, so a CJK
+# literal rendered through <Translate>/translate() without an en/code.json
+# entry silently falls back to Chinese on the English site. The build stays
+# green on a missing entry, which is why this guard lives here. Single-line
+# literals only: multi-line JSX text is checked by review, not by this scan.
+CJK = re.compile(r"[\u4e00-\u9fff]")
+TSX_LITERAL = re.compile(r"'([^'\n]*)'")
+
+
+def code_message_failures() -> list[str]:
+    keys = {key.strip() for key in json.loads(CODE_CATALOG.read_text(encoding="utf-8"))}
+    failures: list[str] = []
+    paths = sorted(SRC_ROOT.rglob("*.ts")) + sorted(SRC_ROOT.rglob("*.tsx"))
+    for path in paths:
+        text = path.read_text(encoding="utf-8")
+        if "@docusaurus/Translate" not in text:
+            continue
+        for lineno, line in enumerate(text.splitlines(), 1):
+            for match in TSX_LITERAL.finditer(line):
+                message = match.group(1).strip()
+                if message and CJK.search(message) and message not in keys:
+                    failures.append(
+                        f"{path.relative_to(SITE).as_posix()}:{lineno}: "
+                        f"source message {message!r} has no en/code.json entry"
+                    )
+    return failures
+
+
 def main() -> int:
     failures: list[str] = []
 
@@ -139,6 +171,7 @@ def main() -> int:
             failures.append(f"{name}: not referenced in sidebars.ts")
 
     failures.extend(changelog_failures())
+    failures.extend(code_message_failures())
 
     if failures:
         print(f"docs-site checks failed ({len(failures)}):", file=sys.stderr)

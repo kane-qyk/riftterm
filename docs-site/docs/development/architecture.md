@@ -15,13 +15,8 @@ riftterm-app
             ├─ riftterm-transport         PTY、SSH、SFTP 和其他协议
             ├─ riftterm-recording         录制、历史搜索和写入流水线
             ├─ riftterm-updater           更新检查、验签、安装与恢复
-            ├─ riftterm-remote-desktop    RDP/VNC 会话管理与 helper IPC 合约
             ├─ riftterm-store             redb、事务和兼容性读取
             └─ riftterm-core              纯模型、格式和策略
-
-  独立进程（通过 IPC 通信，不被应用链接）
-       ├─ riftterm-rdp-helper            IronRDP 解码
-       └─ riftterm-vnc-helper            vnc-rs 解码
 ```
 
 各 crate 的主要职责如下：
@@ -38,9 +33,6 @@ riftterm-app
 | `riftterm-updater` | 与 UI 无关的更新 HTTP 检查、下载验签、安装准备、helper 执行和 portable 恢复 |
 | `riftterm-store` | redb 数据库、事务、加密适配和兼容性读取 |
 | `riftterm-core` | 领域模型、兼容格式、解析、策略及纯逻辑 |
-| `riftterm-remote-desktop` | 与 UI 无关的 RDP/VNC 会话管理、framebuffer 与输入模型、证书策略、剪贴板状态和 helper IPC 合约 |
-| `riftterm-rdp-helper` | 隔离的 IronRDP helper 进程 |
-| `riftterm-vnc-helper` | 隔离的 VNC helper 进程，持有 fork 的 `vnc-rs` 解码器、重连梯度和服务端策略门控 |
 | `riftterm-otp` | HOTP/TOTP 兼容实现 |
 
 ## 启动流程
@@ -102,24 +94,10 @@ riftterm-terminal-gpui layout, input and painting
 
 配置模型、备份格式、云同步文档和加密策略等 schema-neutral 合约位于 `riftterm-core`。数据库实现与旧数据读取位于 `riftterm-store`。现有 table 名、key、字段名、加密前缀、`.rift` 备份和 Dragonfly fallback 都属于兼容性边界。
 
-## RDP / VNC 的进程隔离
-
-RDP 和 VNC 的协议解码器解析的是**服务器控制的字节流**，因此它们不在应用链接的任何 crate 里，而是各自跑在独立的 helper 进程中，通过 `riftterm-remote-desktop` 里的类型化 IPC 协议与应用通信。
-
-这条边界的含义：
-
-- 解码器崩溃不会带走应用。两个 helper 都必须把解码器 panic 转换成一个致命 IPC 错误上报，而不是静默退出
-- `riftterm-remote-desktop` 自己不含任何解码器。它只负责会话管理、framebuffer 与输入模型、证书策略和剪贴板状态
-- VNC 的服务端策略门控（`view_only`、`shared`、剪贴板启用）必须在 helper 里强制执行，而不是只在应用侧判断
-- 应用在自己的可执行文件旁边解析 helper 路径，`RIFTTERM_RDP_HELPER` / `RIFTTERM_VNC_HELPER` 可覆盖
-
-两个 helper crate 各自带一个 `tests/lifecycle.rs`，覆盖握手、正常断开和崩溃 / 挂起回收。IPC 合约变更时必须同步更新两边。
-
 ## 依赖规则
 
-- `riftterm-core`、`riftterm-terminal`、`riftterm-transport` 和 `riftterm-remote-desktop` 不依赖 GPUI。
+- `riftterm-core`、`riftterm-terminal` 和 `riftterm-transport` 不依赖 GPUI。
 - `riftterm-updater` 的项目内依赖仅允许 `riftterm-core`，普通、开发、构建和平台依赖均不得引入 GPUI、desktop、store 或其他业务 crate。`riftterm-recording` 同样独立于 GPUI、desktop、transport 和其他业务 crate。
-- 解析服务器控制字节的协议解码器只放在 helper crate 里，不放进应用链接的 crate。
 - 桌面功能通过 `riftterm-ui` 使用普通输入、选择、菜单、开关和对话框。
 - 模块使用正常 Rust module tree 和显式 import。
 - 新功能优先放入已有 focused feature state；只有需要独立生命周期时才新增权威 Entity。

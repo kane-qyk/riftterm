@@ -271,13 +271,8 @@ export default function Download(): React.ReactElement {
                   <Translate>安装指南</Translate>
                 </Link>
               ),
-              plugins: (
-                <Link to="/plugins">
-                  <Translate>插件与组件</Translate>
-                </Link>
-              ),
             }}>
-            {'安装步骤见 {guide}。RDP、VNC、SPICE、Android 等原生组件不在安装包内，首次使用时按需安装，详见 {plugins}。'}
+            {'安装步骤见 {guide}。'}
           </Translate>
         </p>
       </main>

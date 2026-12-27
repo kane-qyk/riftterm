@@ -666,7 +666,6 @@ mod tests {
             }
             for (key, placeholders) in [
                 ("saved", &["updated", "unchanged", "skippedFields"][..]),
-                ("fieldApplicability", &["applicable", "total"][..]),
                 ("skipProtocol", &["count"][..]),
                 ("skipMstsc", &["count"][..]),
                 ("skipNonFixed", &["count"][..]),

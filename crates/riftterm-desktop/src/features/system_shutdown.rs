@@ -133,9 +133,7 @@ mod tests {
         ] {
             assert!(terminal(kind));
         }
-        for kind in [SessionKind::Ftp] {
-            assert!(!terminal(kind));
-        }
+        assert!(!terminal(SessionKind::Ftp));
     }
 
     #[test]

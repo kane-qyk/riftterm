@@ -13,8 +13,8 @@ If you have a master password, also export an encrypted `.rift` backup. An expor
 1. Quit RiftTerm and back up the entire old portable directory.
 2. Download the complete 2.0 portable ZIP for the same architecture and extract it to a temporary directory.
 3. Copy all extracted program files into the old directory, replacing matching files. Preserve the existing `data/` directory and key files; do not overwrite them with package contents.
-4. Include `riftterm-rdp-helper.exe`, `riftterm-vnc-helper.exe`, the MCP program, and the complete ConPTY directory. Replacing only `RiftTerm.exe` is insufficient.
-5. Start the application, verify its version, connections, credentials, and master password, then test RDP/VNC.
+4. Include the MCP program and the complete ConPTY directory. Replacing only `RiftTerm.exe` is insufficient.
+5. Start the application, verify its version, connections, credentials, and master password.
 
 **The 1.x portable updater cannot perform this migration.** It uses a file allowlist and does not deploy the new helpers. Use the manual procedure above if the updater fails. Subsequent 2.0 portable updates support replacing the full program payload while preserving data.
 

@@ -2,7 +2,7 @@
 
 ## Sessions and connections
 
-### SSH works, so why do Local Terminal, Telnet, Serial, RDP, and VNC behave differently?
+### SSH works, so why do Local Terminal, Telnet, and Serial behave differently?
 
 Because RiftTerm supports multiple session types, and their capabilities are not identical:
 
@@ -10,8 +10,6 @@ Because RiftTerm supports multiple session types, and their capabilities are not
 - **Local Terminal** — local shell workflow only
 - **Telnet** — lightweight remote terminal without SSH-specific features
 - **Serial** — serial debugging, not an SSH network path
-- **RDP** — graphical remote desktop without text-terminal behavior
-- **VNC** — traditional RFB graphical desktop; some real-server combinations are still being validated
 
 If you need the file explorer, remote resource monitoring, or OTP, make sure the current tab is an **SSH session**.
 
@@ -24,8 +22,6 @@ These session types do not provide the remote file explorer:
 - Local Terminal
 - Telnet
 - Serial
-- RDP
-- VNC
 
 ### Why can’t I see remote resource monitoring?
 

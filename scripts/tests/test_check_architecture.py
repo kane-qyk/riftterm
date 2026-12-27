@@ -20,7 +20,7 @@ class CrateBoundaryTests(unittest.TestCase):
                 "riftterm-terminal-gpui", "riftterm-terminal-runtime",
                 "riftterm-i18n", "riftterm-completion-runtime", "riftterm-automation-runtime",
                 "riftterm-files", "riftterm-recording", "riftterm-remote-ops",
-                "riftterm-core", "riftterm-android", "riftterm-mosh", "riftterm-et",
+                "riftterm-core", "riftterm-mosh", "riftterm-et",
                 "riftterm-transport", "riftterm-terminal", "riftterm-store", "riftterm-sync",
                 "riftterm-desktop",
                 "riftterm-mcp-host", "riftterm-agent-client",
@@ -123,26 +123,9 @@ class CrateBoundaryTests(unittest.TestCase):
                     '[dependencies]\nriftterm-core = "1"\nreqwest = "0.13"\ntokio = "1"\n'}), [])
 
     def test_native_adapters_accept_external_wire_contract_but_reject_application_dependencies(self):
-        allowed = {"riftterm-core", "nyaterm-native-protocol"}
-        for source in ["riftterm-android"]:
-            self.check_native_wire_dependencies(source, allowed)
-
         self.assertEqual(self.check_dependencies({"riftterm-ai-client":
             '[dependencies]\nhidden = { package = "nyaterm-native-protocol", version = "1" }\n'}),
             ["crate_boundary: riftterm-ai-client must not depend on nyaterm-native-protocol"])
-
-    def check_native_wire_dependencies(self, source, allowed):
-        for target in sorted(allowed | {"riftterm-desktop", "riftterm-transport", "riftterm-files",
-                                       "riftterm-store", "riftterm-ui", "gpui-platform"}):
-            for section in ["dependencies", "dev-dependencies", "build-dependencies",
-                            "target.'cfg(windows)'.dependencies",
-                            "target.'cfg(windows)'.dev-dependencies",
-                            "target.'cfg(windows)'.build-dependencies"]:
-                with self.subTest(source=source, target=target, section=section):
-                    errors = self.check_dependencies({source:
-                        f'[{section}]\nhidden = {{ package = "{target}", version = "1" }}\n'})
-                    self.assertEqual(errors, [] if target in allowed else [
-                        f"crate_boundary: {source} must not depend on {target}"])
 
     def test_native_adapters_reject_all_other_project_crates_in_every_dependency_category(self):
         for source in ["riftterm-ai-client", "riftterm-cloud-storage", "riftterm-updater", "riftterm-preview", "riftterm-translation-client"]:

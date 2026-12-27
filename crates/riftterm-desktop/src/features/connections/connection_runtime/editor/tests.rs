@@ -35,13 +35,12 @@ fn connection_type_preferences_initialize_protocol_defaults_and_route_narrow_sel
         let draft = app.new_preferred_connection_editor_state(None, false, cx);
         app.connection_state.begin_editor(draft);
         // This protocol previously had no narrow-selector event routing.
-        for kind in [ConnectionKindTab::Ftp] {
-            app.on_select_changed("connection-editor-kind", Some(kind.persistence_id()), cx);
-            assert_eq!(
-                app.connection_state.active_editor_draft().unwrap().kind,
-                kind
-            );
-        }
+        let kind = ConnectionKindTab::Ftp;
+        app.on_select_changed("connection-editor-kind", Some(kind.persistence_id()), cx);
+        assert_eq!(
+            app.connection_state.active_editor_draft().unwrap().kind,
+            kind
+        );
         app.settings
             .set_connection_type_visible(ConnectionKindTab::Ftp, false);
         assert_eq!(

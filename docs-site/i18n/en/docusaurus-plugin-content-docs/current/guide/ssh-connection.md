@@ -134,21 +134,6 @@ Common uses:
 
 The command is sent as terminal input after login, so it behaves exactly like typing the command yourself.
 
-### X11 forwarding
-
-X11 forwarding displays remote graphical applications through SSH. Enable it in the SSH connection and select a local server under **Settings → Terminal**:
-
-- **Windows x64**: Automatic mode can download the official **X11 Server** component (VcXsrv). Each SSH session owns an independent instance, stopped when the session closes. Availability requires an officially signed component release; if unavailable, you can continue with ordinary SSH.
-- **macOS**: Install XQuartz yourself. Automatic mode detects it and starts it when needed; RiftTerm does not install or terminate the system service.
-- **Linux**: Reuses the desktop Xorg/Xwayland through DISPLAY and XAUTHORITY. Missing services produce an actionable error.
-- **External mode**: Manage your own X server. Existing nonempty Local X11 DISPLAY settings retain priority in Automatic mode. Windows ARM64 currently uses external mode.
-
-Managed Windows instances disable system clipboard integration by default. Enable it in settings for new instances. Separate instances are not OS sandboxes; system and external servers share their desktop and trust boundary. Only enable forwarding for trusted remote hosts. The multiplex-session action creates an independent SSH connection when X11 is enabled.
-
-The remote server needs `X11Forwarding yes` in `sshd_config` and an installed `xauth`. Do not override the remote DISPLAY assigned by SSH. Managed components enforce authentication and loopback listeners; they never use `-ac`.
-
-Manage installation, enablement, removal and manual updates in Plugins. If X11 preparation fails, **Continue without X11** opens ordinary SSH without changing the saved connection setting.
-
 ### SSH algorithm preferences
 
 You can control, per connection, which encryption algorithms are negotiated during the SSH handshake. This lives in the **SSH Algorithms** card under Advanced Configuration and offers three modes:
@@ -214,10 +199,10 @@ Two input forms are supported:
 Conventions and limits:
 
 - Default username is `root` and default port is `22`
-- Uses password authentication, with no proxy, jump host, post-login command, or X11
+- Uses password authentication, with no proxy, jump host, or post-login command
 - For safety, inline passwords (`user:pass@host`) are rejected in every URL and command form; unsupported options such as `-J`, `-L/-R/-D`, `-i`, and `-o ProxyJump/ProxyCommand` are also rejected
 
-A temporary session never becomes a saved connection: RiftTerm strips the connection ID, proxy, jump host, post-login command, X11, and algorithm preferences, so it stays a one-off session.
+A temporary session never becomes a saved connection: RiftTerm strips the connection ID, proxy, jump host, post-login command, and algorithm preferences, so it stays a one-off session.
 
 ## External invocation and protocol links
 
@@ -260,7 +245,7 @@ SSH supports these optional modes:
 | --- | --- |
 | `standard` | Ordinary SSH, falling back to a file session when the server rejects a shell but supports SFTP. |
 | `terminal` | Terminal only, without SFTP, directory following, or remote monitoring. Shell rejection fails the connection. |
-| `sftp` | Authenticate and verify SFTP, then show the file browser. No PTY/shell, post-login command, terminal AI execution, X11, agent forwarding, or remote monitoring. Saved connections with SFTP disabled report an error. |
+| `sftp` | Authenticate and verify SFTP, then show the file browser. No PTY/shell, post-login command, terminal AI execution, agent forwarding, or remote monitoring. Saved connections with SFTP disabled report an error. |
 
 Omitting the mode uses ordinary SSH. Overrides apply only to the current session. Reconnect, duplication, moves between windows, and saved-connection startup restoration preserve the mode without changing the saved connection. Old restore data defaults to ordinary SSH; unknown modes are retained and skipped during restoration.
 

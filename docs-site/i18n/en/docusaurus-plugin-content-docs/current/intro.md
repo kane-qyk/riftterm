@@ -19,14 +19,12 @@ slug: /
 
 ### Multiple session types
 
-RiftTerm currently supports six session types:
+RiftTerm currently supports four session types:
 
 - **SSH** — remote login, file transfer, resource monitoring, tunnels, OTP, and related workflows
 - **Local Terminal** — open a local shell inside the same workspace
 - **Telnet** — support for legacy systems and lab environments
 - **Serial** — network gear, embedded boards, and debug ports
-- **RDP** — Windows Remote Desktop and graphical administration
-- **VNC** — traditional RFB/VNC services and VM consoles; real-server interoperability is still being validated
 
 ### Composable workspace
 
@@ -74,7 +72,7 @@ RiftTerm currently supports six session types:
 - Passwords, private keys, host-key policies, and encrypted local storage
 - Credential management with regex-based terminal password auto-fill
 - OTP management with TOTP/HOTP, QR import, and SSH auto-fill support
-- SOCKS5, HTTP, ProxyCommand, validated jump-host chains, local / remote / dynamic tunnels, and SSH X11 forwarding
+- SOCKS5, HTTP, ProxyCommand, validated jump-host chains, and local / remote / dynamic tunnels
 - Screen lock, master password, and idle app lock support
 - Import **Xshell / MobaXterm / WindTerm / SecureCRT / FinalShell / Termius** sessions, plus RiftTerm/Electerm JSON
 - Encrypted `.rift` import / export for RiftTerm configuration backups

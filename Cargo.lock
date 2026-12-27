@@ -7498,18 +7498,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyaterm-native-protocol"
-version = "1.0.0"
-source = "git+https://github.com/nyakang/nyaterm-plugins?rev=5ee34927b306d0141d6ca91b5eb9f1bb67df86ab#5ee34927b306d0141d6ca91b5eb9f1bb67df86ab"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "url",
- "zeroize",
-]
-
-[[package]]
 name = "objc"
 version = "0.2.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -10138,7 +10126,6 @@ dependencies = [
  "jsonc-parser",
  "md5",
  "nucleo-matcher",
- "nyaterm-native-protocol",
  "pbkdf2 0.12.2",
  "percent-encoding",
  "pkcs8 0.11.0",

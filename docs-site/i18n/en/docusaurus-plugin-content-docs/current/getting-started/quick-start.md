@@ -4,14 +4,12 @@ This chapter helps you experience RiftTerm's core workflow as quickly as possibl
 
 ## Step 1: Pick a session type
 
-When you click **New Connection**, RiftTerm offers six session types:
+When you click **New Connection**, RiftTerm offers four session types:
 
 - **SSH** — the most complete remote-operations workflow
 - **Local Terminal** — open a local shell inside RiftTerm
 - **Telnet** — legacy systems or lab environments
 - **Serial** — serial debugging devices
-- **RDP** — Windows Remote Desktop
-- **VNC** — VNC services or VM consoles; real-server interoperability is still being validated
 
 If this is your first time using RiftTerm, start with one **SSH** session and then add one **Local Terminal** to compare the mixed-workspace experience.
 

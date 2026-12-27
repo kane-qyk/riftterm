@@ -105,12 +105,6 @@ const config: Config = {
           className: 'navbar__center-link',
         },
         {
-          to: '/plugins',
-          position: 'left',
-          label: '插件',
-          className: 'navbar__center-link',
-        },
-        {
           to: '/download',
           position: 'left',
           label: '下载',
@@ -142,10 +136,6 @@ const config: Config = {
             {
               label: '下载',
               to: '/download',
-            },
-            {
-              label: '插件',
-              to: '/plugins',
             },
             {
               label: '更新日志',
