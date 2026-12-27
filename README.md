@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  SSH, local shells, Telnet, Serial, RDP, VNC, SFTP, tunnels, OTP, AI assistance, and encrypted sync in one desktop client.
+  SSH, local shells, Telnet, Serial, SFTP, tunnels, OTP, AI assistance, and encrypted sync in one desktop client.
 </p>
 
 <p align="center">
@@ -71,7 +71,7 @@ RiftTerm includes an AI Assistant panel for command generation, terminal output 
 - **RiftTerm is** an SSH client for developers, sysadmins, and DevOps engineers
 - **RiftTerm is** a terminal workspace with tabs, horizontal splits, and vertical splits
 - **RiftTerm is** an SFTP browser with a transfer queue and local-edit-then-upload-back workflow
-- **RiftTerm supports** SSH, Local Terminal, Telnet, Serial, RDP, and VNC sessions
+- **RiftTerm supports** SSH, Local Terminal, Telnet, and Serial sessions
 
 ---
 
@@ -93,9 +93,8 @@ RiftTerm is built for people who move between servers, local commands, devices, 
 
 ## Sessions and Workspace
 
-- SSH, Local Terminal, Telnet, Serial, RDP, and VNC session support
+- SSH, Local Terminal, Telnet, and Serial session support
 - Multi-tab workspace with horizontal and vertical pane splits, tab drag docking, and layout restoration
-- RDP and VNC remote desktop panes; VNC currently supports direct TCP, None / classic VNC Auth, Raw / ZRLE / Tight / Tight JPEG framebuffer updates, window scaling, bounded reconnects, and text clipboard exchange for Latin-1 text
 - Saved connections with folders, icons, metadata, duplication, keyboard copy, reconnect, and import flows
 - Command Palette and session quick switcher for finding actions, open sessions, saved connections, and new-session entry points
 - Main-window `Background Image` customization with `cover` / `contain` / `stretch` / `tile` sizing and adjustable `Background Content Opacity`
@@ -145,7 +144,6 @@ RiftTerm is built for people who move between servers, local commands, devices, 
 - OTP management with TOTP/HOTP, QR import, and SSH auto-fill support
 - Per-connection SSH algorithm preferences with Compatible / Secure / Custom modes and security-risk labels for key exchange, ciphers, MACs, and host keys
 - Proxy configurations including SOCKS5, HTTP, and ProxyCommand; SSH jump hosts with cycle prevention; local / remote / dynamic tunnels
-- SSH X11 forwarding for environments with a local X server
 - Screen lock, idle app lock, master password, diagnostics settings, local log management, and diagnostics bundle export
 
 ## Sync, Backup, and Migration
@@ -354,9 +352,6 @@ cargo run -p riftterm-app --bin riftterm
 │   ├── riftterm-transport/       # SSH, PTY, SFTP, Telnet, Serial, and transfers
 │   ├── riftterm-store/           # Persistence and database compatibility
 │   ├── riftterm-ui/              # Shared GPUI controls and theme integration
-│   ├── riftterm-remote-desktop/  # UI-independent RDP/VNC sessions and typed IPC
-│   ├── riftterm-rdp-helper/      # Isolated IronRDP protocol helper process
-│   ├── riftterm-vnc-helper/      # Isolated VNC protocol helper process
 │   └── riftterm-otp/             # OTP compatibility implementation
 ├── docs-site/                   # Docusaurus documentation site
 ├── Cargo.toml                   # Rust workspace definition

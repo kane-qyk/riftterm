@@ -65,18 +65,6 @@ cargo run -p riftterm-app --bin riftterm
 
 The first build compiles GPUI and every dependency, so it takes noticeably longer than subsequent incremental builds.
 
-### RDP / VNC need their helpers built first
-
-RDP and VNC each run in a separate helper process that the application resolves beside its own executable. The command above **only builds the application**, so both protocols fail with `HelperMissing`. Build the helpers first:
-
-```bash
-cargo build -p riftterm-rdp-helper -p riftterm-vnc-helper
-```
-
-A bare `cargo build` builds the application and both helpers because they are the workspace `default-members`. `cargo check` checks all three too, but does not produce helper executables that the application can launch. If you use a custom `CARGO_TARGET_DIR`, `--target`, or profile, keep the helpers in the same directory as the application.
-
-`RIFTTERM_RDP_HELPER` and `RIFTTERM_VNC_HELPER` override the lookup with an explicit path, which is handy for pointing at binaries in another target directory.
-
 ## Common checks
 
 Prefer locked checks scoped to the affected crate while iterating:
@@ -100,14 +88,7 @@ The separate Linux Python packaging-test job runs:
 python -m unittest scripts.tests.test_check_release_assets scripts.tests.test_package_native scripts.tests.test_verify_native_package scripts.tests.test_generate_release_metadata
 ```
 
-The non-ignored RDP/VNC helper lifecycle integration tests are covered automatically by workspace tests, including handshake, normal exit, and crash/hang reaping. They can also be run directly:
-
-```bash
-cargo test -p riftterm-rdp-helper --test lifecycle --locked
-cargo test -p riftterm-vnc-helper --test lifecycle --locked
-```
-
-These lifecycle tests launch real helper executables but do not connect to real RDP/VNC servers, so they do not replace manual protocol interoperability, framebuffer, clipboard, or input-path acceptance. `cargo fmt --all` writes formatting changes; use it only when you intend to apply them.
+`cargo fmt --all` writes formatting changes; use it only when you intend to apply them.
 
 ## Release-profile build
 
@@ -180,13 +161,13 @@ The Release workflow requires `RIFTTERM_GITHUB_GIST_CLIENT_ID`, the Gitee/R2 rep
 
 Native packaging depends on target-platform tools: Windows uses NSIS and package verification also needs 7-Zip; macOS uses `codesign` and `hdiutil`; Linux uses tools such as `appimagetool`, `dpkg-shlibdeps`, `dpkg-deb`, `rpmbuild`, and `rpm`/`rpm2cpio`. Running only the Python packaging unit tests on a machine without those tools is therefore not a native package build.
 
-Automated verification checks the artifact set, archive paths, application and helper presence, binary architecture, version, and package metadata. It does not prove that the GUI launches, and does not cover real install/upgrade/uninstall flows, shortcuts or `riftterm:` URL-handler invocation, signing/notarization and Gatekeeper/SmartScreen trust, real RDP/VNC sessions, or GPU, IME, PTY, clipboard, and window lifecycle behavior. Release candidates must be accepted manually on the corresponding target OS, with the actual platform and results recorded truthfully.
+Automated verification checks the artifact set, archive paths, application and helper presence, binary architecture, version, and package metadata. It does not prove that the GUI launches, and does not cover real install/upgrade/uninstall flows, shortcuts or `riftterm:` URL-handler invocation, signing/notarization and Gatekeeper/SmartScreen trust, or GPU, IME, PTY, clipboard, and window lifecycle behavior. Release candidates must be accepted manually on the corresponding target OS, with the actual platform and results recorded truthfully.
 
 ## Selective CI jobs
 
 The Rust and Docs workflows start with a lightweight `orchestrate` job that tests the selection rules. PRs compare the base SHA with the tested merge commit; pushes compare before/after; Merge Queue compares base_sha/head_sha. It selects the union of jobs required by all changed paths and explains its choices in the Actions Job Summary. Ordinary Rust changes still run the existing lint and Linux, macOS, and Windows workspace tests; application translation JSON keeps those checks too.
 
-The four tmux compatibility jobs run when transport, terminal, core, the plugin API, the MCP protocol, or shared build/CI configuration changes. The Plugin SDK job follows plugin examples, scripts, and related crates; Python and workflow checks have their own path rules. Documentation-site or root Markdown changes select documentation validation; pure Rust changes skip the documentation build. Shared build configuration and unclassified paths enable the full suite.
+The four tmux compatibility jobs run when transport, terminal, core, the MCP protocol, or shared build/CI configuration changes. Python and workflow checks have their own path rules. Documentation-site or root Markdown changes select documentation validation; pure Rust changes skip the documentation build. Shared build configuration and unclassified paths enable the full suite.
 
 Add the `run-tmux` label to a PR to force the full tmux matrix; later commits continue to run it while the label remains. Label events also rerun the other checks selected for that PR's paths, rather than reporting only tmux results. Pushes to `main` or `migration/gpui` and Merge Queue also select jobs by changes; manual runs execute the full suite. Full regular CI runs on main every Sunday at 03:00 Asia/Shanghai (UTC cron `0 19 * * 6`). The focal Docker build runs only through Release or manual dispatch.
 
@@ -229,7 +210,7 @@ Note that the script compares heading counts, not translated wording.
 
 ## Changing third-party dependencies
 
-The third-party dependencies RiftTerm patches are **not vendored into this repository**. Each is a patch series on a fork under [github.com/nyakang](https://github.com/nyakang) on branch `riftterm`, consumed from a revision pinned in the root `Cargo.toml`: `alacritty`, `gpui-kit`, `IronRDP`, `russh`, `russh-sftp`, `sspi-rs`, `vnc-rs`, `zed` (`gpui`), and `zmodem2`.
+The third-party dependencies RiftTerm patches are **not vendored into this repository**. Each is a patch series on a fork under [github.com/nyakang](https://github.com/nyakang) on branch `riftterm`, consumed from a revision pinned in the root `Cargo.toml`: `alacritty`, `gpui-kit`, `russh`, `russh-sftp`, `ssh-key`, `suppaftp`, `zed` (`gpui`), and `zmodem2`.
 
 The workflow is: commit to the fork branch, push, then bump the pinned revision in the root `Cargo.toml`. Keep the patch series split by concern rather than squashed, and record the reason and the validation performed on the patch commit and in that branch's `RIFTTERM.md`. Prefer rebasing an existing series onto a newer upstream revision over accumulating snapshots.
 
@@ -249,8 +230,3 @@ The GPUI cutover candidate is submitted from `cutover/gpui` to `main`. Keep `mig
 
 The candidate version `2.0.0` does not mean it has been published. Maintainers run Release with `verify_release=true`, `upload_release=false`, and a fixed `source_ref` for a signed rehearsal. See `scripts/release/GPUI_CUTOVER.md` in the repository for gates, evidence, and recovery steps, and the [migration guide](../getting-started/migration-v2) for user upgrades.
 
-## Native component development and releases
-
-Release packages use a slim layout. The Plugins panel installs helpers and private runtime libraries for SPICE, RDP Builtin, VNC, and Android on demand. Debug builds also support helpers beside the application executable and explicit paths through `RIFTTERM_SPICE_HELPER`, `RIFTTERM_RDP_HELPER`, `RIFTTERM_VNC_HELPER`, and `RIFTTERM_ANDROID_HELPER`. Build each helper together with its adjacent runtime libraries.
-
-Components must support the application's version and target platform. Android, RDP, VNC, and SPICE helpers are built, tested, and released in the independent `nyakang/riftterm-plugins` repository. This repository shares the IPC contract through `riftterm-native-protocol`, pinned to an exact revision in the root `Cargo.toml`. Component releases use that repository's protected signing pipeline and signed `native/v1/index.json`. Component updates are manual, and compatible installed versions survive application upgrades.

@@ -18,8 +18,6 @@ const sidebars: SidebarsConfig = {
       items: [
         'guide/session-types',
         'guide/ssh-connection',
-        'guide/rdp',
-        'guide/vnc',
         'guide/tunnels-and-proxy',
       ],
     },

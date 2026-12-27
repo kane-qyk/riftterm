@@ -1,13 +1,11 @@
 # Session Types
 
-RiftTerm supports six terminal and remote-desktop session types in one workspace:
+RiftTerm supports four terminal session types in one workspace:
 
 - **SSH**
 - **Local Terminal**
 - **Telnet**
 - **Serial**
-- **RDP**
-- **VNC**
 
 ## At a glance
 
@@ -17,8 +15,6 @@ RiftTerm supports six terminal and remote-desktop session types in one workspace
 | Local Terminal | Local shell work, scripts, builds | Shared terminal UI, command history, split panes |
 | Telnet | Legacy devices, lab environments, compatibility troubleshooting | Terminal workspace features with `Backspace Mode`, but not SSH-only features |
 | Serial | Routers, switches, boards, embedded debug ports | Serial port settings, `Backspace Mode`, and terminal workspace features |
-| RDP | Windows Remote Desktop or graphical administration entry points | Remote desktop display, NLA/CredSSP, certificate verification, text clipboard, window fitting, and reconnects |
-| VNC | Raw TCP VNC services, VM consoles, lightweight graphical remote desktops | Raw / ZRLE / Tight / Tight JPEG display, None / VNC Auth, window scaling, text clipboard, and reconnects |
 
 ## SSH
 
@@ -81,18 +77,6 @@ When creating a serial session, you can configure:
 
 Serial sessions still live inside RiftTerm's tabbed and split workspace, so you can watch serial output in one pane while running commands in an SSH or local terminal pane.
 
-## RDP
-
-An RDP session connects to a Windows host or another remote desktop serving RDP. Remote desktops support tabs, split panes, and saved connections.
-
-Configuration, certificate policies, and error kinds are documented in [RDP Remote Desktop](./rdp).
-
-## VNC
-
-A VNC session connects to virtual machine consoles, lab environments, or lightweight graphical desktops serving RFB, sharing the remote desktop pane and the same capability boundaries as RDP.
-
-Transport is currently direct TCP only, with no TLS / VeNCrypt. Configuration, encoding support, and interoperability status are documented in [VNC Remote Desktop](./vnc).
-
 ## How to choose
 
 A simple rule of thumb:
@@ -101,8 +85,6 @@ A simple rule of thumb:
 - Need a local shell? Use **Local Terminal**
 - Need a traditional remote terminal? Use **Telnet**
 - Need a device console or debug port? Use **Serial**
-- Need a graphical Windows remote desktop? Use **RDP**
-- Need a VNC / VM console graphical desktop? Use **VNC**
 
 ## Mix them in one workspace
 
@@ -111,7 +93,5 @@ One of RiftTerm's strengths is that you can mix these session types in the same 
 - SSH on the left to watch remote logs
 - Local Terminal on the right to run packaging or Git commands
 - A Serial tab open to watch device boot output
-- An RDP pane open to inspect a Windows remote desktop
-- A VNC pane open to operate a VM console
 
 That is why some features are documented as session-specific. The workspace is shared, but the capability boundary still depends on the underlying session type.

@@ -19,14 +19,12 @@ slug: /
 
 ### 多种会话类型
 
-RiftTerm 当前支持六类会话：
+RiftTerm 当前支持四类会话：
 
 - **SSH** — 远程登录、文件传输、资源监控、隧道、OTP 等完整能力
 - **本地终端** — 在同一套 UI 中打开本地 shell
 - **Telnet** — 兼容旧设备或实验环境
 - **串口** — 网络设备、嵌入式板卡、调试口
-- **RDP** — Windows 远程桌面和图形化运维
-- **VNC** — 传统 RFB/VNC 服务和虚拟机控制台；真实服务器互通范围仍在持续验证
 
 ### 可组合的工作区
 
@@ -81,7 +79,7 @@ RiftTerm 当前支持六类会话：
 - 私钥、密码、主机密钥策略、本地加密存储
 - **凭据管理**：基于正则匹配的终端密码自动填充
 - OTP 管理（TOTP / HOTP）、二维码导入、SSH 自动填充
-- 支持 SOCKS5、HTTP、ProxyCommand、跳板机链路校验、本地 / 远程 / 动态隧道和 SSH X11 转发
+- 支持 SOCKS5、HTTP、ProxyCommand、跳板机链路校验以及本地 / 远程 / 动态隧道
 - 锁屏、主密码与空闲应用锁定能力
 - 支持导入 **Xshell / MobaXterm / WindTerm / SecureCRT / FinalShell / Termius** 会话，以及 RiftTerm/Electerm JSON
 - 支持导入 / 导出 RiftTerm 自身的加密 `.rift` 配置备份

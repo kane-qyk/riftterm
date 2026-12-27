@@ -46,7 +46,7 @@ nc -X connect -x jump.example.com:1080 %h %p
 
 If your environment depends on a custom gateway, bastion command, or local proxy program, save it as a ProxyCommand profile and select it from the connection's network configuration page.
 
-Proxies are managed centrally in the Network panel. SSH, Telnet / Raw TCP, RDP, and VNC connections can select them from their network configuration page.
+Proxies are managed centrally in the Network panel. SSH and Telnet / Raw TCP connections can select them from their network configuration page.
 
 Typical use cases:
 
@@ -56,7 +56,7 @@ Typical use cases:
 
 ## Jump hosts
 
-A jump host uses another saved SSH connection as the intermediate entry point and can forward SSH, Telnet / Raw TCP, RDP, and VNC connections.
+A jump host uses another saved SSH connection as the intermediate entry point and can forward SSH and Telnet / Raw TCP connections.
 
 Typical use cases:
 

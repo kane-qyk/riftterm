@@ -16,7 +16,6 @@ Thank you for your interest in contributing to RiftTerm.
 - Terminal state and snapshots belong in `riftterm-terminal`; GPUI terminal painting belongs in `riftterm-terminal-gpui`.
 - GPUI state, views, and background coordination belong in `riftterm-desktop`.
 - Shared GPUI controls and theme integration belong in `riftterm-ui`.
-- RDP/VNC session management, input models, and IPC contracts belong in `riftterm-remote-desktop`; protocol decoders belong only in `riftterm-rdp-helper` and `riftterm-vnc-helper`.
 
 Cross-crate changes keep adapters small and explicit, with one authoritative owner for each value.
 

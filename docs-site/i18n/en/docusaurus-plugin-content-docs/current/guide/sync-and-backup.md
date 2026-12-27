@@ -43,7 +43,7 @@ New encrypted snapshots use Argon2id with a random salt and AES-256-GCM. The ver
 
 Existing RiftTerm and Dragonfly ciphertext remains readable. The next actual upload or explicit overwrite writes the new envelope; an unchanged-content check does not rewrite old ciphertext. Upgrade every participating device before publishing new-format snapshots: older clients cannot decrypt them or participate in the new concurrency protocol. Keep a local `.rift` backup before upgrading.
 
-An old sync baseline cannot prove that all entities are unchanged. The first check after upgrade can therefore require explicit conflict resolution, protecting VNC trust records and extension data omitted by the historical change hash.
+An old sync baseline cannot prove that all entities are unchanged. The first check after upgrade can therefore require explicit conflict resolution; change detection covers a fixed scope, and local secrets and out-of-scope settings do not participate in sync.
 
 ## Where to access it
 

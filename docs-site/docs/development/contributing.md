@@ -16,7 +16,6 @@
 - 终端状态机与快照放在 `riftterm-terminal`；GPUI 终端绘制放在 `riftterm-terminal-gpui`。
 - GPUI 状态、视图和后台任务协调放在 `riftterm-desktop`。
 - 共享 GPUI 控件和主题集成放在 `riftterm-ui`。
-- RDP/VNC 会话管理、输入模型和 IPC 合约放在 `riftterm-remote-desktop`；协议解码器只放在 `riftterm-rdp-helper` 和 `riftterm-vnc-helper`。
 
 跨 crate 修改应保持 adapter 小而明确，并确保每份状态只有一个权威 owner。
 

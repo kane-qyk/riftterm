@@ -18,13 +18,8 @@ riftterm-app
             ├─ riftterm-transport         PTY, SSH, SFTP, and other protocols
             ├─ riftterm-recording         recording, history search, and writer pipeline
             ├─ riftterm-updater           update checks, verification, installation, and recovery
-            ├─ riftterm-remote-desktop    RDP/VNC session management and helper IPC
             ├─ riftterm-store             redb, transactions, compatibility readers
             └─ riftterm-core              pure models, formats, and policies
-
-  separate processes (IPC only; never linked into the application)
-       ├─ riftterm-rdp-helper            IronRDP decoding
-       └─ riftterm-vnc-helper            vnc-rs decoding
 ```
 
 The main responsibilities are:
@@ -44,9 +39,6 @@ The main responsibilities are:
 | `riftterm-updater` | UI-independent update HTTP checks, signed downloads, installation preparation, helper execution, and portable recovery |
 | `riftterm-store` | redb persistence, transactions, encryption adapters, and compatibility readers |
 | `riftterm-core` | Domain models, compatibility formats, parsing, policies, and pure logic |
-| `riftterm-remote-desktop` | UI-independent RDP/VNC session management, framebuffer and input models, certificate policy, clipboard state, and the helper IPC contracts |
-| `riftterm-rdp-helper` | Isolated IronRDP helper process |
-| `riftterm-vnc-helper` | Isolated VNC helper process; owns the forked `vnc-rs` decoders, the reconnect ladder, and the server-facing policy gates |
 | `riftterm-otp` | HOTP/TOTP compatibility implementation |
 
 ## Startup
@@ -108,19 +100,6 @@ riftterm-terminal-gpui layout, input, and painting
 
 Schema-neutral contracts such as configuration models, backup formats, cloud-sync documents, and encryption policies live in `riftterm-core`. Database implementation and legacy-data readers live in `riftterm-store`. Existing table names, keys, field names, encryption prefixes, `.rift` backups, and Dragonfly fallbacks are compatibility boundaries.
 
-## RDP / VNC process isolation
-
-The RDP and VNC protocol decoders parse **server-controlled bytes**, so they live in no crate the application links. Each runs in its own helper process and talks to the application through the typed IPC protocol in `riftterm-remote-desktop`.
-
-What that boundary means:
-
-- A decoder crash cannot take the application down. Both helpers must translate a decoder panic into a fatal IPC error rather than dying silently
-- `riftterm-remote-desktop` owns no decoder. It handles session management, framebuffer and input models, certificate policy, and clipboard state
-- The VNC server-facing policy gates (`view_only`, `shared`, clipboard enablement) must stay enforced in the helper, not only in the application
-- The application resolves helper paths beside its own executable; `RIFTTERM_RDP_HELPER` / `RIFTTERM_VNC_HELPER` override that
-
-Both helper crates carry a `tests/lifecycle.rs` covering the handshake, an ordinary disconnect, and crash/hang reaping. Keep both in step when the IPC contract changes.
-
 The runtime transfers `TerminalFrameSession` as an opaque ownership value. Desktop
 pauses ingress, drains ordered work and pending events, and coordinates insertion
 into the destination pipeline. Runtime shutdown closures execute on a blocking
@@ -165,9 +144,8 @@ those types; installation helper protocols and package formats are unchanged.
 
 - `riftterm-i18n` has no workspace dependencies. `riftterm-completion-runtime` may depend only on core among workspace crates, including tests; core cannot depend back on it.
 - `riftterm-terminal-runtime` may depend only on core, terminal, transport and recording among workspace crates, including tests. None of these lower-level crates may depend back on the runtime.
-- `riftterm-core`, `riftterm-terminal`, `riftterm-transport`, and `riftterm-remote-desktop` stay independent of GPUI.
+- `riftterm-core`, `riftterm-terminal`, and `riftterm-transport` stay independent of GPUI.
 - `riftterm-updater` may depend only on `riftterm-core` within the project; ordinary, development, build, and platform dependencies must not introduce GPUI, desktop, store, or other business crates. `riftterm-recording` also remains independent of GPUI, desktop, transport, and other business crates.
-- Protocol decoders that parse server-controlled bytes live only in the helper crates, never in a crate the application links.
 - Desktop features use `riftterm-ui` for ordinary inputs, selects, menus, switches, and dialogs.
 - Modules use normal Rust module trees and explicit imports.
 - New features prefer an existing focused feature state; add an authoritative Entity only when an independent lifecycle requires one.

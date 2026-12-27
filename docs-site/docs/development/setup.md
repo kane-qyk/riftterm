@@ -65,18 +65,6 @@ cargo run -p riftterm-app --bin riftterm
 
 首次编译会构建 GPUI 和全部依赖，耗时明显长于后续增量构建。
 
-### RDP / VNC 需要先构建 helper
-
-RDP 和 VNC 各自运行在独立的 helper 进程里，应用在自己的可执行文件旁边查找它们。上面的 `cargo run -p riftterm-app` **只构建应用**，因此两个协议都会以 `HelperMissing` 失败。先构建 helper：
-
-```bash
-cargo build -p riftterm-rdp-helper -p riftterm-vnc-helper
-```
-
-不带 `-p` 的 `cargo build` 会构建应用和两个 helper，因为它们是 workspace 的 `default-members`。`cargo check` 也会检查三者，但不会生成可供应用启动的 helper 可执行文件。若使用自定义 `CARGO_TARGET_DIR`、`--target` 或 profile，请确保 helper 与应用位于同一目录。
-
-`RIFTTERM_RDP_HELPER` 和 `RIFTTERM_VNC_HELPER` 可以用显式路径覆盖查找结果，便于指向另一个 target 目录里的构建产物。
-
 ## 常用检查
 
 迭代时优先运行受影响 crate 的锁定依赖检查：
@@ -100,14 +88,7 @@ Linux 上独立的 Python 打包单测 job 执行：
 python -m unittest scripts.tests.test_check_release_assets scripts.tests.test_package_native scripts.tests.test_verify_native_package scripts.tests.test_generate_release_metadata
 ```
 
-RDP/VNC helper 的非 ignored lifecycle 集成测试已经由 workspace tests 自动覆盖，包括握手、正常退出和 crash/hang 回收；也可定向运行：
-
-```bash
-cargo test -p riftterm-rdp-helper --test lifecycle --locked
-cargo test -p riftterm-vnc-helper --test lifecycle --locked
-```
-
-这些 lifecycle 测试会启动真实 helper 可执行文件，但不连接真实 RDP/VNC 服务器，因此不能替代协议互操作、帧缓冲、剪贴板和输入链路的手工验收。`cargo fmt --all` 会写回格式化结果，仅在准备应用格式变更时运行。
+`cargo fmt --all` 会写回格式化结果，仅在准备应用格式变更时运行。
 
 ## Release profile 构建
 
@@ -169,13 +150,13 @@ Release workflow 需要 `RIFTTERM_GITHUB_GIST_CLIENT_ID`、Gitee/R2 Variables，
 
 原生打包依赖目标平台工具：Windows 使用 NSIS，验证安装包时还需要 7-Zip；macOS 使用 `codesign` 和 `hdiutil`；Linux 使用 `appimagetool`、`dpkg-shlibdeps`、`dpkg-deb`、`rpmbuild`、`rpm`/`rpm2cpio` 等工具。因此在缺少对应工具的平台上，单独运行 Python 打包单测并不等于完成原生打包。
 
-自动验证会检查产物集合、归档路径、应用与 helper 是否齐全、二进制架构、版本及包元数据。它不会证明 GUI 能实际启动，也不会覆盖真实安装/升级/卸载、快捷方式或 `riftterm:` URL handler 调用、签名/notarization 与 Gatekeeper/SmartScreen 信任、真实 RDP/VNC 会话，以及 GPU、IME、PTY、剪贴板和窗口生命周期。发布候选必须在对应目标操作系统上手工验收这些行为，并如实记录实际执行的平台与结果。
+自动验证会检查产物集合、归档路径、应用与 helper 是否齐全、二进制架构、版本及包元数据。它不会证明 GUI 能实际启动，也不会覆盖真实安装/升级/卸载、快捷方式或 `riftterm:` URL handler 调用、签名/notarization 与 Gatekeeper/SmartScreen 信任，以及 GPU、IME、PTY、剪贴板和窗口生命周期。发布候选必须在对应目标操作系统上手工验收这些行为，并如实记录实际执行的平台与结果。
 
 ## CI 按需执行
 
 Rust 和 Docs 工作流先运行轻量的 `orchestrate`，验证筛选规则：PR 比较 base SHA 与实际测试的合并提交，push 比较 before/after，Merge Queue 比较 base_sha/head_sha。它按全部变更路径的并集选择任务，并在 Actions 的 Job Summary 中列出原因。普通 Rust 改动仍执行现有 lint 和 Linux、macOS、Windows workspace 测试；应用翻译 JSON 也保留这些验证。
 
-四组 tmux 兼容性任务仅在 transport、terminal、core、插件 API、MCP 协议及共享构建/CI 配置变化时运行。插件 SDK 根据插件示例、脚本及相关 crate 变化运行；Python 和工作流检查也有各自的路径规则。纯文档站或根目录 Markdown 改动只执行文档相关验证；纯 Rust 改动跳过文档站构建。共享构建配置或无法分类的路径启用全套检查。
+四组 tmux 兼容性任务仅在 transport、terminal、core、MCP 协议及共享构建/CI 配置变化时运行。Python 和工作流检查也有各自的路径规则。纯文档站或根目录 Markdown 改动只执行文档相关验证；纯 Rust 改动跳过文档站构建。共享构建配置或无法分类的路径启用全套检查。
 
 给 PR 添加 `run-tmux` 标签可以强制执行完整 tmux 矩阵；标签保留时，后续提交也会继续运行。标签事件同时重新执行该 PR 按路径应运行的其他检查，不会只报告 tmux 结果。Push 到 `main` 或 `migration/gpui` 及 Merge Queue 也按改动选择任务；手动运行保持全量。每周日北京时间 03:00（UTC cron `0 19 * * 6`）在默认 main 分支运行完整常规 CI。focal Docker 构建只通过 Release 调用或手动运行。
 
@@ -218,7 +199,7 @@ pnpm --dir docs-site build
 
 ## 修改第三方依赖
 
-RiftTerm 打了补丁的第三方依赖**没有 vendor 到仓库里**。每个都是 [github.com/nyakang](https://github.com/nyakang) 下 fork 的 `riftterm` 分支上的一条补丁序列，由根 `Cargo.toml` 固定 revision 消费：`alacritty`、`gpui-kit`、`IronRDP`、`russh`、`russh-sftp`、`sspi-rs`、`vnc-rs`、`zed`（`gpui`）和 `zmodem2`。
+RiftTerm 打了补丁的第三方依赖**没有 vendor 到仓库里**。每个都是 [github.com/nyakang](https://github.com/nyakang) 下 fork 的 `riftterm` 分支上的一条补丁序列，由根 `Cargo.toml` 固定 revision 消费：`alacritty`、`gpui-kit`、`russh`、`russh-sftp`、`ssh-key`、`suppaftp`、`gpui` 和 `zmodem2`。
 
 改动流程是：提交到 fork 分支 → 推送 → 在根 `Cargo.toml` 里 bump revision。补丁按关注点拆分而不是压成一个提交，并在提交信息和该分支的 `RIFTTERM.md` 里记录原因与验证方式。已有序列优先 rebase 到更新的上游 revision，而不是不断累积快照。
 
@@ -237,9 +218,3 @@ RiftTerm 打了补丁的第三方依赖**没有 vendor 到仓库里**。每个�
 GPUI 切换候选以 `cutover/gpui` 提交 PR 到 `main`；`migration/gpui` 在过渡期保留，旧 Tauri 主线保存在 `archive/tauri-v1`。只有切换 PR 合并后才从 `main` 开展后续开发和正式发布。
 
 候选的 `2.0.0` 版本号不代表已经发布。维护者使用 Release 工作流的 `verify_release=true`、`upload_release=false` 和固定 `source_ref` 完成签名演练；具体门槛、证据和恢复步骤见仓库 `scripts/release/GPUI_CUTOVER.md`。用户升级见 [迁移指南](../getting-started/migration-v2)。
-
-## 原生组件开发与发布
-
-正式安装包采用精简布局，SPICE、RDP Builtin、VNC 和 Android 的 helper 及私有运行库由插件面板按需安装。调试构建仍支持同目录 helper，以及 `RIFTTERM_SPICE_HELPER`、`RIFTTERM_RDP_HELPER`、`RIFTTERM_VNC_HELPER`、`RIFTTERM_ANDROID_HELPER` 显式路径。构建 helper 后需同时准备其相邻运行库。
-
-组件必须兼容应用版本和目标平台。Android、RDP、VNC 和 SPICE helper 在独立的 `nyakang/riftterm-plugins` 仓库中构建、测试和发布；本仓库通过根 `Cargo.toml` 中固定 revision 的 `riftterm-native-protocol` 共享 IPC 契约。组件发布使用独立仓库的受保护签名流水线和签名的 `native/v1/index.json`。组件更新由用户手动执行，兼容的已安装版本会在应用升级后保留。

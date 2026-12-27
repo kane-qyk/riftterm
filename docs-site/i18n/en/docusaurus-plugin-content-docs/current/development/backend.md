@@ -10,17 +10,13 @@ RiftTerm has no separate Web backend. Domain logic, protocol runtimes, and persi
 | `riftterm-transport` | PTY, SSH, SFTP, Telnet, Serial, tunnels, remote operations, and transfer runtimes |
 | `riftterm-store` | redb, transactions, storage workers, encryption adapters, compatibility readers |
 | `riftterm-terminal` | Terminal state, snapshots, control sequences, encodings, and graphics protocols |
-| `riftterm-remote-desktop` | RDP/VNC session management, framebuffer and input models, certificate policy, clipboard state, and the helper IPC contracts |
-| `riftterm-rdp-helper` / `riftterm-vnc-helper` | Isolated helper processes owning their protocol decoders |
 | `riftterm-otp` | HOTP/TOTP compatibility implementation |
 
 Low-level crates do not import GPUI or desktop presentation types. Use a small typed adapter at a boundary instead of pushing application-wide models into transport or storage code.
 
-Protocol decoders that parse server-controlled bytes live only in the helper crates. `riftterm-remote-desktop` owns no decoder, and both helpers must translate a decoder panic into a fatal IPC error. See [Architecture → RDP / VNC process isolation](./architecture#rdp--vnc-process-isolation).
-
 ## Session and transport runtime
 
-The `SessionManager` in `riftterm-transport` manages active sessions and provides a common lifecycle entry point for local PTY, SSH, Telnet, raw TCP, Serial, RDP, and VNC sessions.
+The `SessionManager` in `riftterm-transport` manages active sessions and provides a common lifecycle entry point for local PTY, SSH, Telnet, raw TCP, and Serial sessions.
 
 Session output returns through `SessionEvent` variants:
 
@@ -72,5 +68,4 @@ Background tasks handle cancellation, window closure, and runtime shutdown. On e
 - PTY, SSH, SFTP, Telnet, Serial, tunnel, and event-queue tests live in `riftterm-transport`.
 - Terminal parsing, snapshots, graphics, and encoding tests live in `riftterm-terminal`.
 - Storage changes include new-data round trips, representative legacy data, invalid-password cases, and corrupted data.
-- RDP/VNC protocol, framebuffer, input mapping, IPC, certificate, clipboard, and reconnect tests belong in `riftterm-remote-desktop`, `riftterm-rdp-helper`, or `riftterm-vnc-helper`. Both helper crates' `tests/lifecycle.rs` cover the handshake, an ordinary disconnect, and crash/hang reaping; keep them in step when the IPC contract changes.
 - Cross-crate behavior is tested through small adapters without real credentials or production services.

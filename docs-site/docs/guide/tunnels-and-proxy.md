@@ -46,13 +46,13 @@ nc -X connect -x jump.example.com:1080 %h %p
 
 自定义网关、堡垒机命令或本地代理程序都可以保存为 ProxyCommand 配置，再在连接的网络配置页中选择。
 
-代理在网络面板中统一管理，SSH、Telnet / Raw TCP、RDP 和 VNC 连接可以在网络配置页中选择。
+代理在网络面板中统一管理，SSH、Telnet / Raw TCP 连接可以在网络配置页中选择。
 
 用于办公网必须走代理、某些区域网络不允许直连，或需要统一维护一组出站网络配置的情况。
 
 ## 跳板机
 
-跳板机使用一个已保存的 SSH 连接作为中转入口，可转发 SSH、Telnet / Raw TCP、RDP 和 VNC 连接。
+跳板机使用一个已保存的 SSH 连接作为中转入口，可转发 SSH、Telnet / Raw TCP 连接。
 
 用于堡垒机、只允许内网访问的目标主机，以及多层 SSH 网络隔离。
 

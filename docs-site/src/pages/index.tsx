@@ -24,7 +24,6 @@ function HomepageHeader() {
     translate({message: 'SSH'}),
     translate({message: 'Local Shell'}),
     translate({message: 'Telnet / Serial'}),
-    translate({message: 'RDP / VNC'}),
     translate({message: 'SFTP'}),
     translate({message: 'WebDAV / S3'}),
   ];
@@ -162,12 +161,6 @@ function CapabilitySection() {
       to: '/docs/guide/remote-monitoring',
     },
     {
-      icon: 'desktop',
-      title: translate({message: '远程桌面'}),
-      description: translate({message: '连接 Windows 主机和提供 RFB 服务的图形桌面，与终端共用标签页、分屏和已保存连接。'}),
-      to: '/docs/guide/rdp',
-    },
-    {
       icon: 'assistant',
       title: translate({message: 'AI 助手'}),
       description: translate({message: '从终端上下文、选中文本或文件操作发起请求，提供 Ask 和 Agent 两种模式。'}),
@@ -196,12 +189,6 @@ function CapabilitySection() {
       title: translate({message: '会话导入'}),
       description: translate({message: '从 Xshell、MobaXterm、WindTerm、SecureCRT、FinalShell 和 Termius 导入已有会话。'}),
       to: '/docs/guide/ssh-connection',
-    },
-    {
-      icon: 'plugin',
-      title: translate({message: '插件与组件'}),
-      description: translate({message: '按需安装远程桌面、Android、X11 等原生组件，并支持 WASM 扩展。'}),
-      to: '/plugins',
     },
   ];
 
@@ -241,19 +228,10 @@ function FaqSection() {
       question: translate({message: '不同会话类型的功能有什么区别？'}),
       answer: (
         <Translate>
-          SSH 功能最完整，支持 SFTP、OTP、资源监控、代理、跳板机和隧道；本地终端、Telnet 和串口只提供文本终端；RDP 和 VNC 是图形远程桌面，不提供文本终端能力。
+          SSH 功能最完整，支持 SFTP、OTP、资源监控、代理、跳板机和隧道；本地终端、Telnet 和串口只提供文本终端。
         </Translate>
       ),
       link: {to: '/docs/guide/session-types', label: translate({message: '会话类型说明'})},
-    },
-    {
-      question: translate({message: 'RDP、VNC 这些功能需要另外安装吗？'}),
-      answer: (
-        <Translate>
-          内置 RDP、VNC、SPICE、Android 和 X11 Server 等功能由独立的原生组件提供。第一次用到时 RiftTerm 会询问是否下载，也可以提前在应用的“插件”中安装，或者下载离线包后从文件导入。
-        </Translate>
-      ),
-      link: {to: '/plugins', label: translate({message: '查看插件与组件'})},
     },
     {
       question: translate({message: '配置数据保存在哪里？'}),
@@ -334,7 +312,7 @@ export default function Home(): React.ReactElement {
       id: 'workspace',
       label: translate({message: '工作区'}),
       title: translate({message: '在一个工作区中组织多种会话'}),
-      description: translate({message: 'SSH、本地 shell、Telnet、串口、RDP 和 VNC 会话使用同一套标签页与分屏布局，便于同时查看不同主机、设备或任务。'}),
+      description: translate({message: 'SSH、本地 shell、Telnet、串口会话使用同一套标签页与分屏布局，便于同时查看不同主机、设备或任务。'}),
       bullets: [
         translate({message: '用标签页区分不同连接、任务或环境'}),
         translate({message: '在单个标签页内横向或纵向拆分终端区域'}),
@@ -400,7 +378,7 @@ export default function Home(): React.ReactElement {
   return (
     <Layout
       title={translate({message: '首页'})}
-      description={translate({message: '支持 SSH、RDP、VNC、串口、本地 shell、SFTP 和加密配置同步的原生桌面终端客户端'})}>
+      description={translate({message: '支持 SSH、串口、本地 shell、SFTP 和加密配置同步的原生桌面终端客户端'})}>
       <HomepageHeader />
       <main>
         <FeatureShowcase id="features" heading={translate({message: '功能展示'})} features={features} />

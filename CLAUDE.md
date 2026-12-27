@@ -3,7 +3,7 @@
 ## Project Overview
 
 RiftTerm is a native GPUI desktop application written in Rust. It provides SSH,
-local shell, Telnet, Serial, RDP, VNC, SFTP, tunnels, OTP, AI assistance, and
+local shell, Telnet, Serial, SFTP, tunnels, OTP, AI assistance, and
 encrypted sync and backup in one workspace.
 
 This repository is a Rust 2024 Cargo workspace using resolver `3`. Preserve
@@ -108,11 +108,6 @@ must include explicit conversion logic and tests.
   cancellation and helper progress execution are injected through callbacks.
   These adapter crates may depend on `riftterm-core`, but not GPUI, desktop,
   store, other business crates, or each other, including in development dependencies.
-* `crates/riftterm-browser`: UI-independent asynchronous helper supervision,
-  bounded IPC queues, process-wide admission, watchdogs and ephemeral profile
-  leases. It may depend on the pinned native protocol, never GPUI or desktop.
-  Desktop owns tabs, credential resolution, component installation and presentation.
-  WebView2 lives in the independent Browser helper in `nyaterm-plugins`.
 * `crates/riftterm-terminal`: terminal state machine, snapshots,
   control-sequence handling, encoding, and graphics protocols. It must remain
   independent of UI frameworks.
@@ -168,30 +163,6 @@ must include explicit conversion logic and tests.
   schema, encryption adapters, and database compatibility readers. Keep pure
   data models and serialization policies in `riftterm-core`. The blocking store
   client exports and verifies migration safety backups off the UI thread.
-* `crates/riftterm-remote-desktop`: UI-independent RDP/VNC session management,
-  framebuffer and input models, certificate policy, clipboard state, and the
-  RDP/VNC helper IPC contracts. It owns no protocol decoder; both live in the
-  helper crates below.
-* `crates/riftterm-android`: UI-independent ADB server client, shared device
-  tracker, native Shell v2 and Sync channels, bounded Android helper IPC and
-  screen process supervision. It may depend on core, but not GPUI, desktop,
-  store, transport, files, or decoder libraries.
-* Android, RDP, VNC and SPICE helpers live in the independent
-  `nyakang/nyaterm-plugins` repository under `native/crates/`. The application
-  consumes `nyaterm-native-protocol` at an exact Git revision. Decoder dependencies,
-  scrcpy resources, helper versions and native component releases belong there.
-  The VNC helper must continue enforcing view-only/shared/clipboard policy.
-* `crates/riftterm-windows-rdp`: explicitly selected Windows Native RDP system
-  component exception. Thread-bound ActiveX/ATL host and staged controller;
-  COM runs on the creating UI/STA thread outside all GPUI borrows. No GPUI
-  production dependency, no protocol decoder or exposed COM interfaces.
-* `crates/riftterm-x11`: UI-independent X11 service discovery, authentication
-  probes and native-helper process supervision. Only core and the pinned native
-  protocol are allowed as workspace dependencies. Desktop owns preparation,
-  prompts and settings; transport owns SSH forwarding and holds opaque runtime
-  leases. Windows managed instances are application-wide, start only after authenticated X11 use,
-  and stop after five minutes without active channels; system/external servers
-  are never stopped by the application.
 * `crates/riftterm-otp`: bundled HOTP/TOTP implementation.
 * `crates/riftterm-app/assets`: bundled icons and images. Assets under
   `icons/**` are normally tintable and rendered through `svg()` or
@@ -200,18 +171,15 @@ must include explicit conversion logic and tests.
 * Third-party dependencies that RiftTerm patches are not vendored. Each is a
   patch series on a fork under <https://github.com/nyakang> on branch
   `riftterm`, consumed from a revision pinned in the root `Cargo.toml`:
-  `alacritty` (`alacritty_terminal`), `gpui-kit`, `IronRDP`
-  (`ironrdp-client`, `ironrdp-connector`), `russh`, `russh-sftp`, `ssh-key`
-  (`RustCrypto/SSH`), `sspi-rs`,
-  `picky-rs` (Picky and its ASN.1 crates),
-  `suppaftp`, `vnc-rs`, `gpui` (`gpui`, `gpui_platform`), and `zmodem2`. Each branch carries
+  `alacritty` (`alacritty_terminal`), `gpui-kit`, `russh`, `russh-sftp`,
+  `ssh-key` (`RustCrypto/SSH`), `suppaftp`, `gpui` (`gpui`, `gpui_platform`),
+  and `zmodem2`. Each branch carries
   a `RIFTTERM.md` recording its base revision, its patches, and how they were
   validated.
 * `temp/vendor/`: untracked, read-only copies of those sources, kept only so
   they can be read locally. Reference copies under `temp/vendor/` are not compiled.
-  `temp/nyaterm-plugins` is a separate Git checkout with its own build. **Editing
-  anything there has no effect on the build and produces no error** — change
-  the fork branch instead.
+  **Editing anything there has no effect on the build and produces no error** —
+  change the fork branch instead.
 
 ## Application Architecture
 
@@ -271,13 +239,6 @@ For new or substantially changed features:
   and painting in `riftterm-terminal-gpui`.
 * Keep transport, files, remote operations, and recording code independent of
   GPUI and desktop presentation types.
-* Keep remote-desktop protocol and session logic in
-  `riftterm-remote-desktop`; keep GPUI presentation in `riftterm-desktop`.
-* Keep protocol decoders that parse server-controlled bytes in the helper
-  crates, never in a crate the application links. Both helpers must translate a
-  decoder panic into a fatal IPC error rather than dying silently. Windows Native,
-  selected explicitly by the user, hosts the installed Windows system component
-  in process; the IronRDP/VNC decoder isolation requirement continues to apply.
 * Keep persistence logic out of GPUI views.
 
 Use normal Rust module trees with `mod.rs` files or sibling module
@@ -398,21 +359,8 @@ Use package-specific checks while iterating:
 * `cargo test -p <crate-name>`
 * `cargo run -p riftterm-app --bin riftterm`
 
-SPICE, Builtin/IronRDP, VNC and Android run in isolated, independently released
-helpers acquired through `riftterm-plugin-host`. Windows Native RDP remains the
-explicit in-process MSVC/ATL system-component exception.
-
 `cargo run -p riftterm-app --bin riftterm` and the workspace default build compile
-only application-owned crates. Install native components from Plugins or build
-in `temp/nyaterm-plugins/native` and set `RIFTTERM_RDP_HELPER`,
-`RIFTTERM_VNC_HELPER`, `RIFTTERM_SPICE_HELPER` or `RIFTTERM_ANDROID_HELPER`.
-Debug builds also look beside the application executable. Android requires its
-ADB/FFmpeg resources; use the independent repository's packaging instructions.
-
-`scripts/release/package_native.py` produces application packages with MCP only.
-Component publication uses the independent repository's protected signing pipeline
-and signed `native/v1/index.json`. Updates are manual; compatible installed
-versions survive app upgrades. See `NATIVE_COMPONENTS.md`.
+only application-owned crates.
 
 Before review, run the relevant broader checks:
 
@@ -423,8 +371,8 @@ Before review, run the relevant broader checks:
 
 Use `cargo fmt --all` only when intentionally applying formatting changes.
 
-Platform-specific GPUI, PTY, Serial, SSH, clipboard, window, path, RDP/VNC,
-and icon-rendering behavior must be verified on the affected operating system.
+Platform-specific GPUI, PTY, Serial, SSH, clipboard, window, path, and
+icon-rendering behavior must be verified on the affected operating system.
 
 ## Coding Style
 
@@ -462,11 +410,6 @@ Add tests beside the behavior being changed.
 * SSH, Telnet, Serial, tunnel, protocol transfer, and terminal-session lifecycle
   tests belong in `riftterm-transport`. File and SFTP tests belong in
   `riftterm-files`; operation and recording tests belong in their owning crates.
-* RDP/VNC protocol, framebuffer, input mapping, IPC, certificate, clipboard,
-  and reconnect tests belong in `riftterm-remote-desktop`, `nyaterm-rdp-helper`,
-  or `nyaterm-vnc-helper`. Helper crates carry a `tests/lifecycle.rs` covering
-  the handshake, an ordinary disconnect, and crash/hang reaping; keep both in
-  step when the IPC contract changes.
 * Storage changes require round-trip and supported-format compatibility tests.
 * Update HTTP, signature, package validation, replacement, and recovery tests
   belong in `riftterm-updater`. GPUI update state and native progress presentation
