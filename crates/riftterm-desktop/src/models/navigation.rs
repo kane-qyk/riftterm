@@ -394,7 +394,7 @@ impl Default for ActivityBarLayoutState {
                 "network".to_string(),
                 "securityAuth".to_string(),
             ],
-            left_bottom: vec!["syncBackupHistory".to_string(), "settings".to_string()],
+            left_bottom: vec!["settings".to_string()],
             right_top: vec![
                 "aiAssistant".to_string(),
                 "activeSessions".to_string(),
@@ -749,6 +749,18 @@ mod tests {
         assert_eq!(
             ActivityBarEntry::from_persistence_id("notes"),
             Some(ActivityBarEntry::Panel(NavItem::Notes))
+        );
+    }
+
+    #[test]
+    fn retired_cloud_sync_ids_are_dropped_when_loading_persisted_layouts() {
+        assert_eq!(NavItem::from_persistence_id("syncBackupHistory"), None);
+        assert_eq!(NavItem::from_persistence_id("syncBackup"), None);
+        assert_eq!(ActivityBarEntry::from_persistence_id("syncBackupHistory"), None);
+        assert_eq!(ActivityBarEntry::from_persistence_id("syncBackup"), None);
+        assert_eq!(
+            ActivityBarEntry::from_persistence_id("settings"),
+            Some(ActivityBarEntry::Panel(NavItem::Settings))
         );
     }
 
