@@ -114,7 +114,7 @@ pub(super) fn finish_settings_apply(app: &gpui::Entity<RiftTermApp>, cx: &mut Te
     }
 }
 
-/// Write settings straight into the store, the way a cloud pull does.
+/// Write settings straight into the store, bypassing the draft/apply path.
 pub(super) fn pull_terminal_scrollback_into_store(
     app: &gpui::Entity<RiftTermApp>,
     cx: &mut TestAppContext,
