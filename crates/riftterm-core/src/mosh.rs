@@ -91,23 +91,6 @@ mod tests {
         assert!(settings.validate().is_err());
     }
     #[test]
-    fn sync_preserves_mosh_settings_and_local_unknown_fields() {
-        let original = serde_json::json!({"id":"m", "name":"Mosh", "type":"mosh", "host":"test",
-            "mosh":{"server_path":"/opt/mosh-server", "udp_port_start":60001,"udp_port_end":60005,"prediction":"never","future":42}});
-        let projected = crate::sync_schema::project_record("connection", &original).unwrap();
-        assert_eq!(projected["mosh"]["server_path"], "/opt/mosh-server");
-        let restored =
-            crate::sync_schema::apply_record("connection", &original, &projected).unwrap();
-        assert_eq!(restored["mosh"]["future"], 42);
-        let connection: SavedConnection = serde_json::from_value(restored).unwrap();
-        let ConnectionType::Mosh { mosh, .. } = connection.config else {
-            panic!()
-        };
-        assert_eq!(mosh.udp_port_start, 60001);
-        assert_eq!(mosh.prediction, super::MoshPrediction::Never);
-    }
-
-    #[test]
     fn temporary_link_uses_ssh_port_and_rejects_inline_passwords() {
         let parsed =
             crate::temporary_connection::parse_temporary_mosh_link("mosh://alice@[::1]:2222")

@@ -179,11 +179,6 @@ fn writer_rotates_on_local_midnight_and_prunes_expired_days() {
         b"{\"event\":\"expired\"}\n",
     )
     .expect("write expired log");
-    std::fs::write(
-        dir.path().join("riftterm-diagnostics-cloud-sync.jsonl"),
-        b"{\"domain\":\"cloud_sync.history\"}\n",
-    )
-    .expect("write cloud sync history");
 
     *clock.lock().expect("clock lock") = local_day(5);
     writer
@@ -205,12 +200,6 @@ fn writer_rotates_on_local_midnight_and_prunes_expired_days() {
             .join("riftterm-diagnostics.2020-01-01.jsonl")
             .exists(),
         "files outside the retention window are pruned"
-    );
-    assert!(
-        dir.path()
-            .join("riftterm-diagnostics-cloud-sync.jsonl")
-            .exists(),
-        "cloud-sync history is not a diagnostics shard and must survive pruning"
     );
 }
 

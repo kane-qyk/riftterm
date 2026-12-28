@@ -4,10 +4,7 @@ use serde::Serialize;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-use super::{
-    PortableSnapshotError, PortableSnapshotKind, PortableSnapshotMeta, RawPortableSnapshot,
-    hex_encode, project_sync_settings,
-};
+use super::{PortableSnapshotError, PortableSnapshotMeta, RawPortableSnapshot, hex_encode};
 
 #[derive(Serialize)]
 struct V2HashInput<'a> {
@@ -33,12 +30,7 @@ pub fn convert_v2_snapshot(
         return Err(PortableSnapshotError::PayloadHashMismatch);
     }
 
-    let mut snapshot = match meta.snapshot_kind {
-        PortableSnapshotKind::Sync => RawPortableSnapshot::sync(meta.device_id, meta.app_version),
-        PortableSnapshotKind::Backup => {
-            RawPortableSnapshot::backup(meta.device_id, meta.app_version)
-        }
-    };
+    let mut snapshot = RawPortableSnapshot::backup(meta.device_id, meta.app_version);
     snapshot.meta.revision_id = meta.revision_id;
     snapshot.meta.created_at_ms = meta.created_at_ms;
     snapshot.meta.device_name = meta.device_name;
@@ -47,10 +39,7 @@ pub fn convert_v2_snapshot(
         .get("portable-settings")
         .or_else(|| json_docs.get("settings"))
     {
-        let mut settings: Value = serde_json::from_str(raw)?;
-        if snapshot.meta.snapshot_kind == PortableSnapshotKind::Sync {
-            project_sync_settings(&mut settings);
-        }
+        let settings: Value = serde_json::from_str(raw)?;
         snapshot
             .entities
             .insert("settings".into(), serde_json::to_string(&settings)?);
@@ -86,7 +75,6 @@ pub fn convert_v2_snapshot(
         ("proxy_groups", "proxy-groups", "groups"),
         ("tunnels", "tunnels", "tunnels"),
         ("tunnel_groups", "tunnel-groups", "groups"),
-        ("history", "history", "entries"),
     ] {
         if let Some(raw) = json_docs.get(doc) {
             let value: Value = serde_json::from_str(raw)?;
@@ -96,9 +84,12 @@ pub fn convert_v2_snapshot(
                 .insert(entity.into(), serde_json::to_string(&entries)?);
         }
     }
-    if snapshot.meta.snapshot_kind == PortableSnapshotKind::Sync {
-        snapshot.entities.insert("history".into(), "[]".into());
-    }
+    // v2 conversion has always replaced the source "history" document with an
+    // empty history: every v2 file in the field predates the backup/sync kind
+    // split, so the replace applied to all of them. Removing the sync kind
+    // must not start carrying an unknown-shaped document into restored
+    // terminal history, so the replace stays unconditional.
+    snapshot.entities.insert("history".into(), "[]".into());
     if let Some(token) = text_docs.get("master.key") {
         snapshot.entities.insert(
             "master_key_token".into(),

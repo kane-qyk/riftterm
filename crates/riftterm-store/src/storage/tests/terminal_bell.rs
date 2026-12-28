@@ -1,4 +1,3 @@
-use riftterm_core::PortableSnapshotKind;
 use riftterm_core::test_support::TestTempDir;
 
 use crate::storage::ConnectionStore;
@@ -84,7 +83,7 @@ fn terminal_bell_preference_survives_portable_and_native_backups() {
     settings.terminal_taskbar_flash_enabled = false;
     source.save_terminal_settings(&settings).unwrap();
     let mut snapshot = source
-        .build_raw_portable_snapshot(PortableSnapshotKind::Backup, "device", "test")
+        .build_raw_portable_snapshot("device", "test")
         .unwrap();
     snapshot.recalculate_hash().unwrap();
     let portable = ConnectionStore::open(portable_dir.path()).unwrap();

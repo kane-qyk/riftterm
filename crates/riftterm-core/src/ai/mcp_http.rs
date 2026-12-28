@@ -87,11 +87,11 @@ pub fn client_config(client: &str, port: u16, token: &str) -> Result<String, &'s
 #[cfg(test)]
 mod tests {
     use super::{McpTransport, normalize_origin, validate_http_settings, validate_http_token};
+    use crate::MASKED_SECRET_VALUE;
     use crate::ai::{
         AiSettings, ExternalMcpSettings, ai_settings_has_secret, mask_ai_settings,
         merge_masked_ai_settings,
     };
-    use crate::cloud_sync::MASKED_SECRET_VALUE;
     #[test]
     fn legacy_settings_and_future_fields_survive_round_trips() {
         let mut value: serde_json::Value =

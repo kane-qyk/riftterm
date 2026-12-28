@@ -486,7 +486,7 @@ pub struct AppSettingsSummary {
     pub bold_default_foreground: bool,
     /// Thinner macOS glyph strokes without the system's stroke dilation;
     /// antialiasing remains enabled. Device-local rendering concern;
-    /// only applied on macOS and excluded from cloud-synced preferences.
+    /// only applied on macOS.
     #[serde(default)]
     pub font_smoothing: bool,
     #[serde(default)]

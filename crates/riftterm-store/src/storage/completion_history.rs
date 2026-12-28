@@ -657,15 +657,10 @@ mod compatibility_tests {
         }
         let store = ConnectionStore::open(dir.path()).unwrap();
         assert_eq!(store.list_completion_history().unwrap().1.len(), 2);
-        for kind in [
-            riftterm_core::PortableSnapshotKind::Backup,
-            riftterm_core::PortableSnapshotKind::Sync,
-        ] {
-            let snapshot = store
-                .build_raw_portable_snapshot(kind, "test-device", "test-version")
-                .unwrap();
-            assert!(!snapshot.entities.contains_key("completion_history"));
-        }
+        let snapshot = store
+            .build_raw_portable_snapshot("test-device", "test-version")
+            .unwrap();
+        assert!(!snapshot.entities.contains_key("completion_history"));
     }
     #[test]
     fn preserves_unknown_fields_and_refuses_future_records_before_mutation() {

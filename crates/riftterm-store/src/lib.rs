@@ -1,11 +1,9 @@
 //! Persistent-store boundary and single-owner runtime.
 
-mod portable_codec;
-mod portable_decode_helper;
-pub use portable_decode_helper::run_cloud_snapshot_decode_helper_if_requested;
 pub mod data_directory;
 pub mod native_component_preferences;
 pub mod plugin_preferences;
+mod portable_codec;
 mod runtime;
 pub mod safety_backup;
 mod storage;
@@ -141,6 +139,61 @@ mod tests {
 
         assert_eq!(decoded.meta.entities_hash, snapshot.meta.entities_hash);
         assert_eq!(decoded.entities, snapshot.entities);
+    }
+
+    #[test]
+    fn cloud_sync_snapshot_versions_are_rejected_with_a_typed_error() {
+        fn decode_fixture(
+            meta: &serde_json::Value,
+        ) -> Result<RawPortableSnapshot, crate::PortableSnapshotError> {
+            const META: TableDefinition<&str, &str> = TableDefinition::new("snapshot_meta");
+            const ENTITIES: TableDefinition<&str, &str> = TableDefinition::new("entity_docs");
+            let path = std::env::temp_dir().join(format!(
+                "riftterm-cloud-reject-{}.redb",
+                uuid::Uuid::new_v4()
+            ));
+            {
+                let db = Database::create(&path).unwrap();
+                let txn = db.begin_write().unwrap();
+                txn.open_table(META)
+                    .unwrap()
+                    .insert("meta", meta.to_string().as_str())
+                    .unwrap();
+                txn.open_table(ENTITIES)
+                    .unwrap()
+                    .insert("settings", "{}")
+                    .unwrap();
+                txn.commit().unwrap();
+            }
+            let bytes = std::fs::read(&path).unwrap();
+            std::fs::remove_file(path).unwrap();
+            crate::decode_raw_portable_snapshot(&bytes)
+        }
+
+        for version in [4u32, 6] {
+            // A realistic fixed-sync wire file carries complete metadata with
+            // the legacy "sync" kind.
+            let meta = serde_json::json!({
+                "schema_version": version,
+                "snapshot_kind": "sync",
+                "revision_id": "cloud-revision",
+                "device_id": "cloud-device",
+                "created_at_ms": 42,
+                "payload_hash": "0".repeat(64),
+                "app_version": "2.0.0",
+            });
+            assert!(matches!(
+                decode_fixture(&meta),
+                Err(crate::PortableSnapshotError::CloudSyncNoLongerSupported(v)) if v == version
+            ));
+            // Metadata too malformed for the typed parser must still surface
+            // the typed rejection instead of a generic corrupt-payload error.
+            let partial = serde_json::json!({"schema_version": version});
+            assert!(matches!(
+                decode_fixture(&partial),
+                Err(crate::PortableSnapshotError::CloudSyncNoLongerSupported(v)) if v == version
+            ));
+        }
     }
 }
 pub mod extension_authorizations;

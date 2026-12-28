@@ -51,7 +51,7 @@ mod tests {
         models::{ConnectionType, SavedConnection},
     };
     #[test]
-    fn defaults_unknown_fields_and_sync_preserve_et_identity() {
+    fn defaults_and_unknown_fields_preserve_et_identity() {
         let input = serde_json::json!({"id":"et", "name":"fixture", "type":"et", "host":"example.test", "et":{"future":42}, "unknown":true});
         let connection: SavedConnection = serde_json::from_value(input).unwrap();
         assert!(
@@ -65,14 +65,6 @@ mod tests {
         let value = serde_json::to_value(&connection).unwrap();
         assert_eq!(value["et"]["future"], 42);
         assert_eq!(value["unknown"], true);
-        let portable = crate::sync_schema::project_record("connection", &value).unwrap();
-        assert_eq!(portable["et"]["tcp_port"], 2022);
-        let restored = crate::sync_schema::apply_record("connection", &value, &portable).unwrap();
-        assert_eq!(restored["et"]["future"], 42);
-        assert_eq!(
-            serde_json::from_value::<SavedConnection>(restored).unwrap(),
-            connection
-        );
         assert_eq!(
             serde_json::from_value::<SavedConnection>(value).unwrap(),
             connection

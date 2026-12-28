@@ -70,8 +70,8 @@ fn agent_custom_instructions_are_staged_until_apply_and_cancel_restores_saved_te
 
 #[test]
 fn fixed_http_mcp_token_is_masked_and_follows_settings_apply_and_cancel() {
+    use riftterm_core::MASKED_SECRET_VALUE;
     use riftterm_core::ai::mcp_http::validate_http_token;
-    use riftterm_core::cloud_sync::MASKED_SECRET_VALUE;
     use riftterm_store::StoreDomain;
 
     let mut cx = TestAppContext::single();

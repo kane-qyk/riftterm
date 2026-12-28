@@ -17,11 +17,7 @@ fn review_backup_does_not_silently_omit_unknown_connection() {
         )
         .unwrap();
     txn.commit().unwrap();
-    match store.build_raw_portable_snapshot(
-        riftterm_core::PortableSnapshotKind::Backup,
-        "review",
-        "review",
-    ) {
+    match store.build_raw_portable_snapshot("review", "review") {
         Err(_) => {}
         Ok(snapshot) => {
             let sessions: serde_json::Value =
@@ -105,9 +101,7 @@ fn backup_retains_unknown_fields_on_known_connections() {
         )
         .unwrap();
     txn.commit().unwrap();
-    let snapshot = store
-        .build_raw_portable_snapshot(riftterm_core::PortableSnapshotKind::Backup, "test", "test")
-        .unwrap();
+    let snapshot = store.build_raw_portable_snapshot("test", "test").unwrap();
     let sessions: serde_json::Value = serde_json::from_str(&snapshot.entities["sessions"]).unwrap();
     assert_eq!(sessions["connections"][0]["future"], raw["future"]);
     assert_eq!(

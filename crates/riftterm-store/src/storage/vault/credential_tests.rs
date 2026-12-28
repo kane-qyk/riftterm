@@ -384,7 +384,7 @@ fn credential_reference_missing_accounts_remain_repairable_without_fallback() {
 }
 
 #[test]
-fn credential_reference_backup_round_trip_and_fixed_sync_exclusion() {
+fn credential_reference_backup_round_trip() {
     let dir = TestTempDir::new("riftterm-credential-reference-backup");
     let store = ConnectionStore::open(dir.path().join("source")).unwrap();
     account(&store);

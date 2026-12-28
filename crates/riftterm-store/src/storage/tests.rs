@@ -10,9 +10,9 @@ use riftterm_core::test_support::TestTempDir;
 use riftterm_core::{
     AccountAuthError, AiExecutionProfile, AssetAccelerator, AssetAcceleratorType, AssetDeviceType,
     AssetMetadata, CommandHistoryEntry, ConnectionAuth, ConnectionType, ExistingFileBehavior,
-    InternalEditorDisplay, MainWindowBounds, MainWindowState, OtpEntry, PortableSnapshotKind,
-    RecordingMode, RecordingRotationPolicy, SavedCredential, SearchEngineConfig, SshKey,
-    TerminalRightClickAction, export_quick_commands_json,
+    InternalEditorDisplay, MainWindowBounds, MainWindowState, OtpEntry, RecordingMode,
+    RecordingRotationPolicy, SavedCredential, SearchEngineConfig, SshKey, TerminalRightClickAction,
+    export_quick_commands_json,
 };
 
 #[test]
@@ -153,7 +153,7 @@ fn system_theme_preferences_survive_portable_and_native_backups() {
     settings.dark_theme = "nord".into();
     source.save_appearance_settings(&settings).unwrap();
     let mut snapshot = source
-        .build_raw_portable_snapshot(PortableSnapshotKind::Backup, "device", "test")
+        .build_raw_portable_snapshot("device", "test")
         .unwrap();
     snapshot.recalculate_hash().unwrap();
     let target = ConnectionStore::open(&portable_dir).unwrap();
@@ -446,7 +446,7 @@ fn new_settings_survive_portable_snapshot_and_native_backup() {
         }))
         .expect("seed");
     let mut snapshot = source
-        .build_raw_portable_snapshot(PortableSnapshotKind::Backup, "device", "test")
+        .build_raw_portable_snapshot("device", "test")
         .expect("build portable snapshot");
     snapshot.recalculate_hash().expect("hash snapshot");
     let target = ConnectionStore::open(&portable_dir).expect("portable target");
@@ -532,13 +532,7 @@ fn proxy_ciphertext_round_trips_and_keeps_released_backup_password_contract() {
         store.list_proxies().unwrap()[0].password.as_deref(),
         Some("legacy-fixture-password")
     );
-    let backup = store
-        .build_raw_portable_snapshot(
-            riftterm_core::PortableSnapshotKind::Backup,
-            "device",
-            "test",
-        )
-        .unwrap();
+    let backup = store.build_raw_portable_snapshot("device", "test").unwrap();
     let proxies: serde_json::Value = serde_json::from_str(&backup.entities["proxies"]).unwrap();
     assert_eq!(proxies[0]["password"], "legacy-fixture-password");
     let mut corrupted = raw;
@@ -575,11 +569,7 @@ fn accounts_preserve_masking_legacy_references_and_portable_snapshot_contracts()
     assert!(masked[0].password.is_none());
     assert!(masked[0].has_password);
     let mut snapshot = source
-        .build_raw_portable_snapshot(
-            riftterm_core::PortableSnapshotKind::Backup,
-            "device",
-            "test",
-        )
+        .build_raw_portable_snapshot("device", "test")
         .unwrap();
     snapshot.recalculate_hash().unwrap();
     let encoded = crate::encode_raw_portable_snapshot(&snapshot).unwrap();
@@ -721,11 +711,7 @@ fn tags_dual_write_preserve_asset_facts_and_survive_portable_snapshot_and_clear(
     assert_eq!(raw["asset"]["tags"], raw["tags"]);
     assert_eq!(raw["asset"]["future_asset"], true);
     let mut snapshot = source
-        .build_raw_portable_snapshot(
-            riftterm_core::PortableSnapshotKind::Backup,
-            "device",
-            "test",
-        )
+        .build_raw_portable_snapshot("device", "test")
         .unwrap();
     snapshot.recalculate_hash().unwrap();
     let target = ConnectionStore::open(&target_dir).unwrap();
@@ -1457,11 +1443,7 @@ fn legacy_tauri_snapshot_reencrypts_settings_and_rewraps_master_key() {
         .expect("load source master key")
         .expect("source master key exists");
     let mut snapshot = source
-        .build_raw_portable_snapshot(
-            riftterm_core::PortableSnapshotKind::Backup,
-            "legacy-device",
-            "1.2.10",
-        )
+        .build_raw_portable_snapshot("legacy-device", "1.2.10")
         .expect("build source snapshot");
     let mut settings: serde_json::Value =
         serde_json::from_str(snapshot.entities.get("settings").expect("settings entity"))
@@ -2672,16 +2654,13 @@ fn window_material_defaults_ignore_legacy_preferences_and_preserve_unknown_field
 #[test]
 fn native_window_material_is_restored_from_backup() {
     use riftterm_core::models::window_material::WindowMaterial;
-    use riftterm_core::portable_snapshot::PortableSnapshotKind;
     let dir = unique_temp_dir("native-material-snapshots");
     let store = ConnectionStore::open(&dir).unwrap();
     let mut settings = store.load_app_settings_summary().unwrap();
     settings.window_material = WindowMaterial::Blurred;
     settings.window_background_opacity = 35;
     store.save_appearance_settings(&settings).unwrap();
-    let mut backup = store
-        .build_raw_portable_snapshot(PortableSnapshotKind::Backup, "device", "test")
-        .unwrap();
+    let mut backup = store.build_raw_portable_snapshot("device", "test").unwrap();
     backup.recalculate_hash().unwrap();
     settings.window_material = WindowMaterial::Transparent;
     settings.window_background_opacity = 75;
@@ -2732,16 +2711,13 @@ fn window_decorations_default_and_roundtrip_without_discarding_future_data() {
 #[test]
 fn window_decorations_restore_from_backup() {
     use riftterm_core::models::window_decoration::WindowDecoration;
-    use riftterm_core::portable_snapshot::PortableSnapshotKind;
 
     let dir = unique_temp_dir("window-decorations-snapshots");
     let store = ConnectionStore::open(&dir).unwrap();
     let mut settings = store.load_app_settings_summary().unwrap();
     settings.window_decorations = WindowDecoration::Server;
     store.save_appearance_settings(&settings).unwrap();
-    let mut backup = store
-        .build_raw_portable_snapshot(PortableSnapshotKind::Backup, "device", "test")
-        .unwrap();
+    let mut backup = store.build_raw_portable_snapshot("device", "test").unwrap();
     backup.recalculate_hash().unwrap();
     settings.window_decorations = WindowDecoration::Client;
     store.save_appearance_settings(&settings).unwrap();
@@ -5293,15 +5269,13 @@ fn ai_headers_without_api_key_encrypt_roundtrip_and_reject_invalid_updates() {
 
     let restore_dir = unique_temp_dir("ai-header-only-restore");
     let restore = ConnectionStore::open(&restore_dir).unwrap();
-    for kind in [PortableSnapshotKind::Backup, PortableSnapshotKind::Sync] {
-        let mut snapshot = store
-            .build_raw_portable_snapshot(kind, "fixture", "2.0.0")
-            .unwrap();
-        snapshot.recalculate_hash().unwrap();
-        assert!(!snapshot.entities["settings"].contains("header-only-fixture"));
-        restore.apply_raw_portable_snapshot(&snapshot).unwrap();
-        assert_eq!(restore.load_ai_settings().unwrap(), saved);
-    }
+    let mut snapshot = store
+        .build_raw_portable_snapshot("fixture", "2.0.0")
+        .unwrap();
+    snapshot.recalculate_hash().unwrap();
+    assert!(!snapshot.entities["settings"].contains("header-only-fixture"));
+    restore.apply_raw_portable_snapshot(&snapshot).unwrap();
+    assert_eq!(restore.load_ai_settings().unwrap(), saved);
     for (name, value) in [
         ("Host", "test"),
         ("X-Token", "line\r\nbreak"),
@@ -5446,15 +5420,13 @@ fn ai_settings_encrypt_and_merge_masked_provider_secrets() {
     assert_eq!(loaded.proxy.password.as_deref(), Some("proxy-fixture-key"));
     let restore_dir = unique_temp_dir("ai-proxy-portable-roundtrip");
     let restore = ConnectionStore::open(&restore_dir).unwrap();
-    for kind in [PortableSnapshotKind::Backup, PortableSnapshotKind::Sync] {
-        let mut snapshot = store
-            .build_raw_portable_snapshot(kind, "fixture", "2.0.0")
-            .unwrap();
-        snapshot.recalculate_hash().unwrap();
-        assert!(!snapshot.entities["settings"].contains("proxy-fixture-key"));
-        restore.apply_raw_portable_snapshot(&snapshot).unwrap();
-        assert_eq!(restore.load_ai_settings().unwrap().proxy, loaded.proxy);
-    }
+    let mut snapshot = store
+        .build_raw_portable_snapshot("fixture", "2.0.0")
+        .unwrap();
+    snapshot.recalculate_hash().unwrap();
+    assert!(!snapshot.entities["settings"].contains("proxy-fixture-key"));
+    restore.apply_raw_portable_snapshot(&snapshot).unwrap();
+    assert_eq!(restore.load_ai_settings().unwrap().proxy, loaded.proxy);
     let mut masked_update = loaded.clone();
     masked_update.proxy.password = Some(riftterm_core::MASKED_SECRET_VALUE.into());
     masked_update.provider_profiles[0].api_key =
@@ -5736,7 +5708,7 @@ fn quick_commands_round_trip_and_upsert_preserves_created_use_count() {
 }
 
 #[test]
-fn quick_command_options_survive_storage_backup_and_sync_with_legacy_commands() {
+fn quick_command_options_survive_storage_backup_with_legacy_commands() {
     let dir = unique_temp_dir("quick-command-options");
     let store = ConnectionStore::open(&dir).unwrap();
     let config: QuickCommandsConfig = serde_json::from_value(serde_json::json!({
@@ -5764,22 +5736,17 @@ fn quick_command_options_survive_storage_backup_and_sync_with_legacy_commands() 
     drop(store);
     let store = ConnectionStore::open(&dir).unwrap();
     assert_eq!(store.load_quick_commands().unwrap(), config);
-    for kind in [
-        riftterm_core::portable_snapshot::PortableSnapshotKind::Backup,
-        riftterm_core::portable_snapshot::PortableSnapshotKind::Sync,
-    ] {
-        let mut snapshot = store
-            .build_raw_portable_snapshot(kind, "quick-test", "2.0.1")
-            .unwrap();
-        snapshot.recalculate_hash().unwrap();
-        let encoded = crate::portable_codec::encode_raw_portable_snapshot(&snapshot).unwrap();
-        let decoded = crate::portable_codec::decode_raw_portable_snapshot(&encoded).unwrap();
-        store
-            .save_quick_commands(QuickCommandsConfig::default())
-            .unwrap();
-        store.apply_raw_portable_snapshot(&decoded).unwrap();
-        assert_eq!(store.load_quick_commands().unwrap(), config);
-    }
+    let mut snapshot = store
+        .build_raw_portable_snapshot("quick-test", "2.0.1")
+        .unwrap();
+    snapshot.recalculate_hash().unwrap();
+    let encoded = crate::portable_codec::encode_raw_portable_snapshot(&snapshot).unwrap();
+    let decoded = crate::portable_codec::decode_raw_portable_snapshot(&encoded).unwrap();
+    store
+        .save_quick_commands(QuickCommandsConfig::default())
+        .unwrap();
+    store.apply_raw_portable_snapshot(&decoded).unwrap();
+    assert_eq!(store.load_quick_commands().unwrap(), config);
     drop(store);
     std::fs::remove_dir_all(dir).unwrap();
 }
@@ -6082,7 +6049,7 @@ fn old_backup_visibility_is_migrated_before_merging_destination_marker() {
         "activity_bar_layout": {"hidden_items": ["notes"], "right_top": ["gpuMonitor", "resourceMonitor"], "future": 23}
     }})).unwrap();
     let mut snapshot = source
-        .build_raw_portable_snapshot(PortableSnapshotKind::Backup, "source", "legacy")
+        .build_raw_portable_snapshot("source", "legacy")
         .unwrap();
     snapshot.recalculate_hash().unwrap();
     let target = ConnectionStore::open(&target_dir).unwrap();
@@ -6100,9 +6067,7 @@ fn old_backup_visibility_is_migrated_before_merging_destination_marker() {
     let mut summary = target.load_app_settings_summary().unwrap();
     summary.ui_activity_bar_hidden_items.clear();
     target.save_ui_layout_settings(&summary).unwrap();
-    let mut round_trip = target
-        .build_raw_portable_snapshot(PortableSnapshotKind::Backup, "target", "new")
-        .unwrap();
+    let mut round_trip = target.build_raw_portable_snapshot("target", "new").unwrap();
     round_trip.recalculate_hash().unwrap();
     source.apply_raw_portable_snapshot(&round_trip).unwrap();
     assert!(
@@ -6123,7 +6088,7 @@ fn invalid_visibility_import_and_open_leave_original_documents_intact() {
         serde_json::json!({"ui": {"activity_bar_layout": {"hidden_items": [42]}}, "future": 9});
     source.save_settings_value(&invalid).unwrap();
     let mut snapshot = source
-        .build_raw_portable_snapshot(PortableSnapshotKind::Backup, "source", "legacy")
+        .build_raw_portable_snapshot("source", "legacy")
         .unwrap();
     snapshot.recalculate_hash().unwrap();
     let target = ConnectionStore::open(&target_dir).unwrap();
@@ -6167,11 +6132,7 @@ fn portable_snapshot_preserves_notes_and_unknown_entities_after_apply() {
     let dir = unique_temp_dir("portable-opaque-entities");
     let store = ConnectionStore::open(&dir).expect("store");
     let mut incoming = store
-        .build_raw_portable_snapshot(
-            riftterm_core::PortableSnapshotKind::Backup,
-            "tauri-device",
-            "tauri-test",
-        )
+        .build_raw_portable_snapshot("tauri-device", "tauri-test")
         .expect("build source snapshot");
     let notes = r#"{"folders":[],"notes":[{"id":"note-1","parent_id":null,"title":"Imported","markdown":"preserve me","sort_order":0,"revision":1,"created_at_ms":1,"updated_at_ms":2}]}"#;
     let future = r#"{"schema":7,"payload":{"future":true}}"#;
@@ -6214,11 +6175,7 @@ fn portable_snapshot_preserves_notes_and_unknown_entities_after_apply() {
     );
 
     let mut rebuilt = store
-        .build_raw_portable_snapshot(
-            riftterm_core::PortableSnapshotKind::Backup,
-            "gpui-device",
-            "gpui-test",
-        )
+        .build_raw_portable_snapshot("gpui-device", "gpui-test")
         .expect("rebuild snapshot");
     assert_eq!(
         rebuilt.entities.get("notes").map(String::as_str),
@@ -6240,11 +6197,7 @@ fn portable_snapshot_rejects_tampered_unknown_entity_before_writing() {
     let dir = unique_temp_dir("portable-opaque-entity-integrity");
     let store = ConnectionStore::open(&dir).expect("store");
     let mut snapshot = store
-        .build_raw_portable_snapshot(
-            riftterm_core::PortableSnapshotKind::Backup,
-            "source-device",
-            "source-version",
-        )
+        .build_raw_portable_snapshot("source-device", "source-version")
         .expect("build snapshot");
     let original = r#"{"schema":7,"payload":{"future":true}}"#;
     snapshot
@@ -6832,11 +6785,7 @@ fn portable_snapshot_restore_encrypts_connection_inline_password() {
     });
     source.save_connection(&connection).expect("save source");
     let mut snapshot = source
-        .build_raw_portable_snapshot(
-            riftterm_core::PortableSnapshotKind::Backup,
-            "device",
-            "test",
-        )
+        .build_raw_portable_snapshot("device", "test")
         .expect("build snapshot");
     snapshot.recalculate_hash().expect("hash snapshot");
 
@@ -7339,11 +7288,7 @@ fn portable_snapshot_excludes_and_preserves_device_local_main_window_state() {
         })
         .expect("save device windows");
     let mut snapshot = source
-        .build_raw_portable_snapshot(
-            riftterm_core::PortableSnapshotKind::Backup,
-            "source-device",
-            "test",
-        )
+        .build_raw_portable_snapshot("source-device", "test")
         .expect("build portable snapshot");
     snapshot.recalculate_hash().expect("hash portable snapshot");
     assert!(!snapshot.entities.keys().any(|key| key.contains("window")));
@@ -7407,17 +7352,13 @@ fn shared_custom_icons_and_pipeline_survive_sessions_replacement() {
         config.custom_icons
     );
     let mut snapshot = store
-        .build_raw_portable_snapshot(
-            riftterm_core::PortableSnapshotKind::Sync,
-            "fixture",
-            "2.0.0",
-        )
+        .build_raw_portable_snapshot("fixture", "2.0.0")
         .unwrap();
     snapshot.recalculate_hash().unwrap();
     store.apply_raw_portable_snapshot(&snapshot).unwrap();
-    let synced = serde_json::to_value(store.load_sessions().unwrap()).unwrap();
-    assert_eq!(synced["connections"][0]["future"]["opaque"], true);
-    assert_eq!(synced["custom_icons"][0]["id"], "custom-icon-fixture");
+    let applied = serde_json::to_value(store.load_sessions().unwrap()).unwrap();
+    assert_eq!(applied["connections"][0]["future"]["opaque"], true);
+    assert_eq!(applied["custom_icons"][0]["id"], "custom-icon-fixture");
     store
         .delete_connection_custom_icon("custom-icon-fixture")
         .expect("delete");
@@ -7652,35 +7593,33 @@ fn vnc_trust_cas_and_portable_roundtrip_preserve_tauri_records() {
         .unwrap()
         .unwrap();
     assert_eq!(record.sha256_fingerprint, next);
-    for kind in [PortableSnapshotKind::Backup, PortableSnapshotKind::Sync] {
-        let mut snapshot = source
-            .build_raw_portable_snapshot(kind, "fixture", "2.0.0")
-            .unwrap();
-        snapshot.recalculate_hash().unwrap();
-        target.apply_raw_portable_snapshot(&snapshot).unwrap();
-        assert_eq!(
-            target.load_vnc_known_host("example.com", 5900).unwrap(),
-            Some(record.clone())
-        );
-        snapshot.entities.remove("vnc_known_hosts");
-        snapshot.recalculate_hash().unwrap();
-        target.apply_raw_portable_snapshot(&snapshot).unwrap();
-        assert_eq!(
-            target.load_vnc_known_host("example.com", 5900).unwrap(),
-            Some(record.clone())
-        );
-        snapshot.entities.insert("vnc_known_hosts".into(), r#"[{"host":"x","port":5900,"sha256_fingerprint":"bad","created_at_ms":1,"updated_at_ms":1}]"#.into());
-        snapshot.recalculate_hash().unwrap();
-        assert!(target.apply_raw_portable_snapshot(&snapshot).is_err());
-        assert_eq!(
-            target.load_vnc_known_host("example.com", 5900).unwrap(),
-            Some(record.clone())
-        );
-    }
+    let mut snapshot = source
+        .build_raw_portable_snapshot("fixture", "2.0.0")
+        .unwrap();
+    snapshot.recalculate_hash().unwrap();
+    target.apply_raw_portable_snapshot(&snapshot).unwrap();
+    assert_eq!(
+        target.load_vnc_known_host("example.com", 5900).unwrap(),
+        Some(record.clone())
+    );
+    snapshot.entities.remove("vnc_known_hosts");
+    snapshot.recalculate_hash().unwrap();
+    target.apply_raw_portable_snapshot(&snapshot).unwrap();
+    assert_eq!(
+        target.load_vnc_known_host("example.com", 5900).unwrap(),
+        Some(record.clone())
+    );
+    snapshot.entities.insert("vnc_known_hosts".into(), r#"[{"host":"x","port":5900,"sha256_fingerprint":"bad","created_at_ms":1,"updated_at_ms":1}]"#.into());
+    snapshot.recalculate_hash().unwrap();
+    assert!(target.apply_raw_portable_snapshot(&snapshot).is_err());
+    assert_eq!(
+        target.load_vnc_known_host("example.com", 5900).unwrap(),
+        Some(record.clone())
+    );
 }
 
 #[test]
-fn recording_input_opt_in_preserves_legacy_unknown_fields_sync_and_backup() {
+fn recording_input_opt_in_preserves_legacy_unknown_fields() {
     let source_dir = unique_temp_dir("recording-settings-source");
     let source = ConnectionStore::open(&source_dir).unwrap();
     source
@@ -7696,27 +7635,25 @@ fn recording_input_opt_in_preserves_legacy_unknown_fields_sync_and_backup() {
         source.load_settings_value().unwrap()["recording"]["future_option"]["retain"],
         7
     );
-    for kind in [PortableSnapshotKind::Sync, PortableSnapshotKind::Backup] {
-        let target_dir = unique_temp_dir("recording-settings-portable");
-        let mut snapshot = source
-            .build_raw_portable_snapshot(kind, "fixture", "2.0.0")
-            .unwrap();
-        snapshot.recalculate_hash().unwrap();
-        let target = ConnectionStore::open(&target_dir).unwrap();
-        target.apply_raw_portable_snapshot(&snapshot).unwrap();
-        assert!(
-            target
-                .load_app_settings_summary()
-                .unwrap()
-                .recording_include_input
-        );
-        assert_eq!(
-            target.load_settings_value().unwrap()["recording"]["future_option"]["retain"],
-            7
-        );
-        drop(target);
-        std::fs::remove_dir_all(target_dir).ok();
-    }
+    let target_dir = unique_temp_dir("recording-settings-portable");
+    let mut snapshot = source
+        .build_raw_portable_snapshot("fixture", "2.0.0")
+        .unwrap();
+    snapshot.recalculate_hash().unwrap();
+    let target = ConnectionStore::open(&target_dir).unwrap();
+    target.apply_raw_portable_snapshot(&snapshot).unwrap();
+    assert!(
+        target
+            .load_app_settings_summary()
+            .unwrap()
+            .recording_include_input
+    );
+    assert_eq!(
+        target.load_settings_value().unwrap()["recording"]["future_option"]["retain"],
+        7
+    );
+    drop(target);
+    std::fs::remove_dir_all(target_dir).ok();
     drop(source);
     let backup_dir = unique_temp_dir("recording-settings-backup");
     let backup_path = backup_dir.join("recording.rift");
@@ -7741,7 +7678,7 @@ fn recording_input_opt_in_preserves_legacy_unknown_fields_sync_and_backup() {
 }
 
 #[test]
-fn telnet_keepalive_survives_storage_backup_and_sync_round_trips() {
+fn telnet_keepalive_survives_snapshot_round_trips() {
     let dir = unique_temp_dir("telnet-keepalive");
     let store = ConnectionStore::open(&dir).unwrap();
     let config: SessionsConfig = serde_json::from_value(serde_json::json!({
@@ -7773,20 +7710,15 @@ fn telnet_keepalive_survives_storage_backup_and_sync_round_trips() {
         );
     };
     assert_connections(&store);
-    for kind in [
-        riftterm_core::portable_snapshot::PortableSnapshotKind::Backup,
-        riftterm_core::portable_snapshot::PortableSnapshotKind::Sync,
-    ] {
-        let mut snapshot = store
-            .build_raw_portable_snapshot(kind, "telnet-test", "2.0.0")
-            .unwrap();
-        snapshot.recalculate_hash().unwrap();
-        let encoded = crate::portable_codec::encode_raw_portable_snapshot(&snapshot).unwrap();
-        let decoded = crate::portable_codec::decode_raw_portable_snapshot(&encoded).unwrap();
-        store.replace_sessions(&SessionsConfig::default()).unwrap();
-        store.apply_raw_portable_snapshot(&decoded).unwrap();
-        assert_connections(&store);
-    }
+    let mut snapshot = store
+        .build_raw_portable_snapshot("telnet-test", "2.0.0")
+        .unwrap();
+    snapshot.recalculate_hash().unwrap();
+    let encoded = crate::portable_codec::encode_raw_portable_snapshot(&snapshot).unwrap();
+    let decoded = crate::portable_codec::decode_raw_portable_snapshot(&encoded).unwrap();
+    store.replace_sessions(&SessionsConfig::default()).unwrap();
+    store.apply_raw_portable_snapshot(&decoded).unwrap();
+    assert_connections(&store);
     drop(store);
     std::fs::remove_dir_all(dir).unwrap();
 }
@@ -8321,11 +8253,7 @@ fn android_connections_and_inactive_legacy_settings_survive_database_reopen() {
             legacy_android
         );
         let mut snapshot = store
-            .build_raw_portable_snapshot(
-                riftterm_core::PortableSnapshotKind::Backup,
-                "fixture",
-                "2.0.4",
-            )
+            .build_raw_portable_snapshot("fixture", "2.0.4")
             .unwrap();
         snapshot.recalculate_hash().unwrap();
         let target_dir = unique_temp_dir("android-backup-target");
@@ -8435,11 +8363,7 @@ fn default_session_settings_survive_backup_restore_with_unknown_protocols() {
     value["default_session"] = defaults.clone();
     store.save_settings_value(&value).unwrap();
     let mut snapshot = store
-        .build_raw_portable_snapshot(
-            riftterm_core::portable_snapshot::PortableSnapshotKind::Backup,
-            "defaults-test",
-            "2.0.0",
-        )
+        .build_raw_portable_snapshot("defaults-test", "2.0.0")
         .unwrap();
     snapshot.recalculate_hash().unwrap();
     let bytes = crate::portable_codec::encode_raw_portable_snapshot(&snapshot).unwrap();
@@ -8468,11 +8392,7 @@ fn restore_full_backup_drops_cloud_sync_settings_section() {
     value["default_session"] = serde_json::json!({"type": "ssh"});
     source.save_settings_value(&value).unwrap();
     let mut snapshot = source
-        .build_raw_portable_snapshot(
-            riftterm_core::portable_snapshot::PortableSnapshotKind::Backup,
-            "cloud-sync-drop-test",
-            "2.1.4",
-        )
+        .build_raw_portable_snapshot("cloud-sync-drop-test", "2.1.4")
         .unwrap();
     snapshot.recalculate_hash().unwrap();
     let bytes = crate::portable_codec::encode_raw_portable_snapshot(&snapshot).unwrap();
@@ -8654,30 +8574,25 @@ fn quick_command_future_settings_survive_usage_updates_and_backups() {
         value["commands"][0]["future_property"],
         source["commands"][0]["future_property"]
     );
-    for kind in [
-        riftterm_core::portable_snapshot::PortableSnapshotKind::Backup,
-        riftterm_core::portable_snapshot::PortableSnapshotKind::Sync,
-    ] {
-        let mut snapshot = store
-            .build_raw_portable_snapshot(kind, "future-test", "2.0.6")
-            .unwrap();
-        snapshot.recalculate_hash().unwrap();
-        let encoded = crate::portable_codec::encode_raw_portable_snapshot(&snapshot).unwrap();
-        let decoded = crate::portable_codec::decode_raw_portable_snapshot(&encoded).unwrap();
-        store
-            .save_quick_commands(QuickCommandsConfig::default())
-            .unwrap();
-        store.apply_raw_portable_snapshot(&decoded).unwrap();
-        let restored = serde_json::to_value(store.load_quick_commands().unwrap()).unwrap();
-        assert_eq!(
-            restored["commands"][0]["segmented_send"],
-            source["commands"][0]["segmented_send"]
-        );
-        assert_eq!(
-            restored["commands"][0]["future_property"],
-            source["commands"][0]["future_property"]
-        );
-    }
+    let mut snapshot = store
+        .build_raw_portable_snapshot("future-test", "2.0.6")
+        .unwrap();
+    snapshot.recalculate_hash().unwrap();
+    let encoded = crate::portable_codec::encode_raw_portable_snapshot(&snapshot).unwrap();
+    let decoded = crate::portable_codec::decode_raw_portable_snapshot(&encoded).unwrap();
+    store
+        .save_quick_commands(QuickCommandsConfig::default())
+        .unwrap();
+    store.apply_raw_portable_snapshot(&decoded).unwrap();
+    let restored = serde_json::to_value(store.load_quick_commands().unwrap()).unwrap();
+    assert_eq!(
+        restored["commands"][0]["segmented_send"],
+        source["commands"][0]["segmented_send"]
+    );
+    assert_eq!(
+        restored["commands"][0]["future_property"],
+        source["commands"][0]["future_property"]
+    );
     drop(store);
     std::fs::remove_dir_all(dir).unwrap();
 }
@@ -8786,7 +8701,7 @@ fn unsupported_networktools_documents_are_not_replaced_when_saving_defaults() {
 }
 
 #[test]
-fn acp_profiles_encrypt_environment_and_preserve_backup_sync_and_future_fields() {
+fn acp_profiles_encrypt_environment_and_preserve_backup_and_future_fields() {
     use riftterm_core::ai::external_agents::{AgentEnvironmentVariable, ExternalAgentProfile};
     let dir = unique_temp_dir("acp-profile-secrets");
     let store = ConnectionStore::open(&dir).unwrap();
@@ -8826,15 +8741,13 @@ fn acp_profiles_encrypt_environment_and_preserve_backup_sync_and_future_fields()
     );
     let restored_dir = unique_temp_dir("acp-profile-restore");
     let restored = ConnectionStore::open(&restored_dir).unwrap();
-    for kind in [PortableSnapshotKind::Backup, PortableSnapshotKind::Sync] {
-        let mut snapshot = store
-            .build_raw_portable_snapshot(kind, "fixture", "2.0.0")
-            .unwrap();
-        snapshot.recalculate_hash().unwrap();
-        assert!(!snapshot.entities["settings"].contains("acp-secret-fixture"));
-        restored.apply_raw_portable_snapshot(&snapshot).unwrap();
-        assert_eq!(restored.load_ai_settings().unwrap(), saved);
-    }
+    let mut snapshot = store
+        .build_raw_portable_snapshot("fixture", "2.0.0")
+        .unwrap();
+    snapshot.recalculate_hash().unwrap();
+    assert!(!snapshot.entities["settings"].contains("acp-secret-fixture"));
+    restored.apply_raw_portable_snapshot(&snapshot).unwrap();
+    assert_eq!(restored.load_ai_settings().unwrap(), saved);
     let mut invalid = saved.clone();
     invalid.external_agents.as_mut().unwrap()[0].environment[0].name = "INVALID=NAME".into();
     assert!(store.save_ai_settings(invalid).is_err());
@@ -8970,10 +8883,7 @@ fn keyword_match_options_and_theme_backgrounds_survive_storage_and_native_backup
 }
 
 #[test]
-fn x11_settings_preserve_legacy_display_and_stay_device_local() {
-    use riftterm_core::portable_snapshot::{
-        preserve_device_local_sync_settings, project_sync_settings,
-    };
+fn x11_settings_round_trip_preserves_legacy_unknown_fields() {
     use riftterm_core::x11::X11Mode;
     let dir = unique_temp_dir("x11-settings");
     let store = ConnectionStore::open(&dir).unwrap();
@@ -8990,13 +8900,6 @@ fn x11_settings_preserve_legacy_display_and_stay_device_local() {
     assert!(loaded.x11_clipboard);
     let current = store.load_settings_value().unwrap();
     assert_eq!(current["terminal"]["future"]["keep"], true);
-    let mut sync = current.clone();
-    project_sync_settings(&mut sync);
-    assert!(sync["terminal"].get("x11_display").is_none());
-    assert!(sync["terminal"].get("x11_mode").is_none());
-    assert!(sync["terminal"].get("x11_clipboard").is_none());
-    preserve_device_local_sync_settings(&mut sync, &current);
-    assert_eq!(sync["terminal"], current["terminal"]);
 }
 
 #[test]
@@ -9024,7 +8927,7 @@ fn mosh_connections_preserve_extensions_credentials_and_native_backup_compatibil
     assert!(source.save_connection(&invalid).is_err());
     assert_eq!(source.get_connection("mosh").unwrap().unwrap(), loaded);
     let mut snapshot = source
-        .build_raw_portable_snapshot(PortableSnapshotKind::Backup, "fixture", "test")
+        .build_raw_portable_snapshot("fixture", "test")
         .unwrap();
     snapshot.recalculate_hash().unwrap();
     let portable = ConnectionStore::open(&portable_dir).unwrap();
@@ -9081,7 +8984,7 @@ fn mcp_client_preferences_round_trip_and_preserve_future_settings() {
 }
 
 #[test]
-fn security_key_reference_survives_encrypted_storage_sync_and_backups() {
+fn security_key_reference_survives_encrypted_storage_and_backups() {
     use ssh_key::{LineEnding, PrivateKey, private::SkEd25519, public};
     let source_dir = unique_temp_dir("security-key-source");
     let public_key = public::Ed25519PublicKey([37; 32]);
@@ -9121,15 +9024,13 @@ fn security_key_reference_survives_encrypted_storage_sync_and_backups() {
         assert_eq!(parsed.key_data(), reference.key_data());
     };
     assert_reference(&source);
-    for kind in [PortableSnapshotKind::Backup, PortableSnapshotKind::Sync] {
-        let mut snapshot = source
-            .build_raw_portable_snapshot(kind, "device", "test")
-            .unwrap();
-        snapshot.recalculate_hash().unwrap();
-        let target = ConnectionStore::open(unique_temp_dir("security-key-snapshot")).unwrap();
-        target.apply_raw_portable_snapshot(&snapshot).unwrap();
-        assert_reference(&target);
-    }
+    let mut snapshot = source
+        .build_raw_portable_snapshot("device", "test")
+        .unwrap();
+    snapshot.recalculate_hash().unwrap();
+    let target = ConnectionStore::open(unique_temp_dir("security-key-snapshot")).unwrap();
+    target.apply_raw_portable_snapshot(&snapshot).unwrap();
+    assert_reference(&target);
     drop(source);
     assert_reference(&ConnectionStore::open(&source_dir).unwrap());
     let backup_path = unique_temp_dir("security-key-backup").join("settings.redb");
@@ -9176,13 +9077,7 @@ fn login_identity_policy_is_preserved_by_backup_for_ssh_and_mosh() {
             _ => unreachable!(),
         };
         assert_eq!(read_policy(), original_policy);
-        let mut backup = store
-            .build_raw_portable_snapshot(
-                riftterm_core::PortableSnapshotKind::Backup,
-                "device",
-                "test",
-            )
-            .unwrap();
+        let mut backup = store.build_raw_portable_snapshot("device", "test").unwrap();
         backup.recalculate_hash().unwrap();
         match &mut connection.config {
             ConnectionType::Ssh {
@@ -9278,7 +9173,7 @@ fn et_connections_preserve_extensions_credentials_and_native_backup_compatibilit
     assert!(source.save_connection(&invalid).is_err());
     assert_eq!(source.get_connection("et").unwrap().unwrap(), loaded);
     let mut snapshot = source
-        .build_raw_portable_snapshot(PortableSnapshotKind::Backup, "fixture", "test")
+        .build_raw_portable_snapshot("fixture", "test")
         .unwrap();
     snapshot.recalculate_hash().unwrap();
     let portable = ConnectionStore::open(&portable_dir).unwrap();

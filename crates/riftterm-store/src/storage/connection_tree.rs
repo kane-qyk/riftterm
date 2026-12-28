@@ -237,13 +237,7 @@ mod tests {
                 .tree_order,
             Some(2)
         );
-        let mut snapshot = store
-            .build_raw_portable_snapshot(
-                riftterm_core::PortableSnapshotKind::Backup,
-                "device",
-                "test",
-            )
-            .unwrap();
+        let mut snapshot = store.build_raw_portable_snapshot("device", "test").unwrap();
         snapshot.recalculate_hash().unwrap();
         let target = ConnectionStore::open(&portable_dir).unwrap();
         target.apply_raw_portable_snapshot(&snapshot).unwrap();

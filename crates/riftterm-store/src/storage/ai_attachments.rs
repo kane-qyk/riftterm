@@ -178,11 +178,7 @@ mod tests {
                     .contains("fixture body")
             );
             let snapshot = store
-                .build_raw_portable_snapshot(
-                    riftterm_core::portable_snapshot::PortableSnapshotKind::Backup,
-                    "fixture",
-                    "test",
-                )
+                .build_raw_portable_snapshot("fixture", "test")
                 .unwrap();
             assert!(
                 !serde_json::to_string(&snapshot)

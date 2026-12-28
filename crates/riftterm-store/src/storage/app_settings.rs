@@ -3266,9 +3266,6 @@ mod language_tests {
 #[cfg(test)]
 mod local_shell_tests {
     use super::ConnectionStore;
-    use riftterm_core::portable_snapshot::{
-        preserve_device_local_sync_settings, project_sync_settings,
-    };
     use riftterm_core::test_support::TestTempDir;
 
     #[test]
@@ -3299,7 +3296,7 @@ mod local_shell_tests {
     }
 
     #[test]
-    fn default_local_shell_is_device_local_and_survives_a_native_backup() {
+    fn default_local_shell_survives_a_native_backup() {
         let source = TestTempDir::new("riftterm-shell-settings");
         let target = TestTempDir::new("riftterm-shell-restored");
         let backup = TestTempDir::new("riftterm-shell-backup");
@@ -3317,18 +3314,6 @@ mod local_shell_tests {
             store.save_terminal_settings(&settings).unwrap();
             let current = store.load_settings_value().unwrap();
             assert_eq!(current["terminal"]["future"], 42);
-            let mut sync = current.clone();
-            project_sync_settings(&mut sync);
-            for key in ["default_local_shell", "default_local_shell_args"] {
-                assert!(sync["terminal"].get(key).is_none());
-                sync["terminal"][key] = "remote".into();
-            }
-            let mut legacy = sync.clone();
-            preserve_device_local_sync_settings(&mut legacy, &serde_json::json!({}));
-            assert!(legacy["terminal"].get("default_local_shell").is_none());
-            assert!(legacy["terminal"].get("default_local_shell_args").is_none());
-            preserve_device_local_sync_settings(&mut sync, &current);
-            assert_eq!(sync["terminal"], current["terminal"]);
         }
         ConnectionStore::export_config_database(source.path(), None, &path).unwrap();
         ConnectionStore::import_config_database(target.path(), None, &path).unwrap();

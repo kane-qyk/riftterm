@@ -203,11 +203,7 @@ impl ConnectionStore {
     ) -> Result<ConfigBackupInfo, StorageError> {
         let store = Self::open_with_portable_key_path(config_dir, portable_key_path)?;
         let database_path = store.db_path().to_path_buf();
-        let mut snapshot = store.build_raw_portable_snapshot(
-            PortableSnapshotKind::Backup,
-            device_id,
-            app_version,
-        )?;
+        let mut snapshot = store.build_raw_portable_snapshot(device_id, app_version)?;
         snapshot.recalculate_hash()?;
         let encoded = encode_raw_portable_snapshot(&snapshot)?;
 
@@ -252,8 +248,7 @@ impl ConnectionStore {
         master_password: &str,
     ) -> Result<ConfigBackupInfo, StorageError> {
         let database_path = self.db_path().to_path_buf();
-        let mut snapshot =
-            self.build_raw_portable_snapshot(PortableSnapshotKind::Backup, device_id, app_version)?;
+        let mut snapshot = self.build_raw_portable_snapshot(device_id, app_version)?;
         self.wrap_vault_key_for_backup(&mut snapshot, master_password)?;
         snapshot.recalculate_hash()?;
         let encoded = encode_encrypted_raw_portable_snapshot(&snapshot, master_password)?;
@@ -336,7 +331,6 @@ impl ConnectionStore {
     ) -> Result<ConfigBackupInfo, StorageError> {
         let sessions = self.raw_backup_sessions(true)?;
         let mut snapshot = self.build_raw_portable_snapshot_with_sessions(
-            PortableSnapshotKind::Backup,
             "v4-migration",
             env!("CARGO_PKG_VERSION"),
             Some(sessions),
@@ -425,7 +419,6 @@ impl ConnectionStore {
         let master_password = prepared.password.expose_secret();
 
         let mut current = self.build_raw_portable_snapshot(
-            PortableSnapshotKind::Backup,
             "portable-import-safety-backup",
             env!("CARGO_PKG_VERSION"),
         )?;
@@ -462,16 +455,14 @@ impl ConnectionStore {
     }
     pub(crate) fn build_raw_portable_snapshot(
         &self,
-        snapshot_kind: PortableSnapshotKind,
         device_id: impl Into<String>,
         app_version: impl Into<String>,
     ) -> Result<RawPortableSnapshot, StorageError> {
-        self.build_raw_portable_snapshot_with_sessions(snapshot_kind, device_id, app_version, None)
+        self.build_raw_portable_snapshot_with_sessions(device_id, app_version, None)
     }
 
     fn build_raw_portable_snapshot_with_sessions(
         &self,
-        _snapshot_kind: PortableSnapshotKind,
         device_id: impl Into<String>,
         app_version: impl Into<String>,
         sessions_override: Option<serde_json::Value>,
@@ -657,11 +648,6 @@ impl ConnectionStore {
         snapshot_password: Option<&str>,
     ) -> Result<(), StorageError> {
         validate_raw_snapshot(snapshot)?;
-        if riftterm_core::portable_snapshot::is_fixed_sync_schema(snapshot.meta.schema_version) {
-            return Err(StorageError::InvalidData(
-                "Cloud sync snapshots require fixed-scope application".into(),
-            ));
-        }
         for (entity, raw) in &snapshot.entities {
             serde_json::from_str::<serde_json::Value>(raw).map_err(|error| {
                 StorageError::PortableSnapshotEntity {
@@ -728,11 +714,7 @@ impl ConnectionStore {
             *token = source_crypto.rewrap_master_key_token_for(token, &target_crypto)?;
         }
         validate_and_migrate_agent_settings(&mut sessions)?;
-        match snapshot.meta.snapshot_kind {
-            PortableSnapshotKind::Sync | PortableSnapshotKind::Backup => {
-                normalize_backup_agent_settings(&mut sessions);
-            }
-        }
+        normalize_backup_agent_settings(&mut sessions);
 
         let crypto = self.credential_crypto()?;
         // Snapshots without a vault key do not replace the device's key. In

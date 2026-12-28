@@ -877,7 +877,6 @@ fn read_limited_ssh_key_bytes(
 #[cfg(test)]
 mod tests {
     use riftterm_core::models::credentials::{SavedPassword, SshKey};
-    use riftterm_core::portable_snapshot::PortableSnapshotKind;
     use riftterm_core::test_support::TestTempDir;
     use serde_json::{Value, json};
 
@@ -990,24 +989,20 @@ mod tests {
             .unwrap();
         assert!(store.save_ssh_key(draft()).is_err());
         assert_eq!(raw_entry(&store, SSH_KEY_PREFIX, "pkcs8"), before);
-        for kind in [PortableSnapshotKind::Backup, PortableSnapshotKind::Sync] {
-            let target_dir = TestTempDir::new("riftterm-pkcs8-restored");
-            let target = ConnectionStore::open(&target_dir).unwrap();
-            let mut snapshot = store
-                .build_raw_portable_snapshot(kind, "device", "test")
-                .unwrap();
-            snapshot.recalculate_hash().unwrap();
-            target.apply_raw_portable_snapshot(&snapshot).unwrap();
-            assert_eq!(
-                target
-                    .load_decrypted_ssh_key_by_id("pkcs8")
-                    .unwrap()
-                    .unwrap()
-                    .key_data
-                    .as_ref(),
-                Some(&expected)
-            );
-        }
+        let target_dir = TestTempDir::new("riftterm-pkcs8-restored");
+        let target = ConnectionStore::open(&target_dir).unwrap();
+        let mut snapshot = store.build_raw_portable_snapshot("device", "test").unwrap();
+        snapshot.recalculate_hash().unwrap();
+        target.apply_raw_portable_snapshot(&snapshot).unwrap();
+        assert_eq!(
+            target
+                .load_decrypted_ssh_key_by_id("pkcs8")
+                .unwrap()
+                .unwrap()
+                .key_data
+                .as_ref(),
+            Some(&expected)
+        );
         drop(store);
         let archive = dir.join("fixture.rift");
         ConnectionStore::export_config_database(&dir, None, &archive).unwrap();
@@ -1170,7 +1165,7 @@ mod tests {
     }
 
     #[test]
-    fn account_and_key_order_survives_reopen_sync_snapshots_and_rift_backup() {
+    fn account_and_key_order_survives_reopen_snapshots_and_rift_backup() {
         let source_dir = TestTempDir::new("riftterm-vault-order-source");
         let store = ConnectionStore::open(&source_dir).unwrap();
         seed_encrypted_accounts_and_keys(&store);
@@ -1182,16 +1177,12 @@ mod tests {
         drop(store);
         let store = ConnectionStore::open(&source_dir).unwrap();
         assert_reordered_catalog(&store);
-        for kind in [PortableSnapshotKind::Backup, PortableSnapshotKind::Sync] {
-            let dir = TestTempDir::new("riftterm-vault-order-snapshot");
-            let target = ConnectionStore::open(&dir).unwrap();
-            let mut snapshot = store
-                .build_raw_portable_snapshot(kind, "device", "test")
-                .unwrap();
-            snapshot.recalculate_hash().unwrap();
-            target.apply_raw_portable_snapshot(&snapshot).unwrap();
-            assert_reordered_catalog(&target);
-        }
+        let dir = TestTempDir::new("riftterm-vault-order-snapshot");
+        let target = ConnectionStore::open(&dir).unwrap();
+        let mut snapshot = store.build_raw_portable_snapshot("device", "test").unwrap();
+        snapshot.recalculate_hash().unwrap();
+        target.apply_raw_portable_snapshot(&snapshot).unwrap();
+        assert_reordered_catalog(&target);
         drop(store);
         let output_dir = TestTempDir::new("riftterm-vault-order-backup");
         std::fs::create_dir_all(&output_dir).unwrap();

@@ -458,9 +458,8 @@ mod tests {
     }
 
     #[test]
-    fn legacy_and_ranked_records_round_trip_through_sync_without_losing_extensions() {
+    fn legacy_and_ranked_records_round_trip_without_losing_extensions() {
         use crate::models::{Group, SavedConnection};
-        use crate::sync_schema::{apply_record, project_record};
         let group = serde_json::json!({"id":"g","name":"Group","sort_order":4});
         let parsed: Group = serde_json::from_value(group.clone()).unwrap();
         assert_eq!(parsed.tree_order, None);
@@ -476,18 +475,6 @@ mod tests {
         assert_eq!(
             serde_json::to_value(parsed).unwrap()["future"],
             connection["future"]
-        );
-        let projected = project_record("connection", &connection).unwrap();
-        assert_eq!(projected["placement"]["tree_order"], 3);
-        assert_eq!(
-            apply_record("connection", &connection, &projected).unwrap()["tree_order"],
-            3
-        );
-        let group = serde_json::json!({"id":"g","name":"Group","tree_order":1});
-        let projected = project_record("connection_group", &group).unwrap();
-        assert_eq!(
-            apply_record("connection_group", &group, &projected).unwrap()["tree_order"],
-            1
         );
     }
 }
