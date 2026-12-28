@@ -44,6 +44,7 @@ mod portable;
 pub use portable::PreparedPortableImport;
 mod remote_file_backend;
 mod session_import;
+mod sync_removal;
 mod terminal_macros;
 mod themes;
 pub use themes::ThemeCommitOutcome;
@@ -309,6 +310,11 @@ impl ConnectionStore {
         store.migrate_legacy_panel_visibility()?;
         store.migrate_legacy_rdp_known_hosts()?;
         store.import_legacy_known_hosts_if_needed()?;
+        // Last on purpose: the legacy migrations above write through the
+        // cloud-sync journal hooks, which re-insert sync residue (for example
+        // `sync_v4/generation`). Wiping after them guarantees every open ends
+        // from a clean surface.
+        sync_removal::wipe_cloud_sync_residue(&store.db)?;
         Ok(store)
     }
 
