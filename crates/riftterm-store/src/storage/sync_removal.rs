@@ -220,7 +220,7 @@ mod tests {
 
     /// Every sync-surface element must be gone and the sentinel must survive.
     fn assert_sync_surface_wiped(dir: &Path) {
-        let db = Database::open(&db_path(dir)).unwrap();
+        let db = Database::open(db_path(dir)).unwrap();
         let read = db.begin_read().unwrap();
         assert!(
             !table_exists(&read, "sync_v4_replicas"),
@@ -331,7 +331,7 @@ mod tests {
         let loaded = store.load_settings_value().unwrap();
         assert_eq!(loaded["locale"], serde_json::json!("fr"));
         drop(store);
-        let db = Database::open(&db_path(dir.path())).unwrap();
+        let db = Database::open(db_path(dir.path())).unwrap();
         let read = db.begin_read().unwrap();
         assert_eq!(
             read.open_table(CONNECTIONS)
@@ -371,7 +371,7 @@ mod tests {
         // turn open into an error.
         let store = ConnectionStore::open(dir.path()).unwrap();
         drop(store);
-        let db = Database::open(&db_path(dir.path())).unwrap();
+        let db = Database::open(db_path(dir.path())).unwrap();
         let read = db.begin_read().unwrap();
         assert!(
             !table_exists(&read, "sync_v4_replicas"),

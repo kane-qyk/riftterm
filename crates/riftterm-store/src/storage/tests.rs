@@ -8019,7 +8019,7 @@ fn atomic_connection_batch_rolls_back_later_failure_with_secrets_and_indexes() {
         };
         use redb::ReadableTable as _;
         let txn = store.db.begin_read().unwrap();
-        let indexes = [
+        [
             IDX_CONNECTIONS_BY_GROUP_TABLE,
             IDX_CONNECTIONS_BY_LAST_USED_TABLE,
             IDX_CONNECTIONS_BY_PROTOCOL_TABLE,
@@ -8036,8 +8036,7 @@ fn atomic_connection_batch_rolls_back_later_failure_with_secrets_and_indexes() {
                 })
                 .collect::<Vec<_>>()
         })
-        .collect::<Vec<_>>();
-        indexes
+        .collect::<Vec<_>>()
     };
     let before = snapshot();
     let original = store.get_connection("first").unwrap().unwrap();
