@@ -70,19 +70,11 @@ fn agent_custom_instructions_load_legacy_settings_and_preserve_future_fields() {
 }
 
 #[test]
-fn agent_custom_instructions_restore_from_backup_and_stay_local_during_cloud_sync() {
+fn agent_custom_instructions_restore_from_encrypted_backup() {
     let source_dir = unique_temp_dir("ai-instructions-source");
     let backup_dir = unique_temp_dir("ai-instructions-backup");
-    let sync_dir = unique_temp_dir("ai-instructions-sync");
     let source = ConnectionStore::open(&source_dir).unwrap();
     let backup = ConnectionStore::open(&backup_dir).unwrap();
-    let sync = ConnectionStore::open(&sync_dir).unwrap();
-    let local = sync
-        .save_ai_settings(AiSettings {
-            agent_custom_instructions: "local-instructions".into(),
-            ..AiSettings::default()
-        })
-        .unwrap();
     let password = "ai-instructions-fixture-password";
     source.save_master_password(Some(password)).unwrap();
     for instructions in ["  Prefer read-only diagnostics.\n先检查日志。\n", ""] {
@@ -92,34 +84,20 @@ fn agent_custom_instructions_restore_from_backup_and_stay_local_during_cloud_syn
                 ..AiSettings::default()
             })
             .unwrap();
-        for kind in [PortableSnapshotKind::Backup, PortableSnapshotKind::Sync] {
-            let mut snapshot = source
-                .build_raw_portable_snapshot(kind.clone(), "fixture", "2.0.0")
-                .unwrap();
-            snapshot.recalculate_hash().unwrap();
-            let encoded =
-                crate::encode_encrypted_raw_portable_snapshot(&snapshot, password).unwrap();
-            if kind == PortableSnapshotKind::Backup {
-                let path = source_dir.join("instructions.rift");
-                std::fs::write(&path, encoded).unwrap();
-                backup
-                    .import_encrypted_portable_snapshot_into_open_store(&path, password)
-                    .unwrap();
-                assert_eq!(backup.load_ai_settings().unwrap(), saved);
-            } else {
-                let decoded =
-                    crate::decode_encrypted_raw_portable_snapshot(&encoded, password).unwrap();
-                sync.apply_cloud_sync_snapshot(&sync_dir, &decoded, password)
-                    .unwrap();
-                // Fixed cloud sync excludes AI configuration, even when the
-                // incoming legacy snapshot contains a complete settings entity.
-                assert_eq!(sync.load_ai_settings().unwrap(), local);
-            }
-        }
+        let mut snapshot = source
+            .build_raw_portable_snapshot(PortableSnapshotKind::Backup, "fixture", "2.0.0")
+            .unwrap();
+        snapshot.recalculate_hash().unwrap();
+        let encoded = crate::encode_encrypted_raw_portable_snapshot(&snapshot, password).unwrap();
+        let path = source_dir.join("instructions.rift");
+        std::fs::write(&path, encoded).unwrap();
+        backup
+            .import_encrypted_portable_snapshot_into_open_store(&path, password)
+            .unwrap();
+        assert_eq!(backup.load_ai_settings().unwrap(), saved);
     }
     drop(source);
     drop(backup);
-    drop(sync);
     for dir in [&source_dir, &backup_dir] {
         assert!(
             ConnectionStore::open(dir)
@@ -130,11 +108,4 @@ fn agent_custom_instructions_restore_from_backup_and_stay_local_during_cloud_syn
                 .is_empty()
         );
     }
-    assert_eq!(
-        ConnectionStore::open(&sync_dir)
-            .unwrap()
-            .load_ai_settings()
-            .unwrap(),
-        local
-    );
 }

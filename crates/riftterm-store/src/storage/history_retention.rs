@@ -367,7 +367,7 @@ mod tests {
         seed(&store, HISTORY_LIMIT + 2, true);
         let txn = store.db.begin_write().unwrap();
         txn.open_table(redb::TableDefinition::<&str, u64>::new(
-            "sync_v4_field_edits",
+            "legacy_extra_table",
         ))
         .unwrap()
         .insert("fixture", 42)

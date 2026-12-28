@@ -7,126 +7,6 @@ use riftterm_core::QuickCommandsConfig;
 use riftterm_core::terminal_macro::{MacroCatalog, MacroExport, TerminalMacro};
 
 impl ConnectionStore {
-    /// Explicit participation activates the existing selected-sync coordinator without
-    /// changing which categories the user has enabled or the legacy publication schema.
-    pub fn activate_terminal_macro_sync(&self) -> Result<bool, StorageError> {
-        let mut settings = self.load_cloud_sync_settings()?;
-        if settings.selection != Default::default() {
-            return Ok(false);
-        }
-        settings.selection.set(
-            riftterm_core::sync_schema::selection::CloudSyncCategory::Commands,
-            true,
-        );
-        self.save_cloud_sync_settings(settings)?;
-        Ok(true)
-    }
-
-    pub fn load_macro_sync_state(
-        &self,
-        destination: &str,
-        password: &str,
-    ) -> Result<riftterm_sync::terminal_macros::MacroSyncState, StorageError> {
-        let txn = self.db.begin_write()?;
-        let key = macro_sync_key(destination);
-        let encrypted: Option<Vec<u8>> = self.read_json_table(SETTINGS_TABLE, &key)?;
-        if let Some(encrypted) = encrypted {
-            let plaintext = riftterm_core::sync_schema::encryption::open(
-                password,
-                "terminal-macro-local-v1",
-                destination,
-                &encrypted,
-            )?;
-            Ok(serde_json::from_slice(&plaintext)?)
-        } else {
-            let state = riftterm_sync::terminal_macros::MacroSyncState::default();
-            let plaintext = zeroize::Zeroizing::new(serde_json::to_vec(&state)?);
-            let encrypted = riftterm_core::sync_schema::encryption::seal(
-                password,
-                "terminal-macro-local-v1",
-                destination,
-                &plaintext,
-            )?;
-            write_json_in_txn(&txn, SETTINGS_TABLE, &key, &encrypted)?;
-            txn.commit()?;
-            Ok(state)
-        }
-    }
-
-    pub fn save_macro_sync_state(
-        &self,
-        destination: &str,
-        password: &str,
-        state: &riftterm_sync::terminal_macros::MacroSyncState,
-    ) -> Result<(), StorageError> {
-        let plaintext = zeroize::Zeroizing::new(serde_json::to_vec(state)?);
-        let encrypted = riftterm_core::sync_schema::encryption::seal(
-            password,
-            "terminal-macro-local-v1",
-            destination,
-            &plaintext,
-        )?;
-        self.save_settings_doc_value(
-            &macro_sync_key(destination),
-            &serde_json::to_value(encrypted)?,
-        )
-    }
-
-    pub fn apply_macro_sync_plan(
-        &self,
-        destination: &str,
-        password: &str,
-        plan: &riftterm_sync::terminal_macros::MacroSyncPlan,
-    ) -> Result<(), StorageError> {
-        let txn = self.db.begin_write()?;
-        self.write_macro_sync_plan(&txn, destination, password, plan)?;
-        txn.commit()?;
-        Ok(())
-    }
-
-    pub(super) fn write_macro_sync_plan(
-        &self,
-        txn: &redb::WriteTransaction,
-        destination: &str,
-        password: &str,
-        plan: &riftterm_sync::terminal_macros::MacroSyncPlan,
-    ) -> Result<(), StorageError> {
-        let encrypted: Vec<u8> = self
-            .read_json_table(SETTINGS_TABLE, &macro_sync_key(destination))?
-            .ok_or_else(invalid)?;
-        let plaintext = riftterm_core::sync_schema::encryption::open(
-            password,
-            "terminal-macro-local-v1",
-            destination,
-            &encrypted,
-        )?;
-        let current: riftterm_sync::terminal_macros::MacroSyncState =
-            serde_json::from_slice(&plaintext)?;
-        if self.load_terminal_macros()? != plan.expected_catalog || current != plan.expected_state {
-            return Err(StorageError::CloudSyncLocalChanged);
-        }
-        let catalog = plan.catalog().map_err(|_| invalid())?;
-        let mut state = plan.expected_state.clone();
-        state.replica = Some(plan.replica.clone());
-        state.effective = plan.effective.clone();
-        let plaintext = zeroize::Zeroizing::new(serde_json::to_vec(&state)?);
-        let encrypted = riftterm_core::sync_schema::encryption::seal(
-            password,
-            "terminal-macro-local-v1",
-            destination,
-            &plaintext,
-        )?;
-        write_json_in_txn(txn, SETTINGS_TABLE, SETTINGS_TERMINAL_MACROS, &catalog)?;
-        write_json_in_txn(
-            txn,
-            SETTINGS_TABLE,
-            &macro_sync_key(destination),
-            &encrypted,
-        )?;
-        txn.open_table(PORTABLE_OPAQUE_ENTITIES_TABLE)?
-            .remove("terminal_macros")?;
-        Ok(())
-    }
     pub fn load_terminal_macros(&self) -> Result<MacroCatalog, StorageError> {
         let catalog = match self.read_json_table(SETTINGS_TABLE, SETTINGS_TERMINAL_MACROS)? {
             Some(value) => value,
@@ -241,12 +121,6 @@ impl ConnectionStore {
 
 fn invalid() -> StorageError {
     StorageError::InvalidData("Invalid terminal macro document".into())
-}
-fn macro_sync_key(destination: &str) -> String {
-    format!(
-        "settings/doc/terminal-macro-sync/{}",
-        riftterm_sync::engine::digest(destination.as_bytes())
-    )
 }
 fn validate(catalog: &MacroCatalog) -> Result<(), StorageError> {
     catalog.validate().map_err(|_| invalid())
@@ -390,10 +264,6 @@ mod tests {
             target.load_terminal_macros().unwrap().macros,
             vec![document.clone()]
         );
-        let sync = source
-            .build_raw_portable_snapshot(riftterm_core::PortableSnapshotKind::Sync, "test", "2.0.9")
-            .unwrap();
-        assert!(!sync.entities.contains_key("terminal_macros"));
         backup
             .entities
             .insert("terminal_macros".into(), "{invalid".into());
@@ -473,60 +343,5 @@ mod tests {
                 .collect::<Vec<_>>()
         });
         assert_eq!(results.into_iter().filter(|success| *success).count(), 1);
-    }
-    #[test]
-    fn macro_activation_explicitly_preserves_default_categories_and_disabled_commands() {
-        use riftterm_core::sync_schema::selection::CloudSyncCategory;
-        let dir = TestTempDir::new("riftterm-macro-sync-activation");
-        let store = ConnectionStore::open(dir.path()).unwrap();
-        let original = store.load_cloud_sync_settings().unwrap();
-        assert!(store.activate_terminal_macro_sync().unwrap());
-        let active = store.load_cloud_sync_settings().unwrap();
-        for category in CloudSyncCategory::ALL {
-            assert_eq!(
-                active.selection.enabled(category),
-                original.selection.enabled(category)
-            );
-        }
-        assert_ne!(active.selection, Default::default());
-        assert!(!store.activate_terminal_macro_sync().unwrap());
-        let mut disabled = active;
-        disabled.selection.set(CloudSyncCategory::Commands, false);
-        store.save_cloud_sync_settings(disabled).unwrap();
-        assert!(!store.activate_terminal_macro_sync().unwrap());
-        assert!(
-            !store
-                .load_cloud_sync_settings()
-                .unwrap()
-                .selection
-                .enabled(CloudSyncCategory::Commands)
-        );
-    }
-
-    #[test]
-    fn macro_activation_migrates_legacy_settings_without_losing_extensions() {
-        use super::super::SETTINGS_CLOUD_SYNC;
-        let dir = TestTempDir::new("riftterm-macro-legacy-sync");
-        let store = ConnectionStore::open(dir.path()).unwrap();
-        let legacy = serde_json::json!({
-            "enabled": true,
-            "future_option": { "mode": "preserve" }
-        });
-        store
-            .save_settings_doc_value(SETTINGS_CLOUD_SYNC, &legacy)
-            .unwrap();
-
-        assert!(store.activate_terminal_macro_sync().unwrap());
-        let settings = store.load_settings_value().unwrap();
-        assert_eq!(settings["cloud_sync"]["enabled"], true);
-        assert_eq!(settings["cloud_sync"]["selection"]["commands"], true);
-        assert_eq!(
-            settings["cloud_sync"]["future_option"],
-            legacy["future_option"]
-        );
-        drop(store);
-        let reopened = ConnectionStore::open(dir.path()).unwrap();
-        assert!(!reopened.activate_terminal_macro_sync().unwrap());
-        assert_eq!(reopened.load_settings_value().unwrap(), settings);
     }
 }

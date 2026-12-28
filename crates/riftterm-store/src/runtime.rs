@@ -11,14 +11,12 @@ use std::time::Instant;
 mod maintenance;
 use self::maintenance::MaintenanceSchedule;
 
-use futures::channel::mpsc as futures_mpsc;
 use futures::channel::oneshot;
 use riftterm_core::{
-    AiSettings, AppSettingsSummary, CloudSyncSettings, CloudSyncState, CommandHistoryEntry,
-    DeviceWindowManifest, Group, KeywordHighlightConfig, MainWindowState, OtpEntry, ProxyConfig,
-    ProxyGroup, QuickCommand, QuickCommandCategory, SavedConnection, SavedCredential,
-    SavedPassword, SshKey, TranslationSettings, TunnelConfig, TunnelGroup, WorkspaceId,
-    WorkspaceRestoreManifest,
+    AiSettings, AppSettingsSummary, CommandHistoryEntry, DeviceWindowManifest, Group,
+    KeywordHighlightConfig, MainWindowState, OtpEntry, ProxyConfig, ProxyGroup, QuickCommand,
+    QuickCommandCategory, SavedConnection, SavedCredential, SavedPassword, SshKey,
+    TranslationSettings, TunnelConfig, TunnelGroup, WorkspaceId, WorkspaceRestoreManifest,
 };
 
 use crate::maintenance::LocalStorageMaintenanceResult;
@@ -57,20 +55,13 @@ pub enum StoreDomain {
     Notes,
     Security,
     Tunnels,
-    CloudSync,
+    Backups,
     Sessions,
     Ai,
     Terminal,
     Transfers,
     Shutdown,
     Barrier,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct StoreMutationEvent {
-    pub request_id: RequestId,
-    pub domain: StoreDomain,
-    pub generation: u64,
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -127,7 +118,6 @@ impl From<StorageError> for StoreOperationError {
             StorageError::PortableSnapshot(
                 riftterm_core::PortableSnapshotError::LocalReplicaPayloadTooLarge { .. },
             ) => "replica_payload_too_large",
-            StorageError::CloudSyncLocalChanged => "sync_local_changed",
             StorageError::CreateDir { .. } => "create_dir",
             StorageError::Open { .. } => "open",
             StorageError::Crypto(_)
@@ -188,10 +178,6 @@ pub trait StoreRequest: Send + 'static {
 
     fn domain(&self) -> StoreDomain;
 
-    fn changes_sync_payload(&self) -> bool {
-        false
-    }
-
     /// Whether this request updates flush-barrier failures. Opting out means
     /// neither recording a failure nor resolving any earlier domain failure.
     fn records_failures(&self) -> bool {
@@ -203,7 +189,6 @@ pub trait StoreRequest: Send + 'static {
 
 pub struct StoreFnRequest<F, T> {
     domain: StoreDomain,
-    changes_sync_payload: bool,
     operation: F,
     response: PhantomData<fn() -> T>,
 }
@@ -215,7 +200,6 @@ where
 {
     StoreFnRequest {
         domain,
-        changes_sync_payload: false,
         operation,
         response: PhantomData,
     }
@@ -226,9 +210,7 @@ where
     F: FnOnce(&ConnectionStore) -> Result<T, StorageError> + Send + 'static,
     T: Send + 'static,
 {
-    let mut request = store_request(domain, operation);
-    request.changes_sync_payload = true;
-    request
+    store_request(domain, operation)
 }
 
 impl<F, T> StoreRequest for StoreFnRequest<F, T>
@@ -240,10 +222,6 @@ where
 
     fn domain(&self) -> StoreDomain {
         self.domain
-    }
-
-    fn changes_sync_payload(&self) -> bool {
-        self.changes_sync_payload
     }
 
     fn execute(self, store: &mut ConnectionStore) -> Result<Self::Response, StorageError> {
@@ -372,8 +350,6 @@ pub struct StoreUiClient {
     next_request_id: Arc<AtomicU64>,
     accepting: Arc<AtomicBool>,
     submission_gate: Arc<Mutex<()>>,
-    sync_mutation_generation: Arc<AtomicU64>,
-    mutation_sender: futures_mpsc::UnboundedSender<StoreMutationEvent>,
 }
 
 impl StoreUiClient {
@@ -408,10 +384,7 @@ impl StoreUiClient {
         }
         let request_id = self.next_request_id.fetch_add(1, Ordering::Relaxed);
         let domain = request.domain();
-        let changes_sync_payload = request.changes_sync_payload();
         let records_failures = request.records_failures();
-        let sync_mutation_generation = self.sync_mutation_generation.clone();
-        let mutation_sender = self.mutation_sender.clone();
         let (sender, receiver) = oneshot::channel();
         let job = Box::new(
             move |store: Result<&mut ConnectionStore, &StoreOperationError>| {
@@ -420,14 +393,6 @@ impl StoreUiClient {
                     Err(error) => Err(error.clone()),
                 };
                 let failure = BarrierEffect::from_outcome(records_failures, &outcome);
-                if changes_sync_payload && outcome.is_ok() {
-                    let generation = sync_mutation_generation.fetch_add(1, Ordering::AcqRel) + 1;
-                    let _ = mutation_sender.unbounded_send(StoreMutationEvent {
-                        request_id,
-                        domain,
-                        generation,
-                    });
-                }
                 let _ = sender.send(StoreEvent {
                     request_id,
                     domain,
@@ -455,8 +420,6 @@ pub struct StoreBlockingClient {
     accepting: Arc<AtomicBool>,
     submission_gate: Arc<Mutex<()>>,
     credential_generation: Arc<AtomicU64>,
-    sync_mutation_generation: Arc<AtomicU64>,
-    mutation_sender: futures_mpsc::UnboundedSender<StoreMutationEvent>,
 }
 
 impl StoreBlockingClient {
@@ -517,10 +480,6 @@ impl StoreBlockingClient {
         .map_err(StoreClientError::Operation)
     }
 
-    pub fn sync_mutation_generation(&self) -> u64 {
-        self.sync_mutation_generation.load(Ordering::Acquire)
-    }
-
     pub fn request<R: StoreRequest>(
         &self,
         generation: u64,
@@ -545,10 +504,7 @@ impl StoreBlockingClient {
     ) -> Result<StoreEvent<R::Response>, StoreSubmitError> {
         let request_id = self.next_request_id.fetch_add(1, Ordering::Relaxed);
         let domain = request.domain();
-        let changes_sync_payload = request.changes_sync_payload();
         let records_failures = request.records_failures();
-        let sync_mutation_generation = self.sync_mutation_generation.clone();
-        let mutation_sender = self.mutation_sender.clone();
         let (sender, receiver) = mpsc::sync_channel(1);
         let job = Box::new(
             move |store: Result<&mut ConnectionStore, &StoreOperationError>| {
@@ -557,14 +513,6 @@ impl StoreBlockingClient {
                     Err(error) => Err(error.clone()),
                 };
                 let failure = BarrierEffect::from_outcome(records_failures, &outcome);
-                if changes_sync_payload && outcome.is_ok() {
-                    let generation = sync_mutation_generation.fetch_add(1, Ordering::AcqRel) + 1;
-                    let _ = mutation_sender.unbounded_send(StoreMutationEvent {
-                        request_id,
-                        domain,
-                        generation,
-                    });
-                }
                 let _ = sender.send(StoreEvent {
                     request_id,
                     domain,
@@ -631,7 +579,6 @@ impl std::error::Error for StoreClientError {}
 pub struct StoreRuntime {
     ui_client: StoreUiClient,
     blocking_client: StoreBlockingClient,
-    mutation_receiver: Arc<Mutex<Option<futures_mpsc::UnboundedReceiver<StoreMutationEvent>>>>,
 }
 
 impl StoreRuntime {
@@ -648,8 +595,6 @@ impl StoreRuntime {
         let next_request_id = Arc::new(AtomicU64::new(1));
         let accepting = Arc::new(AtomicBool::new(true));
         let submission_gate = Arc::new(Mutex::new(()));
-        let sync_mutation_generation = Arc::new(AtomicU64::new(0));
-        let (mutation_sender, mutation_receiver) = futures_mpsc::unbounded();
         let worker_accepting = accepting.clone();
         let credential_generation = Arc::new(AtomicU64::new(0));
         let worker_credential_generation = credential_generation.clone();
@@ -669,8 +614,6 @@ impl StoreRuntime {
                 next_request_id: next_request_id.clone(),
                 accepting: accepting.clone(),
                 submission_gate: submission_gate.clone(),
-                sync_mutation_generation: sync_mutation_generation.clone(),
-                mutation_sender: mutation_sender.clone(),
             },
             blocking_client: StoreBlockingClient {
                 credential_generation,
@@ -678,10 +621,7 @@ impl StoreRuntime {
                 next_request_id,
                 accepting,
                 submission_gate,
-                sync_mutation_generation,
-                mutation_sender,
             },
-            mutation_receiver: Arc::new(Mutex::new(Some(mutation_receiver))),
         })
     }
 
@@ -733,19 +673,6 @@ impl StoreRuntime {
         }
     }
 
-    pub fn sync_mutation_generation(&self) -> u64 {
-        self.blocking_client.sync_mutation_generation()
-    }
-
-    pub fn take_sync_mutation_events(
-        &self,
-    ) -> Option<futures_mpsc::UnboundedReceiver<StoreMutationEvent>> {
-        self.mutation_receiver
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .take()
-    }
-
     pub fn begin_shutdown(&self) {
         let _gate = self
             .ui_client
@@ -763,190 +690,6 @@ impl StoreRuntime {
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         self.ui_client.accepting.store(true, Ordering::Release);
     }
-}
-
-impl riftterm_core::CloudLocalStore for StoreBlockingClient {
-    fn encode_sync_snapshot(
-        &self,
-        snapshot: &riftterm_core::RawPortableSnapshot,
-        master_password: &str,
-    ) -> Result<Vec<u8>, riftterm_core::CloudSyncError> {
-        crate::encode_encrypted_raw_portable_snapshot(snapshot, master_password)
-            .map_err(riftterm_core::CloudSyncError::PortableSnapshot)
-    }
-
-    fn decode_sync_snapshot(
-        &self,
-        bytes: &[u8],
-        master_password: &str,
-    ) -> Result<riftterm_core::RawPortableSnapshot, riftterm_core::CloudSyncError> {
-        #[cfg(test)]
-        let decoded = crate::decode_encrypted_raw_portable_snapshot(bytes, master_password);
-        #[cfg(not(test))]
-        let decoded = if std::env::current_exe()
-            .ok()
-            .and_then(|path| {
-                path.file_stem()
-                    .map(|name| name.to_string_lossy().into_owned())
-            })
-            .is_some_and(|name| name.starts_with("riftterm_desktop-"))
-        {
-            // Desktop unit tests run in Cargo's test harness, which cannot dispatch
-            // the application helper argument. The packaged app always uses the helper.
-            crate::decode_encrypted_raw_portable_snapshot(bytes, master_password)
-        } else {
-            crate::portable_decode_helper::decode_remote_snapshot_in_helper(bytes, master_password)
-        };
-        decoded.map_err(riftterm_core::CloudSyncError::PortableSnapshot)
-    }
-
-    fn encode_sync_pointer(
-        &self,
-        pointer: &riftterm_core::RemoteSyncPointer,
-    ) -> Result<Vec<u8>, riftterm_core::CloudSyncError> {
-        crate::portable_codec::encode_sync_pointer(pointer)
-            .map_err(riftterm_core::CloudSyncError::PortableSnapshot)
-    }
-
-    fn decode_sync_pointer(
-        &self,
-        bytes: &[u8],
-    ) -> Result<riftterm_core::RemoteSyncPointer, riftterm_core::CloudSyncError> {
-        crate::portable_codec::decode_sync_pointer(bytes)
-            .map_err(riftterm_core::CloudSyncError::PortableSnapshot)
-    }
-
-    fn build_sync_snapshot(
-        &self,
-        options: &riftterm_core::LocalCloudSyncOptions,
-    ) -> Result<riftterm_core::RawPortableSnapshot, riftterm_core::CloudSyncError> {
-        let device_id = options.device_id.clone();
-        let app_version = options.app_version.clone();
-        cloud_store_response(self.request(
-            0,
-            store_request(StoreDomain::CloudSync, move |store| {
-                store.build_fixed_sync_snapshot(device_id, app_version)
-            }),
-        ))
-    }
-
-    fn apply_sync_snapshot(
-        &self,
-        options: &riftterm_core::LocalCloudSyncOptions,
-        snapshot: &riftterm_core::RawPortableSnapshot,
-    ) -> Result<riftterm_core::CloudSyncBackupInfo, riftterm_core::CloudSyncError> {
-        let config_dir = options.config_dir.clone();
-        let snapshot = snapshot.clone();
-        let snapshot_password = options.master_password.clone();
-        let database_path = config_dir.join("riftterm.redb");
-        let safety_backup_path = cloud_store_response(self.request(
-            0,
-            store_mutation(StoreDomain::CloudSync, move |store| {
-                let backup = store.apply_cloud_sync_snapshot(
-                    &config_dir,
-                    &snapshot,
-                    snapshot_password.expose_secret(),
-                )?;
-                LoadBootstrap.load(store)?;
-                Ok(backup)
-            }),
-        ))?;
-        Ok(riftterm_core::CloudSyncBackupInfo {
-            database_path,
-            safety_backup_path,
-        })
-    }
-
-    fn apply_sync_snapshot_checked(
-        &self,
-        options: &riftterm_core::LocalCloudSyncOptions,
-        snapshot: &riftterm_core::RawPortableSnapshot,
-        expected_content_hash: &str,
-        mut state: CloudSyncState,
-    ) -> Result<(riftterm_core::CloudSyncBackupInfo, CloudSyncState), riftterm_core::CloudSyncError>
-    {
-        let options = options.clone();
-        let snapshot = snapshot.clone();
-        let expected_content_hash = expected_content_hash.to_string();
-        // One store job prevents a save from slipping between the comparison,
-        // replacement and normalized baseline. On a persistence failure the old
-        // baseline remains conservative and the next sync reports a conflict.
-        cloud_store_response(self.request(
-            0,
-            store_mutation(StoreDomain::CloudSync, move |store| {
-                let current =
-                    store.build_fixed_sync_snapshot(&options.device_id, &options.app_version)?;
-                if current.sync_content_hash()? != expected_content_hash {
-                    return Err(StorageError::CloudSyncLocalChanged);
-                }
-                let backup = store.apply_cloud_sync_snapshot(
-                    &options.config_dir,
-                    &snapshot,
-                    options.master_password.expose_secret(),
-                )?;
-                let mut applied =
-                    store.build_fixed_sync_snapshot(&options.device_id, &options.app_version)?;
-                applied.recalculate_hash()?;
-                state.last_synced_content_hash = Some(applied.sync_content_hash()?);
-                state.last_synced_payload_hash = Some(applied.meta.payload_hash);
-                store.save_cloud_sync_state(&state)?;
-                LoadBootstrap.load(store)?;
-                Ok((
-                    riftterm_core::CloudSyncBackupInfo {
-                        database_path: store.db_path().to_path_buf(),
-                        safety_backup_path: backup,
-                    },
-                    state,
-                ))
-            }),
-        ))
-    }
-
-    fn persist_cloud_sync_state(
-        &self,
-        state: &riftterm_core::CloudSyncState,
-    ) -> Result<(), riftterm_core::CloudSyncError> {
-        let state = state.clone();
-        cloud_store_response(self.request(
-            0,
-            store_request(StoreDomain::CloudSync, move |store| {
-                store.save_cloud_sync_state(&state)
-            }),
-        ))
-    }
-
-    fn verify_master_password(
-        &self,
-        master_password: &str,
-    ) -> Result<Option<bool>, riftterm_core::CloudSyncError> {
-        let master_password = master_password.to_string();
-        // Decrypting the stored master password does not use the master password
-        // itself, so this is a real check of the candidate. A store with no
-        // stored password cannot tell, and reports `None`.
-        let matches = self
-            .request_fn(StoreDomain::Security, move |store| {
-                store.master_password_matches(&master_password)
-            })
-            .map_err(|error| riftterm_core::CloudSyncError::LocalStore(error.to_string()))?;
-        Ok(matches)
-    }
-}
-
-fn cloud_store_response<T>(
-    response: Result<StoreEvent<T>, StoreSubmitError>,
-) -> Result<T, riftterm_core::CloudSyncError> {
-    let event =
-        response.map_err(|error| riftterm_core::CloudSyncError::LocalStore(error.to_string()))?;
-    event.outcome.map_err(|error| {
-        if error.category() == "sync_local_changed" {
-            return riftterm_core::CloudSyncError::LocalChangedDuringSync;
-        }
-        riftterm_core::CloudSyncError::LocalStore(format!(
-            "{}: {}",
-            error.category(),
-            error.user_message()
-        ))
-    })
 }
 
 enum StoreInput {
@@ -1090,7 +833,7 @@ fn send_maintenance_result(
 ) {
     let _ = waiter.sender.send(StoreEvent {
         request_id: waiter.request_id,
-        domain: StoreDomain::CloudSync,
+        domain: StoreDomain::Backups,
         generation: 0,
         outcome: outcome.clone(),
     });
@@ -1172,8 +915,6 @@ pub struct BootstrapSnapshot {
     pub keyword_highlights: KeywordHighlightConfig,
     pub settings: AppSettingsSummary,
     pub default_session_settings: Option<serde_json::Value>,
-    pub cloud_sync_settings: CloudSyncSettings,
-    pub cloud_sync_state: CloudSyncState,
     pub translation_settings: TranslationSettings,
     pub ai_settings: AiSettings,
     pub ai_session_count: usize,
@@ -1331,8 +1072,6 @@ impl LoadBootstrap {
             keyword_highlights: store.load_keyword_highlights()?,
             settings: store.load_app_settings_summary()?,
             default_session_settings: store.load_default_session_settings()?,
-            cloud_sync_settings: store.load_cloud_sync_settings()?,
-            cloud_sync_state: store.load_cloud_sync_state()?,
             translation_settings: store.load_translation_settings()?,
             ai_settings: store.load_ai_settings()?,
             ai_session_count: ai_history.sessions.len(),
@@ -1407,7 +1146,7 @@ mod tests {
         StoreConfig, StoreDomain, StoreExclusiveFnRequest, StoreOperationError, StoreRuntime,
         store_request,
     };
-    use futures::{FutureExt as _, StreamExt as _};
+    use futures::FutureExt as _;
     use riftterm_core::{MainWindowBounds, MainWindowState};
     use std::time::Instant;
 
@@ -1436,7 +1175,7 @@ mod tests {
         let error = runtime
             .blocking_client()
             .request_fn(
-                StoreDomain::CloudSync,
+                StoreDomain::Backups,
                 |_| -> Result<(), crate::StorageError> {
                     Err(crate::StorageError::PortableSnapshot(
                         riftterm_core::PortableSnapshotError::LocalReplicaPayloadTooLarge {
@@ -1516,7 +1255,7 @@ mod tests {
                             &runtime,
                             asynchronous,
                             false,
-                            StoreDomain::CloudSync,
+                            StoreDomain::Backups,
                             false
                         ));
                     }
@@ -1525,7 +1264,7 @@ mod tests {
                             &runtime,
                             asynchronous,
                             true,
-                            StoreDomain::CloudSync,
+                            StoreDomain::Backups,
                             maintenance_success
                         ),
                         maintenance_success
@@ -1560,7 +1299,7 @@ mod tests {
                         &runtime,
                         asynchronous,
                         false,
-                        StoreDomain::CloudSync,
+                        StoreDomain::Backups,
                         true
                     ));
                     assert!(client.request(0, FlushBarrier).unwrap().outcome.is_ok());
@@ -1633,7 +1372,6 @@ mod tests {
                 .unwrap(),
             result
         );
-        assert_eq!(runtime.sync_mutation_generation(), 0);
     }
 
     #[test]
@@ -1661,112 +1399,6 @@ mod tests {
     }
 
     #[test]
-    fn cloud_apply_checks_local_content_and_persists_the_applied_baseline_in_one_job() {
-        use riftterm_core::cloud_sync::{
-            CloudLocalStore, CloudSyncError, CloudSyncState, LocalCloudSyncOptions,
-        };
-
-        let dir = temp_dir("cloud-apply-guard");
-        let runtime = StoreRuntime::spawn(StoreConfig {
-            config_dir: dir.path().to_path_buf(),
-            portable_key_path: None,
-        })
-        .unwrap();
-        let client = runtime.blocking_client();
-        let options = LocalCloudSyncOptions {
-            device_name: None,
-            config_dir: dir.path().to_path_buf(),
-            portable_key_path: None,
-            remote_dir: dir.join("remote"),
-            remote_root: "test".into(),
-            device_id: "device".into(),
-            app_version: "test".into(),
-            master_password: "test-password".into(),
-            enabled: true,
-        };
-        let mut incoming = client.build_sync_snapshot(&options).unwrap();
-        incoming.recalculate_hash().unwrap();
-        let initial_hash = incoming.sync_content_hash().unwrap();
-        client
-            .request_mutation_fn(StoreDomain::Settings, |store| {
-                store.create_note(None, Some("Local edit".into()), Some("Text".into()))
-            })
-            .unwrap();
-        let result = client.apply_sync_snapshot_checked(
-            &options,
-            &incoming,
-            &initial_hash,
-            CloudSyncState::default(),
-        );
-        assert!(matches!(
-            result,
-            Err(CloudSyncError::LocalChangedDuringSync)
-        ));
-        assert!(
-            client
-                .request_fn(StoreDomain::CloudSync, |store| store
-                    .load_cloud_sync_state())
-                .unwrap()
-                .last_synced_content_hash
-                .is_none()
-        );
-        let current_hash = client
-            .build_sync_snapshot(&options)
-            .unwrap()
-            .sync_content_hash()
-            .unwrap();
-        assert_ne!(initial_hash, current_hash);
-
-        let (backup, state) = client
-            .apply_sync_snapshot_checked(
-                &options,
-                &incoming,
-                &current_hash,
-                CloudSyncState::default(),
-            )
-            .unwrap();
-        assert!(backup.safety_backup_path.unwrap().is_file());
-        let applied_hash = client
-            .build_sync_snapshot(&options)
-            .unwrap()
-            .sync_content_hash()
-            .unwrap();
-        assert_eq!(
-            state.last_synced_content_hash.as_deref(),
-            Some(applied_hash.as_str())
-        );
-        assert_eq!(
-            client
-                .request_fn(StoreDomain::CloudSync, |store| store
-                    .load_cloud_sync_state())
-                .unwrap(),
-            state
-        );
-        client
-            .request_mutation_fn(StoreDomain::Settings, |store| {
-                let mut settings = store.load_translation_settings()?;
-                settings.target_language = "ja".into();
-                store.save_translation_settings(settings)
-            })
-            .unwrap();
-        assert_eq!(
-            client
-                .build_sync_snapshot(&options)
-                .unwrap()
-                .sync_content_hash()
-                .unwrap(),
-            applied_hash
-        );
-        assert_eq!(
-            client
-                .request_fn(StoreDomain::CloudSync, |store| store
-                    .load_cloud_sync_state())
-                .unwrap(),
-            state
-        );
-    }
-
-    #[test]
     fn request_ids_are_monotonic_across_clients() {
         let config_dir = temp_dir("request-ids");
         let runtime = StoreRuntime::spawn(StoreConfig {
@@ -1785,44 +1417,6 @@ mod tests {
         assert!(second.request_id > first.request_id);
         drop(runtime);
         std::fs::remove_dir_all(config_dir).ok();
-    }
-
-    #[test]
-    fn sync_generation_tracks_only_successful_marked_writes() {
-        let config_dir = temp_dir("sync-generation");
-        let runtime = StoreRuntime::spawn(StoreConfig {
-            config_dir: config_dir.path().to_path_buf(),
-            portable_key_path: None,
-        })
-        .expect("spawn runtime");
-        let client = runtime.blocking_client();
-        assert_eq!(runtime.sync_mutation_generation(), 0);
-        client
-            .request_fn(StoreDomain::Connections, |store| store.load_sessions())
-            .expect("read sessions");
-        assert_eq!(runtime.sync_mutation_generation(), 0);
-        client
-            .request_mutation_fn(StoreDomain::Connections, |store| {
-                store.replace_sessions(&riftterm_core::SessionsConfig::default())
-            })
-            .expect("replace sessions");
-        assert_eq!(runtime.sync_mutation_generation(), 1);
-        let mut events = runtime.take_sync_mutation_events().expect("event receiver");
-        let event = futures::executor::block_on(events.next()).expect("mutation event");
-        assert_eq!(event.domain, StoreDomain::Connections);
-        assert_eq!(event.generation, 1);
-        assert!(runtime.take_sync_mutation_events().is_none());
-        assert!(
-            client
-                .request_mutation_fn(
-                    StoreDomain::Connections,
-                    |_| -> Result<(), crate::StorageError> {
-                        Err(crate::StorageError::InvalidData("failed write".to_string()))
-                    },
-                )
-                .is_err()
-        );
-        assert_eq!(runtime.sync_mutation_generation(), 1);
     }
 
     #[test]

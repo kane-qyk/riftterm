@@ -18,37 +18,20 @@ pub struct LocalStorageMaintenanceResult {
     pub bytes_before: Option<u64>,
     pub bytes_after: Option<u64>,
     pub elapsed: Duration,
-    pub replicas_rewritten: usize,
-    pub journal_rows_removed: usize,
     pub compaction: StorageCompactionOutcome,
 }
 
-#[derive(Default)]
-pub(super) struct ReplicaMigrationPreparation {
-    pub replicas_rewritten: usize,
-    pub journal_rows_removed: usize,
-    pub pending_compaction: bool,
-}
-
 impl ConnectionStore {
-    /// Runs once on an idle Store worker, after bootstrap. Migration and
-    /// routine reclaim share one compaction attempt; failure keeps `records`
-    /// available for a later process to resume.
+    /// Runs once on an idle Store worker, after bootstrap.
     pub fn maintain_local_storage(
         &mut self,
     ) -> Result<LocalStorageMaintenanceResult, StorageError> {
         let started = Instant::now();
         let bytes_before = self.storage_file_len();
         self.maintain_command_history()?;
-        let migration = self.prepare_local_replica_migration()?;
-        let compaction = if migration.pending_compaction || self.storage_compaction_beneficial() {
+        let compaction = if self.storage_compaction_beneficial() {
             match self.db.compact() {
-                Ok(compacted) => {
-                    if migration.pending_compaction {
-                        self.finish_local_replica_migration()?;
-                    }
-                    StorageCompactionOutcome::Completed { compacted }
-                }
+                Ok(compacted) => StorageCompactionOutcome::Completed { compacted },
                 Err(_) => StorageCompactionOutcome::Failed,
             }
         } else {
@@ -58,8 +41,6 @@ impl ConnectionStore {
             bytes_before,
             bytes_after: self.storage_file_len(),
             elapsed: started.elapsed(),
-            replicas_rewritten: migration.replicas_rewritten,
-            journal_rows_removed: migration.journal_rows_removed,
             compaction,
         })
     }

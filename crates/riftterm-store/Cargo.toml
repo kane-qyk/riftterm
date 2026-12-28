@@ -14,7 +14,6 @@ futures.workspace = true
 hmac.workspace = true
 hex.workspace = true
 riftterm-core.workspace = true
-riftterm-sync.workspace = true
 rand.workspace = true
 redb.workspace = true
 semver.workspace = true
