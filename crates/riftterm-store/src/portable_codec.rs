@@ -120,10 +120,10 @@ fn decode_raw_snapshot_redb_inner(
         })
     })();
     result.map_err(|error| {
-        if let Ok(portable) = error.downcast::<PortableSnapshotError>() {
-            if let PortableSnapshotError::CloudSyncNoLongerSupported(version) = *portable {
-                return PortableSnapshotError::CloudSyncNoLongerSupported(version);
-            }
+        if let Ok(portable) = error.downcast::<PortableSnapshotError>()
+            && let PortableSnapshotError::CloudSyncNoLongerSupported(version) = *portable
+        {
+            return PortableSnapshotError::CloudSyncNoLongerSupported(version);
         }
         PortableSnapshotError::CorruptPayload
     })
