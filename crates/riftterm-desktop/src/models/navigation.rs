@@ -756,7 +756,10 @@ mod tests {
     fn retired_cloud_sync_ids_are_dropped_when_loading_persisted_layouts() {
         assert_eq!(NavItem::from_persistence_id("syncBackupHistory"), None);
         assert_eq!(NavItem::from_persistence_id("syncBackup"), None);
-        assert_eq!(ActivityBarEntry::from_persistence_id("syncBackupHistory"), None);
+        assert_eq!(
+            ActivityBarEntry::from_persistence_id("syncBackupHistory"),
+            None
+        );
         assert_eq!(ActivityBarEntry::from_persistence_id("syncBackup"), None);
         assert_eq!(
             ActivityBarEntry::from_persistence_id("settings"),

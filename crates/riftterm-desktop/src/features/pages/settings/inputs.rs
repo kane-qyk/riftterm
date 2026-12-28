@@ -25,9 +25,7 @@ use crate::features::RiftTermApp;
 use crate::features::text_inputs::{TextInputSetup, secret_input_setup};
 use riftterm_core::RecordingRotationPolicy;
 
-use crate::models::{
-    AiActionEditorField, AiActionListKind, AiInputField, SettingsTab,
-};
+use crate::models::{AiActionEditorField, AiActionListKind, AiInputField, SettingsTab};
 
 impl RiftTermApp {
     /// Rebase existing buffers after a save or rollback without creating inactive inputs.
@@ -880,8 +878,8 @@ mod tests {
     use std::path::Path;
 
     use gpui::{
-        AppContext as _, Context, Entity, IntoElement, Render, TestAppContext,
-        VisualTestContext, Window, div,
+        AppContext as _, Context, Entity, IntoElement, Render, TestAppContext, VisualTestContext,
+        Window, div,
     };
     use riftterm_core::{AppRuntime, RuntimeMode};
 
@@ -1449,5 +1447,4 @@ mod tests {
             );
         });
     }
-
 }

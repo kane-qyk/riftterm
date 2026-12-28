@@ -5,7 +5,6 @@ pub(in crate::features) use riftterm_remote_monitor_gpui::formatting::format_upt
 use riftterm_transport::{SessionKind, SshTunnelMode, TelnetEnterMode};
 pub(in crate::features) use riftterm_ui::presentation::compact_id;
 
-
 pub(in crate::features) fn format_rate(bytes_per_sec: f64) -> String {
     if bytes_per_sec >= 1024. * 1024. {
         format!("{:.1} MiB/s", bytes_per_sec / 1024. / 1024.)

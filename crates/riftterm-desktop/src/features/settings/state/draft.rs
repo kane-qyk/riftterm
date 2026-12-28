@@ -2,9 +2,7 @@
 use super::{SettingsFeatureState, SettingsPersistenceDomain, SettingsWorkspaceLayoutDraft};
 use std::collections::HashSet;
 
-use riftterm_core::{
-    AiSettings, AppSettingsSummary, KeywordHighlightConfig, TranslationSettings,
-};
+use riftterm_core::{AiSettings, AppSettingsSummary, KeywordHighlightConfig, TranslationSettings};
 
 use crate::models::TranslationSecretDraft;
 

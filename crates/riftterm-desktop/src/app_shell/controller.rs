@@ -2,9 +2,9 @@
 
 use crate::app_shell::AppShell;
 use crate::app_shell::AppShellStartup;
-use crate::app_shell::configuration_replacement::ConfigurationReplacementGate;
 use crate::app_shell::ProcessStateStore;
 use crate::app_shell::SessionHub;
+use crate::app_shell::configuration_replacement::ConfigurationReplacementGate;
 use crate::app_shell::tab_drag::TabDragCoordinator;
 use crate::features::shell::tray::SystemTray;
 use crate::features::update::UpdateStore;

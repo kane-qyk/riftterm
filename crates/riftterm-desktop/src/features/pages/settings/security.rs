@@ -69,9 +69,8 @@ impl SettingsPanel {
                                 self.content_width,
                                 master_switch_label,
                                 Some(SharedString::from(master_switch_desc)),
-                                div()
-                                    .id("settings-master-password-switch-wrap")
-                                    .child(settings_switch_with_enabled(
+                                div().id("settings-master-password-switch-wrap").child(
+                                    settings_switch_with_enabled(
                                         palette,
                                         "settings-master-password-enabled",
                                         master_password_enabled,
@@ -79,7 +78,8 @@ impl SettingsPanel {
                                         cx.listener(|this, _, _, cx| {
                                             this.toggle_settings_master_password(cx);
                                         }),
-                                    )),
+                                    ),
+                                ),
                             )
                             .into_any_element(),
                             cx,

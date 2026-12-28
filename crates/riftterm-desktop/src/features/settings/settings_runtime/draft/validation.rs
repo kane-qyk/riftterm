@@ -2,7 +2,6 @@ use crate::features::RiftTermApp;
 use rust_i18n::t;
 
 impl RiftTermApp {
-
     /// Reasons the settings draft must not be persisted right now.
     ///
     /// The master-password case is the one the report cares about: enabling the
@@ -34,4 +33,3 @@ impl RiftTermApp {
         None
     }
 }
-

@@ -6,9 +6,8 @@ use crate::features::{FontCatalogPresentation, RiftTermApp};
 use crate::models::SettingsTab;
 
 use super::panel::{
-    AiSettingsPresentation, MasterPasswordPresentation, SettingsChrome,
-    SettingsPresentation, SettingsSectionPresentation, SettingsSnapshot,
-    TransferSettingsPresentation,
+    AiSettingsPresentation, MasterPasswordPresentation, SettingsChrome, SettingsPresentation,
+    SettingsSectionPresentation, SettingsSnapshot, TransferSettingsPresentation,
 };
 
 impl RiftTermApp {

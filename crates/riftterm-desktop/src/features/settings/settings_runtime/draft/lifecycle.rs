@@ -182,13 +182,12 @@ impl RiftTermApp {
     }
 
     pub(in crate::features) fn toggle_settings_master_password(&mut self, cx: &mut Context<Self>) {
-        self.shell.set_status(
-            match self.settings.toggle_master_password() {
+        self.shell
+            .set_status(match self.settings.toggle_master_password() {
                 Ok(true) => t!("settings.masterPasswordEnabled").to_string(),
                 Ok(false) => t!("settings.masterPasswordRemovalStaged").to_string(),
                 Err(error) => error.to_string(),
-            },
-        );
+            });
         self.request_settings_panel_refresh(cx);
         cx.notify();
     }

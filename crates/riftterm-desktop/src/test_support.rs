@@ -1,5 +1,5 @@
-use std::path::{Path, PathBuf};
 use std::borrow::Cow;
+use std::path::{Path, PathBuf};
 
 use riftterm_store::{FlushBarrier, StoreBlockingClient, StoreConfig, StoreRuntime};
 

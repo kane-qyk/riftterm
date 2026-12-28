@@ -327,8 +327,7 @@ mod tests {
     #[test]
     fn session_menu_reports_full_count_and_limits_only_shortcuts() {
         for count in [0, 8, 9] {
-            let snapshot =
-                TraySnapshot::new(sessions(count), false, false, false);
+            let snapshot = TraySnapshot::new(sessions(count), false, false, false);
             let entries = submenu(&snapshot, "sessions");
             let shortcuts = entries
                 .iter()

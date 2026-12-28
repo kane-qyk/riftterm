@@ -337,8 +337,7 @@ mod tests {
         });
         assert!(gate.block_reason().is_some());
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
-        while gate.block_reason().is_some() && std::time::Instant::now() < deadline
-        {
+        while gate.block_reason().is_some() && std::time::Instant::now() < deadline {
             cx.run_until_parked();
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
