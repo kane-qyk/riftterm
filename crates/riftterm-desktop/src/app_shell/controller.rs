@@ -4,6 +4,7 @@ use crate::app_shell::AppShell;
 use crate::app_shell::AppShellStartup;
 use crate::app_shell::ProcessStateStore;
 use crate::app_shell::SessionHub;
+use crate::app_shell::configuration_replacement::ConfigurationReplacementGate;
 use crate::app_shell::tab_drag::TabDragCoordinator;
 use crate::features::shell::tray::SystemTray;
 use crate::features::update::UpdateStore;
@@ -27,7 +28,6 @@ use std::collections::HashMap;
 use std::collections::HashSet;
 use std::collections::VecDeque;
 mod app_icon;
-mod auto_sync;
 mod bootstrap;
 mod configuration_replacement;
 pub(crate) mod idle_lock;
@@ -55,7 +55,6 @@ mod updates;
 mod window_decorations;
 mod workspaces;
 
-use auto_sync::AutoSyncCoordinator;
 #[cfg(test)]
 use bootstrap::should_enable_startup_screen_lock;
 #[cfg(test)]
@@ -133,9 +132,12 @@ pub struct DesktopController {
     bootstrap_in_flight: bool,
     process_state: Option<gpui::Entity<ProcessStateStore>>,
     update_store: gpui::Entity<UpdateStore>,
+    /// Shared `.rift` configuration-replacement admission barrier. Windows
+    /// clone this gate at registration so every window admits replacement
+    /// together.
+    replacement_gate: ConfigurationReplacementGate,
     shared_refresh_generation: u64,
     applied_shared_refresh_generation: u64,
-    auto_sync: AutoSyncCoordinator,
     http_mcp: mcp_http::HttpMcpState,
     native_menu: native_menu::NativeMenuState,
     #[cfg(target_os = "macos")]
@@ -146,9 +148,6 @@ impl DesktopController {
     pub fn new(runtime: AppRuntime, mut startup: AppShellStartup, cx: &mut Context<Self>) -> Self {
         let device_windows = startup.device_windows.clone();
         let pending_bootstrap = startup.take_pending_bootstrap();
-        let mutation_generation = startup
-            .shared_store_runtime()
-            .map_or(0, |store| store.sync_mutation_generation());
         Self {
             notes_editor_preferences: Default::default(),
             ai_runtime: crate::ai_runtime::AiRuntime::new(),
@@ -184,9 +183,9 @@ impl DesktopController {
             bootstrap_in_flight: false,
             process_state: None,
             update_store: cx.new(|_| UpdateStore::new()),
+            replacement_gate: Default::default(),
             shared_refresh_generation: 0,
             applied_shared_refresh_generation: 0,
-            auto_sync: AutoSyncCoordinator::new(mutation_generation),
         }
     }
 
@@ -223,7 +222,6 @@ impl DesktopController {
         })
         .detach();
         self.start_update_runtime(cx);
-        self.start_auto_sync_runtime(cx);
         self.start_tray(cx);
         Ok(())
     }
@@ -267,13 +265,31 @@ impl DesktopController {
         Ok(())
     }
 
-    pub(crate) fn sync_operations(
-        &self,
-    ) -> crate::features::sync::operation::CloudSyncOperationRegistry {
-        self.auto_sync.operations.clone()
-    }
-
     pub(crate) fn update_store(&self) -> gpui::Entity<UpdateStore> {
         self.update_store.clone()
+    }
+
+    pub(crate) fn replacement_gate(&self) -> ConfigurationReplacementGate {
+        self.replacement_gate.clone()
+    }
+
+    /// Whether any window other than `excluded` is busy with remote work.
+    /// Configuration replacement in one window must not race a session start
+    /// or background operation in another.
+    pub(crate) fn configuration_replacement_blocked_excluding(
+        &self,
+        excluded: WorkspaceId,
+        cx: &gpui::App,
+    ) -> bool {
+        self.windows
+            .iter()
+            .filter(|(id, _)| **id != excluded)
+            .any(|(_, entry)| {
+                entry
+                    .shell
+                    .upgrade()
+                    .and_then(|shell| shell.read(cx).app.clone())
+                    .is_none_or(|app| app.read(cx).remote_work_in_flight())
+            })
     }
 }

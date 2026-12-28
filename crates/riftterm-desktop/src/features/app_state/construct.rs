@@ -26,7 +26,6 @@ use crate::features::settings::{
     SettingsFeatureInit, SettingsFeatureState,
 };
 use crate::features::shell::{ShellFeatureInit, ShellFeatureState};
-use crate::features::sync::CloudSyncFeatureState;
 use crate::features::sync_input::SyncInputFeatureState;
 use crate::features::terminal::{TerminalFeatureFocus, TerminalFeatureState};
 use crate::features::text_inputs::TextInputRegistry;
@@ -63,7 +62,6 @@ impl RiftTermApp {
         let RiftTermProcessEntities {
             process_state,
             update,
-            sync_operations,
         } = process_entities;
         let completion_specs_dir = Some(runtime.config_dir().join("completions"));
         let session_manager = session_hub.manager();
@@ -106,8 +104,6 @@ impl RiftTermApp {
             command_history,
             keyword_highlights,
             settings,
-            cloud_sync_settings,
-            cloud_sync_state,
             translation_settings,
             ai_settings,
             ai_session_count,
@@ -344,6 +340,7 @@ impl RiftTermApp {
             workspace_id,
             workspace_revision: 0,
             desktop_controller: None,
+            configuration_replacement_gate: Default::default(),
             process_state,
             blocking_jobs: blocking_jobs.clone(),
             stores,
@@ -458,12 +455,6 @@ impl RiftTermApp {
             ftp: crate::features::ftp::FtpFeatureState::default(),
             translation: TranslationFeatureState::new(translation_settings),
             update,
-            cloud_sync: {
-                let mut state =
-                    CloudSyncFeatureState::new(cloud_sync_settings, cloud_sync_state, Vec::new());
-                state.operations = sync_operations;
-                state
-            },
             activation: Default::default(),
             session: SessionFeatureState::new(
                 session_manager,
@@ -620,7 +611,7 @@ impl RiftTermApp {
         let mut app = Self::from_bootstrap(
             runtime,
             stores,
-            RiftTermProcessEntities::new(process_state, update, Default::default()),
+            RiftTermProcessEntities::new(process_state, update),
             workspace_init,
             RiftTermStoreClients::new(store_ui, store_blocking),
             SessionHub::new(),

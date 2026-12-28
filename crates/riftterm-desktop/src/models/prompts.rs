@@ -2,67 +2,6 @@ use riftterm_core::DiagnosticsExportInfo;
 use riftterm_store::ConfigBackupInfo;
 use std::path::PathBuf;
 
-#[derive(Clone, Default, PartialEq, Eq)]
-pub(crate) struct GithubGistAuthState {
-    pub(crate) pending: bool,
-    pub(crate) user_code: Option<String>,
-    pub(crate) verification_uri: Option<String>,
-    pub(crate) login: Option<String>,
-    pub(crate) message: Option<String>,
-}
-
-pub(crate) use riftterm_cloud_storage::auth::{GithubGistAuthEvent, GithubGistAuthJobEvent};
-
-impl std::fmt::Debug for GithubGistAuthState {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter
-            .debug_struct("GithubGistAuthState")
-            .field("pending", &self.pending)
-            .field("user_code", &self.user_code.as_ref().map(|_| "<redacted>"))
-            .field("verification_uri", &self.verification_uri)
-            .field("login", &self.login)
-            .field("message", &self.message)
-            .finish()
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum CloudSyncInputField {
-    RemoteRoot,
-    DeviceName,
-    WebdavEndpoint,
-    WebdavRoot,
-    WebdavUsername,
-    WebdavPassword,
-    S3Endpoint,
-    S3Bucket,
-    S3Region,
-    S3Root,
-    S3AccessKeyId,
-    S3SecretAccessKey,
-    S3SessionToken,
-    GoogleDriveRoot,
-    GoogleDriveAccessToken,
-    GoogleDriveRefreshToken,
-    GoogleDriveClientId,
-    GoogleDriveClientSecret,
-    OneDriveRoot,
-    OneDriveAccessToken,
-    OneDriveRefreshToken,
-    OneDriveClientId,
-    OneDriveClientSecret,
-    AliyunDriveRoot,
-    AliyunDriveType,
-    AliyunDriveAccessToken,
-    AliyunDriveRefreshToken,
-    AliyunDriveClientId,
-    AliyunDriveClientSecret,
-    GiteeEndpoint,
-    GiteeGistId,
-    GiteeToken,
-    GithubGistId,
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum AiInputField {
     Model,
@@ -82,98 +21,6 @@ pub(crate) enum AiInputField {
     ClaudeDefaultModel,
     ClaudeConfigDirectory,
     AgentCustomInstructions,
-}
-
-impl CloudSyncInputField {
-    /// Every variant, so a text-input id can be mapped back to its field.
-    pub(crate) const ALL: [Self; 33] = [
-        Self::RemoteRoot,
-        Self::DeviceName,
-        Self::WebdavEndpoint,
-        Self::WebdavRoot,
-        Self::WebdavUsername,
-        Self::WebdavPassword,
-        Self::S3Endpoint,
-        Self::S3Bucket,
-        Self::S3Region,
-        Self::S3Root,
-        Self::S3AccessKeyId,
-        Self::S3SecretAccessKey,
-        Self::S3SessionToken,
-        Self::GoogleDriveRoot,
-        Self::GoogleDriveAccessToken,
-        Self::GoogleDriveRefreshToken,
-        Self::GoogleDriveClientId,
-        Self::GoogleDriveClientSecret,
-        Self::OneDriveRoot,
-        Self::OneDriveAccessToken,
-        Self::OneDriveRefreshToken,
-        Self::OneDriveClientId,
-        Self::OneDriveClientSecret,
-        Self::AliyunDriveRoot,
-        Self::AliyunDriveType,
-        Self::AliyunDriveAccessToken,
-        Self::AliyunDriveRefreshToken,
-        Self::AliyunDriveClientId,
-        Self::AliyunDriveClientSecret,
-        Self::GiteeEndpoint,
-        Self::GiteeGistId,
-        Self::GiteeToken,
-        Self::GithubGistId,
-    ];
-
-    /// The stable part of this field's text-input id.
-    pub(crate) fn input_key(self) -> &'static str {
-        match self {
-            Self::RemoteRoot => "remote-root",
-            Self::DeviceName => "device-name",
-            Self::WebdavEndpoint => "webdav-endpoint",
-            Self::WebdavRoot => "webdav-root",
-            Self::WebdavUsername => "webdav-username",
-            Self::WebdavPassword => "webdav-password",
-            Self::S3Endpoint => "s3-endpoint",
-            Self::S3Bucket => "s3-bucket",
-            Self::S3Region => "s3-region",
-            Self::S3Root => "s3-root",
-            Self::S3AccessKeyId => "s3-access-key-id",
-            Self::S3SecretAccessKey => "s3-secret-access-key",
-            Self::S3SessionToken => "s3-session-token",
-            Self::GoogleDriveRoot => "google-drive-root",
-            Self::GoogleDriveAccessToken => "google-drive-access-token",
-            Self::GoogleDriveRefreshToken => "google-drive-refresh-token",
-            Self::GoogleDriveClientId => "google-drive-client-id",
-            Self::GoogleDriveClientSecret => "google-drive-client-secret",
-            Self::OneDriveRoot => "one-drive-root",
-            Self::OneDriveAccessToken => "one-drive-access-token",
-            Self::OneDriveRefreshToken => "one-drive-refresh-token",
-            Self::OneDriveClientId => "one-drive-client-id",
-            Self::OneDriveClientSecret => "one-drive-client-secret",
-            Self::AliyunDriveRoot => "aliyun-drive-root",
-            Self::AliyunDriveType => "aliyun-drive-type",
-            Self::AliyunDriveAccessToken => "aliyun-drive-access-token",
-            Self::AliyunDriveRefreshToken => "aliyun-drive-refresh-token",
-            Self::AliyunDriveClientId => "aliyun-drive-client-id",
-            Self::AliyunDriveClientSecret => "aliyun-drive-client-secret",
-            Self::GiteeEndpoint => "gitee-endpoint",
-            Self::GiteeGistId => "gitee-gist-id",
-            Self::GiteeToken => "gitee-token",
-            Self::GithubGistId => "github-gist-id",
-        }
-    }
-
-    /// The field an input id names, or `None` if it names no field here.
-    pub(crate) fn from_input_key(key: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|field| field.input_key() == key)
-    }
-
-    /// Whether this field holds a secret, and so is masked and never shown back.
-    pub(crate) fn is_secret(self) -> bool {
-        let key = self.input_key();
-        key.contains("password")
-            || key.contains("token")
-            || key.contains("secret")
-            || key.contains("access-key-id")
-    }
 }
 
 impl AiInputField {
@@ -342,36 +189,11 @@ impl TranslateInputField {
 }
 
 #[derive(Clone, Default, PartialEq, Eq)]
-pub(crate) struct CloudSyncSecretDraft {
-    pub(crate) webdav_password: riftterm_core::SecretString,
-    pub(crate) s3_access_key_id: riftterm_core::SecretString,
-    pub(crate) s3_secret_access_key: riftterm_core::SecretString,
-    pub(crate) s3_session_token: riftterm_core::SecretString,
-    pub(crate) google_drive_access_token: riftterm_core::SecretString,
-    pub(crate) google_drive_refresh_token: riftterm_core::SecretString,
-    pub(crate) google_drive_client_secret: riftterm_core::SecretString,
-    pub(crate) onedrive_access_token: riftterm_core::SecretString,
-    pub(crate) onedrive_refresh_token: riftterm_core::SecretString,
-    pub(crate) onedrive_client_secret: riftterm_core::SecretString,
-    pub(crate) aliyun_drive_access_token: riftterm_core::SecretString,
-    pub(crate) aliyun_drive_refresh_token: riftterm_core::SecretString,
-    pub(crate) aliyun_drive_client_secret: riftterm_core::SecretString,
-    pub(crate) gitee_token: riftterm_core::SecretString,
-    pub(crate) github_token: riftterm_core::SecretString,
-}
-
-#[derive(Clone, Default, PartialEq, Eq)]
 pub(crate) struct TranslationSecretDraft {
     pub(crate) deepl_api_key: riftterm_core::SecretString,
     pub(crate) baidu_app_key: riftterm_core::SecretString,
     pub(crate) ali_app_key: riftterm_core::SecretString,
     pub(crate) youdao_app_key: riftterm_core::SecretString,
-}
-
-impl std::fmt::Debug for CloudSyncSecretDraft {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str("CloudSyncSecretDraft(<redacted>)")
-    }
 }
 
 impl std::fmt::Debug for TranslationSecretDraft {
@@ -431,13 +253,6 @@ impl std::fmt::Debug for SnapshotPasswordPromptState {
             .field("value", &"[REDACTED]")
             .finish()
     }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct CloudSyncConflictState {
-    pub(crate) selected_revision: Option<String>,
-    pub(crate) preview: riftterm_core::CloudConflictPreview,
-    pub(crate) provider_action: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -516,10 +331,7 @@ pub(crate) enum QuickCommandImportPathPromptResult {
 
 #[cfg(test)]
 mod snapshot_password_prompt_tests {
-    use super::{
-        CloudSyncSecretDraft, SnapshotPasswordPromptKind, SnapshotPasswordPromptState,
-        TranslationSecretDraft,
-    };
+    use super::{SnapshotPasswordPromptKind, SnapshotPasswordPromptState, TranslationSecretDraft};
 
     #[test]
     fn snapshot_password_prompt_debug_redacts_the_password() {
@@ -534,19 +346,14 @@ mod snapshot_password_prompt_tests {
     }
 
     #[test]
-    fn cloud_and_translation_debug_output_redacts_secrets() {
+    fn translation_debug_output_redacts_secrets() {
         let secret = "rift-desktop-secret-never-log";
-        let cloud = CloudSyncSecretDraft {
-            github_token: secret.to_string().into(),
-            ..CloudSyncSecretDraft::default()
-        };
         let translation = TranslationSecretDraft {
             deepl_api_key: secret.to_string().into(),
             ..TranslationSecretDraft::default()
         };
-        for output in [format!("{cloud:?}"), format!("{translation:?}")] {
-            assert!(!output.contains(secret));
-            assert!(output.contains("redacted"));
-        }
+        let output = format!("{translation:?}");
+        assert!(!output.contains(secret));
+        assert!(output.contains("redacted"));
     }
 }

@@ -21,9 +21,6 @@ impl DesktopController {
             self.configuration_refresh_failed(cx);
             return;
         };
-        let registration = self
-            .sync_operations()
-            .followup("configuration-replacement-refresh");
         self.shared_refresh_generation = self.shared_refresh_generation.saturating_add(1);
         let generation = self.shared_refresh_generation;
         cx.spawn(async move |this, cx| {
@@ -90,7 +87,6 @@ impl DesktopController {
                     lease.refresh_completed();
                 }
             }
-            drop(registration);
         })
         .detach();
     }

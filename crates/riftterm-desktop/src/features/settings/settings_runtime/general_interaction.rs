@@ -566,11 +566,7 @@ impl RiftTermApp {
         cx: &mut Context<Self>,
     ) {
         if matches!(kind, SettingsSaveKind::UiLayout)
-            && self
-                .cloud_sync
-                .operations
-                .replacement_gate()
-                .backup_layout_pending()
+            && self.configuration_replacement_gate.backup_layout_pending()
         {
             self.settings.invalidate_layout_persistence();
             self.shell.mark_ui_layout_persist_pending();

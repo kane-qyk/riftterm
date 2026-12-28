@@ -415,7 +415,6 @@ impl DesktopController {
         if !self.begin_process_quit(cx) {
             return;
         }
-        let operations = self.sync_operations();
         let started_at = std::time::Instant::now();
         tracing::info!(
             pid = std::process::id(),
@@ -434,7 +433,6 @@ impl DesktopController {
             }
         });
         cx.spawn(async move |this, cx| {
-            operations.wait_for_idle().await;
             tracing::info!(
                 pid = std::process::id(),
                 stage = "sync",
@@ -623,10 +621,7 @@ impl DesktopController {
         }
         device_windows.most_recent_workspace_id = self.most_recent_workspace_id;
         let recent = self.most_recent_workspace_id;
-        let layout_restore_pending = self
-            .sync_operations()
-            .replacement_gate()
-            .backup_layout_pending();
+        let layout_restore_pending = self.replacement_gate().backup_layout_pending();
         let store = self
             .startup
             .shared_store_runtime()

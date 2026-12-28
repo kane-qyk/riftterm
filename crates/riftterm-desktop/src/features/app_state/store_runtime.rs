@@ -303,15 +303,10 @@ impl RiftTermApp {
         cx: &mut Context<Self>,
     ) {
         if let Some(controller) = self.desktop_controller.clone() {
-            let registration = self
-                .cloud_sync
-                .operations
-                .followup("cloud-sync-shared-refresh");
             cx.defer(move |cx| {
                 let _ = controller.update(cx, |controller, cx| {
                     controller.replace_shared_snapshot(snapshot, domain, cx)
                 });
-                drop(registration);
             });
         }
     }
@@ -334,11 +329,7 @@ impl RiftTermApp {
         }
         // A window may close while the import worker or its refresh is pending.
         // Its pre-import layout must not overwrite the committed backup.
-        let layout_restore_pending = self
-            .cloud_sync
-            .operations
-            .replacement_gate()
-            .backup_layout_pending();
+        let layout_restore_pending = self.configuration_replacement_gate.backup_layout_pending();
         let mut settings_domains = self.settings.dirty_persistence_domains();
         if layout_restore_pending {
             settings_domains.retain(|domain| *domain != SettingsPersistenceDomain::UiLayout);

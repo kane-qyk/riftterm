@@ -6,9 +6,8 @@ use crate::features::{FontCatalogPresentation, RiftTermApp};
 use crate::models::SettingsTab;
 
 use super::panel::{
-    AiSettingsPresentation, CloudSyncPresentation, MasterPasswordPresentation, SettingsChrome,
-    SettingsPresentation, SettingsSectionPresentation, SettingsSnapshot,
-    TransferSettingsPresentation,
+    AiSettingsPresentation, MasterPasswordPresentation, SettingsChrome, SettingsPresentation,
+    SettingsSectionPresentation, SettingsSnapshot, TransferSettingsPresentation,
 };
 
 impl RiftTermApp {
@@ -86,8 +85,6 @@ impl RiftTermApp {
                 keyword_highlight_focus: self.settings.keyword_highlight_focus().clone(),
                 keybinding_focus: self.settings.keybinding_focus().clone(),
                 snapshot_password_prompt: self.settings.snapshot_password_prompt(),
-                snapshot_password_prompt_active: self.settings.snapshot_password_prompt_active(),
-                config_path_prompt_active: self.settings.config_path_prompt_active(),
                 terminal_theme_is_dark: self.terminal_theme_is_dark(),
                 terminal_ansi: self.terminal_theme_palette().terminal_ansi,
                 data_directory: self.runtime.data_dir().display().to_string().into(),
@@ -119,19 +116,6 @@ impl RiftTermApp {
                 agent_editor: self.ai.agent_editor_view().clone(),
                 background_tasks: self.background_tasks_view(),
                 mcp_activity: self.mcp.activity.view.clone(),
-            },
-            cloud_sync: CloudSyncPresentation {
-                v4_preview: self.cloud_sync.v4_summary(),
-                settings: Arc::new(self.cloud_sync.settings().clone()),
-                state: self.cloud_sync.state().clone(),
-                history: self.cloud_sync.history().to_vec(),
-                pending_settings: self.cloud_sync.pending_settings(),
-                secret_draft: self.cloud_sync.secret_draft().clone(),
-                status: self.cloud_sync.status().to_string(),
-                job_running: self.cloud_sync.job_running(),
-                live_state: self.cloud_sync.live_state(),
-                conflict: self.cloud_sync.conflict().cloned(),
-                github_auth: self.cloud_sync.github_auth().clone(),
             },
             translation: self.translation.settings_view(
                 self.settings
@@ -171,7 +155,6 @@ impl RiftTermApp {
                 SettingsTab::AiAgents => SettingsSectionPresentation::AiAgents,
                 SettingsTab::Transfer => SettingsSectionPresentation::Transfer,
                 SettingsTab::Security => SettingsSectionPresentation::Security,
-                SettingsTab::SyncBackup => SettingsSectionPresentation::SyncBackup,
             },
         }
     }

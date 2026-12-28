@@ -305,12 +305,10 @@ impl RiftTermApp {
         })
         .detach();
         self.ensure_shortcut_interceptor(cx);
-        self.queue_cloud_sync_history_refresh(None, cx);
         self.queue_wallpaper_refresh(cx);
         self.start_runtime_data_plane_drain(cx);
         self.start_tunnel_event_drain(cx);
         self.start_translation_event_drain(cx);
-        self.start_github_gist_auth_event_drain(cx);
         self.start_command_persistence_event_drain(cx);
         self.start_stats_event_drain(cx);
         self.start_gpu_event_drain(cx);

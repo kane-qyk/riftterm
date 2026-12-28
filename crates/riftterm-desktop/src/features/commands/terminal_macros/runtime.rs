@@ -16,30 +16,7 @@ use riftterm_terminal_runtime::frame::{OutputCondition, OutputObservation};
 use std::time::{Duration, Instant};
 
 impl RiftTermApp {
-    pub(in crate::features) fn activate_terminal_macro_sync(&mut self, cx: &mut Context<Self>) {
-        if self.cloud_sync.settings().selection != Default::default() || self.settings_draft_dirty()
-        {
-            return;
-        }
-        self.submit_store_request(
-            0,
-            store_mutation(StoreDomain::CloudSync, |store| {
-                store.activate_terminal_macro_sync()
-            }),
-            |this, event, cx| match event.outcome {
-                Ok(true) => this.refresh_store_from_runtime_and_sync_theme(cx),
-                Ok(false) => {}
-                Err(_) => {
-                    this.macro_status("macro.failed");
-                    cx.notify();
-                }
-            },
-            cx,
-        );
-    }
-
     pub(in crate::features) fn open_terminal_macros(&mut self, cx: &mut Context<Self>) {
-        self.activate_terminal_macro_sync(cx);
         self.refresh_terminal_macros(cx);
         self.open_automation_window(cx);
     }
@@ -96,7 +73,6 @@ impl RiftTermApp {
         self.forget_text_inputs("macro.");
         self.commands.macros.status.clear();
         self.commands.scripts.ui.status.clear();
-        self.activate_terminal_macro_sync(cx);
         self.commands.macros.editor = Some(MacroEditor {
             baseline: document.clone(),
             document,

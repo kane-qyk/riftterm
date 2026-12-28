@@ -7,11 +7,7 @@ use crate::features::ai::agent_management::AgentManagementView;
 use crate::features::settings::KeybindingPresentationState;
 use crate::features::settings::KeywordHighlightPresentationState;
 use crate::features::settings::SearchEnginePresentationState;
-use crate::features::sync::CloudSyncLiveState;
 use crate::features::translation::state::settings::TranslationSettingsView;
-use crate::models::CloudSyncConflictState;
-use crate::models::CloudSyncSecretDraft;
-use crate::models::GithubGistAuthState;
 use crate::models::KeywordHighlightEditorField;
 use crate::models::SettingsTab;
 use crate::models::SnapshotPasswordPromptState;
@@ -21,9 +17,6 @@ use gpui::Entity;
 use gpui::SharedString;
 use riftterm_core::AiSettings;
 use riftterm_core::AppSettingsSummary;
-use riftterm_core::CloudSyncHistoryEntry;
-use riftterm_core::CloudSyncSettings;
-use riftterm_core::CloudSyncState;
 use riftterm_core::KeywordHighlightConfig;
 use riftterm_ui::RiftNumberInputState;
 use riftterm_ui::RiftSelectOption;
@@ -63,7 +56,6 @@ pub(in crate::features) enum SettingsSectionPresentation {
     AiAgents,
     Transfer,
     Security,
-    SyncBackup,
 }
 
 #[derive(Clone)]
@@ -72,7 +64,6 @@ pub(in crate::features) struct SettingsSnapshot {
     pub active_tab: SettingsTab,
     pub settings: SettingsPresentation,
     pub ai: AiSettingsPresentation,
-    pub cloud_sync: CloudSyncPresentation,
     pub translation: TranslationSettingsView,
     pub transfer: TransferSettingsPresentation,
     pub text_inputs: HashMap<SharedString, Entity<riftterm_ui::RiftInputState>>,
@@ -111,9 +102,6 @@ impl SettingsSnapshot {
             | SettingsTab::AiModels
             | SettingsTab::AiRules
             | SettingsTab::AiAgents => self.ai == other.ai,
-            SettingsTab::SyncBackup => {
-                self.settings == other.settings && self.cloud_sync == other.cloud_sync
-            }
             SettingsTab::Translation => self.translation == other.translation,
             SettingsTab::Transfer => {
                 self.settings == other.settings && self.transfer == other.transfer
@@ -155,8 +143,6 @@ pub(in crate::features) struct SettingsPresentation {
     pub(in crate::features) keyword_highlight_focus: gpui::FocusHandle,
     pub(in crate::features) keybinding_focus: gpui::FocusHandle,
     pub(in crate::features) snapshot_password_prompt: Option<SnapshotPasswordPromptState>,
-    pub(in crate::features) snapshot_password_prompt_active: bool,
-    pub(in crate::features) config_path_prompt_active: bool,
     pub(in crate::features) terminal_theme_is_dark: bool,
     /// Read-only palette projection from the settings owner, matching terminal paint.
     pub(in crate::features) terminal_ansi: [u32; 16],
@@ -203,8 +189,6 @@ impl SettingsPresentation {
             keyword_highlight_focus: cx.focus_handle(),
             keybinding_focus: cx.focus_handle(),
             snapshot_password_prompt: None,
-            snapshot_password_prompt_active: false,
-            config_path_prompt_active: false,
             terminal_theme_is_dark: true,
             terminal_ansi: riftterm_ui::theme_palette("github-dark").terminal_ansi,
             data_directory: SharedString::default(),
@@ -298,14 +282,6 @@ impl SettingsPresentation {
         &self.keybinding_focus
     }
 
-    pub(in crate::features) fn snapshot_password_prompt_active(&self) -> bool {
-        self.snapshot_password_prompt_active
-    }
-
-    pub(in crate::features) fn config_path_prompt_active(&self) -> bool {
-        self.config_path_prompt_active
-    }
-
     pub(in crate::features) fn terminal_theme_is_dark(&self) -> bool {
         self.terminal_theme_is_dark
     }
@@ -358,81 +334,6 @@ impl AiSettingsPresentation {
 
     pub(in crate::features) fn settings_manual_model_drafts(&self) -> &HashMap<String, String> {
         &self.manual_model_drafts
-    }
-}
-
-#[derive(Clone, PartialEq)]
-pub(in crate::features) struct CloudSyncPresentation {
-    pub(in crate::features) v4_preview: Option<crate::features::sync::V4PreviewSummary>,
-    pub(in crate::features) settings: Arc<CloudSyncSettings>,
-    pub(in crate::features) state: CloudSyncState,
-    pub(in crate::features) history: Vec<CloudSyncHistoryEntry>,
-    pub(in crate::features) pending_settings: CloudSyncSettings,
-    pub(in crate::features) secret_draft: CloudSyncSecretDraft,
-    pub(in crate::features) status: String,
-    pub(in crate::features) job_running: bool,
-    pub(in crate::features) live_state: CloudSyncLiveState,
-    pub(in crate::features) conflict: Option<CloudSyncConflictState>,
-    pub(in crate::features) github_auth: GithubGistAuthState,
-}
-
-impl Default for CloudSyncPresentation {
-    fn default() -> Self {
-        Self {
-            v4_preview: None,
-            settings: Arc::new(CloudSyncSettings::default()),
-            state: CloudSyncState::default(),
-            history: Vec::new(),
-            pending_settings: CloudSyncSettings::default(),
-            secret_draft: CloudSyncSecretDraft::default(),
-            status: String::new(),
-            job_running: false,
-            live_state: CloudSyncLiveState::Idle,
-            conflict: None,
-            github_auth: GithubGistAuthState::default(),
-        }
-    }
-}
-
-impl CloudSyncPresentation {
-    pub(in crate::features) fn settings(&self) -> &CloudSyncSettings {
-        &self.settings
-    }
-
-    pub(in crate::features) fn state(&self) -> &CloudSyncState {
-        &self.state
-    }
-
-    pub(in crate::features) fn history(&self) -> &[CloudSyncHistoryEntry] {
-        &self.history
-    }
-
-    pub(in crate::features) fn pending_settings(&self) -> CloudSyncSettings {
-        self.pending_settings.clone()
-    }
-
-    pub(in crate::features) fn secret_draft(&self) -> &CloudSyncSecretDraft {
-        &self.secret_draft
-    }
-
-    pub(in crate::features) fn status(&self) -> &str {
-        &self.status
-    }
-
-    pub(in crate::features) fn job_running(&self) -> bool {
-        self.job_running
-    }
-
-    pub(in crate::features) fn live_state(&self) -> CloudSyncLiveState {
-        self.live_state
-    }
-
-    pub(in crate::features) fn conflict(&self) -> Option<&CloudSyncConflictState> {
-        self.conflict.as_ref()
-    }
-
-    pub(in crate::features) fn github_auth(&self) -> &GithubGistAuthState {
-        &self.github_auth
     }
 }
 

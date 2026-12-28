@@ -332,7 +332,6 @@ impl DesktopController {
             self.most_recent_workspace_id = Some(workspace_id);
             self.request_tray_refresh(cx);
             self.device_windows.most_recent_workspace_id = Some(workspace_id);
-            self.auto_sync.focused();
         }
     }
 
@@ -498,7 +497,6 @@ impl DesktopController {
         #[cfg(windows)]
         self.system_shutdown.publish(true, cx);
         self.idle_lock.suspend();
-        self.auto_sync.operations.pause_and_cancel();
         true
     }
 
@@ -508,7 +506,6 @@ impl DesktopController {
         #[cfg(windows)]
         self.system_shutdown.publish(false, cx);
         self.request_idle_lock_refresh(cx);
-        self.auto_sync.operations.resume();
     }
 
     pub fn is_most_recent_workspace(&self, workspace_id: WorkspaceId) -> bool {

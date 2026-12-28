@@ -2,7 +2,6 @@ use super::DesktopController;
 use crate::features::shell::tray::SystemTray;
 use crate::features::shell::tray::model::TrayAction;
 use crate::features::shell::tray::model::TraySnapshot;
-use crate::features::shell::tray::model::TraySyncState;
 use crate::features::shell::tray::show_window as show_tray_window;
 use gpui::AppContext as _;
 use gpui::Context;
@@ -207,28 +206,17 @@ impl DesktopController {
             .find(|(id, _)| *id == target_id)
             .expect("ready tray target")
             .1;
-        let (enabled, minimize, lock_available) = self
+        let (minimize, lock_available) = self
             .process_state
             .as_ref()
             .map(|state| {
                 let snapshot = state.read(cx).snapshot();
                 (
-                    snapshot.cloud_sync_settings.enabled,
                     snapshot.settings.minimize_to_tray,
                     snapshot.settings.enable_startup_lock || snapshot.settings.enable_idle_lock,
                 )
             })
-            .unwrap_or((
-                target.sync_enabled,
-                target.minimize_to_tray,
-                target.lock_available,
-            ));
-        let sync = TraySyncState::aggregate(
-            enabled,
-            self.auto_sync.running(),
-            snapshots.iter().map(|(_, snapshot)| snapshot.sync_state),
-            target.sync_state,
-        );
+            .unwrap_or((target.minimize_to_tray, target.lock_available));
         let locked = self.screen_locked
             || apps
                 .iter()
@@ -237,7 +225,7 @@ impl DesktopController {
             .iter_mut()
             .flat_map(|(_, snapshot)| std::mem::take(&mut snapshot.sessions))
             .collect();
-        TraySnapshot::new(sessions, sync, minimize, lock_available, locked)
+        TraySnapshot::new(sessions, minimize, lock_available, locked)
     }
 
     pub(in crate::app_shell) fn request_tray_refresh(&mut self, cx: &mut Context<Self>) {
@@ -315,7 +303,7 @@ impl DesktopController {
             _ => {
                 let controller = cx.weak_entity();
                 // Resolve ownership after deferring, then release the controller before
-                // entering a feature that may call back into it (settings, lock, sync).
+                // entering a feature that may call back into it (settings, lock).
                 cx.defer(move |cx| {
                     let Some(controller) = controller.upgrade() else {
                         return;
@@ -335,10 +323,8 @@ impl DesktopController {
                         } else {
                             action
                         };
-                        if matches!(
-                            action,
-                            TrayAction::SyncPush | TrayAction::SyncPull | TrayAction::Lock
-                        ) && !state.tray_snapshot(cx).action_enabled(&action)
+                        if action == TrayAction::Lock
+                            && !state.tray_snapshot(cx).action_enabled(&action)
                         {
                             return;
                         }

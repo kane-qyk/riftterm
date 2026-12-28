@@ -19,7 +19,6 @@ pub(crate) enum SettingsTab {
     AiAgents,
     Transfer,
     Security,
-    SyncBackup,
 }
 
 impl SettingsTab {
@@ -38,7 +37,6 @@ impl SettingsTab {
             Self::AiAgents => "ai.localAgents",
             Self::Transfer => "settings.groupTransfer",
             Self::Security => "settings.groupSecurity",
-            Self::SyncBackup => "settings.groupSyncBackup",
         }
     }
 
@@ -58,7 +56,6 @@ impl SettingsTab {
             Self::AiAgents => "icons/settings/agent.svg",
             Self::Transfer => "icons/settings/transfer.svg",
             Self::Security => "icons/settings/security.svg",
-            Self::SyncBackup => "icons/settings/backup.svg",
         }
     }
 
@@ -71,7 +68,7 @@ impl SettingsTab {
                 Some("terminal_session")
             }
             Self::AiGeneral | Self::AiModels | Self::AiRules | Self::AiAgents => Some("ai_group"),
-            Self::Transfer | Self::Security | Self::SyncBackup => None,
+            Self::Transfer | Self::Security => None,
         }
     }
 }

@@ -205,7 +205,6 @@ impl RiftTermApp {
             .and_then(|e| e.expected.clone());
         let submitted = document.clone();
         self.commands.macros.busy = true;
-        self.activate_terminal_macro_sync(cx);
         self.submit_store_request(
             0,
             store_mutation(StoreDomain::Commands, move |store| {

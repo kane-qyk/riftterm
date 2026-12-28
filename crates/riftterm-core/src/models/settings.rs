@@ -1104,7 +1104,7 @@ fn default_activity_left_top() -> Vec<String> {
 }
 
 fn default_activity_left_bottom() -> Vec<String> {
-    vec!["syncBackupHistory".to_string(), "settings".to_string()]
+    vec!["settings".to_string()]
 }
 
 fn default_activity_right_top() -> Vec<String> {
@@ -1660,17 +1660,14 @@ mod tests {
     }
 
     #[test]
-    fn missing_activity_layout_defaults_to_sync_backup_before_settings() {
+    fn missing_activity_layout_defaults_to_settings_only() {
         let mut value = serde_json::to_value(AppSettingsSummary::default()).expect("serializes");
         value
             .as_object_mut()
             .expect("object")
             .remove("ui_activity_bar_left_bottom");
         let summary: AppSettingsSummary = serde_json::from_value(value).expect("legacy settings");
-        assert_eq!(
-            summary.ui_activity_bar_left_bottom,
-            ["syncBackupHistory", "settings"]
-        );
+        assert_eq!(summary.ui_activity_bar_left_bottom, ["settings"]);
     }
 
     #[test]

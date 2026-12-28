@@ -99,7 +99,6 @@ impl DesktopController {
         self.process_quitting = true;
         self.system_shutdown.publish(true, cx);
         self.idle_lock.suspend();
-        self.auto_sync.operations.pause_and_cancel();
         let mut tasks = Vec::new();
         for entry in self.windows.values() {
             if let Some(app) = entry

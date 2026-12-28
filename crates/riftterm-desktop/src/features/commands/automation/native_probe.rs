@@ -160,11 +160,6 @@ fn seed_capture_store(path: &Path, documents: &[TerminalMacro]) {
             .upsert_terminal_macro(document.clone(), None)
             .expect("seed fixture document");
     }
-    // Editing a macro normally opts the commands into sync selection and
-    // refreshes bootstrap state. No cloud account exists in this isolated DB.
-    store
-        .activate_terminal_macro_sync()
-        .expect("seed macro participation");
 }
 
 #[test]

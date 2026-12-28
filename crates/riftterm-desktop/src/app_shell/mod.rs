@@ -347,13 +347,12 @@ impl AppShell {
             overlays: self.overlays.clone(),
         };
         let update_store = self.controller.read(cx).update_store();
-        let sync_operations = self.controller.read(cx).sync_operations();
         let app = cx.new(|cx| {
             let session_hub = self.session_hub.read(cx).clone();
             RiftTermApp::from_bootstrap(
                 self.runtime.clone(),
                 stores,
-                RiftTermProcessEntities::new(process_state, update_store.clone(), sync_operations),
+                RiftTermProcessEntities::new(process_state, update_store.clone()),
                 workspace_init,
                 RiftTermStoreClients::new(
                     store_runtime.ui_client(),
@@ -371,6 +370,7 @@ impl AppShell {
         app.update(cx, |app, cx| {
             app.set_workspace_identity(self.workspace_id, workspace_revision);
             app.set_desktop_controller(self.controller.downgrade());
+            app.configuration_replacement_gate = self.controller.read(cx).replacement_gate();
 
             if let Some(bar) = title_menu_bar {
                 app.set_title_menu_bar(bar);
@@ -731,10 +731,7 @@ impl AppShell {
             return;
         }
         self.enter_flushing(cx);
-        let operations = self.controller.read(cx).sync_operations();
-        operations.pause_and_cancel();
         cx.spawn(async move |this, cx| {
-            operations.wait_for_idle().await;
             let _ = this.update(cx, |this, cx| {
                 this.stop_workspace_workers(launch_update, cx)
             });
@@ -887,8 +884,6 @@ impl AppShell {
             return;
         }
         self.enter_flushing(cx);
-        let operations = self.controller.read(cx).sync_operations();
-        operations.pause_and_cancel();
         let started_at = Instant::now();
         tracing::info!(
             pid = std::process::id(),
@@ -896,7 +891,6 @@ impl AppShell {
             "shutdown stage started"
         );
         cx.spawn(async move |this, cx| {
-            operations.wait_for_idle().await;
             let _ = this.update(cx, |this, cx| {
                 tracing::info!(
                     pid = std::process::id(),

@@ -157,18 +157,6 @@ impl RiftTermApp {
         {
             return Err(rpc_failure("host_unavailable", "The workspace is closing."));
         }
-        if self
-            .cloud_sync
-            .operations
-            .replacement_gate()
-            .block_reason()
-            .is_some()
-        {
-            return Err(rpc_failure(
-                "host_unavailable",
-                "Configuration replacement is in progress.",
-            ));
-        }
         let connection = self.connection_state.connection_by_id(id).ok_or_else(|| {
             rpc_failure(
                 "invalid_argument",

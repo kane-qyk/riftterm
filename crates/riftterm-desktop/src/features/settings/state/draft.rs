@@ -2,11 +2,9 @@
 use super::{SettingsFeatureState, SettingsPersistenceDomain, SettingsWorkspaceLayoutDraft};
 use std::collections::HashSet;
 
-use riftterm_core::{
-    AiSettings, AppSettingsSummary, CloudSyncSettings, KeywordHighlightConfig, TranslationSettings,
-};
+use riftterm_core::{AiSettings, AppSettingsSummary, KeywordHighlightConfig, TranslationSettings};
 
-use crate::models::{CloudSyncSecretDraft, TranslationSecretDraft};
+use crate::models::TranslationSecretDraft;
 
 #[derive(Debug, Clone)]
 pub(in crate::features) struct SettingsDraftSnapshot {
@@ -17,8 +15,6 @@ pub(in crate::features) struct SettingsDraftSnapshot {
     pub ai_model_draft: String,
     pub ai_base_url_draft: String,
     pub ai_secret_draft: riftterm_core::SecretString,
-    pub cloud_sync_settings: CloudSyncSettings,
-    pub cloud_sync_secret_draft: CloudSyncSecretDraft,
     pub translation_settings: TranslationSettings,
     pub translation_secret_draft: TranslationSecretDraft,
     pub keyword_highlights: KeywordHighlightConfig,

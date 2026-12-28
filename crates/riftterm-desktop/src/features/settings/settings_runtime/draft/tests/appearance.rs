@@ -1,7 +1,4 @@
-use super::{
-    app, finish_settings_apply, finish_theme_jobs, stage_invalid_cloud_draft,
-    stored_settings_and_cloud,
-};
+use super::{app, finish_settings_apply, finish_theme_jobs, stage_invalid_draft, stored_settings};
 use crate::models::HeaderStatusMode;
 use gpui::AppContext as _;
 use gpui::TestAppContext;
@@ -19,7 +16,7 @@ fn app_icon_color_previews_locally_and_commits_only_on_apply() {
         assert!(app.settings_draft_dirty());
     });
     assert_eq!(
-        stored_settings_and_cloud(&app, &mut cx).0.app_icon_color,
+        stored_settings(&app, &mut cx).app_icon_color,
         AppIconColor::Theme
     );
     app.update(&mut cx, |app, cx| {
@@ -32,7 +29,7 @@ fn app_icon_color_previews_locally_and_commits_only_on_apply() {
     });
     finish_settings_apply(&app, &mut cx);
     assert_eq!(
-        stored_settings_and_cloud(&app, &mut cx).0.app_icon_color,
+        stored_settings(&app, &mut cx).app_icon_color,
         AppIconColor::Graphite
     );
 }
@@ -48,7 +45,7 @@ fn font_smoothing_draft_cancel_and_apply_preserve_committed_preferences() {
         assert!(app.settings.summary().font_smoothing);
         assert!(app.settings_draft_dirty());
     });
-    assert!(!stored_settings_and_cloud(&app, &mut cx).0.font_smoothing);
+    assert!(!stored_settings(&app, &mut cx).font_smoothing);
     app.update(&mut cx, |app, cx| {
         app.cancel_settings(cx);
         assert!(!app.settings.summary().font_smoothing);
@@ -60,7 +57,7 @@ fn font_smoothing_draft_cancel_and_apply_preserve_committed_preferences() {
         app.apply_settings_draft(false, cx);
     });
     finish_settings_apply(&app, &mut cx);
-    assert!(stored_settings_and_cloud(&app, &mut cx).0.font_smoothing);
+    assert!(stored_settings(&app, &mut cx).font_smoothing);
     app.update(&mut cx, |app, cx| {
         app.toggle_font_smoothing(cx);
         app.cancel_settings(cx);
@@ -70,7 +67,7 @@ fn font_smoothing_draft_cancel_and_apply_preserve_committed_preferences() {
         app.apply_settings_draft(false, cx);
     });
     finish_settings_apply(&app, &mut cx);
-    assert!(!stored_settings_and_cloud(&app, &mut cx).0.font_smoothing);
+    assert!(!stored_settings(&app, &mut cx).font_smoothing);
 }
 
 #[test]
@@ -81,12 +78,12 @@ fn invalid_draft_does_not_commit_font_smoothing() {
     app.update(&mut cx, |app, cx| {
         app.begin_settings_draft(cx);
         app.toggle_font_smoothing(cx);
-        stage_invalid_cloud_draft(app, cx);
+        stage_invalid_draft(app);
         app.apply_settings_draft(false, cx);
         assert!(app.settings_draft_dirty());
     });
     cx.run_until_parked();
-    assert!(!stored_settings_and_cloud(&app, &mut cx).0.font_smoothing);
+    assert!(!stored_settings(&app, &mut cx).font_smoothing);
     app.update(&mut cx, |app, cx| app.cancel_settings(cx));
 }
 
@@ -127,7 +124,7 @@ fn rejected_settings_save_does_not_commit_font_smoothing() {
     cx.run_until_parked();
     app.read_with(&cx, |app, _| assert!(app.settings_draft_dirty()));
     store_runtime.resume_after_failed_shutdown();
-    assert!(!stored_settings_and_cloud(&app, &mut cx).0.font_smoothing);
+    assert!(!stored_settings(&app, &mut cx).font_smoothing);
     app.update(&mut cx, |app, cx| app.cancel_settings(cx));
 }
 
@@ -309,12 +306,12 @@ fn invalid_settings_actions_preserve_both_drafts_without_starting_a_theme_save()
                 }
             });
             finish_theme_jobs(&app, &mut cx);
-            let (original_settings, original_cloud) = stored_settings_and_cloud(&app, &mut cx);
+            let original_settings = stored_settings(&app, &mut cx);
             let (theme_draft, error) = app.update(&mut cx, |app, cx| {
                 if edit_theme {
                     app.edit_theme_designer("primary", "#123456".into(), cx);
                 }
-                stage_invalid_cloud_draft(app, cx);
+                stage_invalid_draft(app);
                 let theme_draft = app.settings.theme_designer().draft.clone();
                 let error = app.pending_settings_validation_error().unwrap();
                 if close {
@@ -329,19 +326,13 @@ fn invalid_settings_actions_preserve_both_drafts_without_starting_a_theme_save()
                 (theme_draft, error)
             });
             cx.run_until_parked();
-            let (saved_settings, saved_cloud) = stored_settings_and_cloud(&app, &mut cx);
+            let saved_settings = stored_settings(&app, &mut cx);
             assert_eq!(saved_settings, original_settings);
-            assert!(
-                saved_cloud == original_cloud,
-                "cloud configuration must not be saved"
-            );
             app.read_with(&cx, |app, _| {
                 assert!(app.settings_tab_is_open());
                 assert!(app.settings.has_settings_draft());
                 assert!(app.settings_draft_dirty());
-                assert_eq!(app.cloud_sync.settings().webdav.endpoint, "   ");
                 assert!(app.settings.master_password().enabled);
-                assert!(!app.settings.master_password().draft.is_empty());
                 assert!(app.settings.theme_designer().draft == theme_draft);
                 assert_eq!(app.settings.theme_designer().dirty(), edit_theme);
                 assert_eq!(app.pending_settings_validation_error(), Some(error));
@@ -376,7 +367,7 @@ fn theme_save_resumes_valid_apply_and_confirm_intents() {
         });
         finish_theme_jobs(&app, &mut cx);
         finish_settings_apply(&app, &mut cx);
-        let (saved, _) = stored_settings_and_cloud(&app, &mut cx);
+        let saved = stored_settings(&app, &mut cx);
         assert_eq!(saved.ui_header_status_mode, "host");
         assert_eq!(saved.custom_themes.available()[0].colors.primary, "#123456");
         app.read_with(&cx, |app, _| {
@@ -400,7 +391,9 @@ fn theme_only_actions_do_not_validate_unchanged_ordinary_settings() {
             let app = app(&mut cx);
             app.update(&mut cx, |app, cx| {
                 if invalid_baseline {
-                    app.cloud_sync.toggle_enabled();
+                    app.settings
+                        .toggle_master_password()
+                        .expect("stage invalid baseline");
                 }
                 app.open_page(crate::models::NavItem::Settings, cx);
                 assert!(!app.settings_draft_dirty());
@@ -422,12 +415,8 @@ fn theme_only_actions_do_not_validate_unchanged_ordinary_settings() {
             });
             finish_theme_jobs(&app, &mut cx);
             finish_settings_apply(&app, &mut cx);
-            let (saved, cloud) = stored_settings_and_cloud(&app, &mut cx);
+            let saved = stored_settings(&app, &mut cx);
             assert_eq!(saved.custom_themes.available().len(), 1);
-            assert!(
-                !cloud.enabled,
-                "unchanged cloud configuration must not be persisted"
-            );
             app.read_with(&cx, |app, _| {
                 assert_eq!(app.settings_tab_is_open(), !close);
                 assert!(!app.settings.theme_designer().dirty());
@@ -443,18 +432,17 @@ fn explicit_theme_save_still_succeeds_with_an_invalid_ordinary_draft() {
     let mut cx = TestAppContext::single();
     let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
     let app = app(&mut cx);
-    let (original, original_cloud) = stored_settings_and_cloud(&app, &mut cx);
+    let original = stored_settings(&app, &mut cx);
     app.update(&mut cx, |app, cx| {
         app.open_page(crate::models::NavItem::Settings, cx);
-        stage_invalid_cloud_draft(app, cx);
+        stage_invalid_draft(app);
         app.theme_designer_action(ThemeIntent::Copy("dracula".into()), cx);
         assert!(app.save_theme_designer(None, cx));
     });
     finish_theme_jobs(&app, &mut cx);
-    let (saved, cloud) = stored_settings_and_cloud(&app, &mut cx);
+    let saved = stored_settings(&app, &mut cx);
     assert_eq!(saved.custom_themes.available().len(), 1);
     assert_eq!(saved.has_master_password, original.has_master_password);
-    assert!(cloud == original_cloud);
     app.read_with(&cx, |app, _| {
         assert!(app.settings_tab_is_open());
         assert!(app.settings_draft_dirty());

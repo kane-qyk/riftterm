@@ -69,7 +69,6 @@ pub(crate) enum NavItem {
     CommandHistory,
     QuickCommands,
     SecurityAuth,
-    SyncBackupHistory,
     Recording,
 }
 
@@ -94,7 +93,6 @@ impl NavItem {
             NavItem::CommandHistory => "panel.commandHistory",
             NavItem::QuickCommands => "panel.quickCommands",
             NavItem::SecurityAuth => "securityAuth.title",
-            NavItem::SyncBackupHistory => "panel.syncBackupHistory",
             NavItem::Recording => "recording.panelTitle",
             NavItem::Workspace => return None,
         })
@@ -121,7 +119,6 @@ impl NavItem {
             NavItem::CommandHistory => "Command History",
             NavItem::QuickCommands => "Quick Commands",
             NavItem::SecurityAuth => "Security / Auth",
-            NavItem::SyncBackupHistory => "Sync / Backup",
             NavItem::Recording => "Recording",
         }
     }
@@ -145,7 +142,6 @@ impl NavItem {
             NavItem::Ports => "Ports",
             NavItem::Services => "Services",
             NavItem::NetworkTools => "Network Tools",
-            NavItem::SyncBackupHistory => "Cloud Sync",
             NavItem::SecurityAuth => "Security",
             NavItem::Recording => "Recording",
             NavItem::Settings => "Settings",
@@ -161,7 +157,6 @@ impl NavItem {
             NavItem::Notes => "icons/notes.svg",
             NavItem::Tunnels => "icons/network.svg",
             NavItem::SecurityAuth => "icons/auth.svg",
-            NavItem::SyncBackupHistory => "icons/sync.svg",
             NavItem::Settings => "icons/settings.svg",
             NavItem::Connections => "icons/connections.svg",
             NavItem::AiAssistant => "icons/ai.svg",
@@ -190,7 +185,6 @@ impl NavItem {
                 | NavItem::Tunnels
                 | NavItem::NetworkTools
                 | NavItem::SecurityAuth
-                | NavItem::SyncBackupHistory
         )
     }
 
@@ -239,7 +233,6 @@ impl NavItem {
             NavItem::CommandHistory => "commandHistory",
             NavItem::QuickCommands => "quickCmdBar",
             NavItem::SecurityAuth => "securityAuth",
-            NavItem::SyncBackupHistory => "syncBackupHistory",
             NavItem::Recording => "recording",
         }
     }
@@ -265,7 +258,6 @@ impl NavItem {
             "commandHistory" => Some(NavItem::CommandHistory),
             "quickCmdBar" => Some(NavItem::QuickCommands),
             "securityAuth" | "security" => Some(NavItem::SecurityAuth),
-            "syncBackupHistory" | "syncBackup" => Some(NavItem::SyncBackupHistory),
             "recording" => Some(NavItem::Recording),
             _ => None,
         }
@@ -402,7 +394,7 @@ impl Default for ActivityBarLayoutState {
                 "network".to_string(),
                 "securityAuth".to_string(),
             ],
-            left_bottom: vec!["syncBackupHistory".to_string(), "settings".to_string()],
+            left_bottom: vec!["settings".to_string()],
             right_top: vec![
                 "aiAssistant".to_string(),
                 "activeSessions".to_string(),
@@ -757,6 +749,21 @@ mod tests {
         assert_eq!(
             ActivityBarEntry::from_persistence_id("notes"),
             Some(ActivityBarEntry::Panel(NavItem::Notes))
+        );
+    }
+
+    #[test]
+    fn retired_cloud_sync_ids_are_dropped_when_loading_persisted_layouts() {
+        assert_eq!(NavItem::from_persistence_id("syncBackupHistory"), None);
+        assert_eq!(NavItem::from_persistence_id("syncBackup"), None);
+        assert_eq!(
+            ActivityBarEntry::from_persistence_id("syncBackupHistory"),
+            None
+        );
+        assert_eq!(ActivityBarEntry::from_persistence_id("syncBackup"), None);
+        assert_eq!(
+            ActivityBarEntry::from_persistence_id("settings"),
+            Some(ActivityBarEntry::Panel(NavItem::Settings))
         );
     }
 

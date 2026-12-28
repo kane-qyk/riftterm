@@ -18,10 +18,7 @@ impl SettingsMasterPasswordState {
         self.draft.expose_secret_mut().clear();
     }
 
-    pub fn toggle(&mut self, cloud_sync_enabled: bool) -> Result<bool, &'static str> {
-        if cloud_sync_enabled && self.enabled {
-            return Err("disable cloud sync before removing the master password");
-        }
+    pub fn toggle(&mut self) -> Result<bool, &'static str> {
         self.enabled = !self.enabled;
         self.draft.expose_secret_mut().clear();
         Ok(self.enabled)
@@ -60,19 +57,16 @@ mod tests {
     }
 
     #[test]
-    fn master_password_toggle_preserves_cloud_sync_requirement() {
+    fn master_password_toggle_flips_enabled_and_clears_draft() {
         let mut state = SettingsMasterPasswordState::new(true);
         state.draft = "staged secret".to_string().into();
 
-        assert_eq!(
-            state.toggle(true),
-            Err("disable cloud sync before removing the master password")
-        );
-        assert!(state.enabled);
-        assert_eq!(state.draft.expose_secret(), "staged secret");
-
-        assert_eq!(state.toggle(false), Ok(false));
+        assert_eq!(state.toggle(), Ok(false));
+        assert!(!state.enabled);
         assert!(state.draft.is_empty());
+
+        assert_eq!(state.toggle(), Ok(true));
+        assert!(state.enabled);
     }
 
     #[test]
@@ -81,7 +75,7 @@ mod tests {
         assert!(!state.edit_draft("ignored".to_string()));
         assert!(state.draft.is_empty());
 
-        assert_eq!(state.toggle(false), Ok(true));
+        assert_eq!(state.toggle(), Ok(true));
         assert!(state.edit_draft("replacement".to_string()));
         assert_eq!(state.draft.expose_secret(), "replacement");
     }
