@@ -593,24 +593,21 @@ mod tests {
         let root = std::env::temp_dir().join(format!("riftterm-tray-panels-{}", uuid()));
         let app = app_with_visible_local_session(&mut cx, &root, "session");
         cx.update_entity(&app, |app, cx| {
+            let item = NavItem::ActiveSessions;
             for multi_open in [false, true] {
                 app.shell.panels.multi_open = multi_open;
-                for item in [NavItem::ActiveSessions] {
-                    app.ensure_panel_open(item, cx);
-                    app.ensure_panel_open(item, cx);
-                    assert!(
-                        app.current_left_panel() == Some(item)
-                            || app.current_right_panel() == Some(item)
-                    );
-                }
+                app.ensure_panel_open(item, cx);
+                app.ensure_panel_open(item, cx);
+                assert!(
+                    app.current_left_panel() == Some(item)
+                        || app.current_right_panel() == Some(item)
+                );
             }
             app.shell.panels.set_open_mode(PanelOpenMode::Floating);
-            for item in [NavItem::ActiveSessions] {
-                let side = app.panel_side_for_item(item).unwrap_or(PanelSide::Right);
-                app.ensure_panel_open(item, cx);
-                app.ensure_panel_open(item, cx);
-                assert_eq!(app.shell.floating_panel(side), Some(item));
-            }
+            let side = app.panel_side_for_item(item).unwrap_or(PanelSide::Right);
+            app.ensure_panel_open(item, cx);
+            app.ensure_panel_open(item, cx);
+            assert_eq!(app.shell.floating_panel(side), Some(item));
         });
     }
 

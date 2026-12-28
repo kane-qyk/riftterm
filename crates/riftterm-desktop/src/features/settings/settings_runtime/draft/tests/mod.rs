@@ -91,7 +91,7 @@ pub(super) fn stored_settings(
     app.update(cx, |app, _| {
         app.store_blocking_client()
             .request_fn(riftterm_store::StoreDomain::Settings, |store| {
-                Ok(store.load_app_settings_summary()?)
+                store.load_app_settings_summary()
             })
             .expect("load saved settings")
     })
