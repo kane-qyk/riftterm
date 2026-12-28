@@ -21,10 +21,10 @@ process-lifecycle = { max-threads = 1 }
 filter = 'package(riftterm-desktop) & test(features::commands::terminal_scripts::)'
 test-group = 'process-lifecycle'
 
-# Storage and sync tests are I/O bound and routinely exceed the default
+# Storage tests are I/O bound and routinely exceed the default
 # slow-timeout on CI runners.
 [[profile.default.overrides]]
-filter = 'package(riftterm-store) | package(riftterm-sync) | (package(riftterm-desktop) & test(features::sync::))'
+filter = 'package(riftterm-store)'
 slow-timeout = { period = "60s", terminate-after = 15 }
 
 [profile.ci-desktop.junit]
