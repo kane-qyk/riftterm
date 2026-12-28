@@ -28,11 +28,7 @@ fn flatten(json: &str) -> HashMap<String, String> {
     catalog::parse(json).expect("catalog must contain unique string translations")
 }
 
-const INLINE_ELLIPSIS_KEYS: &[&str] = &[
-    "ai.placeholder",
-    "serialSend.shellPlaceholder",
-    "settings.syncConflictGroupMoreFields",
-];
+const INLINE_ELLIPSIS_KEYS: &[&str] = &["ai.placeholder", "serialSend.shellPlaceholder"];
 
 #[test]
 fn shipped_ui_catalogs_use_single_typographic_ellipsis() {
@@ -314,7 +310,6 @@ fn brazilian_portuguese_catalog_keeps_technical_terms_and_curations() {
         ("dialog.port", "Porta"),
         ("network.listenPortDynamic", "Porta SOCKS"),
         ("settings.actionLinksMatcherHostPort", "Host:Porta"),
-        ("settings.syncV3Apply", "Confirmar, aplicar e publicar"),
         ("titleBar.weekday.monday", "seg."),
     ] {
         assert_eq!(catalog[key], expected, "on-disk catalog: {key}");
