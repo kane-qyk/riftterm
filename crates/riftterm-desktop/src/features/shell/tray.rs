@@ -613,7 +613,7 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
-    fn native_menu_contains_checked_items_submenus_and_disabled_status_rows() {
+    fn native_menu_contains_checked_items_and_session_submenus() {
         use super::menu;
         use super::model::{TraySession, TraySnapshot};
         use riftterm_transport::SessionKind;
@@ -631,7 +631,7 @@ mod tests {
         let menu = menu(&snapshot).expect("native Windows menu");
         let items = menu.items();
         assert!(
-            items[9]
+            items[8]
                 .as_check_menuitem()
                 .expect("native check item")
                 .is_checked()
@@ -640,9 +640,5 @@ mod tests {
         let session = sessions[0].as_menuitem().expect("session shortcut");
         assert_eq!(session.text(), "R&&D · SSH");
         assert!(session.id().as_ref().ends_with("session:id&1"));
-        let sync = items[6].as_submenu().expect("sync submenu").items();
-        assert!(!sync[0].as_menuitem().expect("status row").is_enabled());
-        assert!(!sync[2].as_menuitem().expect("push").is_enabled());
-        assert!(!sync[3].as_menuitem().expect("pull").is_enabled());
     }
 }

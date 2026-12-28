@@ -1438,6 +1438,10 @@ fn clean_footer_disables_apply_and_allows_confirm_even_with_a_validation_error()
                     app.settings
                         .toggle_master_password()
                         .expect("stage invalid baseline");
+                    // open_page already opened a draft, and begin_settings_draft
+                    // keeps an existing snapshot: clear it so the rebased baseline
+                    // captures the toggled (invalid) master-password state.
+                    app.settings.clear_settings_draft_snapshot();
                     app.begin_settings_draft(cx);
                 }
                 assert!(!app.settings_draft_dirty());

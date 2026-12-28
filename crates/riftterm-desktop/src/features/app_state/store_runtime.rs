@@ -327,7 +327,13 @@ impl RiftTermApp {
             self.settings
                 .mark_persistence_dirty(SettingsPersistenceDomain::UiLayout);
         }
-        let settings_domains = self.settings.dirty_persistence_domains();
+        // A window may close while the import worker or its refresh is pending.
+        // Its pre-import layout must not overwrite the committed backup.
+        let layout_restore_pending = self.configuration_replacement_gate.backup_layout_pending();
+        let mut settings_domains = self.settings.dirty_persistence_domains();
+        if layout_restore_pending {
+            settings_domains.retain(|domain| *domain != SettingsPersistenceDomain::UiLayout);
+        }
         let settings = self.settings.summary().clone();
         let keyword_highlights = self
             .settings
@@ -341,7 +347,8 @@ impl RiftTermApp {
             .translation
             .settings_persistence_is_dirty()
             .then(|| self.translation.pending_settings());
-        let workspace = preserve_workspace.then(|| self.capture_workspace_close_snapshot());
+        let workspace = (preserve_workspace && !layout_restore_pending)
+            .then(|| self.capture_workspace_close_snapshot());
         let snapshot = ShutdownPersistenceSnapshot {
             settings,
             settings_domains,
