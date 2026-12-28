@@ -13,6 +13,12 @@ The documentation site builds its changelog page from this file. The Simplified
 Chinese edition is `docs-site/i18n/CHANGELOG.zh-CN.md`; update both files when
 preparing a release and keep their releases and sections in step.
 
+## [Unreleased]
+
+### Removed
+
+- **Cloud sync:** Cloud synchronization is fully removed. On first launch after upgrading, a one-time migration clears stored cloud-sync credentials (including OAuth tokens) and auto-sync settings. Local encrypted backup, full `.rift` import/export, safety backups, and data-directory migration are unaffected: full-backup snapshots stay readable and writable, while snapshots created by cloud sync are rejected on import with a clear error. Downgrading to an older build leaves the migrated sync tables missing, which older versions tolerate.
+
 ## [2.1.7] - 2026-12-21
 
 ### Added
