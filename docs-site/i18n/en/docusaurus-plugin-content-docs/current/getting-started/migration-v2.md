@@ -38,6 +38,6 @@ Preview and Stable use separate application identities and data directories (`.r
 
 ## Verify and recover
 
-Check connections, password and private-key credentials, the master password, known hosts, OTP, backup restoration, and cloud sync. Confirm local data before resuming automatic sync; never let a test instance write to your production sync copy.
+Check connections, password and private-key credentials, the master password, known hosts, OTP, and backup restoration. Confirm local data before resuming ordinary use.
 
 If migration fails, quit completely and restore both programs and the complete data copy from before migration. Do not simply replace the executable with 1.x and let it open data already written by 2.0. Retain backups until recovery and ordinary use have been verified.

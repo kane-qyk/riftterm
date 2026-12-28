@@ -60,7 +60,7 @@ fix(transport): handle closed SSH channels
 docs: update development setup
 ```
 
-Common types include `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, and `chore`. Common scopes include `terminal`, `transport`, `desktop`, `storage`, `ui`, `ai`, and `sync`.
+Common types include `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, and `chore`. Common scopes include `terminal`, `transport`, `desktop`, `storage`, `ui`, and `ai`.
 
 ## Code and tests
 
@@ -74,7 +74,7 @@ cargo clippy --workspace --all-targets
 - Use Rust 2024 idioms, standard rustfmt formatting, and explicit imports.
 - Do not add `#[path = "..."]`, `use super::*`, or a shared feature prelude.
 - Do not perform database, filesystem, network, or other blocking work in render paths.
-- Storage, credential, encryption, backup, and sync changes include new-data round trips and representative legacy-data tests.
+- Storage, credential, encryption, and backup changes include new-data round trips and representative legacy-data tests.
 - Platform-specific window, PTY, Serial, clipboard, and input behavior is verified on the target operating system.
 
 ## Internationalization and documentation

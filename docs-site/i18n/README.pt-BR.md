@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  SSH, shells locais, Telnet, Serial, RDP, VNC, SFTP, túneis, OTP, assistência de IA e sincronização criptografada em um único cliente desktop.
+  SSH, shells locais, Telnet, Serial, RDP, VNC, SFTP, túneis, OTP, assistência de IA e backup criptografado em um único cliente desktop.
 </p>
 
 <p align="center">
@@ -67,7 +67,7 @@ O RiftTerm inclui um painel de Assistente de IA para geração de comandos, expl
 <a name="what-is-riftterm"></a>
 # O que é o RiftTerm
 
-**RiftTerm** é um cliente desktop nativo em GPUI para operações centradas em SSH e fluxos de terminal mistos. Seu workspace em Rust combina a interface desktop, renderização de terminal, protocolos de transporte, persistência, autenticação, ferramentas de rede, ações de terminal assistidas por IA, importação/exportação de sessões, diagnósticos e sincronização/backup criptografados em uma única aplicação.
+**RiftTerm** é um cliente desktop nativo em GPUI para operações centradas em SSH e fluxos de terminal mistos. Seu workspace em Rust combina a interface desktop, renderização de terminal, protocolos de transporte, persistência, autenticação, ferramentas de rede, ações de terminal assistidas por IA, importação/exportação de sessões, diagnósticos e backup criptografado em uma única aplicação.
 
 - **RiftTerm é** um cliente SSH para desenvolvedores, administradores de sistema e engenheiros DevOps
 - **RiftTerm é** um workspace de terminal com abas, divisões horizontais e verticais
@@ -84,7 +84,7 @@ O RiftTerm foi criado para quem passa o dia alternando entre servidores, comando
 - **Foco no workspace** — mantenha terminais relacionados juntos com abas, painéis divididos, painéis laterais e janelas filhas
 - **Operações remotas no contexto** — navegue arquivos SFTP, acompanhe caminhos do terminal, execute transferências e edite arquivos remotos sem sair da sessão
 - **Fluxos conscientes de segurança** — gerencie credenciais, chaves, hosts conhecidos, OTP, tela de bloqueio e armazenamento protegido por senha mestra
-- **Configuração portátil** — importe de ferramentas existentes, exporte backups `.rift` criptografados e sincronize snapshots criptografados via WebDAV ou armazenamento compatível com S3
+- **Configuração portátil** — importe de ferramentas existentes e exporte backups `.rift` criptografados
 - **IA onde é útil** — gere comandos, inspecione a saída e execute ações aprovadas multietapa a partir do contexto do terminal ativo
 
 ---
@@ -100,8 +100,8 @@ O RiftTerm foi criado para quem passa o dia alternando entre servidores, comando
 - Conexões salvas com pastas, ícones, metadados, duplicação, cópia por teclado, reconexão e fluxos de importação
 - Paleta de comandos e trocador rápido de sessões para localizar ações, sessões abertas, conexões salvas e pontos de entrada de novas sessões
 - Personalização de `Background Image` na janela principal com dimensionamento `cover` / `contain` / `stretch` / `tile` e `Background Content Opacity` ajustável
-- Barras de atividade esquerda e direita para explorador de arquivos, rede, Segurança/Autenticação, Sincronização e Backup, Assistente de IA, Notas, conexões salvas, sessões ativas, histórico de comandos, monitoramento de ativos, monitoramento de recursos, monitor GPU, gerenciador de processos e gerenciador Docker
-- Painel e editor de notas com navegação em árvore, menus de contexto, autosave, controles na barra de ferramentas e persistência integrada à sincronização/backup
+- Barras de atividade esquerda e direita para explorador de arquivos, rede, Segurança/Autenticação, Assistente de IA, Notas, conexões salvas, sessões ativas, histórico de comandos, monitoramento de ativos, monitoramento de recursos, monitor GPU, gerenciador de processos e gerenciador Docker
+- Painel e editor de notas com navegação em árvore, menus de contexto, autosave, controles na barra de ferramentas e persistência integrada ao backup
 - Workspace de monitoramento de ativos com visualizações agrupadas por conexão, navegação por trilha, layouts em tabela/cartão e integração com status de recursos/GPU/NPU
 - Painéis de monitoramento de hosts remotos para sessões SSH: monitor de recursos, visões gerais de GPU NVIDIA e NPU Ascend, gerenciador de processos (sinal/renice) e gerenciador Docker (contêineres, imagens, volumes, redes, Compose)
 - Grupos de sincronização de entrada de sessão para transmitir o que você digita e os comandos enviados para várias sessões ao mesmo tempo
@@ -149,12 +149,10 @@ O RiftTerm foi criado para quem passa o dia alternando entre servidores, comando
 - Encaminhamento X11 do SSH para ambientes com servidor X local
 - Bloqueio de tela, bloqueio automático por inatividade, senha mestra, configurações de diagnóstico, gerenciamento de logs locais e exportação de pacote de diagnósticos
 
-## Sincronização, backup e migração
+## Backup e migração
 
-- Sincronização e backup em nuvem criptografados via WebDAV, armazenamento compatível com S3 e GitHub Gist
-- Senha mestra obrigatória antes de sincronizar, fazer backup, importar/exportar com criptografia ou executar backups criptografados agendados
-- Verificações de sincronização na inicialização, autoenvio com debounce após alterações locais compatíveis, atualizações detalhadas de status e retenção de backups agendados
-- Ações manuais de teste / envio / recebimento / backup, restauração de backup remoto e resolução de conflitos no nível de snapshot
+- Suporta backups completos `.rift` criptografados e arquivos de migração do diretório de dados
+- Senha mestra obrigatória antes de importar/exportar com criptografia `.rift` ou fazer backup
 - Importação de sessões de Xshell, MobaXterm, WindTerm e definições JSON do RiftTerm
 - Importação/exportação `.rift` criptografada de todo o aplicativo para configuração portátil do RiftTerm
 
@@ -223,15 +221,15 @@ Gerencie credenciais, OTP, hosts conhecidos, proxies, hosts de salto e túneis S
   </picture>
 </p>
 
-## Sincronização e backup
+## Backup
 
-Sincronize snapshots de configuração portáteis criptografados e restaure backups via WebDAV ou armazenamento compatível com S3.
+Empacote conexões, credenciais e ajustes comuns em snapshots criptografados para backup e migração, com restauração por importação quando necessário.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../static/img/home/sync-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="../static/img/home/sync-light.png">
-    <img alt="Sincronização e backup do RiftTerm" src="../static/img/home/sync-light.png">
+    <img alt="Backup do RiftTerm" src="../static/img/home/sync-light.png">
   </picture>
 </p>
 

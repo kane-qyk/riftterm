@@ -17,7 +17,7 @@ Choose **Follow system** under **Settings → Appearance → Theme mode**, then 
 
 Terminals set to **Follow UI Theme** switch with the interface. An explicitly selected terminal theme keeps its colors. Switching to **Manual** restores your previous manual theme. Choosing a specific theme from **View → Theme** also switches to manual mode; choose **Follow system** to enable automatic switching again.
 
-Appearance settings still use **Apply / Cancel** to save or discard edits. Existing configurations remain in manual mode, preserving their colors after an upgrade. Sync and backups store the mode and the two theme preferences; each device resolves them using its own system appearance. Automatic appearance changes do not write settings or trigger sync.
+Appearance settings still use **Apply / Cancel** to save or discard edits. Existing configurations remain in manual mode, preserving their colors after an upgrade. Backups store the mode and the two theme preferences; each device resolves them using its own system appearance. Automatic appearance changes do not write settings.
 
 The built-in **WindTerm Dark** (`windterm-dark`) and **WindTerm Light** (`windterm-light`) themes are based on [WindTerm](https://github.com/kingToolbox/WindTerm)'s `dige-black` and `dige-white` palettes. They retain the 16 ANSI colors and adapt UI state colors for RiftTerm. Select either independently for the UI or terminal, or let the terminal follow the UI. To see the original terminal colors, turn off minimum contrast enhancement below; some ANSI colors in the light theme have low contrast on white.
 

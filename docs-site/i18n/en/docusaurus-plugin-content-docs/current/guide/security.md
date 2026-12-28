@@ -75,22 +75,17 @@ You can configure it in **Settings → Security**. After it is set:
 - The app uses it for unlock verification
 - Sensitive local configuration protection is built around it
 - The lock screen requires it before unlocking
-- **Cloud Sync** actions become eligible to be enabled and used
 
 If you have not set a master password, the lock screen is only a visual lock layer, not full password-based protection.
 
-## Cloud Sync security model
+## Import, export, and backup security model
 
-Set a master password before enabling **Settings → Cloud Sync**.
+Data protection for `.rift` import/export and backups:
+- Exports are **encrypted portable snapshots**; secrets are encrypted together with the backup file
+- `.rift` import/export requires the master password
+- Restart the application after importing a `.rift` file
 
-Data protection for sync and backups:
-- Cloud-provider credentials are treated as protected local secrets
-- RiftTerm uploads **encrypted portable snapshots**
-- In snapshot mode, pulling overwrites local data within the sync scope; credentials and device appearance preferences stay local
-
-Cloud Sync synchronizes portable configuration across devices. Devices with field merging enabled can resolve conflicts by field. Use local `.rift` exports for full backups and migration.
-
-For the complete setup and workflow details, see [Cloud Sync](./sync-and-backup).
+For the complete setup and workflow details, see [Backup](./backup).
 
 ## Screen lock and app lock
 

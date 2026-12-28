@@ -21,7 +21,7 @@ crates/riftterm-desktop/src/
 └── terminal.rs      # Terminal presentation entry point
 ```
 
-`features/` groups connections, sessions, terminal behavior, settings, security, transfers, tunnels, sync, AI, remote operations, layout, and panels by domain. Add behavior to the domain that owns it instead of creating a general migration bucket or shared prelude.
+`features/` groups connections, sessions, terminal behavior, settings, security, transfers, tunnels, AI, remote operations, layout, and panels by domain. Add behavior to the domain that owns it instead of creating a general migration bucket or shared prelude.
 
 ## State management
 

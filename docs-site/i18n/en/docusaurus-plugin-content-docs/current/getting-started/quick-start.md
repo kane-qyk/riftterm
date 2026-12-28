@@ -47,7 +47,7 @@ Double-click a saved connection, or use the connection context menu, to launch t
 After the connection is established, you will see:
 
 - **Center area** — the current terminal tab and any split panes inside it
-- **Left activity bar** — entry points for file explorer, network, Security/Auth, Cloud Sync, settings, and related panels
+- **Left activity bar** — entry points for file explorer, network, Security/Auth, settings, and related panels
 - **Right activity bar** — saved connections, AI Assistant, active sessions, command history, and resource monitor
 - **Bottom area** — quick commands, serial send, recording, and lock actions
 
@@ -127,19 +127,7 @@ Before settling in, read through these settings groups: **General** (session-tab
 
 When troubleshooting, **Settings → General** can open the local log directory and export a diagnostics bundle directly.
 
-## Step 6: Optionally configure Cloud Sync
-
-If you want cross-device configuration sync, continue with:
-
-1. Open **Settings → Security** and set a **Master Password**
-2. Open **Settings → Cloud Sync**
-3. Choose WebDAV, S3-compatible storage, Gist, or a drive provider
-4. Fill in the connection details and run **Test Connection** first
-5. Then decide whether to enable startup checks and auto-push
-
-If you are just evaluating RiftTerm for the first time, this step is optional. For the full workflow, see [Cloud Sync](../guide/sync-and-backup).
-
-## Step 7: Keep exploring by use case
+## Step 6: Keep exploring by use case
 
 - Want to understand the differences between sessions? See [Session Types](../guide/session-types)
 - Want to configure auth, proxy, or jump hosts? See [SSH Connection Management](../guide/ssh-connection)
@@ -147,4 +135,4 @@ If you are just evaluating RiftTerm for the first time, this step is optional. F
 - Want to learn terminal enhancements and recording? See [Terminal Features](../guide/terminal)
 - Want to configure OTP? See [OTP and Authentication](../guide/otp-and-auth)
 - Want to enable AI assistance? See [AI Assistant](../guide/ai-assistant)
-- Want to enable cloud sync? See [Cloud Sync](../guide/sync-and-backup)
+- Want to back up or migrate configuration? See [Backup](../guide/backup)

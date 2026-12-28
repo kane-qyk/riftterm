@@ -45,11 +45,11 @@ const sidebars: SidebarsConfig = {
     },
     {
       type: 'category',
-      label: '安全与同步',
+      label: '安全与备份',
       items: [
         'guide/otp-and-auth',
         'guide/security',
-        'guide/sync-and-backup',
+        'guide/backup',
       ],
     },
     {

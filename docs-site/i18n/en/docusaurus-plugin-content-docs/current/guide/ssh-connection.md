@@ -49,7 +49,7 @@ Both passwords and keys are managed centrally in **Security/Auth**.
 
 SSH Agent mode only uses signing provided by the local Agent; private keys and hardware-key material are never imported into RiftTerm. The authentication section selects one Agent endpoint. Endpoint options are filtered for the current device: macOS/Linux provide automatic discovery, an environment variable, and a Unix domain socket, while Windows provides automatic discovery, Pageant, and the Windows OpenSSH Agent. `Auto` uses the platform default Agent. Connections fail with a clear error when the Agent is unavailable or has no usable identity.
 
-The Agent endpoint and forwarding switch are device-local connection settings. Cross-device sync does not overwrite these values on the destination device, so a macOS Unix socket path is never applied to Windows.
+The Agent endpoint and forwarding switch are device-local connection settings.
 
 When the Agent is waiting for a hardware touch, PIN, or desktop approval, RiftTerm shows a confirmation dialog. If the Agent times out or authentication fails, **Retry** discards the current attempt and rebuilds the complete SSH/jump-host chain. **Cancel** terminates the connection attempt.
 
@@ -107,7 +107,7 @@ The default policy is a fingerprint allowlist; an empty allowlist exposes no ide
 Established stored-key forwarding channels are invalidated after a saved key is successfully added, replaced, or deleted; a new channel reads the current key set. Broker and legacy raw-relay channels share a bounded local channel quota, and Broker channels have first-frame and idle timeouts. When a Backup is restored across operating systems, unsupported device-specific Agent endpoints are removed while malformed values still fail validation.
 
 :::warning
-Agent forwarding allows remote processes to use the signing capability of selected external Agents or RiftTerm stored keys through SSH. Enable it only for trusted servers and keep it disabled when it is not needed. The Agent endpoint and forwarding policy are device-local connection settings; external hardware keys are never imported, while RiftTerm stored-key synchronization continues to follow the application's existing encrypted snapshot/sync policy.
+Agent forwarding allows remote processes to use the signing capability of selected external Agents or RiftTerm stored keys through SSH. Enable it only for trusted servers and keep it disabled when it is not needed. The Agent endpoint and forwarding policy are device-local connection settings; external hardware keys are never imported, and RiftTerm stored keys are included in encrypted `.rift` backups.
 :::
 
 ### Jump host
@@ -251,7 +251,7 @@ Omitting the mode uses ordinary SSH. Overrides apply only to the current session
 
 Links without passwords first match saved connections by protocol, normalized host, and port. Explicit SSH usernames must match exactly. A unique match opens directly; multiple matches show a picker for a saved connection, temporary connection, or cancellation. Enabled saved post-login commands still require confirmation; SFTP mode does not execute them. Cancellation ends only the current request.
 
-One-time passwords are allowed only in `ssh://` user information. Such links always create temporary sessions and never match or change saved credentials. The password remains in memory for reconnects in the current process and is excluded from restoration, backups, and sync. Authenticate again after restarting the app. Calling tools and browsers may retain links in history, so treat password-bearing links as sensitive.
+One-time passwords are allowed only in `ssh://` user information. Such links always create temporary sessions and never match or change saved credentials. The password remains in memory for reconnects in the current process and is excluded from restoration and backups. Authenticate again after restarting the app. Calling tools and browsers may retain links in history, so treat password-bearing links as sensitive.
 
 Links cannot supply startup commands, proxies, jump hosts, private keys, or forwarding configuration. Unknown/duplicate parameters, invalid ports, and malformed encoding are rejected. Batches are processed independently so invalid entries do not block valid ones, with at most 16 connection intents and 4 KiB per argument. Repeated connection intents are suppressed within 500ms; explicit window creation still takes place. Requests wait for startup, restoration, unlocking, and existing dialogs; closing a window cancels its remaining requests.
 

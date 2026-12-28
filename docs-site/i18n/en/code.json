@@ -41,9 +41,6 @@
   "SFTP": {
     "message": "SFTP"
   },
-  "WebDAV / S3": {
-    "message": "WebDAV / S3"
-  },
   "home.hero.titleLead": {
     "message": "SSH, serial, and local shells"
   },
@@ -128,23 +125,23 @@
   "配置代理、跳板机、本地转发、远程转发和动态转发": {
     "message": "Configure proxies, jump hosts, local forwarding, remote forwarding, and dynamic forwarding"
   },
-  "同步与备份": {
-    "message": "Cloud Sync"
+  "备份与迁移": {
+    "message": "Backup and migration"
   },
-  "同步和恢复可移植配置": {
-    "message": "Sync portable configuration"
+  "备份和恢复可移植配置": {
+    "message": "Back up and restore portable configuration"
   },
-  "RiftTerm 可将连接、凭据配置和常用设置打包为加密快照，用于备份、迁移或在多台设备之间同步。": {
-    "message": "RiftTerm can package connections, credential settings, and common preferences into encrypted snapshots for sync across devices."
+  "RiftTerm 可将连接、凭据配置和常用设置打包为加密快照，用于备份和迁移。": {
+    "message": "RiftTerm can package connections, credential settings, and common preferences into encrypted snapshots for backup and migration."
   },
-  "支持 WebDAV 和 S3 兼容存储": {
-    "message": "Supports WebDAV and S3-compatible storage"
+  "安装模式支持数据目录切换与迁移归档": {
+    "message": "Installed builds support data-directory switching with migration archives"
   },
-  "使用主密码保护同步和备份数据": {
-    "message": "Protect cloud sync data with a master password"
+  "使用主密码保护备份数据": {
+    "message": "Protect backup data with a master password"
   },
-  "支持 `.rift` 导入导出，并处理远端与本地版本冲突": {
-    "message": "Supports `.rift` import/export and handles version conflicts between remote and local data"
+  "支持 `.rift` 加密备份导入导出": {
+    "message": "Supports encrypted `.rift` backup import/export"
   },
   "更新日志": {
     "message": "Changelog"
@@ -221,14 +218,14 @@
   "安装模式下主要数据默认保存在 {file}；便携模式使用程序旁 {directory} 下的配置数据。其中包括设置、连接、密钥、OTP、隧道、代理和历史等本地内容。": {
     "message": "In installed mode, most data is stored in {file} by default; portable mode uses the configuration data under {directory} next to the program. That covers local content such as settings, connections, keys, OTP entries, tunnels, proxies, and history."
   },
-  "同步与备份说明": {
-    "message": "Sync and backup"
+  "备份说明": {
+    "message": "Backup guide"
   },
   "忘记主密码怎么办？": {
     "message": "What if I forget the master password?"
   },
-  "目前没有内建的找回主密码流程。无法提供正确密码时，受主密码保护的敏感配置将无法按原方式继续使用，锁屏解锁、云同步和 .rift 配置导入导出也会受影响。": {
-    "message": "There is currently no built-in way to recover a master password. Without the correct password, sensitive configuration protected by it can no longer be used as before, and lock-screen unlock, cloud sync, and .rift import and export are affected as well."
+  "目前没有内建的找回主密码流程。无法提供正确密码时，受主密码保护的敏感配置将无法按原方式继续使用，锁屏解锁和 .rift 配置导入导出也会受影响。": {
+    "message": "There is currently no built-in way to recover a master password. Without the correct password, sensitive configuration protected by it can no longer be used as before, and lock-screen unlock and .rift import and export are affected as well."
   },
   "安全说明": {
     "message": "Security"
@@ -353,7 +350,7 @@
   "SSH、本地 shell、Telnet、串口会话使用同一套标签页与分屏布局，便于同时查看不同主机、设备或任务。": {
     "message": "SSH, local shell, Telnet, and serial sessions share the same tab and split-pane layout, making it easy to view different hosts, devices, or tasks side by side."
   },
-  "支持 SSH、串口、本地 shell、SFTP 和加密配置同步的原生桌面终端客户端": {
-    "message": "A native desktop terminal client for SSH, serial, local shell, SFTP, and encrypted configuration sync"
+  "支持 SSH、串口、本地 shell、SFTP 和加密配置备份的原生桌面终端客户端": {
+    "message": "A native desktop terminal client for SSH, serial, local shell, SFTP, and encrypted configuration backup"
   }
 }

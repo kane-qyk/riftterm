@@ -55,7 +55,7 @@ The main responsibilities are:
 
 ## State ownership
 
-`RiftTermApp` is the GPUI composition center, while focused feature-state structs own major UI domains such as connections, sessions, terminal presentation, transfers, settings, security, AI, sync, and remote operations.
+`RiftTermApp` is the GPUI composition center, while focused feature-state structs own major UI domains such as connections, sessions, terminal presentation, transfers, settings, security, AI, and remote operations.
 
 Each value has one writable owner. The remaining independent Entity stores own only state that `RiftTermApp` does not own:
 
@@ -98,7 +98,7 @@ riftterm-terminal-gpui layout, input, and painting
 
 `riftterm-store` executes database work through a dedicated `StoreRuntime`; the desktop submits typed requests through its UI or blocking clients. GPUI views never access redb directly.
 
-Schema-neutral contracts such as configuration models, backup formats, cloud-sync documents, and encryption policies live in `riftterm-core`. Database implementation and legacy-data readers live in `riftterm-store`. Existing table names, keys, field names, encryption prefixes, `.rift` backups, and Dragonfly fallbacks are compatibility boundaries.
+Schema-neutral contracts such as configuration models, backup formats, and encryption policies live in `riftterm-core`. Database implementation and legacy-data readers live in `riftterm-store`. Existing table names, keys, field names, encryption prefixes, `.rift` backups, and Dragonfly fallbacks are compatibility boundaries.
 
 The runtime transfers `TerminalFrameSession` as an opaque ownership value. Desktop
 pauses ingress, drains ordered work and pending events, and coordinates insertion

@@ -52,11 +52,9 @@ wire bytes 由 transport 送入 `riftterm-terminal`。该 crate 维护网格、s
 
 纯兼容模型和策略属于 `riftterm-core`；数据库 transaction、文件 I/O 和兼容 reader 属于 `riftterm-store`。
 
-## AI、同步与原生 HTTP
+## AI 与原生 HTTP
 
-AI provider、翻译、云同步和更新检查通过原生 HTTP adapter 运行。请求构造、风险策略和 schema-neutral provider 设置尽量保持在 `riftterm-core`，桌面层负责凭据遮罩、交互状态和任务协调。
-
-云同步以 portable snapshot 为兼容合约。拉取数据必须先解密、解析和验证，再提交应用；冲突、重试和错误通过 typed result 返回 UI。
+AI provider、翻译和更新检查通过原生 HTTP adapter 运行。请求构造、风险策略和 schema-neutral provider 设置尽量保持在 `riftterm-core`，桌面层负责凭据遮罩、交互状态和任务协调。
 
 ## 错误与安全
 

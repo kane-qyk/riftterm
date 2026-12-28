@@ -4,7 +4,7 @@ slug: /
 
 # Introduction
 
-**RiftTerm** is a native desktop client built with GPUI around remote terminal workflows. Its Rust workspace combines the desktop interface, terminal rendering, SSH, SFTP, session lifecycle, tunnels, authentication, AI features, Cloud Sync, and configuration persistence, so you can work with remote servers, local shells, serial devices, and network helpers inside one workspace.
+**RiftTerm** is a native desktop client built with GPUI around remote terminal workflows. Its Rust workspace combines the desktop interface, terminal rendering, SSH, SFTP, session lifecycle, tunnels, authentication, AI features, and configuration persistence, so you can work with remote servers, local shells, serial devices, and network helpers inside one workspace.
 
 ## Where RiftTerm fits best
 
@@ -12,7 +12,7 @@ slug: /
 - Switching between local terminals, Telnet sessions, and serial devices during troubleshooting
 - Working with remote files while watching terminal output
 - Standardizing common operations with reusable commands, jump-host chains, and saved connection metadata
-- Using OTP, recording, resource monitoring, auto-upload, AI assistance, cross-device config sync, and local encrypted backup in the same desktop app
+- Using OTP, recording, resource monitoring, auto-upload, AI assistance, and local encrypted backup in the same desktop app
 - Migrating existing configuration from Xshell, MobaXterm, WindTerm, SecureCRT, FinalShell, Termius, or RiftTerm backup files
 
 ## Core capabilities
@@ -32,7 +32,7 @@ RiftTerm currently supports four session types:
 - **Horizontal and vertical splits** inside a tab, with drag docking for moving tabs into target split areas
 - Terminal layout restoration and Workspace Padding for clearer terminal spacing
 - Command Palette and session quick switcher for finding actions, sessions, and saved connections
-- Left and right activity bars for file explorer, network, Security/Auth, Cloud Sync, settings, AI Assistant, saved connections, active sessions, command history, and resource monitor panels
+- Left and right activity bars for file explorer, network, Security/Auth, settings, AI Assistant, saved connections, active sessions, command history, and resource monitor panels
 - Bottom helper areas for quick commands, serial send, recording, and lock controls
 - Separate child windows for settings, new-session, quick-command editing, remote-file editing, and auto-upload prompts
 - Tray minimize and hide-main-window behavior for background workflows
@@ -78,13 +78,6 @@ RiftTerm currently supports four session types:
 - Encrypted `.rift` import / export for RiftTerm configuration backups
 - Open log folders and export diagnostic bundles for troubleshooting and support
 
-### Cloud Sync
-
-- Seven remote storage backends: **WebDAV**, **S3-compatible** storage, **Gitee Snippet**, **GitHub Gist**, **Google Drive**, **OneDrive**, and **AliyunDrive**
-- Configure a master password in **Settings → Security** before using **Settings → Cloud Sync**
-- Support startup checks, debounced auto-push after supported local changes, and manual push / pull
-- Resolve snapshot-level conflicts from the settings page or the in-workspace history panel when both local and remote state changed
-
 ## Suggested reading order
 
 If you are new to RiftTerm, this order works well:
@@ -99,4 +92,3 @@ If you are new to RiftTerm, this order works well:
 8. [OTP and Authentication](./guide/otp-and-auth)
 9. [AI Assistant](./guide/ai-assistant)
 10. [Security](./guide/security)
-11. [Cloud Sync](./guide/sync-and-backup)

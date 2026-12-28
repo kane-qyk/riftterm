@@ -7,7 +7,7 @@ RiftTerm provides a workspace with multiple sessions and independent tab groups,
 A typical workspace is made up of these areas:
 
 - **Center area** — tabs and terminal panes
-- **Left activity bar / panels** — file explorer, network, Security/Auth, Cloud Sync
+- **Left activity bar / panels** — file explorer, network, Security/Auth
 - **Right activity bar / panels** — saved connections, active sessions, command history, resource monitor
 - **Bottom helper area** — quick commands, serial send, recording, lock actions
 
@@ -80,9 +80,6 @@ The left side is mainly for capability entry points:
 - File explorer
 - Network
 - Security/Auth
-- Cloud Sync
-
-The **Cloud Sync** panel is a runtime entry point for cross-device config sync. It surfaces current status, recent sync activity, and direct conflict-handling actions when a conflict is detected.
 
 The **File Explorer** can follow the current SSH terminal working directory and can send a directory or file path back to the terminal.
 
@@ -140,7 +137,7 @@ Child-window position and size are not persisted yet, so each one re-centers whe
 
 Enable **Minimize the last window to tray on close** in **Settings → General** to keep the last workspace running in the background when you click ×. With multiple workspace windows, × follows the normal confirmation, save, and cleanup flow, closes that workspace, and removes it from the restore list. The next cold launch restores only retained workspaces. Hidden workspace windows still count toward the total.
 
-Launching the app again, clicking the tray icon, or choosing **Show Most Recent Window** wakes an existing window. Use **New Window** in the menu or tray, or `--new-window`, to create an independent workspace. **Quit RiftTerm** saves and exits the entire app. Active sessions, sync, and backup jobs continue while the last window is hidden; if the tray is unavailable, closing minimizes the window normally.
+Launching the app again, clicking the tray icon, or choosing **Show Most Recent Window** wakes an existing window. Use **New Window** in the menu or tray, or `--new-window`, to create an independent workspace. **Quit RiftTerm** saves and exits the entire app. Active sessions and background jobs continue while the last window is hidden; if the tray is unavailable, closing minimizes the window normally.
 
 The session-tab restoration setting only controls session tabs; independent workspace windows still restore from the saved list. Existing extra workspaces are not deleted automatically; close unwanted windows individually.
 
