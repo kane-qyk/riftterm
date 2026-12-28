@@ -23,13 +23,13 @@ KNOWN_CRATES = frozenset({
     "riftterm-notes-gpui",
     "riftterm-executor", "riftterm-host-tools-gpui",
     "riftterm-i18n", "riftterm-completion-runtime", "riftterm-automation-runtime",
-    "riftterm-ai-client", "riftterm-cloud-storage", "riftterm-updater", "riftterm-preview", "riftterm-translation-client",
+    "riftterm-ai-client", "riftterm-updater", "riftterm-preview", "riftterm-translation-client",
     "riftterm-agent-client", "riftterm-app", "riftterm-core",
     "riftterm-desktop", "riftterm-mcp",
     "riftterm-mosh", "riftterm-et",
     "riftterm-files", "riftterm-recording", "riftterm-remote-ops",
     "riftterm-mcp-host", "riftterm-mcp-protocol", "riftterm-otp",
-    "riftterm-store", "riftterm-sync", "riftterm-terminal",
+    "riftterm-store", "riftterm-terminal",
     "riftterm-terminal-gpui", "riftterm-terminal-runtime", "riftterm-transport", "riftterm-ui",
 })
 

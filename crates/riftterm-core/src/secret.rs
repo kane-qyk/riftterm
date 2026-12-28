@@ -3,11 +3,16 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroize;
 
+/// Sentinel a masked settings view substitutes for a secret that is set but
+/// not exposed. Merging masked settings back over stored settings treats it
+/// as "leave the stored value alone".
+pub const MASKED_SECRET_VALUE: &str = "__SET__";
+
 /// Owned UTF-8 secret material with an explicit plaintext access boundary.
 ///
 /// The transparent serde representation intentionally remains a JSON string so
-/// existing configuration, redb documents, backups, and sync payloads stay
-/// byte/field compatible at the schema boundary.
+/// existing configuration, redb documents, and backups stay byte/field
+/// compatible at the schema boundary.
 #[derive(Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(transparent)]
 pub struct SecretString(String);

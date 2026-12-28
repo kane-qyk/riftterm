@@ -94,6 +94,10 @@ fn decode_raw_snapshot_redb_inner(
             .ok_or("missing portable snapshot metadata")?
             .value()
             .to_string();
+        // Fixed-sync snapshot kinds are cloud wire artifacts, never user
+        // files: reject them with the typed error before the generic parse so
+        // the distinct failure survives the catch-all mapping below.
+        riftterm_core::portable_snapshot::reject_cloud_sync_snapshot_meta(&meta_raw)?;
         let meta: PortableSnapshotMeta = serde_json::from_str(&meta_raw)?;
         if meta.schema_version == 2 {
             let json_docs = read_snapshot_docs(&read, SNAPSHOT_V2_JSON_DOCS_TABLE)?;
@@ -115,7 +119,14 @@ fn decode_raw_snapshot_redb_inner(
             source_payload_hash: None,
         })
     })();
-    result.map_err(|_| PortableSnapshotError::CorruptPayload)
+    result.map_err(|error| {
+        if let Ok(portable) = error.downcast::<PortableSnapshotError>() {
+            if let PortableSnapshotError::CloudSyncNoLongerSupported(version) = *portable {
+                return PortableSnapshotError::CloudSyncNoLongerSupported(version);
+            }
+        }
+        PortableSnapshotError::CorruptPayload
+    })
 }
 
 fn read_snapshot_docs(

@@ -89,7 +89,6 @@ def dependency_errors() -> list[str]:
         "riftterm-ai-client",
         "riftterm-agent-client",
         "riftterm-mcp-host",
-        "riftterm-cloud-storage",
         "riftterm-updater",
         "riftterm-preview",
         "riftterm-translation-client",
@@ -105,7 +104,6 @@ def dependency_errors() -> list[str]:
         "riftterm-terminal",
         "riftterm-terminal-runtime",
         "riftterm-store",
-        "riftterm-sync",
     )
     for crate in low_level:
         manifest = ROOT / "crates" / crate / "Cargo.toml"
@@ -128,32 +126,21 @@ def dependency_errors() -> list[str]:
         ("riftterm-ai-client", set()),
         ("riftterm-agent-client", set()),
         ("riftterm-mcp-host", set()),
-        ("riftterm-cloud-storage", set()),
         ("riftterm-updater", set()),
         ("riftterm-preview", set()),
         ("riftterm-translation-client", set()),
         ("riftterm-terminal-runtime", set()),
         ("riftterm-terminal", {"riftterm-terminal-runtime"}),
-        ("riftterm-core", {"riftterm-completion-runtime", "riftterm-automation-runtime", "riftterm-terminal-runtime", "riftterm-sync", "riftterm-store", "riftterm-desktop", "riftterm-files", "riftterm-recording", "riftterm-remote-ops", "riftterm-transport"}),
+        ("riftterm-core", {"riftterm-completion-runtime", "riftterm-automation-runtime", "riftterm-terminal-runtime", "riftterm-store", "riftterm-desktop", "riftterm-files", "riftterm-recording", "riftterm-remote-ops", "riftterm-transport"}),
         ("riftterm-transport", {"riftterm-terminal-runtime", "riftterm-files", "riftterm-recording", "riftterm-remote-ops", "riftterm-desktop", "riftterm-store", "riftterm-ui"}),
         ("riftterm-files", {"riftterm-terminal-runtime", "riftterm-recording", "riftterm-remote-ops", "riftterm-desktop", "riftterm-store", "riftterm-ui"}),
         ("riftterm-remote-ops", {"riftterm-terminal-runtime", "riftterm-files", "riftterm-recording", "riftterm-desktop", "riftterm-store", "riftterm-ui"}),
         ("riftterm-recording", {"riftterm-terminal-runtime", "riftterm-files", "riftterm-remote-ops", "riftterm-transport", "riftterm-desktop", "riftterm-store", "riftterm-ui"}),
-        ("riftterm-sync", {
-            "riftterm-store", "riftterm-desktop", "riftterm-transport", "riftterm-ui",
-            "reqwest", "zed-reqwest", "hyper", "ureq", "isahc", "surf",
-            "redb", "rusqlite", "sqlx", "tokio",
-        }),
     ):
         document = tomllib.loads((ROOT / "crates" / crate / "Cargo.toml").read_text(encoding="utf-8"))
         for package in dependency_packages(document, workspace_dependencies):
-            wrong_sync_direction = (
-                crate == "riftterm-sync"
-                and package.startswith("riftterm-")
-                and package != "riftterm-core"
-            )
             wrong_adapter_direction = (
-                crate in {"riftterm-completion-runtime", "riftterm-automation-runtime", "riftterm-agent-client", "riftterm-ai-client", "riftterm-cloud-storage", "riftterm-updater", "riftterm-preview", "riftterm-translation-client"}
+                crate in {"riftterm-completion-runtime", "riftterm-automation-runtime", "riftterm-agent-client", "riftterm-ai-client", "riftterm-updater", "riftterm-preview", "riftterm-translation-client"}
                 # nyaterm-native-protocol keeps its pre-rename name; without
                 # listing it explicitly the prefix guard would let non-wire
                 # adapters depend on the helper wire contract unnoticed.
@@ -171,7 +158,7 @@ def dependency_errors() -> list[str]:
                 and package not in {"riftterm-core", "riftterm-terminal", "riftterm-transport", "riftterm-recording"}
             )
             wrong_leaf_direction = crate in {"riftterm-i18n", "riftterm-executor", "riftterm-mosh", "riftterm-et"} and package.startswith("riftterm-")
-            if wrong_leaf_direction or wrong_terminal_runtime_direction or wrong_mcp_direction or wrong_sync_direction or wrong_adapter_direction or package in forbidden or package == "gpui" or package.startswith("gpui-"):
+            if wrong_leaf_direction or wrong_terminal_runtime_direction or wrong_mcp_direction or wrong_adapter_direction or package in forbidden or package == "gpui" or package.startswith("gpui-"):
                 errors.append(f"crate_boundary: {crate} must not depend on {package}")
     host_tools = tomllib.loads(
         (ROOT / "crates/riftterm-host-tools-gpui/Cargo.toml").read_text(encoding="utf-8")
@@ -221,34 +208,6 @@ def dependency_packages(document: dict, workspace_dependencies: dict):
                 yield package.replace("_", "-")
         elif isinstance(value, dict):
             yield from dependency_packages(value, workspace_dependencies)
-
-
-def sync_classification_errors() -> list[str]:
-    """Require a deliberate sync policy when a persisted model gains a field."""
-    core = ROOT / "crates" / "riftterm-core" / "src"
-    catalog = json.loads((core / "sync_schema" / "fields.json").read_text(encoding="utf-8"))
-    errors: list[str] = []
-    for model, entry in catalog.items():
-        source = (core / entry["source"]).read_text(encoding="utf-8")
-        declaration = re.search(r"(?:pub(?:\([^)]*\))? )?(?:struct|enum) " + re.escape(model) + r"\s*\{", source)
-        if declaration is None:
-            errors.append(f"sync_schema: classification refers to missing model {model}")
-            continue
-        start = end = declaration.end()
-        depth = 1
-        while depth and end < len(source):
-            depth += (source[end] == "{") - (source[end] == "}")
-            end += 1
-        fields = set(re.findall(r"^\s+(?:pub )?(\w+)\s*:", source[start:end - 1], re.MULTILINE))
-        policies = entry["fields"]
-        for field in fields - policies.keys():
-            errors.append(f"sync_schema: {model}.{field} needs explicit field classification")
-        for field in policies.keys() - fields:
-            errors.append(f"sync_schema: stale classification for {model}.{field}")
-        for field, policy in policies.items():
-            if policy not in {"identity", "local", "secret", "split", "unsupported"} and not re.fullmatch(r"(?:portable|conditional):[a-z_]+", policy):
-                errors.append(f"sync_schema: invalid policy for {model}.{field}")
-    return errors
 
 
 def main() -> int:
@@ -315,7 +274,6 @@ def main() -> int:
     )
     errors.extend(check_budget("raw_scroll_container", raw_scrolls, allowlist))
     errors.extend(dependency_errors())
-    errors.extend(sync_classification_errors())
 
     if errors:
         print("Architecture check failed:", file=sys.stderr)

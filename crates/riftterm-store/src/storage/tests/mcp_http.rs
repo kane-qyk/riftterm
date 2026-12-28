@@ -1,6 +1,6 @@
 use crate::storage::ConnectionStore;
 use crate::storage::tests::unique_temp_dir;
-use riftterm_core::{AiSettings, PortableSnapshotKind, mask_ai_settings};
+use riftterm_core::{AiSettings, mask_ai_settings};
 
 #[test]
 fn fixed_http_token_is_encrypted_and_survives_restart_and_masked_updates() {
@@ -63,15 +63,13 @@ fn fixed_http_token_survives_portable_restore_and_stays_local() {
     let mut settings = AiSettings::default();
     settings.external_mcp.http_fixed_token = Some(token.clone().into());
     let saved = store.save_ai_settings(settings).unwrap();
-    for kind in [PortableSnapshotKind::Backup, PortableSnapshotKind::Sync] {
-        let mut snapshot = store
-            .build_raw_portable_snapshot(kind, "fixture", "2.0.0")
-            .unwrap();
-        snapshot.recalculate_hash().unwrap();
-        assert!(!snapshot.entities["settings"].contains(&token));
-        restore.apply_raw_portable_snapshot(&snapshot).unwrap();
-        assert_eq!(restore.load_ai_settings().unwrap(), saved);
-    }
+    let mut snapshot = store
+        .build_raw_portable_snapshot("fixture", "2.0.0")
+        .unwrap();
+    snapshot.recalculate_hash().unwrap();
+    assert!(!snapshot.entities["settings"].contains(&token));
+    restore.apply_raw_portable_snapshot(&snapshot).unwrap();
+    assert_eq!(restore.load_ai_settings().unwrap(), saved);
     store
         .save_master_password(Some("mcp-fixture-password"))
         .unwrap();
@@ -87,7 +85,7 @@ fn fixed_http_token_survives_portable_restore_and_stays_local() {
     store.save_ai_settings(cleared.clone()).unwrap();
     restore.save_master_password(None).unwrap();
     let mut snapshot = store
-        .build_raw_portable_snapshot(PortableSnapshotKind::Sync, "fixture", "2.0.0")
+        .build_raw_portable_snapshot("fixture", "2.0.0")
         .unwrap();
     snapshot.recalculate_hash().unwrap();
     restore.apply_raw_portable_snapshot(&snapshot).unwrap();

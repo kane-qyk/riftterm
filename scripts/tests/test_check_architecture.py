@@ -21,10 +21,10 @@ class CrateBoundaryTests(unittest.TestCase):
                 "riftterm-i18n", "riftterm-completion-runtime", "riftterm-automation-runtime",
                 "riftterm-files", "riftterm-recording", "riftterm-remote-ops",
                 "riftterm-core", "riftterm-mosh", "riftterm-et",
-                "riftterm-transport", "riftterm-terminal", "riftterm-store", "riftterm-sync",
+                "riftterm-transport", "riftterm-terminal", "riftterm-store",
                 "riftterm-desktop",
                 "riftterm-mcp-host", "riftterm-agent-client",
-                "riftterm-ai-client", "riftterm-cloud-storage", "riftterm-updater", "riftterm-preview", "riftterm-translation-client",
+                "riftterm-ai-client", "riftterm-updater", "riftterm-preview", "riftterm-translation-client",
             )
             crates = (*crates, *check_architecture.PRESENTATION_DEPENDENCIES)
             for crate in crates:
@@ -117,7 +117,7 @@ class CrateBoundaryTests(unittest.TestCase):
                 self.assertEqual(errors, [f"crate_boundary: {source} must not depend on {target}"])
 
     def test_native_adapters_accept_core_and_network_dependencies(self):
-        for crate in ["riftterm-ai-client", "riftterm-cloud-storage", "riftterm-updater", "riftterm-preview", "riftterm-translation-client"]:
+        for crate in ["riftterm-ai-client", "riftterm-updater", "riftterm-preview", "riftterm-translation-client"]:
             with self.subTest(crate=crate):
                 self.assertEqual(self.check_dependencies({crate:
                     '[dependencies]\nriftterm-core = "1"\nreqwest = "0.13"\ntokio = "1"\n'}), [])
@@ -128,11 +128,11 @@ class CrateBoundaryTests(unittest.TestCase):
             ["crate_boundary: riftterm-ai-client must not depend on nyaterm-native-protocol"])
 
     def test_native_adapters_reject_all_other_project_crates_in_every_dependency_category(self):
-        for source in ["riftterm-ai-client", "riftterm-cloud-storage", "riftterm-updater", "riftterm-preview", "riftterm-translation-client"]:
+        for source in ["riftterm-ai-client", "riftterm-updater", "riftterm-preview", "riftterm-translation-client"]:
             for target in ["riftterm-desktop", "riftterm-store", "riftterm-ui",
-                           "riftterm-transport", "riftterm-files", "riftterm-sync",
+                           "riftterm-transport", "riftterm-files",
                            "riftterm-recording", "riftterm-remote-ops",
-                           *[crate for crate in ["riftterm-ai-client", "riftterm-cloud-storage", "riftterm-updater", "riftterm-preview", "riftterm-translation-client"]
+                           *[crate for crate in ["riftterm-ai-client", "riftterm-updater", "riftterm-preview", "riftterm-translation-client"]
                              if crate != source]]:
                 for section in ["dependencies", "dev-dependencies", "build-dependencies",
                                 "target.'cfg(windows)'.dependencies",
@@ -144,14 +144,14 @@ class CrateBoundaryTests(unittest.TestCase):
                         self.assertEqual(errors, [f"crate_boundary: {source} must not depend on {target}"])
 
     def test_workspace_alias_cannot_hide_native_adapter_transport_dependency(self):
-        for crate in ["riftterm-ai-client", "riftterm-cloud-storage", "riftterm-updater", "riftterm-preview", "riftterm-translation-client"]:
+        for crate in ["riftterm-ai-client", "riftterm-updater", "riftterm-preview", "riftterm-translation-client"]:
             with self.subTest(crate=crate):
                 errors = self.check_dependencies({crate:
                     '[dev-dependencies]\nhidden-transport.workspace = true\n'})
                 self.assertEqual(errors, [f"crate_boundary: {crate} must not depend on riftterm-transport"])
 
     def test_native_adapters_reject_aliased_gpui_platform_and_components(self):
-        for crate in ["riftterm-ai-client", "riftterm-cloud-storage", "riftterm-updater", "riftterm-preview", "riftterm-translation-client"]:
+        for crate in ["riftterm-ai-client", "riftterm-updater", "riftterm-preview", "riftterm-translation-client"]:
             for package in ["gpui", "gpui_platform", "gpui-kit", "gpui-base"]:
                 with self.subTest(crate=crate, package=package):
                     errors = self.check_dependencies({crate:

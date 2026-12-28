@@ -1,6 +1,6 @@
 use crate::storage::ConnectionStore;
 use crate::storage::tests::unique_temp_dir;
-use riftterm_core::{AiSettings, PortableSnapshotKind, mask_ai_settings};
+use riftterm_core::{AiSettings, mask_ai_settings};
 use serde_json::json;
 
 #[test]
@@ -85,7 +85,7 @@ fn agent_custom_instructions_restore_from_encrypted_backup() {
             })
             .unwrap();
         let mut snapshot = source
-            .build_raw_portable_snapshot(PortableSnapshotKind::Backup, "fixture", "2.0.0")
+            .build_raw_portable_snapshot("fixture", "2.0.0")
             .unwrap();
         snapshot.recalculate_hash().unwrap();
         let encoded = crate::encode_encrypted_raw_portable_snapshot(&snapshot, password).unwrap();

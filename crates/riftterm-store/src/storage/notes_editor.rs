@@ -1,4 +1,4 @@
-//! Local editor preferences are not included in portable or sync snapshots.
+//! Local editor preferences are not included in portable snapshots.
 use redb::ReadableTable as _;
 use riftterm_core::models::notes::editor_preferences::{
     NotesEditorPreferenceChange, NotesEditorPreferences,
@@ -42,7 +42,6 @@ impl ConnectionStore {
 
 #[cfg(test)]
 mod tests {
-    use riftterm_core::PortableSnapshotKind;
     use riftterm_core::models::notes::editor_preferences::{
         NoteViewMode, NotesEditorPreferenceChange, NotesEditorPreferences,
     };
@@ -93,7 +92,7 @@ mod tests {
     }
 
     #[test]
-    fn portable_and_sync_snapshots_exclude_and_preserve_local_editor_preferences() {
+    fn portable_snapshots_exclude_and_preserve_local_editor_preferences() {
         let source_dir = TestTempDir::new("riftterm-notes-editor-source");
         let target_dir = TestTempDir::new("riftterm-notes-editor-target");
         let source = ConnectionStore::open(&source_dir).unwrap();
@@ -104,25 +103,23 @@ mod tests {
         target
             .save_notes_editor_preference(NotesEditorPreferenceChange::SplitPercent(35))
             .unwrap();
-        for kind in [PortableSnapshotKind::Backup, PortableSnapshotKind::Sync] {
-            let mut snapshot = source
-                .build_raw_portable_snapshot(kind, "source-device", "test")
-                .unwrap();
-            snapshot.recalculate_hash().unwrap();
-            assert!(
-                !serde_json::to_string(&snapshot)
-                    .unwrap()
-                    .contains("notes_editor_ui")
-            );
-            target.apply_raw_portable_snapshot(&snapshot).unwrap();
-            assert_eq!(
-                target
-                    .load_notes_editor_preferences()
-                    .unwrap()
-                    .split_percent,
-                35
-            );
-        }
+        let mut snapshot = source
+            .build_raw_portable_snapshot("source-device", "test")
+            .unwrap();
+        snapshot.recalculate_hash().unwrap();
+        assert!(
+            !serde_json::to_string(&snapshot)
+                .unwrap()
+                .contains("notes_editor_ui")
+        );
+        target.apply_raw_portable_snapshot(&snapshot).unwrap();
+        assert_eq!(
+            target
+                .load_notes_editor_preferences()
+                .unwrap()
+                .split_percent,
+            35
+        );
     }
 
     #[test]

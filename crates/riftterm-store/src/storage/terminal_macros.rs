@@ -177,13 +177,7 @@ mod tests {
                 .upsert_terminal_macro(script.clone(), Some(&script))
                 .is_err()
         );
-        let mut backup = target
-            .build_raw_portable_snapshot(
-                riftterm_core::PortableSnapshotKind::Backup,
-                "test",
-                "2.0.9",
-            )
-            .unwrap();
+        let mut backup = target.build_raw_portable_snapshot("test", "2.0.9").unwrap();
         backup.recalculate_hash().unwrap();
         source.apply_raw_portable_snapshot(&backup).unwrap();
         assert_eq!(source.load_terminal_macros().unwrap(), imported);
@@ -251,13 +245,7 @@ mod tests {
         source
             .upsert_terminal_macro(document.clone(), None)
             .unwrap();
-        let mut backup = source
-            .build_raw_portable_snapshot(
-                riftterm_core::PortableSnapshotKind::Backup,
-                "test",
-                "2.0.9",
-            )
-            .unwrap();
+        let mut backup = source.build_raw_portable_snapshot("test", "2.0.9").unwrap();
         backup.recalculate_hash().unwrap();
         target.apply_raw_portable_snapshot(&backup).unwrap();
         assert_eq!(

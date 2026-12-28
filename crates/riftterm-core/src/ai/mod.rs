@@ -11,7 +11,7 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::{SecretString, cloud_sync::MASKED_SECRET_VALUE};
+use crate::{MASKED_SECRET_VALUE, SecretString};
 
 pub mod agent;
 mod claude_code;

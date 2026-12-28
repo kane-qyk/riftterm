@@ -54,7 +54,6 @@ class PathSelectionTests(unittest.TestCase):
             ("crates/riftterm-core/src/lib.rs", {"run_rust", "run_tmux"}),
             ("crates/riftterm-mcp-protocol/src/lib.rs", {"run_rust", "run_tmux"}),
             ("crates/riftterm-store/src/lib.rs", {"run_rust"}),
-            ("crates/riftterm-sync/src/lib.rs", {"run_rust"}),
             ("crates/riftterm-core/tests/fixtures/README.md", {"run_rust", "run_tmux"}),
             ("crates/riftterm-app/assets/icons/terminal.svg", {"run_rust"}),
             ("crates/riftterm-app/build.rs", {"run_rust", "run_python"}),

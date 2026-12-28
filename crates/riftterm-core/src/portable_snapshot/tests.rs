@@ -1,64 +1,15 @@
 use super::{
-    PortableSnapshotError, RawPortableSnapshot, preserve_device_local_sync_settings,
-    project_sync_settings, validate_raw_snapshot,
+    BROWSER_SYNC_SNAPSHOT_SCHEMA_VERSION, FIXED_SYNC_SNAPSHOT_SCHEMA_VERSION,
+    PortableSnapshotError, RawPortableSnapshot, validate_raw_snapshot,
 };
 
 #[test]
-fn sync_settings_exclude_local_configuration_and_preserve_it_on_apply() {
-    let current = serde_json::json!({
-        "cloud_sync": {"enabled": true, "webdav": {"password": "encrypted"}},
-        "keybindings": {"custom": "binding"},
-        "appearance": {"theme": "dark", "background_image_path": "C:/wallpaper.png"},
-        "transfer": {"duplicate_strategy": "ask", "download_path": "C:/Downloads"},
-        "ui": {"language": "zh-CN", "open_tabs": ["local"]},
-        "security": {"master_password": "encrypted-password"},
-        "future_local_field": {"keep": true}
-    });
-    let mut projected = current.clone();
-    project_sync_settings(&mut projected);
-    assert!(projected.get("cloud_sync").is_none());
-    assert!(projected.get("keybindings").is_none());
-    assert!(
-        projected["appearance"]
-            .get("background_image_path")
-            .is_none()
-    );
-    assert!(projected["transfer"].get("download_path").is_none());
-    assert!(projected["ui"].get("open_tabs").is_none());
-    assert!(projected["security"].get("master_password").is_none());
-    assert_eq!(
-        projected["future_local_field"],
-        current["future_local_field"]
-    );
-
-    projected["appearance"]["theme"] = serde_json::json!("light");
-    preserve_device_local_sync_settings(&mut projected, &current);
-    assert_eq!(projected["appearance"]["theme"], "light");
-    assert_eq!(projected["cloud_sync"], current["cloud_sync"]);
-    assert_eq!(projected["ui"]["open_tabs"], current["ui"]["open_tabs"]);
-}
-
-#[test]
-fn native_window_preferences_are_device_local_but_remain_in_backups() {
+fn native_window_preferences_remain_in_backups() {
     let current = serde_json::json!({"appearance": {
         "window_material": "blurred", "window_background_opacity": 35,
         "window_decorations": "server",
         "background_opacity": 0.82, "theme": "dark"
     }});
-    let mut synced = current.clone();
-    project_sync_settings(&mut synced);
-    assert!(synced["appearance"].get("window_decorations").is_none());
-    assert!(synced["appearance"].get("window_material").is_none());
-    assert!(
-        synced["appearance"]
-            .get("window_background_opacity")
-            .is_none()
-    );
-    assert_eq!(synced["appearance"]["background_opacity"], 0.82);
-    synced["appearance"]["window_material"] = serde_json::json!("transparent");
-    synced["appearance"]["window_decorations"] = serde_json::json!("client");
-    preserve_device_local_sync_settings(&mut synced, &current);
-    assert_eq!(synced, current);
 
     let mut backup = RawPortableSnapshot::backup("device", "test");
     backup
@@ -304,7 +255,7 @@ fn settings_entity_preserves_start_workspace_and_asset_sort_keys() {
 
 #[test]
 fn user_content_detection_ignores_defaults_and_settings() {
-    let empty = RawPortableSnapshot::sync("device", "test");
+    let empty = RawPortableSnapshot::backup("device", "test");
     assert!(!empty.has_user_content());
 
     let mut with_sessions = empty.clone();
@@ -323,8 +274,8 @@ fn user_content_detection_ignores_defaults_and_settings() {
     assert!(!tweaked_settings.has_user_content());
 
     // A master key token or usage history alone does not make a device
-    // "configured": both accrue on a first-connect device without any real
-    // configuration, so the pull should still adopt the cloud.
+    // "configured": both accrue on a freshly installed device without any
+    // real configuration.
     let mut with_master_key = empty.clone();
     with_master_key.entities.insert(
         "master_key_token".to_string(),
@@ -338,16 +289,6 @@ fn user_content_detection_ignores_defaults_and_settings() {
         r#"[{"host":"example.com"}]"#.to_string(),
     );
     assert!(!with_history.has_user_content());
-}
-
-#[test]
-fn custom_adb_executable_is_device_local_in_legacy_sync_snapshots() {
-    let current = serde_json::json!({"android":{"adb_path":"/local/adb","future":true},"general":{"startup_behavior":"empty"}});
-    let mut remote = serde_json::json!({"android":{"adb_path":"/remote/adb"},"general":{"startup_behavior":"restore"}});
-    project_sync_settings(&mut remote);
-    assert!(remote.get("android").is_none());
-    preserve_device_local_sync_settings(&mut remote, &current);
-    assert_eq!(remote["android"], current["android"]);
 }
 
 #[test]
@@ -391,15 +332,18 @@ fn a_backup_without_one_keeps_the_older_schema_readable_everywhere() {
 }
 
 #[test]
-fn a_sync_snapshot_keeps_the_version_the_wire_format_asks_for() {
-    let mut snapshot = RawPortableSnapshot::sync("device", "1.0");
-    snapshot.entities.insert(
-        "sessions".to_string(),
-        serde_json::json!({"connections": [{"id": "web-1", "type": "browser"}]}).to_string(),
-    );
-    let before = snapshot.meta.schema_version;
-    snapshot.declare_backup_schema();
-    // Sync snapshots carry their own fixed version; a connection that never
-    // reaches them must not move it.
-    assert_eq!(snapshot.meta.schema_version, before);
+fn fixed_sync_snapshot_versions_are_rejected_with_a_typed_error() {
+    for version in [
+        FIXED_SYNC_SNAPSHOT_SCHEMA_VERSION,
+        BROWSER_SYNC_SNAPSHOT_SCHEMA_VERSION,
+    ] {
+        let mut snapshot = RawPortableSnapshot::backup("device", "test");
+        snapshot.meta.schema_version = version;
+        snapshot.recalculate_hash().expect("recalculate hash");
+        assert!(matches!(
+            validate_raw_snapshot(&snapshot),
+            Err(PortableSnapshotError::CloudSyncNoLongerSupported(rejected))
+                if rejected == version
+        ));
+    }
 }

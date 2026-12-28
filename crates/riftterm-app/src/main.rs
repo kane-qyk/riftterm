@@ -21,9 +21,6 @@ fn main() -> anyhow::Result<()> {
     if let Some(result) = url_protocols::run_if_requested() {
         return result;
     }
-    if let Some(status) = riftterm_store::run_cloud_snapshot_decode_helper_if_requested() {
-        std::process::exit(status);
-    }
     if riftterm_desktop::run_update_helper_if_requested() {
         return Ok(());
     }

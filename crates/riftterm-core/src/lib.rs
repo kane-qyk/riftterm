@@ -9,7 +9,6 @@ pub mod automation;
 pub mod browser;
 pub mod capabilities;
 pub mod character_encoding;
-pub mod cloud_sync;
 pub mod command_draft;
 pub mod command_search;
 pub mod command_suggestion_suppression;
@@ -49,7 +48,6 @@ pub mod session_import;
 pub mod spice;
 pub mod sql_cli_prompt;
 pub mod ssh_keys;
-pub mod sync_schema;
 pub mod temporary_connection;
 pub mod terminal;
 pub mod terminal_macro;
@@ -152,29 +150,6 @@ pub use capabilities::{
     OutputStore, OutputStoreConfig, OutputStoreError, PolicyDecision, ProtectedOutput,
     RiskAssessment, SftpRiskOperation, assess_command_risk, assess_sftp_risk, decide_policy,
 };
-pub use cloud_sync::{
-    AliyunDriveSyncSettings, CLOUD_SYNC_HISTORY_DOMAIN, CLOUD_SYNC_HISTORY_EVENT,
-    CLOUD_SYNC_HISTORY_LIMIT, CloudConflictKind, CloudConflictPreview, CloudLocalStore,
-    CloudRemoteCheckDecision, CloudSyncBackupInfo, CloudSyncError, CloudSyncHistoryEntry,
-    CloudSyncOutcome, CloudSyncRemote, CloudSyncResult, CloudSyncSettings, CloudSyncState,
-    CloudSyncStatus, GiteeSnippetHttpBackend, GiteeSnippetSyncSettings, GithubGistHttpBackend,
-    GithubGistSyncSettings, LocalCloudSyncOptions, LocalDirectoryRemote, MASKED_SECRET_VALUE,
-    OAuthDriveSyncSettings, REMOTE_SYNC_POINTER_SCHEMA_VERSION, RemoteSyncPointer, S3HttpMethod,
-    S3SignedRequest, S3SyncSettings, SNIPPET_REMOTE_FILE_PREFIX, SNIPPET_REMOTE_FILE_SUFFIX,
-    SnapshotUnreadableCause, SnippetBlobBackend, SnippetHttpClient, SnippetHttpDocument,
-    SnippetHttpFile, SnippetHttpMethod, SnippetHttpRequest, SnippetHttpResponse, SnippetRemote,
-    WebdavSyncSettings, append_cloud_sync_history, build_s3_signed_request,
-    build_s3_signed_request_with_query, check_local_snapshot, check_snapshot_with_remote,
-    cleanup_sync_snapshots_with_remote, decide_cloud_remote_check, decode_snippet_blob,
-    drive_remote_segments, encode_snippet_blob, gitee_snippet_patch_body, github_gist_patch_body,
-    github_gist_update_conflict_is_retryable, google_drive_query_literal,
-    legacy_sync_snapshot_file, load_sync_pointer, load_sync_pointer_from_remote,
-    mask_cloud_sync_settings, merge_masked_cloud_sync_settings, pull_local_snapshot,
-    pull_snapshot_with_remote, pull_snapshot_with_remote_guarded, push_local_snapshot,
-    push_snapshot_with_remote, read_cloud_sync_history, recover_current_snapshot_with_remote,
-    recover_local_current_snapshot, remote_path, s3_payload_sha256, snippet_remote_filename,
-    snippet_remote_path,
-};
 pub use command_search::{
     fuzzy_search_items, manual_empty_command_suggestions, search_command_sources,
 };
@@ -213,7 +188,7 @@ pub use remote_preview::{
     PreviewCategory, classify_preview, is_known_text_file, preview_within_limit,
 };
 pub use runtime::{AppRuntime, RELAUNCH_HANDOFF_ENV, RuntimeMode};
-pub use secret::{SecretBytes, SecretString};
+pub use secret::{MASKED_SECRET_VALUE, SecretBytes, SecretString};
 pub use session_import::{
     PreparedSessionConnection, PreparedSessionImport, SessionImportError, WindtermAccountAction,
     WindtermAccountDecision, WindtermAccountPreview, WindtermImportOutcome, WindtermImportReport,
