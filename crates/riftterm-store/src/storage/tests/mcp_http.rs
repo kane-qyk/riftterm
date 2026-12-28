@@ -54,7 +54,7 @@ fn fixed_http_token_is_encrypted_and_survives_restart_and_masked_updates() {
 }
 
 #[test]
-fn fixed_http_token_survives_portable_restore_and_stays_local_in_fixed_cloud_sync() {
+fn fixed_http_token_survives_portable_restore_and_stays_local() {
     let dir = unique_temp_dir("mcp-fixed-token-portable");
     let store = ConnectionStore::open(&dir).unwrap();
     let restore_dir = unique_temp_dir("mcp-fixed-token-restore");
@@ -79,25 +79,6 @@ fn fixed_http_token_survives_portable_restore_and_stays_local_in_fixed_cloud_syn
     restore
         .save_master_password(Some("mcp-restore-password"))
         .unwrap();
-    let mut snapshot = store
-        .build_raw_portable_snapshot(PortableSnapshotKind::Sync, "fixture", "2.0.0")
-        .unwrap();
-    snapshot.recalculate_hash().unwrap();
-    let wire =
-        crate::encode_encrypted_raw_portable_snapshot(&snapshot, "mcp-fixture-password").unwrap();
-    assert!(
-        crate::decode_encrypted_raw_portable_snapshot(&wire, "wrong-fixture-password").is_err()
-    );
-    let snapshot =
-        crate::decode_encrypted_raw_portable_snapshot(&wire, "mcp-fixture-password").unwrap();
-    assert_eq!(restore.load_ai_settings().unwrap(), saved);
-    let mut local = saved.clone();
-    local.external_mcp.http_fixed_token = Some("abff".repeat(16).into());
-    let local = restore.save_ai_settings(local).unwrap();
-    restore
-        .apply_cloud_sync_snapshot(&restore_dir, &snapshot, "mcp-fixture-password")
-        .unwrap();
-    assert_eq!(restore.load_ai_settings().unwrap(), local);
     store.save_master_password(None).unwrap();
     assert_eq!(store.load_ai_settings().unwrap(), saved);
 

@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 use std::time::Instant;
 
-use redb::{ReadableDatabase as _, ReadableTable as _, TableDefinition};
+use redb::{ReadableDatabase as _, ReadableTable as _};
 use riftterm_core::{SavedConnection, SessionsConfig, test_support::TestTempDir};
 
 use crate::storage::{
@@ -21,7 +21,7 @@ fn connection(id: &str) -> SavedConnection {
     .unwrap()
 }
 
-// Include the journal and generation so an aborted delete cannot leak sync edits.
+// Cover every table a bulk delete can touch so a partial delete is observable.
 fn snapshot(store: &ConnectionStore) -> StorageSnapshot {
     let txn = store.db.begin_read().unwrap();
     let mut result = BTreeMap::new();
@@ -56,54 +56,7 @@ fn snapshot(store: &ConnectionStore) -> StorageSnapshot {
             .collect();
         result.insert(definition.to_string(), rows);
     }
-    let definition: TableDefinition<&str, u64> = TableDefinition::new("sync_v4_field_edits");
-    let rows = txn
-        .open_table(definition)
-        .unwrap()
-        .iter()
-        .unwrap()
-        .map(|entry| {
-            let (key, value) = entry.unwrap();
-            (
-                key.value().to_string(),
-                value.value().to_be_bytes().to_vec(),
-            )
-        })
-        .collect();
-    result.insert(definition.to_string(), rows);
     result
-}
-
-#[test]
-fn bulk_delete_rolls_back_records_passwords_indexes_and_sync_on_later_failure() {
-    let root = TestTempDir::new("riftterm-delete-rollback");
-    let store = ConnectionStore::open(root.path()).unwrap();
-    store
-        .replace_sessions(&SessionsConfig {
-            connections: vec![connection("first"), connection("second")],
-            ..Default::default()
-        })
-        .unwrap();
-    // The first delete and its password cleanup succeed; the next journal change
-    // fails. This exercises rollback after writes without a synthetic test hook.
-    let txn = store.db.begin_write().unwrap();
-    txn.open_table(META_TABLE)
-        .unwrap()
-        .insert("sync_v4/generation", (u64::MAX - 2).to_string().as_str())
-        .unwrap();
-    txn.commit().unwrap();
-    let before = snapshot(&store);
-    assert!(
-        store
-            .delete_connections(&["first".into(), "second".into()])
-            .is_err()
-    );
-    assert_eq!(snapshot(&store), before);
-    drop(store);
-    assert_eq!(
-        snapshot(&ConnectionStore::open(root.path()).unwrap()),
-        before
-    );
 }
 
 #[test]

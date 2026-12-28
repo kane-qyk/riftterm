@@ -15,8 +15,6 @@ const SNAPSHOT_META_TABLE: TableDefinition<&str, &str> = TableDefinition::new("s
 const SNAPSHOT_ENTITIES_TABLE: TableDefinition<&str, &str> = TableDefinition::new("entity_docs");
 const SNAPSHOT_V2_JSON_DOCS_TABLE: TableDefinition<&str, &str> = TableDefinition::new("json_docs");
 const SNAPSHOT_V2_TEXT_DOCS_TABLE: TableDefinition<&str, &str> = TableDefinition::new("text_docs");
-const SYNC_POINTER_TABLE: TableDefinition<&str, &str> = TableDefinition::new("sync_pointer");
-const SYNC_POINTER_KEY: &str = "latest";
 
 pub fn encode_raw_portable_snapshot(
     snapshot: &RawPortableSnapshot,
@@ -51,47 +49,6 @@ pub fn decode_encrypted_raw_portable_snapshot(
     master_password: &str,
 ) -> Result<RawPortableSnapshot, PortableSnapshotError> {
     decode_raw_portable_snapshot(&decrypt_snapshot_bytes(master_password, ciphertext)?)
-}
-
-pub(crate) fn encode_sync_pointer(
-    pointer: &riftterm_core::RemoteSyncPointer,
-) -> Result<Vec<u8>, PortableSnapshotError> {
-    let memory = SnapshotMemory::default();
-    (|| -> Result<(), Box<dyn std::error::Error>> {
-        let db = Database::builder().create_with_backend(memory.clone())?;
-        let txn = db.begin_write()?;
-        {
-            let mut docs = txn.open_table(SYNC_POINTER_TABLE)?;
-            let content = serde_json::to_string(pointer)?;
-            docs.insert(SYNC_POINTER_KEY, content.as_str())?;
-        }
-        txn.commit()?;
-        Ok(())
-    })()
-    .map_err(|error| PortableSnapshotError::Codec(error.to_string()))?;
-    Ok(memory.bytes())
-}
-
-pub(crate) fn decode_sync_pointer(
-    bytes: &[u8],
-) -> Result<riftterm_core::RemoteSyncPointer, PortableSnapshotError> {
-    let memory = SnapshotMemory::from_bytes(bytes)?;
-    let result = catch_unwind(AssertUnwindSafe(
-        || -> Result<riftterm_core::RemoteSyncPointer, Box<dyn std::error::Error>> {
-            let db = Database::builder().create_with_backend(memory)?;
-            let txn = db.begin_read()?;
-            let table = txn.open_table(SYNC_POINTER_TABLE)?;
-            let value = table
-                .get(SYNC_POINTER_KEY)?
-                .ok_or("missing cloud sync pointer")?
-                .value()
-                .to_string();
-            Ok(serde_json::from_str(&value)?)
-        },
-    ));
-    result
-        .unwrap_or_else(|_| Err("corrupt cloud sync pointer".into()))
-        .map_err(|error| PortableSnapshotError::Codec(error.to_string()))
 }
 
 fn encode_raw_snapshot_redb(

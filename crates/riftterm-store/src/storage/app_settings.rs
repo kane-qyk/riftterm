@@ -5,7 +5,7 @@
 //! [`AppSettingsSummary`]; document keys, field names and defaults are
 //! unchanged.
 
-use redb::{ReadableTable, ReadableTableMetadata};
+use redb::ReadableTable;
 use riftterm_core::models::settings::{
     TERMINAL_LETTER_SPACING_TENTHS, TERMINAL_LINE_HEIGHT_PERCENT, TerminalWrapMode,
     default_terminal_line_height_percent, normalize_terminal_scrollback_lines,
@@ -892,19 +892,6 @@ impl ConnectionStore {
             .map(|token| bootstrap.decrypt_settings_secret(&token))
             .transpose()?
             .map(Into::into);
-        if current_password.as_deref() != next_password {
-            let txn = self.db.begin_write()?;
-            if txn.open_table(super::cloud_sync_v4::REPLICAS)?.len()? > 0
-                || txn
-                    .open_table(super::cloud_sync_v4::SELECTED_REPLICAS)?
-                    .len()?
-                    > 0
-            {
-                return Err(StorageError::InvalidData(
-                    "Cloud Sync V3 requires publishing and verifying a new space before changing the master password".into(),
-                ));
-            }
-        }
         let rewrapped_master_key = self
             .load_master_key_token()?
             .map(|token| {
@@ -926,15 +913,6 @@ impl ConnectionStore {
         );
 
         let txn = self.db.begin_write()?;
-        if current_password.as_deref() != next_password
-            && (txn.open_table(super::cloud_sync_v4::REPLICAS)?.len()? > 0
-                || txn
-                    .open_table(super::cloud_sync_v4::SELECTED_REPLICAS)?
-                    .len()?
-                    > 0)
-        {
-            return Err(StorageError::CloudSyncLocalChanged);
-        }
         write_json_in_txn(&txn, SETTINGS_TABLE, SETTINGS_DEFAULT, &value)?;
         if let Some(token) = rewrapped_master_key.as_deref() {
             txn.open_table(META_TABLE)?.insert(META_MASTER_KEY, token)?;
@@ -2593,11 +2571,7 @@ impl ConnectionStore {
 }
 
 fn default_activity_left_bottom() -> Vec<String> {
-    vec![
-        "syncBackupHistory".to_string(),
-        "plugins".to_string(),
-        "settings".to_string(),
-    ]
+    vec!["plugins".to_string(), "settings".to_string()]
 }
 
 fn default_activity_left_top() -> Vec<String> {

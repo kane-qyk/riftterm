@@ -29,7 +29,7 @@ impl StoreBlockingClient {
         let export_path = output.clone();
         let export_password = password.clone();
         let info = self
-            .request_fn(StoreDomain::CloudSync, move |store| {
+            .request_fn(StoreDomain::Backups, move |store| {
                 store.export_v4_safety_backup(&export_path, export_password.expose_secret())
             })
             .map_err(VerifiedBackupError::Export)?;

@@ -11,38 +11,33 @@ use std::path::{Path, PathBuf};
 use redb::{ReadableDatabase, ReadableTable, TableDefinition};
 use serde::de::DeserializeOwned;
 
-use super::cloud_sync::{
-    cloud_sync_settings_has_secret, decrypt_cloud_sync_settings_secrets,
-    encrypt_cloud_sync_settings_secrets,
-};
 use super::notes::replace_notes_snapshot_in_txn;
 use super::vault::bump_ssh_key_revision;
 use super::{
-    CREDENTIAL_PREFIX, CREDENTIALS_TABLE, ConfigBackupInfo, ConnectionStore, DATABASE_FILE,
-    LEGACY_TEXT_MASTER_KEY, META_MASTER_KEY, META_PORTABLE_SOURCE_PAYLOAD_HASH,
-    META_PORTABLE_SOURCE_SCHEMA_VERSION, META_TABLE, OTP_ACCOUNTS_TABLE, OTP_PREFIX,
-    PASSWORD_PREFIX, PORTABLE_OPAQUE_ENTITIES_TABLE, PROXIES_TABLE, PROXY_PREFIX,
-    SETTINGS_CLOUD_SYNC, SETTINGS_DEFAULT, SETTINGS_PROXY_GROUPS, SETTINGS_QUICK_COMMANDS,
-    SETTINGS_TABLE, SETTINGS_TUNNEL_GROUPS, SSH_KEY_PREFIX, StorageError, TEXT_DOCS_TABLE,
-    TUNNEL_PREFIX, TUNNELS_TABLE, VNC_KNOWN_HOSTS_TABLE, clear_prefix_in_txn,
+    CONNECTION_PASSWORD_PREFIX, CONNECTION_PREFIX, CONNECTIONS_TABLE, CREDENTIAL_PREFIX,
+    CREDENTIALS_TABLE, ConfigBackupInfo, ConnectionPasswordRecord, ConnectionStore, DATABASE_FILE,
+    GROUP_PREFIX, GROUPS_TABLE, LEGACY_TEXT_MASTER_KEY, META_MASTER_KEY,
+    META_PORTABLE_SOURCE_PAYLOAD_HASH, META_PORTABLE_SOURCE_SCHEMA_VERSION, META_TABLE,
+    OTP_ACCOUNTS_TABLE, OTP_PREFIX, PASSWORD_PREFIX, PORTABLE_OPAQUE_ENTITIES_TABLE, PROXIES_TABLE,
+    PROXY_PREFIX, SETTINGS_DEFAULT, SETTINGS_PROXY_GROUPS, SETTINGS_QUICK_COMMANDS, SETTINGS_TABLE,
+    SETTINGS_TUNNEL_GROUPS, SSH_KEY_PREFIX, StorageError, TEXT_DOCS_TABLE, TUNNEL_PREFIX,
+    TUNNELS_TABLE, VNC_KNOWN_HOSTS_TABLE, clear_prefix_in_txn,
     connection_inline_password_requires_encryption, copy_config_database, current_time_ms,
-    encrypt_ai_settings_secrets, encrypt_string_secret, ensure_not_same_existing_file,
-    ensure_parent_dir, entity_key, merge_unknown_json, prepare_connections_for_storage,
-    replace_command_history_in_txn, replace_known_hosts_text_in_txn, replace_sessions_in_txn,
-    set_nested_json_value, validate_config_backup_file, validate_config_backup_source,
-    write_json_in_txn, write_portable_snapshot_file,
+    encrypt_ai_settings_secrets, ensure_not_same_existing_file, ensure_parent_dir, entity_key,
+    merge_unknown_json, prepare_connections_for_storage, replace_command_history_in_txn,
+    replace_known_hosts_text_in_txn, replace_sessions_in_txn, set_nested_json_value,
+    validate_config_backup_file, validate_config_backup_source, write_json_in_txn,
+    write_portable_snapshot_file,
 };
 use crate::{
     decode_encrypted_raw_portable_snapshot, decode_raw_portable_snapshot,
     encode_encrypted_raw_portable_snapshot, encode_raw_portable_snapshot,
 };
-use riftterm_core::portable_snapshot::{
-    preserve_device_local_sync_settings, project_sync_settings, validate_raw_snapshot,
-};
+use riftterm_core::portable_snapshot::validate_raw_snapshot;
 use riftterm_core::{
-    AiSettings, CloudSyncSettings, CommandHistoryEntry, ConnectionType, CredentialCrypto,
-    NotesSnapshot, PortableSnapshotKind, RawPortableSnapshot, SessionsConfig, SshAgentEndpoint,
-    TranslationSettings, TunnelGroup, ai_settings_has_secret, migrate_legacy_ssh_agent_settings,
+    AiSettings, CommandHistoryEntry, ConnectionType, CredentialCrypto, NotesSnapshot,
+    PortableSnapshotKind, RawPortableSnapshot, SessionsConfig, SshAgentEndpoint, TunnelGroup,
+    ai_settings_has_secret, migrate_legacy_ssh_agent_settings,
     ssh_agent_endpoint_supported_on_current_platform, validate_ssh_agent_endpoint,
     validate_ssh_agent_forwarding_config,
 };
@@ -110,36 +105,6 @@ impl PreparedPortableImport {
 }
 
 impl ConnectionStore {
-    pub(crate) fn apply_cloud_sync_snapshot(
-        &self,
-        config_dir: &Path,
-        snapshot: &RawPortableSnapshot,
-        snapshot_password: &str,
-    ) -> Result<Option<PathBuf>, StorageError> {
-        let mut current = self.build_raw_portable_snapshot(
-            PortableSnapshotKind::Backup,
-            "cloud-sync-safety-backup",
-            env!("CARGO_PKG_VERSION"),
-        )?;
-        current.recalculate_hash()?;
-        let bytes = encode_raw_portable_snapshot(&current)?;
-        let safety_backup_path = config_dir.join(format!(
-            "riftterm.cloud-sync-backup-{}.rift",
-            current_time_ms()
-        ));
-        ensure_parent_dir(&safety_backup_path)?;
-        std::fs::write(&safety_backup_path, bytes).map_err(|source| {
-            StorageError::ConfigBackupCopy {
-                from: self.db_path().to_path_buf(),
-                to: safety_backup_path.clone(),
-                source,
-            }
-        })?;
-
-        self.apply_fixed_sync_snapshot(snapshot, snapshot_password)?;
-        Ok(Some(safety_backup_path))
-    }
-
     pub fn export_config_database(
         config_dir: impl AsRef<Path>,
         portable_key_path: Option<PathBuf>,
@@ -321,6 +286,47 @@ impl ConnectionStore {
         );
         Ok(())
     }
+    /// Raw sessions view for backup payloads: un-migrated connection, group and
+    /// custom-icon records, so fields unknown to the typed catalogs survive a
+    /// backup round trip. `inline_passwords` embeds the stored connection
+    /// password records for safety-backup exports; the unknown-field merge path
+    /// does not need them because merged records keep their current values.
+    fn raw_backup_sessions(
+        &self,
+        inline_passwords: bool,
+    ) -> Result<serde_json::Value, StorageError> {
+        let mut sessions = serde_json::json!({
+            "connections": self.list_raw_json_values_by_prefix(CONNECTIONS_TABLE, CONNECTION_PREFIX)?,
+            "groups": self.list_raw_json_values_by_prefix(GROUPS_TABLE, GROUP_PREFIX)?,
+            "custom_icons": self
+                .list_raw_json_values_by_prefix(CONNECTIONS_TABLE, "connection_custom_icons/")?,
+        });
+        if inline_passwords {
+            let connections = sessions["connections"].as_array_mut().ok_or_else(|| {
+                StorageError::InvalidData("sessions payload has no connections".into())
+            })?;
+            for connection in connections {
+                let id = connection
+                    .get("id")
+                    .and_then(serde_json::Value::as_str)
+                    .ok_or_else(|| StorageError::InvalidData("connection record has no id".into()))?
+                    .to_owned();
+                if let Some(auth) = connection
+                    .get_mut("auth")
+                    .and_then(serde_json::Value::as_object_mut)
+                    && let Some(password) = self.read_json_table::<ConnectionPasswordRecord>(
+                        CREDENTIALS_TABLE,
+                        &entity_key(CONNECTION_PASSWORD_PREFIX, &id),
+                    )?
+                {
+                    auth.insert("password".into(), serde_json::to_value(password.password)?);
+                    auth.insert("has_password".into(), serde_json::Value::Bool(true));
+                }
+            }
+        }
+        Ok(sessions)
+    }
+
     /// Independent .rift backup for V4 confirmation. Unlike the ordinary legacy
     /// reader, this does not migrate icons or credentials while taking it.
     pub fn export_v4_safety_backup(
@@ -328,7 +334,7 @@ impl ConnectionStore {
         output_path: impl AsRef<Path>,
         master_password: &str,
     ) -> Result<ConfigBackupInfo, StorageError> {
-        let sessions = self.v4_backup_sessions()?;
+        let sessions = self.raw_backup_sessions(true)?;
         let mut snapshot = self.build_raw_portable_snapshot_with_sessions(
             PortableSnapshotKind::Backup,
             "v4-migration",
@@ -465,33 +471,24 @@ impl ConnectionStore {
 
     fn build_raw_portable_snapshot_with_sessions(
         &self,
-        snapshot_kind: PortableSnapshotKind,
+        _snapshot_kind: PortableSnapshotKind,
         device_id: impl Into<String>,
         app_version: impl Into<String>,
         sessions_override: Option<serde_json::Value>,
     ) -> Result<RawPortableSnapshot, StorageError> {
-        let mut snapshot = match snapshot_kind {
-            PortableSnapshotKind::Sync => RawPortableSnapshot::sync(device_id, app_version),
-            PortableSnapshotKind::Backup => RawPortableSnapshot::backup(device_id, app_version),
-        };
+        let mut snapshot = RawPortableSnapshot::backup(device_id, app_version);
         // Preserve entities introduced by newer RiftTerm versions even when this
         // build has no domain model for them. Known entities below deliberately
         // overwrite same-named opaque values with current authoritative data.
         snapshot
             .entities
             .extend(self.load_opaque_portable_entities()?);
-        if snapshot_kind == PortableSnapshotKind::Sync {
-            snapshot.entities.remove("terminal_macros");
-        }
         let mut settings = self.load_settings_value()?;
         set_nested_json_value(
             &mut settings,
             &["security", "master_password"],
             serde_json::Value::Null,
         );
-        if snapshot_kind == PortableSnapshotKind::Sync {
-            project_sync_settings(&mut settings);
-        }
 
         snapshot
             .entities
@@ -508,16 +505,11 @@ impl ConnectionStore {
         let sessions = if let Some(sessions) = sessions_override {
             sessions
         } else {
-            let mut sessions = self.load_sessions()?;
-            if snapshot_kind == PortableSnapshotKind::Sync {
-                strip_device_local_ssh_agent_settings(&mut sessions);
-            }
+            let sessions = self.load_sessions()?;
             let mut value = serde_json::to_value(sessions)?;
             // Typed readers perform compatibility migrations. Merge unknown
             // fields by record identity without replacing their current values.
-            if snapshot_kind == PortableSnapshotKind::Backup {
-                merge_unknown_json(&self.v4_backup_sessions()?, &mut value);
-            }
+            merge_unknown_json(&self.raw_backup_sessions(false)?, &mut value);
             value
         };
         snapshot
@@ -579,19 +571,13 @@ impl ConnectionStore {
                 serde_json::json!({"commands":[],"categories":[]}),
             )?)?,
         );
-        if snapshot_kind == PortableSnapshotKind::Backup {
-            snapshot.entities.insert(
-                "terminal_macros".into(),
-                serde_json::to_string(&self.load_terminal_macros()?)?,
-            );
-        }
+        snapshot.entities.insert(
+            "terminal_macros".into(),
+            serde_json::to_string(&self.load_terminal_macros()?)?,
+        );
         snapshot.entities.insert(
             "history".to_string(),
-            serde_json::to_string(&if snapshot_kind == PortableSnapshotKind::Sync {
-                Vec::new()
-            } else {
-                self.list_command_history(usize::MAX)?
-            })?,
+            serde_json::to_string(&self.list_command_history(usize::MAX)?)?,
         );
         snapshot.entities.insert(
             "master_key_token".to_string(),
@@ -721,7 +707,7 @@ impl ConnectionStore {
             })
             .transpose()?
             .unwrap_or_default();
-        let mut current_settings = self.load_settings_value()?;
+        let current_settings = self.load_settings_value()?;
         let current_master_key_token = self.load_master_key_token()?;
         if is_legacy_tauri_snapshot(snapshot)
             && let Some(snapshot_password) = snapshot_password
@@ -743,10 +729,9 @@ impl ConnectionStore {
         }
         validate_and_migrate_agent_settings(&mut sessions)?;
         match snapshot.meta.snapshot_kind {
-            PortableSnapshotKind::Sync => {
-                preserve_device_local_ssh_agent_settings(&mut sessions, &self.load_sessions()?);
+            PortableSnapshotKind::Sync | PortableSnapshotKind::Backup => {
+                normalize_backup_agent_settings(&mut sessions);
             }
-            PortableSnapshotKind::Backup => normalize_backup_agent_settings(&mut sessions),
         }
 
         let crypto = self.credential_crypto()?;
@@ -773,101 +758,15 @@ impl ConnectionStore {
             master_key_token.as_deref(),
         )?;
 
-        // Read and decrypt retained provider secrets before installing the source
-        // vault key. Both their new ciphertext and the key are committed together.
-        // Keep the standalone compatibility document usable as well as the
-        // authoritative embedded field, preserving unknown fields in each.
-        let mut legacy_cloud_sync: Option<serde_json::Value> =
-            self.read_json_table(SETTINGS_TABLE, SETTINGS_CLOUD_SYNC)?;
-        if current_master_key_token != master_key_token {
-            // Partial/older snapshots also retain missing AI and translation
-            // fields through the unknown-field merge. Rekey the current side
-            // before merging so retained known secrets use the installed key;
-            // incoming fields still take precedence.
-            if snapshot.meta.snapshot_kind == PortableSnapshotKind::Sync {
-                if let Some(value) = current_settings.get("ai") {
-                    let mut ai: AiSettings = serde_json::from_value(value.clone())?;
-                    self.decrypt_ai_settings(&mut ai)?;
-                    encrypt_ai_settings_secrets(&mut ai, &crypto, master_key_token.as_deref())?;
-                    replace_settings_field_preserving_unknown(&mut current_settings, "ai", &ai)?;
-                }
-                if let Some(value) = current_settings.get("translation") {
-                    let mut translation: TranslationSettings =
-                        serde_json::from_value(value.clone())?;
-                    self.decrypt_translation_settings(&mut translation)?;
-                    for secret in [
-                        &mut translation.deepl_api_key,
-                        &mut translation.baidu_app_key,
-                        &mut translation.ali_app_key,
-                        &mut translation.youdao_app_key,
-                    ] {
-                        *secret =
-                            encrypt_string_secret(&crypto, master_key_token.as_deref(), secret)?;
-                    }
-                    replace_settings_field_preserving_unknown(
-                        &mut current_settings,
-                        "translation",
-                        &translation,
-                    )?;
-                }
-            }
-            if snapshot.meta.snapshot_kind == PortableSnapshotKind::Sync
-                && let Some(value) = current_settings.get_mut("cloud_sync")
-            {
-                reencrypt_cloud_sync_value(
-                    value,
-                    &crypto,
-                    current_master_key_token.as_deref(),
-                    master_key_token.as_deref(),
-                )?;
-            }
-            if let Some(value) = legacy_cloud_sync.as_mut() {
-                reencrypt_cloud_sync_value(
-                    value,
-                    &crypto,
-                    current_master_key_token.as_deref(),
-                    master_key_token.as_deref(),
-                )?;
-            }
-        }
-        if snapshot.meta.snapshot_kind == PortableSnapshotKind::Sync
-            && current_settings.get("cloud_sync").is_none()
-            && let Some(value) = &legacy_cloud_sync
-        {
-            set_nested_json_value(&mut current_settings, &["cloud_sync"], value.clone());
-        }
         riftterm_core::models::settings::panel_visibility::migrate_legacy_panel_visibility(
             &mut settings,
         )
         .map_err(StorageError::InvalidData)?;
-        let has_local_master_password = current_settings
-            .get("security")
-            .and_then(|security| security.get("master_password"))
-            .and_then(serde_json::Value::as_str)
-            .is_some_and(|password| !password.is_empty());
-        let mut merged_settings = merge_imported_settings(
-            settings,
-            current_settings,
-            snapshot.meta.snapshot_kind == PortableSnapshotKind::Sync,
-        );
-
-        if snapshot.meta.snapshot_kind == PortableSnapshotKind::Backup && !has_local_master_password
-        {
-            // Backups omit the source master password. Keep imported provider
-            // settings usable without enabling sync until this device has one.
-            // Normalize the retained fallback too, without changing precedence
-            // or discarding unknown fields in either document.
-            for value in merged_settings
-                .get_mut("cloud_sync")
-                .into_iter()
-                .chain(legacy_cloud_sync.as_mut())
-            {
-                if let Some(enabled) = value.get_mut("enabled")
-                    && enabled.as_bool() == Some(true)
-                {
-                    *enabled = serde_json::Value::Bool(false);
-                }
-            }
+        let mut merged_settings = merge_imported_settings(settings, current_settings);
+        // Cloud sync is removed: an imported snapshot must not re-introduce its
+        // settings section into the local document.
+        if let Some(object) = merged_settings.as_object_mut() {
+            object.remove("cloud_sync");
         }
 
         let terminal_macros: riftterm_core::terminal_macro::MacroCatalog = snapshot
@@ -975,9 +874,6 @@ impl ConnectionStore {
         }
 
         write_json_in_txn(&txn, SETTINGS_TABLE, SETTINGS_DEFAULT, &merged_settings)?;
-        if let Some(value) = legacy_cloud_sync {
-            write_json_in_txn(&txn, SETTINGS_TABLE, SETTINGS_CLOUD_SYNC, &value)?;
-        }
         match master_key_token {
             Some(token) if !token.trim().is_empty() => {
                 txn.open_table(META_TABLE)?
@@ -1018,15 +914,7 @@ impl ConnectionStore {
             .cloned()
             .map(serde_json::from_value::<AiSettings>)
             .transpose()?;
-        let mut cloud_sync_settings = settings
-            .get("cloud_sync")
-            .cloned()
-            .map(serde_json::from_value::<CloudSyncSettings>)
-            .transpose()?;
-        let has_plaintext_secrets = ai_settings.as_ref().is_some_and(ai_settings_has_secret)
-            || cloud_sync_settings
-                .as_ref()
-                .is_some_and(cloud_sync_settings_has_secret);
+        let has_plaintext_secrets = ai_settings.as_ref().is_some_and(ai_settings_has_secret);
 
         let target_crypto = self.credential_crypto()?;
         *master_key_token = match master_key_token.take() {
@@ -1046,31 +934,8 @@ impl ConnectionStore {
             encrypt_ai_settings_secrets(ai_settings, &target_crypto, master_key_token)?;
             replace_settings_field_preserving_unknown(settings, "ai", ai_settings)?;
         }
-        if let Some(cloud_sync_settings) = &mut cloud_sync_settings {
-            encrypt_cloud_sync_settings_secrets(
-                cloud_sync_settings,
-                &target_crypto,
-                master_key_token,
-            )?;
-            replace_settings_field_preserving_unknown(settings, "cloud_sync", cloud_sync_settings)?;
-        }
         Ok(())
     }
-}
-
-fn reencrypt_cloud_sync_value(
-    value: &mut serde_json::Value,
-    crypto: &CredentialCrypto,
-    old_master_key_token: Option<&str>,
-    new_master_key_token: Option<&str>,
-) -> Result<(), StorageError> {
-    let mut settings: CloudSyncSettings = serde_json::from_value(value.clone())?;
-    decrypt_cloud_sync_settings_secrets(&mut settings, crypto, old_master_key_token)?;
-    encrypt_cloud_sync_settings_secrets(&mut settings, crypto, new_master_key_token)?;
-    let mut replacement = serde_json::to_value(settings)?;
-    merge_unknown_json(value, &mut replacement);
-    *value = replacement;
-    Ok(())
 }
 
 fn is_legacy_tauri_snapshot(snapshot: &RawPortableSnapshot) -> bool {
@@ -1112,34 +977,6 @@ fn is_known_portable_entity(entity: &str) -> bool {
             | "vnc_known_hosts"
             | "notes"
     )
-}
-
-fn strip_device_local_ssh_agent_settings(sessions: &mut SessionsConfig) {
-    for connection in &mut sessions.connections {
-        match &mut connection.config {
-            ConnectionType::Ssh {
-                auth_agent_policy, ..
-            }
-            | ConnectionType::Et {
-                auth_agent_policy, ..
-            }
-            | ConnectionType::Mosh {
-                auth_agent_policy, ..
-            } => *auth_agent_policy = Default::default(),
-            _ => {}
-        }
-        if let ConnectionType::Ssh {
-            auth_agent_endpoint,
-            agent_forwarding_config,
-            ..
-        } = &mut connection.config
-        {
-            // Agent endpoints, forwarding sources and allowlists are local to
-            // the device and must not overwrite another device during sync.
-            *auth_agent_endpoint = Some(SshAgentEndpoint::Auto);
-            *agent_forwarding_config = None;
-        }
-    }
 }
 
 fn validate_and_migrate_agent_settings(sessions: &mut SessionsConfig) -> Result<(), StorageError> {
@@ -1222,72 +1059,6 @@ fn normalize_backup_agent_settings(sessions: &mut SessionsConfig) {
             if !config.sources.external_agent && !config.sources.stored_keys {
                 config.enabled = false;
             }
-        }
-    }
-}
-
-fn preserve_device_local_ssh_agent_settings(incoming: &mut SessionsConfig, local: &SessionsConfig) {
-    for connection in &mut incoming.connections {
-        match &mut connection.config {
-            ConnectionType::Ssh {
-                auth_agent_policy, ..
-            }
-            | ConnectionType::Et {
-                auth_agent_policy, ..
-            }
-            | ConnectionType::Mosh {
-                auth_agent_policy, ..
-            } => *auth_agent_policy = Default::default(),
-            _ => {}
-        }
-        let Some(local_connection) = local
-            .connections
-            .iter()
-            .find(|item| item.id == connection.id)
-        else {
-            continue;
-        };
-        if let (
-            ConnectionType::Ssh {
-                auth_agent_policy, ..
-            }
-            | ConnectionType::Et {
-                auth_agent_policy, ..
-            }
-            | ConnectionType::Mosh {
-                auth_agent_policy, ..
-            },
-            ConnectionType::Ssh {
-                auth_agent_policy: local_policy,
-                ..
-            }
-            | ConnectionType::Et {
-                auth_agent_policy: local_policy,
-                ..
-            }
-            | ConnectionType::Mosh {
-                auth_agent_policy: local_policy,
-                ..
-            },
-        ) = (&mut connection.config, &local_connection.config)
-        {
-            *auth_agent_policy = local_policy.clone();
-        }
-        if let (
-            ConnectionType::Ssh {
-                auth_agent_endpoint,
-                agent_forwarding_config,
-                ..
-            },
-            ConnectionType::Ssh {
-                auth_agent_endpoint: local_endpoint,
-                agent_forwarding_config: local_forwarding_config,
-                ..
-            },
-        ) = (&mut connection.config, &local_connection.config)
-        {
-            *auth_agent_endpoint = local_endpoint.clone();
-            *agent_forwarding_config = local_forwarding_config.clone();
         }
     }
 }
@@ -1397,12 +1168,7 @@ fn write_settings_doc_from_entity_in_txn(
 fn merge_imported_settings(
     mut imported: serde_json::Value,
     current: serde_json::Value,
-    sync: bool,
 ) -> serde_json::Value {
-    if sync {
-        merge_unknown_json(&current, &mut imported);
-        preserve_device_local_sync_settings(&mut imported, &current);
-    }
     if let Some(master_password) = current
         .get("security")
         .and_then(|security| security.get("master_password"))

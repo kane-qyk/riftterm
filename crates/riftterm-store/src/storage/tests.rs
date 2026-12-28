@@ -9,10 +9,10 @@ use base64::{Engine, engine::general_purpose::STANDARD as B64};
 use riftterm_core::test_support::TestTempDir;
 use riftterm_core::{
     AccountAuthError, AiExecutionProfile, AssetAccelerator, AssetAcceleratorType, AssetDeviceType,
-    AssetMetadata, CloudSyncSettings, CloudSyncState, CommandHistoryEntry, ConnectionAuth,
-    ConnectionType, ExistingFileBehavior, InternalEditorDisplay, MainWindowBounds, MainWindowState,
-    OtpEntry, PortableSnapshotKind, RecordingMode, RecordingRotationPolicy, SavedCredential,
-    SearchEngineConfig, SshKey, TerminalRightClickAction, export_quick_commands_json,
+    AssetMetadata, CommandHistoryEntry, ConnectionAuth, ConnectionType, ExistingFileBehavior,
+    InternalEditorDisplay, MainWindowBounds, MainWindowState, OtpEntry, PortableSnapshotKind,
+    RecordingMode, RecordingRotationPolicy, SavedCredential, SearchEngineConfig, SshKey,
+    TerminalRightClickAction, export_quick_commands_json,
 };
 
 #[test]
@@ -494,16 +494,16 @@ use sha2::{Digest, Sha256};
 use super::{
     AiSettings, COMMAND_HISTORY_PREFIX, COMMAND_HISTORY_TABLE, CONNECTION_PASSWORD_PREFIX,
     CONNECTIONS_TABLE, CREDENTIALS_TABLE, ConnectionPasswordRecord, ConnectionStore, DATABASE_FILE,
-    Group, KNOWN_HOSTS_TABLE, KnownHostCheck, LEGACY_TEXT_CLOUD_SYNC_STATE,
-    LEGACY_TEXT_KNOWN_HOSTS, LEGACY_TEXT_REMOTE_FILE_BACKEND_CACHE, META_MASTER_KEY,
-    META_PORTABLE_SOURCE_PAYLOAD_HASH, META_PORTABLE_SOURCE_SCHEMA_VERSION, META_TABLE,
-    OTP_ACCOUNTS_TABLE, OTP_PREFIX, PORTABLE_OPAQUE_ENTITIES_TABLE, QuickCommand,
-    QuickCommandCategory, QuickCommandsConfig, RDP_KNOWN_HOST_PREFIX, RDP_KNOWN_HOSTS_TABLE,
-    RdpKnownHostCheck, SETTINGS_CLOUD_SYNC, SETTINGS_DEFAULT, SETTINGS_MAIN_WINDOW_STATE,
-    SETTINGS_QUICK_COMMANDS, SETTINGS_TABLE, SSH_KEY_FILE_IMPORT_MAX_BYTES, SSH_KEY_PREFIX,
-    SavedConnection, SessionsConfig, StorageError, TEXT_DOCS_TABLE, TUNNELS_TABLE, TunnelConfig,
-    TunnelGroup, current_time_ms, default_settings_value, deserialize_json, entity_key, json_path,
-    set_nested_json_value, stable_id, write_json_in_txn,
+    Group, KNOWN_HOSTS_TABLE, KnownHostCheck, LEGACY_TEXT_KNOWN_HOSTS,
+    LEGACY_TEXT_REMOTE_FILE_BACKEND_CACHE, META_MASTER_KEY, META_PORTABLE_SOURCE_PAYLOAD_HASH,
+    META_PORTABLE_SOURCE_SCHEMA_VERSION, META_TABLE, OTP_ACCOUNTS_TABLE, OTP_PREFIX,
+    PORTABLE_OPAQUE_ENTITIES_TABLE, QuickCommand, QuickCommandCategory, QuickCommandsConfig,
+    RDP_KNOWN_HOST_PREFIX, RDP_KNOWN_HOSTS_TABLE, RdpKnownHostCheck, SETTINGS_DEFAULT,
+    SETTINGS_MAIN_WINDOW_STATE, SETTINGS_QUICK_COMMANDS, SETTINGS_TABLE,
+    SSH_KEY_FILE_IMPORT_MAX_BYTES, SSH_KEY_PREFIX, SavedConnection, SessionsConfig, StorageError,
+    TEXT_DOCS_TABLE, TUNNELS_TABLE, TunnelConfig, TunnelGroup, current_time_ms,
+    default_settings_value, deserialize_json, entity_key, json_path, set_nested_json_value,
+    stable_id, write_json_in_txn,
 };
 
 #[test]
@@ -1218,69 +1218,6 @@ fn exports_and_imports_portable_snapshot() {
 }
 
 #[test]
-fn sync_snapshot_preserves_local_secrets_history_device_settings_and_unknown_fields() {
-    let source_dir = unique_temp_dir("sync-projection-source");
-    let target_dir = unique_temp_dir("sync-projection-target");
-    let source = ConnectionStore::open(&source_dir).expect("source");
-    let target = ConnectionStore::open(&target_dir).expect("target");
-    source
-        .save_settings_value(&serde_json::json!({
-            "general":{"startup_behavior":"restore"},
-            "security":{"master_password":"source-secret"},
-            "cloud_sync":{"provider":"webdav","password":"source-cloud-secret"},
-            "ui":{"language":"en-US","left_width":410},
-            "future_source":{"value":1}
-        }))
-        .expect("source settings");
-    target
-        .save_settings_value(&serde_json::json!({
-            "general":{"startup_behavior":"empty"},
-            "security":{"master_password":"local-secret"},
-            "cloud_sync":{"provider":"s3","password":"local-cloud-secret"},
-            "ui":{"language":"zh-CN","left_width":260},
-            "future_local":{"value":2}
-        }))
-        .expect("target settings");
-    source
-        .append_command_history("remote-command")
-        .expect("source history");
-    target
-        .append_command_history("local-command")
-        .expect("target history");
-    let mut snapshot = source
-        .build_raw_portable_snapshot(PortableSnapshotKind::Sync, "source", "2.0.0")
-        .expect("build sync snapshot");
-    snapshot.recalculate_hash().expect("hash snapshot");
-    let exported_settings: serde_json::Value =
-        serde_json::from_str(&snapshot.entities["settings"]).expect("settings entity");
-    assert!(exported_settings.get("cloud_sync").is_none());
-    assert!(
-        exported_settings["security"]
-            .get("master_password")
-            .is_none()
-    );
-    assert!(exported_settings["ui"].get("left_width").is_none());
-    assert_eq!(snapshot.entities["history"], "[]");
-
-    target
-        .apply_raw_portable_snapshot(&snapshot)
-        .expect("apply sync");
-    let restored = target.load_settings_value().expect("restored settings");
-    assert_eq!(restored["general"]["startup_behavior"], "restore");
-    assert_eq!(restored["ui"]["language"], "en-US");
-    assert_eq!(restored["ui"]["left_width"], 260);
-    assert_eq!(restored["security"]["master_password"], "local-secret");
-    assert_eq!(restored["cloud_sync"]["password"], "local-cloud-secret");
-    assert_eq!(restored["future_local"]["value"], 2);
-    assert_eq!(restored["future_source"]["value"], 1);
-    assert_eq!(target.list_command_history(10).expect("history").len(), 1);
-    assert_eq!(
-        target.list_command_history(10).expect("history")[0].command,
-        "local-command"
-    );
-}
-
-#[test]
 fn prepared_import_rejects_non_files_oversize_cancelled_and_corrupt_sources() {
     let dir = TestTempDir::new("riftterm-import-read");
     std::fs::create_dir_all(dir.path()).unwrap();
@@ -1482,171 +1419,9 @@ fn encrypted_portable_snapshot_requires_master_password() {
 }
 
 #[test]
-fn backup_import_disables_sync_only_when_the_target_has_no_master_password() {
-    const BACKUP_PASSWORD: &str = "fixture-backup-password";
-    for legacy in [false, true] {
-        for (source_password, enabled) in [
-            (None, false),
-            (Some(BACKUP_PASSWORD), false),
-            (Some(BACKUP_PASSWORD), true),
-        ] {
-            let source_dir = TestTempDir::new("riftterm-import-sync-source");
-            let source = ConnectionStore::open(source_dir.path()).unwrap();
-            source.save_master_password(source_password).unwrap();
-            let mut cloud = CloudSyncSettings {
-                enabled,
-                ..Default::default()
-            };
-            cloud.webdav.endpoint = "https://dav.example.invalid".into();
-            cloud.webdav.username = "fixture-user".into();
-            cloud.webdav.password = Some("fixture-cloud-secret".into());
-            source.save_cloud_sync_settings(cloud.clone()).unwrap();
-            let mut settings = source.load_settings_value().unwrap();
-            settings["cloud_sync"]["future_cloud_field"] = serde_json::json!({"retain": true});
-            source.save_settings_value(&settings).unwrap();
-            let path = source_dir.path().join("backup.rift");
-            if legacy {
-                let mut snapshot = source
-                    .build_raw_portable_snapshot(PortableSnapshotKind::Backup, "source", "1.2.10")
-                    .unwrap();
-                let mut settings: serde_json::Value =
-                    serde_json::from_str(&snapshot.entities["settings"]).unwrap();
-                // Released Tauri backups stored provider secrets in plaintext
-                // inside the encrypted envelope, unlike native backups.
-                settings["cloud_sync"]["webdav"]["password"] =
-                    serde_json::json!("fixture-cloud-secret");
-                let token: Option<String> =
-                    serde_json::from_str(&snapshot.entities["master_key_token"]).unwrap();
-                if let Some(token) = token {
-                    let token = source
-                        .credential_crypto()
-                        .unwrap()
-                        .rewrap_master_key_token(&token, Some(BACKUP_PASSWORD))
-                        .unwrap();
-                    snapshot.entities.insert(
-                        "master_key_token".into(),
-                        serde_json::to_string(&Some(token)).unwrap(),
-                    );
-                }
-                snapshot
-                    .entities
-                    .insert("settings".into(), settings.to_string());
-                snapshot.recalculate_hash().unwrap();
-                std::fs::write(
-                    &path,
-                    crate::encode_encrypted_raw_portable_snapshot(&snapshot, BACKUP_PASSWORD)
-                        .unwrap(),
-                )
-                .unwrap();
-            } else {
-                source
-                    .export_encrypted_portable_snapshot_from_open_store(
-                        &path,
-                        "source",
-                        "2.0.4",
-                        BACKUP_PASSWORD,
-                    )
-                    .unwrap();
-            }
-
-            for target_password in [None, Some("fixture-target-password")] {
-                let target_dir = TestTempDir::new("riftterm-import-sync-target");
-                let target = ConnectionStore::open(target_dir.path()).unwrap();
-                target.save_master_password(target_password).unwrap();
-                target
-                    .import_encrypted_portable_snapshot_into_open_store(&path, BACKUP_PASSWORD)
-                    .unwrap();
-                drop(target);
-                let target = ConnectionStore::open(target_dir.path()).unwrap();
-                let mut expected = cloud.clone();
-                expected.enabled = enabled && target_password.is_some();
-                assert_eq!(target.load_cloud_sync_settings().unwrap(), expected);
-                assert_eq!(
-                    target.load_settings_value().unwrap()["cloud_sync"]["future_cloud_field"],
-                    serde_json::json!({"retain": true})
-                );
-                assert_eq!(
-                    target
-                        .load_app_settings_summary()
-                        .unwrap()
-                        .has_master_password,
-                    target_password.is_some()
-                );
-                if let Some(password) = target_password {
-                    assert!(target.verify_master_password(password).unwrap());
-                    assert!(!target.verify_master_password(BACKUP_PASSWORD).unwrap());
-                }
-            }
-        }
-    }
-}
-
-#[test]
-fn backup_import_normalizes_legacy_sync_without_overriding_embedded_settings() {
-    for embedded_enabled in [None, Some(false), Some(true)] {
-        for legacy_enabled in [None, Some(false), Some(true)] {
-            for target_password in [None, Some("fixture-target-password")] {
-                let source_dir = TestTempDir::new("riftterm-import-sync-doc-source");
-                let source = ConnectionStore::open(source_dir.path()).unwrap();
-                let mut settings = source.load_settings_value().unwrap();
-                settings.as_object_mut().unwrap().remove("cloud_sync");
-                if let Some(enabled) = embedded_enabled {
-                    settings["cloud_sync"] = serde_json::json!({
-                        "enabled": enabled, "future": "embedded"
-                    });
-                }
-                source.save_settings_value(&settings).unwrap();
-                let mut snapshot = source
-                    .build_raw_portable_snapshot(PortableSnapshotKind::Backup, "source", "2.0.4")
-                    .unwrap();
-                snapshot.recalculate_hash().unwrap();
-                let target_dir = TestTempDir::new("riftterm-import-sync-doc-target");
-                let target = ConnectionStore::open(target_dir.path()).unwrap();
-                target.save_master_password(target_password).unwrap();
-                let mut legacy = legacy_enabled
-                    .map(|enabled| serde_json::json!({"enabled": enabled, "future": "legacy"}));
-                if let Some(value) = &legacy {
-                    target
-                        .save_settings_doc_value(SETTINGS_CLOUD_SYNC, value)
-                        .unwrap();
-                }
-                target.apply_raw_portable_snapshot(&snapshot).unwrap();
-                drop(target);
-                let target = ConnectionStore::open(target_dir.path()).unwrap();
-                assert_eq!(
-                    target.load_cloud_sync_settings().unwrap().enabled,
-                    embedded_enabled.or(legacy_enabled).unwrap_or(false)
-                        && target_password.is_some()
-                );
-                let settings = target.load_settings_value().unwrap();
-                assert_eq!(
-                    settings.get("cloud_sync").is_some(),
-                    embedded_enabled.is_some()
-                );
-                if embedded_enabled.is_some() {
-                    assert_eq!(settings["cloud_sync"]["future"], "embedded");
-                }
-                if target_password.is_none()
-                    && let Some(value) = legacy.as_mut()
-                {
-                    value["enabled"] = serde_json::json!(false);
-                }
-                assert_eq!(
-                    target
-                        .read_json_table::<serde_json::Value>(SETTINGS_TABLE, SETTINGS_CLOUD_SYNC)
-                        .unwrap(),
-                    legacy
-                );
-            }
-        }
-    }
-}
-
-#[test]
 fn legacy_tauri_snapshot_reencrypts_settings_and_rewraps_master_key() {
     const SNAPSHOT_PASSWORD: &str = "legacy-snapshot-password";
     const AI_SECRET: &str = "synthetic-ai-secret";
-    const CLOUD_SECRET: &str = "synthetic-cloud-secret";
     const VAULT_SECRET: &str = "synthetic-vault-secret";
 
     let source_dir = unique_temp_dir("legacy-tauri-portable-source");
@@ -1666,11 +1441,6 @@ fn legacy_tauri_snapshot_reencrypts_settings_and_rewraps_master_key() {
         .save_ai_settings(ai)
         .expect("save source AI settings");
 
-    let mut cloud = CloudSyncSettings::default();
-    cloud.webdav.password = Some(CLOUD_SECRET.into());
-    source
-        .save_cloud_sync_settings(cloud)
-        .expect("save source cloud settings");
     source
         .save_password(riftterm_core::SavedPassword {
             sort_order: 0,
@@ -1698,14 +1468,7 @@ fn legacy_tauri_snapshot_reencrypts_settings_and_rewraps_master_key() {
             .expect("decode settings entity");
     settings["ai"] = serde_json::to_value(source.load_ai_settings().expect("load plaintext AI"))
         .expect("encode plaintext AI");
-    settings["cloud_sync"] = serde_json::to_value(
-        source
-            .load_cloud_sync_settings()
-            .expect("load plaintext cloud settings"),
-    )
-    .expect("encode plaintext cloud settings");
     settings["ai"]["future_ai_field"] = serde_json::json!("preserved");
-    settings["cloud_sync"]["future_cloud_field"] = serde_json::json!("preserved");
     snapshot.entities.insert(
         "settings".to_string(),
         serde_json::to_string(&settings).expect("encode legacy settings"),
@@ -1741,10 +1504,6 @@ fn legacy_tauri_snapshot_reencrypts_settings_and_rewraps_master_key() {
             loaded_ai.provider_profiles[0].api_key.as_deref(),
             Some(AI_SECRET)
         );
-        let loaded_cloud = target
-            .load_cloud_sync_settings()
-            .expect("load imported cloud settings");
-        assert_eq!(loaded_cloud.webdav.password.as_deref(), Some(CLOUD_SECRET));
         let loaded_password = target
             .load_decrypted_password_by_id("legacy-account")
             .expect("load imported account")
@@ -1755,12 +1514,7 @@ fn legacy_tauri_snapshot_reencrypts_settings_and_rewraps_master_key() {
         let stored_settings_text =
             serde_json::to_string(&stored_settings).expect("encode raw imported settings");
         assert!(!stored_settings_text.contains(AI_SECRET));
-        assert!(!stored_settings_text.contains(CLOUD_SECRET));
         assert_eq!(stored_settings["ai"]["future_ai_field"], "preserved");
-        assert_eq!(
-            stored_settings["cloud_sync"]["future_cloud_field"],
-            "preserved"
-        );
         assert_eq!(
             target
                 .load_app_settings_summary()
@@ -1787,480 +1541,6 @@ fn legacy_tauri_snapshot_reencrypts_settings_and_rewraps_master_key() {
     }
 }
 
-#[test]
-fn legacy_tauri_cloud_pull_excludes_vault_data_and_preserves_local_master_password() {
-    let source_dir = unique_temp_dir("legacy-cloud-source");
-    let target_dir = unique_temp_dir("legacy-cloud-target");
-    let source = ConnectionStore::open(&source_dir).expect("source");
-    source
-        .save_master_password(Some("shared-cloud-password"))
-        .expect("source master password");
-    source
-        .save_password(riftterm_core::SavedPassword {
-            sort_order: 0,
-            id: "legacy-secret".into(),
-            name: "Legacy".into(),
-            username: "user".into(),
-            password: Some("vault-value".into()),
-            has_password: false,
-        })
-        .expect("source password");
-    let mut snapshot = source
-        .build_raw_portable_snapshot(PortableSnapshotKind::Sync, "source", "1.2.10")
-        .expect("legacy sync snapshot");
-    snapshot.recalculate_hash().expect("hash");
-
-    let target = ConnectionStore::open(&target_dir).expect("target");
-    target
-        .save_master_password(Some("different-local-password"))
-        .expect("target master password");
-    target
-        .apply_cloud_sync_snapshot(&target_dir, &snapshot, "shared-cloud-password")
-        .expect("apply legacy cloud snapshot");
-    assert!(
-        target
-            .load_decrypted_password_by_id("legacy-secret")
-            .unwrap()
-            .is_none()
-    );
-    assert!(
-        target
-            .verify_master_password("different-local-password")
-            .expect("verify local password")
-    );
-}
-
-#[test]
-fn current_gpui_cloud_pull_preserves_local_master_password_without_importing_vault_data() {
-    let source_dir = unique_temp_dir("gpui-cloud-source");
-    let target_dir = unique_temp_dir("gpui-cloud-target");
-    let source = ConnectionStore::open(&source_dir).expect("source");
-    source
-        .save_master_password(Some("source-password"))
-        .expect("source master password");
-    source
-        .save_password(riftterm_core::SavedPassword {
-            sort_order: 0,
-            id: "shared-account".into(),
-            name: "Shared".into(),
-            username: "user".into(),
-            password: Some("shared-value".into()),
-            has_password: false,
-        })
-        .expect("source password");
-    let mut snapshot = source
-        .build_raw_portable_snapshot(PortableSnapshotKind::Sync, "source", "2.0.0")
-        .expect("GPUI sync snapshot");
-    snapshot.recalculate_hash().expect("hash");
-
-    let target = ConnectionStore::open(&target_dir).expect("target");
-    target
-        .save_master_password(Some("target-password"))
-        .expect("target master password");
-    target
-        .apply_cloud_sync_snapshot(&target_dir, &snapshot, "source-password")
-        .expect("apply GPUI cloud snapshot");
-    assert!(
-        target
-            .load_decrypted_password_by_id("shared-account")
-            .unwrap()
-            .is_none()
-    );
-    assert!(
-        target
-            .verify_master_password("target-password")
-            .expect("verify target password")
-    );
-}
-
-#[test]
-fn cloud_pull_preserves_device_secret_ciphertext_across_restart_and_second_sync() {
-    use crate::runtime::LoadBootstrap;
-
-    for version in ["2.0.0-preview.5", "1.2.10"] {
-        for legacy in [false, true] {
-            for target_password in ["shared-password", "device-password"] {
-                let source_dir = unique_temp_dir("rekey-cloud-source");
-                let target_dir = unique_temp_dir("rekey-cloud-target");
-                let source = ConnectionStore::open(&source_dir).unwrap();
-                source
-                    .save_master_password(Some("shared-password"))
-                    .unwrap();
-                source
-                    .save_password(riftterm_core::SavedPassword {
-                        id: "synced-account".into(),
-                        password: Some("synced-value".into()),
-                        name: "Synced account".into(),
-                        username: "user".into(),
-                        sort_order: 0,
-                        has_password: false,
-                    })
-                    .unwrap();
-                let mut snapshot = source
-                    .build_raw_portable_snapshot(PortableSnapshotKind::Sync, "source", version)
-                    .unwrap();
-                snapshot.recalculate_hash().unwrap();
-                let wire =
-                    crate::encode_encrypted_raw_portable_snapshot(&snapshot, "shared-password")
-                        .unwrap();
-                let snapshot =
-                    crate::decode_encrypted_raw_portable_snapshot(&wire, "shared-password")
-                        .unwrap();
-                let target = ConnectionStore::open(&target_dir).unwrap();
-                target.save_master_password(Some(target_password)).unwrap();
-                let mut local = CloudSyncSettings {
-                    enabled: true,
-                    provider: "webdav".into(),
-                    device_name: "device-B".into(),
-                    ..CloudSyncSettings::default()
-                };
-                local.webdav.password = Some("local-webdav".into());
-                local.s3.access_key_id = Some("local-s3-id".into());
-                local.s3.secret_access_key = Some("local-s3-key".into());
-                local.s3.session_token = Some("local-s3-token".into());
-                local.google_drive.access_token = Some("local-google-access".into());
-                local.google_drive.refresh_token = Some("local-google-refresh".into());
-                local.google_drive.client_secret = Some("local-google-client".into());
-                local.onedrive.access_token = Some("local-ms-access".into());
-                local.onedrive.refresh_token = Some("local-ms-refresh".into());
-                local.onedrive.client_secret = Some("local-ms-client".into());
-                local.aliyun_drive.access_token = Some("local-aliyun-access".into());
-                local.aliyun_drive.refresh_token = Some("local-aliyun-refresh".into());
-                local.aliyun_drive.client_secret = Some("local-aliyun-client".into());
-                local.gitee_snippet.access_token = Some("local-gitee".into());
-                local.github_gist.access_token = Some("local-github".into());
-                target.save_cloud_sync_settings(local.clone()).unwrap();
-                let old_key = target.load_master_key_token().unwrap().unwrap();
-                let mut raw = target.load_settings_value().unwrap();
-                raw["cloud_sync"]["future_policy"] = serde_json::json!({"retain":true});
-                raw["cloud_sync"]["webdav"]["future_option"] = serde_json::json!(42);
-                let old_ciphertext = raw["cloud_sync"]["webdav"]["password"]
-                    .as_str()
-                    .unwrap()
-                    .to_owned();
-                if legacy {
-                    target
-                        .save_settings_doc_value(SETTINGS_CLOUD_SYNC, &raw["cloud_sync"])
-                        .unwrap();
-                    raw.as_object_mut().unwrap().remove("cloud_sync");
-                }
-                target.save_settings_value(&raw).unwrap();
-
-                target
-                    .apply_cloud_sync_snapshot(&target_dir, &snapshot, "shared-password")
-                    .unwrap();
-                assert_eq!(target.load_cloud_sync_settings().unwrap(), local);
-                assert_eq!(
-                    LoadBootstrap.load(&target).unwrap().cloud_sync_settings,
-                    local
-                );
-                let new_key = target.load_master_key_token().unwrap().unwrap();
-                let saved = if legacy {
-                    target
-                        .load_settings_doc_value(SETTINGS_CLOUD_SYNC, serde_json::Value::Null)
-                        .unwrap()
-                } else {
-                    target.load_settings_value().unwrap()["cloud_sync"].clone()
-                };
-                let new_ciphertext = saved["webdav"]["password"].as_str().unwrap();
-                assert_eq!(old_key, new_key);
-                assert_eq!(old_ciphertext, new_ciphertext);
-                assert_ne!(new_ciphertext, "local-webdav");
-                assert!(
-                    target
-                        .credential_crypto()
-                        .unwrap()
-                        .decrypt_secret(&old_key, new_ciphertext)
-                        .is_ok()
-                );
-                assert_eq!(saved["future_policy"]["retain"], true);
-                assert_eq!(saved["webdav"]["future_option"], 42);
-                if legacy {
-                    let stored: CloudSyncSettings = target
-                        .read_json_table(SETTINGS_TABLE, SETTINGS_CLOUD_SYNC)
-                        .unwrap()
-                        .unwrap();
-                    let mut decrypted = stored;
-                    super::cloud_sync::decrypt_cloud_sync_settings_secrets(
-                        &mut decrypted,
-                        &target.credential_crypto().unwrap(),
-                        Some(&new_key),
-                    )
-                    .unwrap();
-                    assert_eq!(decrypted, local);
-                }
-                drop(target);
-
-                let target = ConnectionStore::open(&target_dir).unwrap();
-                assert_eq!(
-                    LoadBootstrap.load(&target).unwrap().cloud_sync_settings,
-                    local
-                );
-                target.save_cloud_sync_settings(local.clone()).unwrap();
-                target
-                    .apply_cloud_sync_snapshot(&target_dir, &snapshot, "shared-password")
-                    .unwrap();
-                assert!(
-                    target
-                        .load_decrypted_password_by_id("synced-account")
-                        .unwrap()
-                        .is_none()
-                );
-                assert!(target.verify_master_password(target_password).unwrap());
-                drop(target);
-                let restarted = ConnectionStore::open(&target_dir).unwrap();
-                assert_eq!(
-                    LoadBootstrap.load(&restarted).unwrap().cloud_sync_settings,
-                    local
-                );
-            }
-        }
-    }
-}
-
-#[test]
-fn cloud_pull_rejects_invalid_local_secrets_without_overwriting_database() {
-    for legacy in [false, true] {
-        let source_dir = unique_temp_dir("reject-rekey-source");
-        let target_dir = unique_temp_dir("reject-rekey-target");
-        let source = ConnectionStore::open(&source_dir).unwrap();
-        source
-            .save_master_password(Some("shared-password"))
-            .unwrap();
-        source
-            .get_or_create_master_key_token(&source.credential_crypto().unwrap())
-            .unwrap();
-        let mut snapshot = source
-            .build_raw_portable_snapshot(PortableSnapshotKind::Sync, "source", "2.0.0")
-            .unwrap();
-        snapshot.recalculate_hash().unwrap();
-        let target = ConnectionStore::open(&target_dir).unwrap();
-        target
-            .save_master_password(Some("shared-password"))
-            .unwrap();
-        let mut local = CloudSyncSettings::default();
-        local.webdav.password = Some("local-webdav".into());
-        target.save_cloud_sync_settings(local).unwrap();
-        let mut raw = target.load_settings_value().unwrap();
-        raw["cloud_sync"]["webdav"]["password"] = serde_json::json!("corrupted-ciphertext");
-        if legacy {
-            target
-                .save_settings_doc_value(SETTINGS_CLOUD_SYNC, &raw["cloud_sync"])
-                .unwrap();
-            raw.as_object_mut().unwrap().remove("cloud_sync");
-        }
-        target.save_settings_value(&raw).unwrap();
-        let before = target
-            .build_raw_portable_snapshot(PortableSnapshotKind::Backup, "target", "2.0.0")
-            .unwrap();
-        let legacy_before = target
-            .read_json_table::<serde_json::Value>(SETTINGS_TABLE, SETTINGS_CLOUD_SYNC)
-            .unwrap();
-        assert!(
-            target
-                .apply_cloud_sync_snapshot(&target_dir, &snapshot, "wrong-password")
-                .is_err()
-        );
-        assert!(
-            target
-                .apply_cloud_sync_snapshot(&target_dir, &snapshot, "shared-password")
-                .is_err()
-        );
-        let after = target
-            .build_raw_portable_snapshot(PortableSnapshotKind::Backup, "target", "2.0.0")
-            .unwrap();
-        assert_eq!(before.entities, after.entities);
-        assert_eq!(
-            legacy_before,
-            target
-                .read_json_table::<serde_json::Value>(SETTINGS_TABLE, SETTINGS_CLOUD_SYNC)
-                .unwrap()
-        );
-    }
-}
-
-#[test]
-fn cloud_pull_store_worker_flushes_and_reopens_with_local_provider_secrets() {
-    use crate::runtime::{FlushBarrier, LoadBootstrap, StoreConfig, StoreRuntime};
-    use riftterm_core::{CloudLocalStore, LocalCloudSyncOptions};
-
-    let source_dir = unique_temp_dir("worker-cloud-source");
-    let target_dir = unique_temp_dir("worker-cloud-target");
-    let source = ConnectionStore::open(&source_dir).unwrap();
-    source
-        .save_master_password(Some("shared-password"))
-        .unwrap();
-    source
-        .get_or_create_master_key_token(&source.credential_crypto().unwrap())
-        .unwrap();
-    let mut snapshot = source
-        .build_raw_portable_snapshot(PortableSnapshotKind::Sync, "source", "2.0.0")
-        .unwrap();
-    snapshot.recalculate_hash().unwrap();
-    let target = ConnectionStore::open(&target_dir).unwrap();
-    target
-        .save_master_password(Some("shared-password"))
-        .unwrap();
-    let mut local = CloudSyncSettings::default();
-    local.webdav.password = Some("local-webdav".into());
-    target.save_cloud_sync_settings(local.clone()).unwrap();
-    drop(target);
-    let options = LocalCloudSyncOptions {
-        device_name: None,
-        config_dir: target_dir.to_path_buf(),
-        portable_key_path: None,
-        remote_dir: source_dir.to_path_buf(),
-        remote_root: "riftterm".into(),
-        device_id: "target".into(),
-        app_version: "2.0.0".into(),
-        master_password: "shared-password".into(),
-        enabled: true,
-    };
-    for _ in 0..2 {
-        let runtime = StoreRuntime::spawn(StoreConfig {
-            config_dir: target_dir.to_path_buf(),
-            portable_key_path: None,
-        })
-        .unwrap();
-        let client = runtime.blocking_client();
-        client.apply_sync_snapshot(&options, &snapshot).unwrap();
-        assert_eq!(
-            client
-                .request(0, LoadBootstrap)
-                .unwrap()
-                .outcome
-                .unwrap()
-                .cloud_sync_settings,
-            local
-        );
-        runtime.begin_shutdown();
-        client
-            .request_shutdown(0, FlushBarrier)
-            .unwrap()
-            .outcome
-            .unwrap();
-        drop(client);
-        drop(runtime);
-        // Dropping the runtime closes its channel; the detached worker releases
-        // redb asynchronously after receiving that closure.
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
-        let reopened = loop {
-            match ConnectionStore::open(&target_dir) {
-                Ok(store) => break store,
-                Err(StorageError::Open {
-                    source: redb::DatabaseError::DatabaseAlreadyOpen,
-                    ..
-                }) if std::time::Instant::now() < deadline => {
-                    std::thread::sleep(std::time::Duration::from_millis(10));
-                }
-                Err(error) => panic!("cannot reopen the store after worker shutdown: {error}"),
-            }
-        };
-        assert_eq!(reopened.load_cloud_sync_settings().unwrap(), local);
-    }
-    let restarted = ConnectionStore::open(&target_dir).unwrap();
-    assert_eq!(restarted.load_cloud_sync_settings().unwrap(), local);
-}
-
-#[test]
-fn cloud_pull_preserves_secrets_retained_from_partial_settings() {
-    use crate::runtime::LoadBootstrap;
-
-    let source_dir = unique_temp_dir("partial-rekey-source");
-    let target_dir = unique_temp_dir("partial-rekey-target");
-    let source = ConnectionStore::open(&source_dir).unwrap();
-    source
-        .save_master_password(Some("shared-password"))
-        .unwrap();
-    source
-        .get_or_create_master_key_token(&source.credential_crypto().unwrap())
-        .unwrap();
-    let mut snapshot = source
-        .build_raw_portable_snapshot(PortableSnapshotKind::Sync, "source", "2.0.0")
-        .unwrap();
-    let mut settings: serde_json::Value =
-        serde_json::from_str(&snapshot.entities["settings"]).unwrap();
-    settings.as_object_mut().unwrap().remove("translation");
-    assert!(settings.get("ai").is_none());
-    snapshot
-        .entities
-        .insert("settings".into(), serde_json::to_string(&settings).unwrap());
-    snapshot.recalculate_hash().unwrap();
-    let target = ConnectionStore::open(&target_dir).unwrap();
-    target
-        .save_master_password(Some("shared-password"))
-        .unwrap();
-    let mut ai = target.load_ai_settings().unwrap();
-    ai.proxy.password = Some("retained-ai-password".into());
-    let ai = target.save_ai_settings(ai).unwrap();
-    let mut translation = target.load_translation_settings().unwrap();
-    translation.deepl_api_key = "retained-deepl-key".into();
-    let translation = target.save_translation_settings(translation).unwrap();
-    let mut raw = target.load_settings_value().unwrap();
-    raw["ai"]["future_option"] = serde_json::json!(42);
-    raw["translation"]["future_option"] = serde_json::json!(43);
-    target.save_settings_value(&raw).unwrap();
-    target
-        .apply_cloud_sync_snapshot(&target_dir, &snapshot, "shared-password")
-        .unwrap();
-    assert_eq!(target.load_ai_settings().unwrap(), ai);
-    assert_eq!(target.load_translation_settings().unwrap(), translation);
-    let saved = target.load_settings_value().unwrap();
-    assert_eq!(saved["ai"]["future_option"], 42);
-    assert_eq!(saved["translation"]["future_option"], 43);
-    drop(target);
-    let restarted = ConnectionStore::open(&target_dir).unwrap();
-    let bootstrap = LoadBootstrap.load(&restarted).unwrap();
-    assert_eq!(bootstrap.ai_settings, ai);
-    assert_eq!(bootstrap.translation_settings, translation);
-}
-
-#[test]
-fn cloud_pull_without_source_key_keeps_local_key_for_inline_passwords() {
-    let source_dir = unique_temp_dir("keyless-cloud-source");
-    let target_dir = unique_temp_dir("keyless-cloud-target");
-    let source = ConnectionStore::open(&source_dir).unwrap();
-    let mut snapshot = source
-        .build_raw_portable_snapshot(PortableSnapshotKind::Sync, "source", "2.0.0")
-        .unwrap();
-    let mut connection = ssh_connection_for_asset("keyless-inline-password");
-    connection.auth = Some(ConnectionAuth {
-        password: Some("imported-inline".into()),
-        mode: "password".into(),
-        ..ConnectionAuth::default()
-    });
-    let sessions = SessionsConfig {
-        connections: vec![connection],
-        ..SessionsConfig::default()
-    };
-    snapshot
-        .entities
-        .insert("sessions".into(), serde_json::to_string(&sessions).unwrap());
-    snapshot.recalculate_hash().unwrap();
-    let target = ConnectionStore::open(&target_dir).unwrap();
-    let mut local = CloudSyncSettings::default();
-    local.webdav.password = Some("local-webdav".into());
-    target.save_cloud_sync_settings(local.clone()).unwrap();
-    let key = target.load_master_key_token().unwrap();
-    target
-        .apply_cloud_sync_snapshot(&target_dir, &snapshot, "shared-password")
-        .unwrap();
-    assert_eq!(target.load_master_key_token().unwrap(), key);
-    assert_eq!(target.load_cloud_sync_settings().unwrap(), local);
-    assert_eq!(
-        target.load_sessions().unwrap().connections[0]
-            .auth
-            .as_ref()
-            .unwrap()
-            .password
-            .as_deref(),
-        None
-    );
-}
-
-/// The export dialog asks for "a password", so it must be enough on its own: a source
-/// without a master password used to leave the vault key wrapped by the device key, and
-/// importing with the very password typed at export failed to unwrap it.
 #[test]
 fn encrypted_backup_opens_with_its_own_password_without_a_source_master_password() {
     let source_dir = unique_temp_dir("backup-own-password-source");
@@ -2312,59 +1592,6 @@ fn encrypted_backup_opens_with_its_own_password_without_a_source_master_password
     drop(source);
     std::fs::remove_dir_all(target_dir).unwrap();
     std::fs::remove_dir_all(source_dir).unwrap();
-}
-
-#[test]
-fn encrypted_backup_import_reencrypts_retained_standalone_cloud_settings() {
-    let source_dir = unique_temp_dir("backup-rekey-source");
-    let target_dir = unique_temp_dir("backup-rekey-target");
-    let source = ConnectionStore::open(&source_dir).unwrap();
-    source
-        .save_master_password(Some("source-password"))
-        .unwrap();
-    let mut imported = CloudSyncSettings::default();
-    imported.webdav.password = Some("imported-webdav".into());
-    source.save_cloud_sync_settings(imported.clone()).unwrap();
-    let backup_path = source_dir.join("encrypted.rift");
-    source
-        .export_encrypted_portable_snapshot_from_open_store(
-            &backup_path,
-            "source",
-            "2.0.0",
-            "source-password",
-        )
-        .unwrap();
-    let target = ConnectionStore::open(&target_dir).unwrap();
-    target
-        .save_master_password(Some("target-password"))
-        .unwrap();
-    let mut local = CloudSyncSettings::default();
-    local.webdav.password = Some("local-webdav".into());
-    target.save_cloud_sync_settings(local.clone()).unwrap();
-    let mut raw = target.load_settings_value().unwrap();
-    raw["cloud_sync"]["future_option"] = serde_json::json!(42);
-    target
-        .save_settings_doc_value(SETTINGS_CLOUD_SYNC, &raw["cloud_sync"])
-        .unwrap();
-    raw.as_object_mut().unwrap().remove("cloud_sync");
-    target.save_settings_value(&raw).unwrap();
-    target
-        .import_encrypted_portable_snapshot_into_open_store(&backup_path, "source-password")
-        .unwrap();
-    assert_eq!(target.load_cloud_sync_settings().unwrap(), imported);
-    let retained: serde_json::Value = target
-        .read_json_table(SETTINGS_TABLE, SETTINGS_CLOUD_SYNC)
-        .unwrap()
-        .unwrap();
-    assert_eq!(retained["future_option"], 42);
-    let mut legacy: CloudSyncSettings = serde_json::from_value(retained).unwrap();
-    super::cloud_sync::decrypt_cloud_sync_settings_secrets(
-        &mut legacy,
-        &target.credential_crypto().unwrap(),
-        target.load_master_key_token().unwrap().as_deref(),
-    )
-    .unwrap();
-    assert_eq!(legacy, local);
 }
 
 #[test]
@@ -3443,7 +2670,7 @@ fn window_material_defaults_ignore_legacy_preferences_and_preserve_unknown_field
 }
 
 #[test]
-fn native_window_material_is_restored_from_backup_and_preserved_during_sync() {
+fn native_window_material_is_restored_from_backup() {
     use riftterm_core::models::window_material::WindowMaterial;
     use riftterm_core::portable_snapshot::PortableSnapshotKind;
     let dir = unique_temp_dir("native-material-snapshots");
@@ -3456,24 +2683,9 @@ fn native_window_material_is_restored_from_backup_and_preserved_during_sync() {
         .build_raw_portable_snapshot(PortableSnapshotKind::Backup, "device", "test")
         .unwrap();
     backup.recalculate_hash().unwrap();
-    let mut sync = store
-        .build_raw_portable_snapshot(PortableSnapshotKind::Sync, "device", "test")
-        .unwrap();
-    sync.recalculate_hash().unwrap();
-    let synced: serde_json::Value = serde_json::from_str(&sync.entities["settings"]).unwrap();
-    assert!(synced["appearance"].get("window_material").is_none());
-    assert!(
-        synced["appearance"]
-            .get("window_background_opacity")
-            .is_none()
-    );
     settings.window_material = WindowMaterial::Transparent;
     settings.window_background_opacity = 75;
     store.save_appearance_settings(&settings).unwrap();
-    store.apply_raw_portable_snapshot(&sync).unwrap();
-    let local = store.load_app_settings_summary().unwrap();
-    assert_eq!(local.window_material, WindowMaterial::Transparent);
-    assert_eq!(local.window_background_opacity, 75);
     store.apply_raw_portable_snapshot(&backup).unwrap();
     let restored = store.load_app_settings_summary().unwrap();
     assert_eq!(restored.window_material, WindowMaterial::Blurred);
@@ -3518,7 +2730,7 @@ fn window_decorations_default_and_roundtrip_without_discarding_future_data() {
 }
 
 #[test]
-fn window_decorations_restore_from_backups_and_remain_local_during_sync() {
+fn window_decorations_restore_from_backup() {
     use riftterm_core::models::window_decoration::WindowDecoration;
     use riftterm_core::portable_snapshot::PortableSnapshotKind;
 
@@ -3531,26 +2743,8 @@ fn window_decorations_restore_from_backups_and_remain_local_during_sync() {
         .build_raw_portable_snapshot(PortableSnapshotKind::Backup, "device", "test")
         .unwrap();
     backup.recalculate_hash().unwrap();
-    let mut sync = store
-        .build_raw_portable_snapshot(PortableSnapshotKind::Sync, "device", "test")
-        .unwrap();
-    sync.recalculate_hash().unwrap();
-    let mut synced: serde_json::Value = serde_json::from_str(&sync.entities["settings"]).unwrap();
-    assert!(synced["appearance"].get("window_decorations").is_none());
-    // Even an incoming document carrying another device's value cannot replace it.
-    synced["appearance"]["window_decorations"] = serde_json::json!("server");
-    sync.entities.insert("settings".into(), synced.to_string());
-    sync.recalculate_hash().unwrap();
     settings.window_decorations = WindowDecoration::Client;
     store.save_appearance_settings(&settings).unwrap();
-    store.apply_raw_portable_snapshot(&sync).unwrap();
-    assert_eq!(
-        store
-            .load_app_settings_summary()
-            .unwrap()
-            .window_decorations,
-        WindowDecoration::Client
-    );
     store.apply_raw_portable_snapshot(&backup).unwrap();
     assert_eq!(
         store
@@ -4019,10 +3213,7 @@ fn legacy_settings_default_hidden_items_and_docked_panel_mode() {
     );
     assert_eq!(summary.ui_panel_open_mode, "docked");
     assert!(!summary.ui_panel_multi_open);
-    assert_eq!(
-        summary.ui_activity_bar_left_bottom,
-        ["syncBackupHistory", "plugins", "settings"]
-    );
+    assert_eq!(summary.ui_activity_bar_left_bottom, ["plugins", "settings"]);
 
     std::fs::remove_dir_all(dir).ok();
 }
@@ -5864,67 +5055,6 @@ fn missing_portable_key_with_master_password_is_not_regenerated() {
 }
 
 #[test]
-fn changing_master_password_preserves_encrypted_cloud_secrets() {
-    let dir = unique_temp_dir("change-master-password");
-    let store = ConnectionStore::open(&dir).expect("store");
-    let mut cloud = CloudSyncSettings::default();
-    cloud.webdav.password = Some("cloud-secret".to_string().into());
-    store
-        .save_cloud_sync_settings(cloud)
-        .expect("save cloud secret");
-
-    let summary = store
-        .save_master_password(Some("first-password"))
-        .expect("set password");
-    assert!(summary.has_master_password);
-    assert!(
-        store
-            .verify_master_password("first-password")
-            .expect("verify")
-    );
-    assert_eq!(
-        store
-            .load_cloud_sync_settings()
-            .expect("load after setting password")
-            .webdav
-            .password
-            .as_deref(),
-        Some("cloud-secret")
-    );
-
-    store
-        .save_master_password(Some("second-password"))
-        .expect("change password");
-    assert!(
-        store
-            .verify_master_password("second-password")
-            .expect("verify")
-    );
-    assert_eq!(
-        store
-            .load_cloud_sync_settings()
-            .expect("load after changing password")
-            .webdav
-            .password
-            .as_deref(),
-        Some("cloud-secret")
-    );
-
-    let summary = store.save_master_password(None).expect("remove password");
-    assert!(!summary.has_master_password);
-    assert_eq!(
-        store
-            .load_cloud_sync_settings()
-            .expect("load after removing password")
-            .webdav
-            .password
-            .as_deref(),
-        Some("cloud-secret")
-    );
-    std::fs::remove_dir_all(dir).ok();
-}
-
-#[test]
 fn missing_master_password_verifies_without_prompt_secret() {
     let dir = unique_temp_dir("verify-empty-master-password");
     let store = ConnectionStore::open(&dir).expect("store");
@@ -6061,158 +5191,6 @@ fn keyword_highlights_round_trip_and_import_merge() {
 }
 
 #[test]
-fn cloud_sync_state_round_trips_and_reads_legacy_doc() {
-    let dir = unique_temp_dir("cloud-sync-state");
-    let store = ConnectionStore::open(&dir).expect("store");
-    let state = CloudSyncState {
-        device_id: "device-a".to_string(),
-        last_synced_payload_hash: Some("hash-a".to_string()),
-        last_applied_remote_revision: Some("rev-a".to_string()),
-        last_checked_at_ms: Some(10),
-        last_synced_at_ms: Some(20),
-        ..CloudSyncState::default()
-    };
-    store
-        .save_cloud_sync_state(&state)
-        .expect("save cloud state");
-    let loaded = store.load_cloud_sync_state().expect("load cloud state");
-    assert_eq!(loaded, state);
-
-    let legacy_dir = unique_temp_dir("cloud-sync-state-legacy");
-    let legacy_store = ConnectionStore::open(&legacy_dir).expect("legacy store");
-    let legacy = CloudSyncState {
-        device_id: "legacy-device".to_string(),
-        last_synced_payload_hash: Some("legacy-hash".to_string()),
-        last_applied_remote_revision: Some("legacy-rev".to_string()),
-        last_checked_at_ms: Some(30),
-        last_synced_at_ms: Some(40),
-        ..CloudSyncState::default()
-    };
-    let legacy_content = serde_json::json!({
-        "device_id": "legacy-device",
-        "last_synced_payload_hash": "legacy-hash",
-        "last_applied_remote_revision": "legacy-rev",
-        "last_checked_at_ms": 30,
-        "last_synced_at_ms": 40
-    })
-    .to_string();
-    let txn = legacy_store.db.begin_write().expect("legacy txn");
-    txn.open_table(TEXT_DOCS_TABLE)
-        .expect("text docs")
-        .insert(LEGACY_TEXT_CLOUD_SYNC_STATE, legacy_content.as_str())
-        .expect("insert legacy state");
-    txn.commit().expect("commit legacy state");
-    let loaded_legacy = legacy_store
-        .load_cloud_sync_state()
-        .expect("load legacy cloud state");
-    assert_eq!(loaded_legacy, legacy);
-
-    std::fs::remove_dir_all(dir).ok();
-    std::fs::remove_dir_all(legacy_dir).ok();
-}
-
-#[test]
-fn provider_round_trip_resets_only_the_legacy_receipt_and_preserves_extensions() {
-    for legacy in [false, true] {
-        let dir = TestTempDir::new("riftterm-cloud-provider-receipt");
-        let store = ConnectionStore::open(dir.path()).unwrap();
-        let mut settings = store.load_cloud_sync_settings().unwrap();
-        settings.provider = "webdav".into();
-        store.save_cloud_sync_settings(settings.clone()).unwrap();
-        let raw = serde_json::json!({
-            "device_id":"stable-device", "last_synced_payload_hash":"old-payload",
-            "last_synced_content_hash":"old-content", "last_synced_clock":{"counters":{"a":3}},
-            "last_applied_remote_revision":"old-revision", "last_checked_at_ms":10,
-            "last_synced_at_ms":20, "last_validated_remote_revision":"old-revision",
-            "last_full_validation_at_ms":30, "last_gc_attempt_at_ms":40,
-            "future_extension":{"keep":true}
-        });
-        if legacy {
-            let txn = store.db.begin_write().unwrap();
-            // Model a supported installation with only the legacy text state.
-            // The initial provider save above has created a canonical receipt.
-            txn.open_table(SETTINGS_TABLE)
-                .unwrap()
-                .remove(super::SETTINGS_CLOUD_SYNC_STATE)
-                .unwrap();
-            txn.open_table(TEXT_DOCS_TABLE)
-                .unwrap()
-                .insert(LEGACY_TEXT_CLOUD_SYNC_STATE, raw.to_string().as_str())
-                .unwrap();
-            txn.commit().unwrap();
-        } else {
-            store
-                .save_settings_doc_value(super::SETTINGS_CLOUD_SYNC_STATE, &raw)
-                .unwrap();
-        }
-        let baseline = store.load_cloud_sync_state().unwrap();
-        // Editing or discarding a draft does not touch persisted state.
-        let mut draft = settings.clone();
-        draft.provider = "github_gist".into();
-        assert_eq!(store.load_cloud_sync_state().unwrap(), baseline);
-        // Token/settings saves at the same destination retain the receipt.
-        settings.webdav.username = "rotated".into();
-        store.save_cloud_sync_settings(settings.clone()).unwrap();
-        assert_eq!(store.load_cloud_sync_state().unwrap(), baseline);
-        for provider in ["github_gist", "webdav"] {
-            settings.provider = provider.into();
-            store.save_cloud_sync_settings(settings.clone()).unwrap();
-            let reset = store.load_cloud_sync_state().unwrap();
-            assert_eq!(
-                reset,
-                CloudSyncState {
-                    device_id: "stable-device".into(),
-                    ..Default::default()
-                }
-            );
-            let raw = store
-                .load_settings_doc_value(super::SETTINGS_CLOUD_SYNC_STATE, serde_json::Value::Null)
-                .unwrap();
-            assert_eq!(raw["future_extension"]["keep"], true);
-            assert_eq!(
-                store.load_cloud_sync_settings().unwrap().protocol_version,
-                settings.protocol_version
-            );
-        }
-        drop(store);
-        let reopened = ConnectionStore::open(dir.path()).unwrap();
-        assert_eq!(
-            reopened.load_cloud_sync_state().unwrap().device_id,
-            "stable-device"
-        );
-        assert!(
-            reopened
-                .load_cloud_sync_state()
-                .unwrap()
-                .last_synced_content_hash
-                .is_none()
-        );
-    }
-}
-
-#[test]
-fn invalid_legacy_receipt_prevents_a_partial_provider_save() {
-    let dir = TestTempDir::new("riftterm-cloud-provider-invalid-receipt");
-    let store = ConnectionStore::open(dir.path()).unwrap();
-    let before = store.load_cloud_sync_settings().unwrap();
-    store
-        .save_settings_doc_value(
-            super::SETTINGS_CLOUD_SYNC_STATE,
-            &serde_json::json!({"device_id":42}),
-        )
-        .unwrap();
-    let mut next = before.clone();
-    next.provider = if before.provider == "webdav" {
-        "github_gist"
-    } else {
-        "webdav"
-    }
-    .into();
-    assert!(store.save_cloud_sync_settings(next).is_err());
-    assert_eq!(store.load_cloud_sync_settings().unwrap(), before);
-}
-
-#[test]
 fn translation_settings_read_legacy_plaintext_and_encrypt_on_save() {
     let dir = unique_temp_dir("translation-settings");
     let store = ConnectionStore::open(&dir).expect("store");
@@ -6288,251 +5266,6 @@ fn translation_settings_read_legacy_plaintext_and_encrypt_on_save() {
 }
 
 #[test]
-fn cloud_sync_settings_read_tauri_embedded_config_before_stale_legacy_doc() {
-    let dir = unique_temp_dir("cloud-sync-embedded");
-    let store = ConnectionStore::open(&dir).expect("store");
-    let crypto = store.credential_crypto().expect("crypto");
-    let master_key = store
-        .get_or_create_master_key_token(&crypto)
-        .expect("master key");
-    let password = crypto
-        .encrypt_secret(&master_key, "synthetic-webdav-secret")
-        .expect("encrypt");
-    store
-        .save_settings_doc_value(
-            SETTINGS_CLOUD_SYNC,
-            &serde_json::json!({
-                "enabled": false
-            }),
-        )
-        .expect("seed stale legacy settings");
-    store
-        .save_settings_value(&serde_json::json!({
-            "cloud_sync": {
-                "enabled": true,
-                "provider": "webdav",
-                "device_name": "tauri-device",
-                "remote_root": "shared-root",
-                "auto_pull_remote_changes": false,
-                "webdav": { "endpoint": "https://dav.example.invalid/dav", "password": password }
-            }
-        }))
-        .expect("seed Tauri settings");
-
-    let loaded = store
-        .load_cloud_sync_settings()
-        .expect("load embedded settings");
-    assert!(loaded.enabled);
-    assert_eq!(loaded.device_name, "tauri-device");
-    assert_eq!(loaded.remote_root, "shared-root");
-    assert!(!loaded.auto_pull_remote_changes);
-    assert_eq!(loaded.webdav.endpoint, "https://dav.example.invalid/dav");
-    assert_eq!(
-        loaded.webdav.password.as_deref(),
-        Some("synthetic-webdav-secret")
-    );
-    drop(store);
-    std::fs::remove_dir_all(dir).ok();
-}
-
-#[test]
-fn cloud_sync_settings_migrate_legacy_doc_on_save_without_losing_unknown_fields() {
-    let dir = unique_temp_dir("cloud-sync-legacy-migration");
-    let store = ConnectionStore::open(&dir).expect("store");
-    let crypto = store.credential_crypto().expect("crypto");
-    let master_key = store
-        .get_or_create_master_key_token(&crypto)
-        .expect("master key");
-    let password = crypto
-        .encrypt_secret(&master_key, "synthetic-legacy-secret")
-        .expect("encrypt");
-    let legacy = serde_json::json!({
-        "enabled": true,
-        "future_sync_policy": { "mode": "keep" },
-        "webdav": { "password": password, "future_provider_option": true }
-    });
-    store
-        .save_settings_doc_value(SETTINGS_CLOUD_SYNC, &legacy)
-        .expect("seed legacy settings");
-    store
-        .save_settings_value(&serde_json::json!({
-            "general": { "future_general_option": true }
-        }))
-        .expect("seed unrelated settings");
-
-    let mut loaded = store
-        .load_cloud_sync_settings()
-        .expect("load legacy settings");
-    assert!(loaded.enabled);
-    assert_eq!(
-        loaded.webdav.password.as_deref(),
-        Some("synthetic-legacy-secret")
-    );
-    loaded.webdav.password = Some(riftterm_core::MASKED_SECRET_VALUE.into());
-    loaded.device_name = "gpui-device".to_string();
-    let saved = store
-        .save_cloud_sync_settings(loaded)
-        .expect("migrate on save");
-    let value = store.load_settings_value().expect("settings");
-    assert_eq!(value["cloud_sync"]["device_name"], "gpui-device");
-    assert_eq!(value["cloud_sync"]["future_sync_policy"]["mode"], "keep");
-    assert_eq!(
-        value["cloud_sync"]["webdav"]["future_provider_option"],
-        true
-    );
-    assert_eq!(value["general"]["future_general_option"], true);
-    assert_ne!(
-        value["cloud_sync"]["webdav"]["password"].as_str(),
-        Some("synthetic-legacy-secret")
-    );
-    assert_eq!(
-        store
-            .load_cloud_sync_settings()
-            .expect("reload migrated settings"),
-        saved
-    );
-    assert_eq!(
-        store
-            .read_json_table::<serde_json::Value>(SETTINGS_TABLE, SETTINGS_CLOUD_SYNC)
-            .expect("legacy doc"),
-        Some(legacy)
-    );
-    drop(store);
-    let reopened = ConnectionStore::open(&dir).expect("reopen store");
-    assert_eq!(
-        reopened
-            .load_cloud_sync_settings()
-            .expect("reopen migrated settings"),
-        saved
-    );
-    drop(reopened);
-    std::fs::remove_dir_all(dir).ok();
-}
-
-#[test]
-fn cloud_sync_settings_embedded_disable_wins_over_enabled_legacy_doc() {
-    let dir = unique_temp_dir("cloud-sync-disabled-embedded");
-    let store = ConnectionStore::open(&dir).expect("store");
-    store
-        .save_settings_doc_value(SETTINGS_CLOUD_SYNC, &serde_json::json!({ "enabled": true }))
-        .expect("seed legacy settings");
-    store
-        .save_settings_value(&serde_json::json!({ "cloud_sync": { "enabled": false } }))
-        .expect("seed embedded settings");
-    assert!(
-        !store
-            .load_cloud_sync_settings()
-            .expect("load embedded disable")
-            .enabled
-    );
-    drop(store);
-    std::fs::remove_dir_all(dir).ok();
-}
-
-#[test]
-fn cloud_sync_settings_invalid_embedded_data_does_not_fall_back_or_overwrite() {
-    let dir = unique_temp_dir("cloud-sync-corrupt-embedded");
-    let store = ConnectionStore::open(&dir).expect("store");
-    store
-        .save_settings_doc_value(SETTINGS_CLOUD_SYNC, &serde_json::json!({ "enabled": true }))
-        .expect("seed legacy settings");
-    for cloud_sync in [
-        serde_json::json!({ "enabled": "invalid" }),
-        serde_json::json!({ "enabled": true, "webdav": { "password": "corrupt-token" } }),
-        serde_json::Value::Null,
-    ] {
-        let value = serde_json::json!({ "cloud_sync": cloud_sync });
-        store
-            .save_settings_value(&value)
-            .expect("seed invalid embedded settings");
-        assert!(store.load_cloud_sync_settings().is_err());
-        assert!(
-            store
-                .save_cloud_sync_settings(CloudSyncSettings::default())
-                .is_err()
-        );
-        assert_eq!(
-            store.load_settings_value().expect("unchanged settings"),
-            value
-        );
-    }
-    drop(store);
-    std::fs::remove_dir_all(dir).ok();
-}
-
-#[test]
-fn cloud_sync_settings_encrypt_and_merge_masked_provider_secrets() {
-    let dir = unique_temp_dir("cloud-sync-settings");
-    let store = ConnectionStore::open(&dir).expect("store");
-    store.save_settings_value(&serde_json::json!({
-        "cloud_sync": { "future_sync_option": true, "webdav": { "future_provider_option": 42 } },
-        "general": { "future_general_option": "keep" }
-    })).expect("seed unknown embedded fields");
-    let mut settings = CloudSyncSettings {
-        enabled: true,
-        provider: "github_gist".to_string(),
-        ..CloudSyncSettings::default()
-    };
-    settings.webdav.password = Some("webdav-secret".to_string().into());
-    settings.s3.secret_access_key = Some("s3-secret".to_string().into());
-    settings.google_drive.access_token = Some("google-access".to_string().into());
-    settings.github_gist.access_token = Some("github-token".to_string().into());
-
-    let saved = store
-        .save_cloud_sync_settings(settings.clone())
-        .expect("save cloud settings");
-    assert_eq!(saved, settings);
-    assert!(store.load_master_key_token().expect("master key").is_some());
-
-    let raw_settings = store.load_settings_value().expect("read raw settings");
-    let raw: CloudSyncSettings =
-        serde_json::from_value(raw_settings["cloud_sync"].clone()).expect("raw cloud settings");
-    assert_ne!(raw.webdav.password.as_deref(), Some("webdav-secret"));
-    assert_ne!(raw.s3.secret_access_key.as_deref(), Some("s3-secret"));
-    assert_ne!(
-        raw.google_drive.access_token.as_deref(),
-        Some("google-access")
-    );
-    assert_ne!(
-        raw.github_gist.access_token.as_deref(),
-        Some("github-token")
-    );
-
-    let loaded = store
-        .load_cloud_sync_settings()
-        .expect("load cloud settings");
-    assert_eq!(loaded, settings);
-
-    let mut masked_update = loaded.clone();
-    masked_update.webdav.password = Some(riftterm_core::MASKED_SECRET_VALUE.to_string().into());
-    masked_update.s3.secret_access_key = Some(String::new().into());
-    masked_update.github_gist.access_token = Some("replacement-token".to_string().into());
-    let merged = store
-        .save_cloud_sync_settings(masked_update)
-        .expect("save masked cloud settings");
-    assert_eq!(merged.webdav.password.as_deref(), Some("webdav-secret"));
-    assert_eq!(merged.s3.secret_access_key, None);
-    assert_eq!(
-        merged.github_gist.access_token.as_deref(),
-        Some("replacement-token")
-    );
-
-    let reloaded = store
-        .load_cloud_sync_settings()
-        .expect("reload cloud settings");
-    assert_eq!(reloaded, merged);
-    let raw_settings = store.load_settings_value().expect("read saved settings");
-    assert_eq!(raw_settings["cloud_sync"]["future_sync_option"], true);
-    assert_eq!(
-        raw_settings["cloud_sync"]["webdav"]["future_provider_option"],
-        42
-    );
-    assert_eq!(raw_settings["general"]["future_general_option"], "keep");
-
-    std::fs::remove_dir_all(dir).ok();
-}
-
-#[test]
 fn ai_headers_without_api_key_encrypt_roundtrip_and_reject_invalid_updates() {
     let dir = unique_temp_dir("ai-header-only");
     let store = ConnectionStore::open(&dir).unwrap();
@@ -6588,26 +5321,6 @@ fn ai_headers_without_api_key_encrypt_roundtrip_and_reject_invalid_updates() {
     duplicate.provider_credentials[0].extra_headers.push(header);
     assert!(store.save_ai_settings(duplicate).is_err());
     assert_eq!(store.load_ai_settings().unwrap(), saved);
-
-    store
-        .save_master_password(Some("header-sync-password"))
-        .unwrap();
-    let mut snapshot = store
-        .build_raw_portable_snapshot(PortableSnapshotKind::Sync, "fixture", "2.0.0")
-        .unwrap();
-    snapshot.recalculate_hash().unwrap();
-    restore
-        .save_master_password(Some("header-local-password"))
-        .unwrap();
-    let wire =
-        crate::encode_encrypted_raw_portable_snapshot(&snapshot, "header-sync-password").unwrap();
-    assert!(
-        crate::decode_encrypted_raw_portable_snapshot(&wire, "wrong-fixture-password").is_err()
-    );
-    restore
-        .apply_cloud_sync_snapshot(&restore_dir, &snapshot, "header-sync-password")
-        .unwrap();
-    assert_eq!(restore.load_ai_settings().unwrap(), saved);
 
     let mut corrupted = store.load_settings_value().unwrap();
     corrupted["ai"]["provider_credentials"][0]["extra_headers"][0]["value"] =
@@ -7117,181 +5830,6 @@ fn quick_commands_export_matches_tauri_json_shape() {
     assert!(value["commands"][0].get("use_count").is_none());
 }
 
-/// Endpoint the sync/backup snapshot carries, valid on the running platform.
-///
-/// `normalize_backup_agent_settings` rewrites endpoints that
-/// `ssh_agent_endpoint_supported_on_current_platform` rejects, so the fixture has to
-/// pick per-platform values. The two helpers must stay distinguishable: the test
-/// asserts the device-local value survives a sync apply while this one is restored
-/// from a backup.
-fn synced_agent_endpoint() -> riftterm_core::SshAgentEndpoint {
-    #[cfg(windows)]
-    return riftterm_core::SshAgentEndpoint::WindowsOpenSsh;
-    #[cfg(not(windows))]
-    return riftterm_core::SshAgentEndpoint::UnixSocket {
-        path: "/run/user/1000/agent.sock".to_string(),
-    };
-}
-
-/// Endpoint standing in for a device-local setting that must never be synced away.
-fn device_local_agent_endpoint() -> riftterm_core::SshAgentEndpoint {
-    #[cfg(windows)]
-    return riftterm_core::SshAgentEndpoint::Pageant;
-    #[cfg(not(windows))]
-    return riftterm_core::SshAgentEndpoint::UnixSocket {
-        path: "/tmp/device-local-agent.sock".to_string(),
-    };
-}
-
-#[test]
-fn sync_snapshot_strips_device_local_ssh_agent_settings() {
-    let dir = unique_temp_dir("sync-agent-settings");
-    let store = ConnectionStore::open(&dir).expect("store");
-    let mut sessions = SessionsConfig {
-        custom_icons: Vec::new(),
-        groups: Vec::new(),
-        connections: vec![SavedConnection {
-            extensions: Default::default(),
-            tags: Vec::new(),
-            id: "agent-sync".to_string(),
-            name: "Agent Sync".to_string(),
-            config: ConnectionType::Ssh {
-                host: "example.com".to_string(),
-                port: 22,
-                username: "root".to_string(),
-                backspace_mode: "del".to_string(),
-                ai_execution_profile: AiExecutionProfile::Auto,
-                x11_forwarding: false,
-                auth_agent_endpoint: None,
-                auth_agent_policy: Default::default(),
-                agent_forwarding_config: None,
-                legacy_agent_forwarding: None,
-                encoding: String::new(),
-                dynamic_tab_title: false,
-            },
-            group_id: None,
-            description: None,
-            tree_order: None,
-            sort_order: 0,
-            icon: None,
-            icon_auto_detect: None,
-            auth: Some(ConnectionAuth {
-                mode: "agent".to_string(),
-                ..Default::default()
-            }),
-            network: None,
-            post_login: None,
-            recording: None,
-            ssh_algorithms: None,
-            allow_short_rsa_host_keys: false,
-            ssh_compatibility_mode: false,
-            ssh_profile: Default::default(),
-            terminal_type: None,
-            sftp: Default::default(),
-            asset: None,
-            created_at_ms: None,
-            updated_at_ms: None,
-            last_used_at_ms: None,
-        }],
-    };
-    let ConnectionType::Ssh {
-        auth_agent_endpoint,
-        agent_forwarding_config,
-        ..
-    } = &mut sessions.connections[0].config
-    else {
-        panic!("SSH expected");
-    };
-    *auth_agent_endpoint = Some(synced_agent_endpoint());
-    *agent_forwarding_config = Some(riftterm_core::SshAgentForwardingConfig {
-        enabled: true,
-        sources: riftterm_core::SshAgentForwardingSources {
-            external_agent: true,
-            external_agent_endpoints: vec![synced_agent_endpoint()],
-            stored_keys: false,
-        },
-        policy: riftterm_core::SshAgentForwardingPolicy::All,
-    });
-    store.replace_sessions(&sessions).expect("save sessions");
-
-    let mut snapshot = store
-        .build_raw_portable_snapshot(riftterm_core::PortableSnapshotKind::Sync, "device", "test")
-        .expect("build sync snapshot");
-    snapshot.recalculate_hash().expect("hash sync snapshot");
-    let portable: SessionsConfig =
-        serde_json::from_str(snapshot.entities.get("sessions").expect("sessions entity"))
-            .expect("decode sessions");
-    let ConnectionType::Ssh {
-        auth_agent_endpoint,
-        agent_forwarding_config,
-        ..
-    } = &portable.connections[0].config
-    else {
-        panic!("SSH expected");
-    };
-    assert_eq!(
-        auth_agent_endpoint,
-        &Some(riftterm_core::SshAgentEndpoint::Auto)
-    );
-    assert!(agent_forwarding_config.is_none());
-
-    let mut backup = store
-        .build_raw_portable_snapshot(
-            riftterm_core::PortableSnapshotKind::Backup,
-            "device",
-            "test",
-        )
-        .expect("build backup snapshot");
-    backup.recalculate_hash().expect("hash backup snapshot");
-    let ConnectionType::Ssh {
-        auth_agent_endpoint,
-        agent_forwarding_config,
-        ..
-    } = &mut sessions.connections[0].config
-    else {
-        panic!("SSH expected");
-    };
-    *auth_agent_endpoint = Some(device_local_agent_endpoint());
-    *agent_forwarding_config = Some(riftterm_core::SshAgentForwardingConfig::default());
-    store
-        .replace_sessions(&sessions)
-        .expect("replace local Agent settings");
-
-    store
-        .apply_raw_portable_snapshot(&snapshot)
-        .expect("apply sync snapshot");
-    let synced = store.get_connection("agent-sync").unwrap().unwrap();
-    let ConnectionType::Ssh {
-        auth_agent_endpoint,
-        agent_forwarding_config,
-        ..
-    } = synced.config
-    else {
-        panic!("SSH expected");
-    };
-    assert_eq!(auth_agent_endpoint, Some(device_local_agent_endpoint()));
-    assert_eq!(
-        agent_forwarding_config,
-        Some(riftterm_core::SshAgentForwardingConfig::default())
-    );
-
-    store
-        .apply_raw_portable_snapshot(&backup)
-        .expect("apply backup snapshot");
-    let restored = store.get_connection("agent-sync").unwrap().unwrap();
-    let ConnectionType::Ssh {
-        auth_agent_endpoint,
-        agent_forwarding_config,
-        ..
-    } = restored.config
-    else {
-        panic!("SSH expected");
-    };
-    assert_eq!(auth_agent_endpoint, Some(synced_agent_endpoint()));
-    assert!(agent_forwarding_config.is_some_and(|config| config.enabled));
-    std::fs::remove_dir_all(dir).ok();
-}
-
 #[test]
 fn command_history_uses_legacy_table_and_normalizes_entries() {
     let dir = unique_temp_dir("command-history");
@@ -7535,59 +6073,45 @@ fn legacy_panel_visibility_migrates_once_and_terminal_saves_preserve_legacy_keys
 }
 
 #[test]
-fn old_backup_and_sync_visibility_are_migrated_before_merging_destination_marker() {
-    for kind in [PortableSnapshotKind::Backup, PortableSnapshotKind::Sync] {
-        let source_dir = unique_temp_dir("panel-visibility-source");
-        let target_dir = unique_temp_dir("panel-visibility-target");
-        let source = ConnectionStore::open(&source_dir).unwrap();
-        source.save_settings_value(&serde_json::json!({"ui": {
-            "show_remote_stats": false, "show_gpu_monitor": true,
-            "activity_bar_layout": {"hidden_items": ["notes"], "right_top": ["gpuMonitor", "resourceMonitor"], "future": 23}
-        }})).unwrap();
-        let mut snapshot = source
-            .build_raw_portable_snapshot(kind.clone(), "source", "legacy")
-            .unwrap();
-        snapshot.recalculate_hash().unwrap();
-        let target = ConnectionStore::open(&target_dir).unwrap();
-        let mut current = target.load_app_settings_summary().unwrap();
-        current.ui_left_panel_width = 313;
-        target.save_ui_layout_settings(&current).unwrap();
-        target.apply_raw_portable_snapshot(&snapshot).unwrap();
-        let raw = target.load_settings_value().unwrap();
-        assert_eq!(
-            raw["ui"]["activity_bar_layout"]["hidden_items"],
-            serde_json::json!(["notes", "resourceMonitor", "ascendNpuMonitor"])
-        );
-        assert_eq!(raw["ui"]["activity_bar_layout"]["future"], 23);
-        assert_eq!(
-            raw["ui"]["activity_bar_layout"]["legacy_visibility_migrated"],
-            true
-        );
-        if kind == PortableSnapshotKind::Sync {
-            assert_eq!(
-                target
-                    .load_app_settings_summary()
-                    .unwrap()
-                    .ui_left_panel_width,
-                313
-            );
-        }
-        let mut summary = target.load_app_settings_summary().unwrap();
-        summary.ui_activity_bar_hidden_items.clear();
-        target.save_ui_layout_settings(&summary).unwrap();
-        let mut round_trip = target
-            .build_raw_portable_snapshot(kind, "target", "new")
-            .unwrap();
-        round_trip.recalculate_hash().unwrap();
-        source.apply_raw_portable_snapshot(&round_trip).unwrap();
-        assert!(
-            source
-                .load_app_settings_summary()
-                .unwrap()
-                .ui_activity_bar_hidden_items
-                .is_empty()
-        );
-    }
+fn old_backup_visibility_is_migrated_before_merging_destination_marker() {
+    let source_dir = unique_temp_dir("panel-visibility-source");
+    let target_dir = unique_temp_dir("panel-visibility-target");
+    let source = ConnectionStore::open(&source_dir).unwrap();
+    source.save_settings_value(&serde_json::json!({"ui": {
+        "show_remote_stats": false, "show_gpu_monitor": true,
+        "activity_bar_layout": {"hidden_items": ["notes"], "right_top": ["gpuMonitor", "resourceMonitor"], "future": 23}
+    }})).unwrap();
+    let mut snapshot = source
+        .build_raw_portable_snapshot(PortableSnapshotKind::Backup, "source", "legacy")
+        .unwrap();
+    snapshot.recalculate_hash().unwrap();
+    let target = ConnectionStore::open(&target_dir).unwrap();
+    target.apply_raw_portable_snapshot(&snapshot).unwrap();
+    let raw = target.load_settings_value().unwrap();
+    assert_eq!(
+        raw["ui"]["activity_bar_layout"]["hidden_items"],
+        serde_json::json!(["notes", "resourceMonitor", "ascendNpuMonitor"])
+    );
+    assert_eq!(raw["ui"]["activity_bar_layout"]["future"], 23);
+    assert_eq!(
+        raw["ui"]["activity_bar_layout"]["legacy_visibility_migrated"],
+        true
+    );
+    let mut summary = target.load_app_settings_summary().unwrap();
+    summary.ui_activity_bar_hidden_items.clear();
+    target.save_ui_layout_settings(&summary).unwrap();
+    let mut round_trip = target
+        .build_raw_portable_snapshot(PortableSnapshotKind::Backup, "target", "new")
+        .unwrap();
+    round_trip.recalculate_hash().unwrap();
+    source.apply_raw_portable_snapshot(&round_trip).unwrap();
+    assert!(
+        source
+            .load_app_settings_summary()
+            .unwrap()
+            .ui_activity_bar_hidden_items
+            .is_empty()
+    );
 }
 
 #[test]
@@ -9055,42 +7579,6 @@ fn tauri_ai_extensions_follow_account_and_model_ids_through_reorder_delete_and_b
         raw["ai"]["models"][1]["supported_reasoning_efforts"],
         serde_json::json!(["minimal", "max", "ultra"])
     );
-    let sync_dir = unique_temp_dir("ai-tauri-sync");
-    store
-        .save_master_password(Some("fixture-sync-password"))
-        .unwrap();
-    let mut snapshot = store
-        .build_raw_portable_snapshot(
-            riftterm_core::PortableSnapshotKind::Sync,
-            "fixture",
-            "2.0.0",
-        )
-        .unwrap();
-    snapshot.recalculate_hash().unwrap();
-    let synced = ConnectionStore::open(&sync_dir).unwrap();
-    synced
-        .save_master_password(Some("fixture-local-password"))
-        .unwrap();
-    let wire =
-        crate::encode_encrypted_raw_portable_snapshot(&snapshot, "fixture-sync-password").unwrap();
-    assert!(
-        crate::decode_encrypted_raw_portable_snapshot(&wire, "fixture-wrong-password").is_err()
-    );
-    synced
-        .apply_cloud_sync_snapshot(&sync_dir, &snapshot, "fixture-sync-password")
-        .unwrap();
-    assert!(
-        !synced
-            .load_ai_settings()
-            .unwrap()
-            .provider_credentials
-            .iter()
-            .any(|provider| provider.id == "first")
-    );
-    assert!(synced.load_settings_value().unwrap()["ai"]["models"][1]["future_model"].is_null());
-    drop(synced);
-    std::fs::remove_dir_all(sync_dir).ok();
-    store.save_master_password(None).unwrap();
     let mut updated = saved;
     updated
         .provider_credentials
@@ -9304,112 +7792,6 @@ fn telnet_keepalive_survives_storage_backup_and_sync_round_trips() {
 }
 
 #[test]
-fn cloud_sync_rotated_credentials_survive_restart_and_reject_stale_accounts() {
-    use riftterm_core::cloud_sync::credentials::{
-        CloudCredentialUpdate, CredentialUpdateResult, DriveProvider,
-    };
-    for provider in [
-        DriveProvider::Google,
-        DriveProvider::OneDrive,
-        DriveProvider::Aliyun,
-    ] {
-        let dir = unique_temp_dir("cloud-token-rotation");
-        let store = ConnectionStore::open(&dir).unwrap();
-        let mut settings = CloudSyncSettings::default();
-        match provider {
-            DriveProvider::Google => {
-                settings.google_drive.client_id = Some("client".into());
-                settings.google_drive.refresh_token = Some("refresh-before".into());
-            }
-            DriveProvider::OneDrive => {
-                settings.onedrive.client_id = Some("client".into());
-                settings.onedrive.refresh_token = Some("refresh-before".into());
-            }
-            DriveProvider::Aliyun => {
-                settings.aliyun_drive.client_id = Some("client".into());
-                settings.aliyun_drive.refresh_token = Some("refresh-before".into());
-            }
-        }
-        store.save_cloud_sync_settings(settings).unwrap();
-        let mut raw = store.load_settings_value().unwrap();
-        raw["cloud_sync"]["future_option"] = serde_json::json!({"keep": true});
-        store.save_settings_value(&raw).unwrap();
-        let mut update = CloudCredentialUpdate {
-            provider,
-            client_id: Some("client".into()),
-            client_secret: None,
-            expected_access_token: None,
-            expected_refresh_token: Some("refresh-before".into()),
-            access_token: "access-after".into(),
-            refresh_token: Some("refresh-after".into()),
-        };
-        assert_eq!(
-            store.update_cloud_credentials(&update).unwrap(),
-            CredentialUpdateResult::Applied
-        );
-        assert_eq!(
-            store.update_cloud_credentials(&update).unwrap(),
-            CredentialUpdateResult::Superseded
-        );
-        // An access-only refresh must retain the last rotated refresh token.
-        update.expected_access_token = Some("access-after".into());
-        update.expected_refresh_token = Some("refresh-after".into());
-        update.refresh_token = None;
-        assert_eq!(
-            store.update_cloud_credentials(&update).unwrap(),
-            CredentialUpdateResult::Applied
-        );
-        let raw = store.load_settings_value().unwrap();
-        assert_eq!(raw["cloud_sync"]["future_option"]["keep"], true);
-        let text = serde_json::to_string(&raw).unwrap();
-        assert!(!text.contains("access-after"));
-        assert!(!text.contains("refresh-after"));
-        drop(store);
-        let reopened = ConnectionStore::open(&dir).unwrap();
-        let settings = reopened.load_cloud_sync_settings().unwrap();
-        let (access, refresh) = match provider {
-            DriveProvider::Google => (
-                settings.google_drive.access_token,
-                settings.google_drive.refresh_token,
-            ),
-            DriveProvider::OneDrive => (
-                settings.onedrive.access_token,
-                settings.onedrive.refresh_token,
-            ),
-            DriveProvider::Aliyun => (
-                settings.aliyun_drive.access_token,
-                settings.aliyun_drive.refresh_token,
-            ),
-        };
-        assert_eq!(access.as_deref(), Some("access-after"));
-        assert_eq!(refresh.as_deref(), Some("refresh-after"));
-        // Reauthorization may retain a refresh token but replace access credentials.
-        let mut reauthorized = reopened.load_cloud_sync_settings().unwrap();
-        match provider {
-            DriveProvider::Google => {
-                reauthorized.google_drive.access_token = Some("reauthorized".into())
-            }
-            DriveProvider::OneDrive => {
-                reauthorized.onedrive.access_token = Some("reauthorized".into())
-            }
-            DriveProvider::Aliyun => {
-                reauthorized.aliyun_drive.access_token = Some("reauthorized".into())
-            }
-        }
-        reopened.save_cloud_sync_settings(reauthorized).unwrap();
-        assert_eq!(
-            reopened.update_cloud_credentials(&update).unwrap(),
-            CredentialUpdateResult::Superseded
-        );
-        update.client_id = Some("replaced-account".into());
-        assert_eq!(
-            reopened.update_cloud_credentials(&update).unwrap(),
-            CredentialUpdateResult::Superseded
-        );
-    }
-}
-
-#[test]
 fn login_monitoring_setting_roundtrips_without_losing_unknown_fields() {
     let dir = unique_temp_dir("login-monitoring-settings");
     let store = ConnectionStore::open(&dir).unwrap();
@@ -9619,7 +8001,7 @@ fn line_role_settings_default_and_reopen_without_losing_unknown_fields() {
 }
 
 #[test]
-fn atomic_connection_batch_rolls_back_later_failure_with_secrets_indexes_and_sync() {
+fn atomic_connection_batch_rolls_back_later_failure_with_secrets_and_indexes() {
     use riftterm_core::{SecretString, SshAgentForwardingConfig, SshAgentForwardingPolicy};
     let dir = unique_temp_dir("atomic-connection-batch");
     let store = ConnectionStore::open(&dir).unwrap();
@@ -9637,15 +8019,7 @@ fn atomic_connection_batch_rolls_back_later_failure_with_secrets_indexes_and_syn
         };
         use redb::ReadableTable as _;
         let txn = store.db.begin_read().unwrap();
-        let generation = txn
-            .open_table(META_TABLE)
-            .unwrap()
-            .get("sync_v4/generation")
-            .unwrap()
-            .unwrap()
-            .value()
-            .to_string();
-        let indexes = [
+        [
             IDX_CONNECTIONS_BY_GROUP_TABLE,
             IDX_CONNECTIONS_BY_LAST_USED_TABLE,
             IDX_CONNECTIONS_BY_PROTOCOL_TABLE,
@@ -9662,8 +8036,7 @@ fn atomic_connection_batch_rolls_back_later_failure_with_secrets_indexes_and_syn
                 })
                 .collect::<Vec<_>>()
         })
-        .collect::<Vec<_>>();
-        (generation, indexes)
+        .collect::<Vec<_>>()
     };
     let before = snapshot();
     let original = store.get_connection("first").unwrap().unwrap();
@@ -10080,6 +8453,46 @@ fn default_session_settings_survive_backup_restore_with_unknown_protocols() {
     );
     drop(store);
     std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn restore_full_backup_drops_cloud_sync_settings_section() {
+    let root = unique_temp_dir("cloud-sync-section-restore");
+    let source = ConnectionStore::open(&root).unwrap();
+    let mut value = source.load_settings_value().unwrap();
+    value["cloud_sync"] = serde_json::json!({
+        "enabled": true,
+        "provider": "webdav",
+        "future": {"nested": 1}
+    });
+    value["default_session"] = serde_json::json!({"type": "ssh"});
+    source.save_settings_value(&value).unwrap();
+    let mut snapshot = source
+        .build_raw_portable_snapshot(
+            riftterm_core::portable_snapshot::PortableSnapshotKind::Backup,
+            "cloud-sync-drop-test",
+            "2.1.4",
+        )
+        .unwrap();
+    snapshot.recalculate_hash().unwrap();
+    let bytes = crate::portable_codec::encode_raw_portable_snapshot(&snapshot).unwrap();
+    let decoded = crate::portable_codec::decode_raw_portable_snapshot(&bytes).unwrap();
+    let target_root = unique_temp_dir("cloud-sync-drop-target");
+    let target = ConnectionStore::open(&target_root).unwrap();
+    target.apply_raw_portable_snapshot(&decoded).unwrap();
+    let restored = target.load_settings_value().unwrap();
+    assert!(
+        restored.get("cloud_sync").is_none(),
+        "restored settings must not re-introduce the cloud_sync section"
+    );
+    assert_eq!(
+        restored["default_session"],
+        serde_json::json!({"type": "ssh"})
+    );
+    drop(target);
+    drop(source);
+    std::fs::remove_dir_all(root).unwrap();
+    std::fs::remove_dir_all(target_root).unwrap();
 }
 
 #[test]
@@ -10727,7 +9140,7 @@ fn security_key_reference_survives_encrypted_storage_sync_and_backups() {
 }
 
 #[test]
-fn login_identity_policy_is_device_local_but_preserved_by_backup_for_ssh_and_mosh() {
+fn login_identity_policy_is_preserved_by_backup_for_ssh_and_mosh() {
     use riftterm_core::models::connection::agent_auth::SshAgentAuthPolicy;
     for kind in ["ssh", "mosh", "et"] {
         let dir = unique_temp_dir(&format!("login-policy-{kind}"));
@@ -10763,21 +9176,6 @@ fn login_identity_policy_is_device_local_but_preserved_by_backup_for_ssh_and_mos
             _ => unreachable!(),
         };
         assert_eq!(read_policy(), original_policy);
-        let mut sync = store
-            .build_raw_portable_snapshot(
-                riftterm_core::PortableSnapshotKind::Sync,
-                "device",
-                "test",
-            )
-            .unwrap();
-        sync.recalculate_hash().unwrap();
-        let portable: SessionsConfig = serde_json::from_str(&sync.entities["sessions"]).unwrap();
-        assert!(
-            serde_json::to_value(&portable.connections[0])
-                .unwrap()
-                .get("auth_agent_policy")
-                .is_none()
-        );
         let mut backup = store
             .build_raw_portable_snapshot(
                 riftterm_core::PortableSnapshotKind::Backup,
@@ -10799,16 +9197,8 @@ fn login_identity_policy_is_device_local_but_preserved_by_backup_for_ssh_and_mos
             _ => unreachable!(),
         }
         store.save_connection(&connection).unwrap();
-        store.apply_raw_portable_snapshot(&sync).unwrap();
-        assert_eq!(read_policy(), SshAgentAuthPolicy::All);
         store.apply_raw_portable_snapshot(&backup).unwrap();
         assert_eq!(read_policy(), original_policy);
-        store.apply_raw_portable_snapshot(&sync).unwrap();
-        assert_eq!(read_policy(), original_policy);
-        // A new device receives no restriction from the source device.
-        store.delete_connection("agent-login").unwrap();
-        store.apply_raw_portable_snapshot(&sync).unwrap();
-        assert_eq!(read_policy(), SshAgentAuthPolicy::All);
         // Invalid imports must not overwrite an existing valid configuration.
         let mut sessions: serde_json::Value =
             serde_json::from_str(&backup.entities["sessions"]).unwrap();
@@ -10819,7 +9209,7 @@ fn login_identity_policy_is_device_local_but_preserved_by_backup_for_ssh_and_mos
             .insert("sessions".into(), sessions.to_string());
         backup.recalculate_hash().unwrap();
         assert!(store.apply_raw_portable_snapshot(&backup).is_err());
-        assert_eq!(read_policy(), SshAgentAuthPolicy::All);
+        assert_eq!(read_policy(), original_policy);
         drop(store);
         std::fs::remove_dir_all(dir).ok();
     }

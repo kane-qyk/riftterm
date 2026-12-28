@@ -5,7 +5,6 @@ use crate::storage::{
 use riftterm_core::models::credentials::{
     CredentialAuthSource, CredentialResolveError, PasswordUpdate, SavedCredential, SavedPassword,
 };
-use riftterm_core::sync_schema::FIXED_CLOUD_SYNC_SCOPE;
 use riftterm_core::test_support::TestTempDir;
 use serde_json::{Value, json};
 
@@ -419,15 +418,6 @@ fn credential_reference_backup_round_trip_and_fixed_sync_exclusion() {
             .password
             .as_deref(),
         Some("original")
-    );
-    let view = restored
-        .load_v4_view("fixture", "fixture-sync", &FIXED_CLOUD_SYNC_SCOPE)
-        .unwrap();
-    assert!(
-        view.projection
-            .values
-            .keys()
-            .all(|key| !key.contains("credential") && !key.contains("password"))
     );
     restored.delete_password("a").unwrap();
     let backup = dir.path().join("missing.rift");

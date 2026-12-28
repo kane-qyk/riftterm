@@ -28,8 +28,6 @@ mod ai_attachments;
 mod ai_history;
 mod app_settings;
 pub use app_settings::WorkspaceStartupRestore;
-mod cloud_sync;
-mod cloud_sync_v4;
 mod command_history;
 mod completion_history;
 mod config_backup;
@@ -44,6 +42,7 @@ mod portable;
 pub use portable::PreparedPortableImport;
 mod remote_file_backend;
 mod session_import;
+mod sync_removal;
 mod terminal_macros;
 mod themes;
 pub use themes::ThemeCommitOutcome;
@@ -100,14 +99,11 @@ const SETTINGS_AI_HISTORY: &str = "settings/doc/ai-history";
 const SETTINGS_AI_AUDIT: &str = "settings/doc/ai-audit";
 const SETTINGS_TUNNEL_GROUPS: &str = "settings/doc/tunnel-groups";
 const SETTINGS_PROXY_GROUPS: &str = "settings/doc/proxy-groups";
-const SETTINGS_CLOUD_SYNC: &str = "settings/doc/cloud-sync";
 const SETTINGS_QUICK_COMMANDS: &str = "settings/doc/quick-command";
 const SETTINGS_TERMINAL_MACROS: &str = "settings/doc/terminal-macros";
-const SETTINGS_CLOUD_SYNC_STATE: &str = "settings/doc/cloud-sync-state";
 const SETTINGS_REMOTE_FILE_BACKEND_CACHE: &str = "settings/doc/file-backend-cache";
 const SETTINGS_MAIN_WINDOW_STATE: &str = "settings/window_state";
 const SETTINGS_DEVICE_WINDOW_MANIFEST: &str = "settings/window_states_v2";
-const LEGACY_TEXT_CLOUD_SYNC_STATE: &str = "cloud-sync-state";
 const LEGACY_TEXT_REMOTE_FILE_BACKEND_CACHE: &str = "file-backend-cache";
 
 const META_TABLE: TableDefinition<&str, &str> = TableDefinition::new("meta");
@@ -226,8 +222,6 @@ pub enum StorageError {
     InvalidData(String),
     #[error("history safety backup I/O failed: {0}")]
     HistoryBackupIo(#[from] std::io::Error),
-    #[error("local configuration changed during cloud sync")]
-    CloudSyncLocalChanged,
 }
 
 /// A stored connection record that this build could not deserialize.
@@ -309,6 +303,11 @@ impl ConnectionStore {
         store.migrate_legacy_panel_visibility()?;
         store.migrate_legacy_rdp_known_hosts()?;
         store.import_legacy_known_hosts_if_needed()?;
+        // Last on purpose: the legacy migrations above write through the
+        // cloud-sync journal hooks, which re-insert sync residue (for example
+        // `sync_v4/generation`). Wiping after them guarantees every open ends
+        // from a clean surface.
+        sync_removal::wipe_cloud_sync_residue(&store.db)?;
         Ok(store)
     }
 
@@ -566,11 +565,6 @@ impl ConnectionStore {
 
     pub fn delete_connection_custom_icon(&self, id: &str) -> Result<(), StorageError> {
         let txn = self.db.begin_write()?;
-        cloud_sync_v4::record_remove(
-            &txn,
-            CONNECTIONS_TABLE,
-            &entity_key("connection_custom_icons/", id),
-        )?;
         txn.open_table(CONNECTIONS_TABLE)?
             .remove(entity_key("connection_custom_icons/", id).as_str())?;
         let connections = {
@@ -806,11 +800,9 @@ impl ConnectionStore {
             .collect();
         delete_connections_in_txn(&txn, &connection_ids)?;
         for id in group_ids {
-            cloud_sync_v4::record_remove(&txn, GROUPS_TABLE, &entity_key(GROUP_PREFIX, &id))?;
             txn.open_table(GROUPS_TABLE)?
                 .remove(entity_key(GROUP_PREFIX, &id).as_str())?;
         }
-        cloud_sync_v4::record_change(&txn)?;
         txn.commit()?;
         Ok(())
     }
@@ -2317,10 +2309,6 @@ fn save_connection_with_clean_indexes_checked_in_txn(
     connection: &PreparedConnectionForStorage,
     validate_agent: bool,
 ) -> Result<(), StorageError> {
-    // User configuration writes also invalidate an in-flight V4 Apply when
-    // only a device-local binding changed. Runtime usage/monitoring writes use
-    // their own paths and do not pass through this user-save boundary.
-    cloud_sync_v4::record_change(txn)?;
     let mut connection = connection.0.clone();
     // Canonicalize legacy fields before every write so input-only aliases are
     // never silently discarded by unrelated updates.
@@ -2422,7 +2410,6 @@ fn delete_connections_in_txn(
 ) -> Result<(), StorageError> {
     for connection_id in connection_ids {
         let key = entity_key(CONNECTION_PREFIX, connection_id);
-        cloud_sync_v4::record_remove(txn, CONNECTIONS_TABLE, &key)?;
         txn.open_table(CONNECTIONS_TABLE)?.remove(key.as_str())?;
         delete_connection_password_in_txn(txn, connection_id)?;
     }
@@ -2434,7 +2421,6 @@ fn delete_connection_password_in_txn(
     txn: &redb::WriteTransaction,
     connection_id: &str,
 ) -> Result<(), StorageError> {
-    cloud_sync_v4::record_change(txn)?;
     txn.open_table(CREDENTIALS_TABLE)?
         .remove(entity_key(CONNECTION_PASSWORD_PREFIX, connection_id).as_str())?;
     Ok(())
@@ -2527,9 +2513,6 @@ fn clear_prefix_in_txn(
     }
     drop(table);
 
-    for key in &keys {
-        cloud_sync_v4::record_remove(txn, definition, key)?;
-    }
     let mut table = txn.open_table(definition)?;
     for key in keys {
         table.remove(key.as_str())?;
@@ -2635,10 +2618,6 @@ fn encrypt_string_secret(
         .map_err(StorageError::from)
 }
 
-fn optional_secret_present(value: &Option<riftterm_core::SecretString>) -> bool {
-    value.as_ref().is_some_and(|value| !value.is_empty())
-}
-
 fn write_json_in_txn<T>(
     txn: &redb::WriteTransaction,
     definition: TableDefinition<&str, &[u8]>,
@@ -2649,7 +2628,6 @@ where
     T: Serialize,
 {
     let bytes = serde_json::to_vec(value)?;
-    cloud_sync_v4::record_write(txn, definition, key, &bytes)?;
     txn.open_table(definition)?.insert(key, bytes.as_slice())?;
     Ok(())
 }

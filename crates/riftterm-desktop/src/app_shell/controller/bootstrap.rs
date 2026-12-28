@@ -99,8 +99,6 @@ impl DesktopController {
                         bytes_before = result.bytes_before,
                         bytes_after = result.bytes_after,
                         elapsed_ms = result.elapsed.as_millis() as u64,
-                        replicas_rewritten = result.replicas_rewritten,
-                        journal_rows_removed = result.journal_rows_removed,
                         compaction = ?result.compaction,
                         "local storage maintenance completed"
                     ),

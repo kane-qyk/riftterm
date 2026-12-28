@@ -10493,7 +10493,6 @@ dependencies = [
  "rand 0.10.3",
  "redb",
  "riftterm-core",
- "riftterm-sync",
  "semver",
  "serde",
  "serde_json",

@@ -160,7 +160,6 @@ mod tests {
                 )
             })
             .unwrap();
-        let generation = store.sync_mutation_generation();
         assert!(
             runtime.queue(CommandPersistenceRequest::IncrementQuickCommand(
                 "fixture".into()
@@ -171,7 +170,6 @@ mod tests {
             CommandPersistenceResult::QuickCommandUseCount { result: Ok(()), .. }
         ));
         runtime.note_event_delivered();
-        assert_eq!(store.sync_mutation_generation(), generation);
         assert_eq!(
             store
                 .request_fn(riftterm_store::StoreDomain::Commands, |store| store
