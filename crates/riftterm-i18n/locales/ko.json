@@ -4199,7 +4199,7 @@
     "masterPasswordRequiredDesc": "이 작업을 수행하기 전에 보안 설정에서 마스터 비밀번호를 설정하세요.",
     "masterPasswordSection": "마스터 비밀번호",
     "masterPasswordSwitch": "마스터 비밀번호 사용",
-    "masterPasswordSwitchDesc": "잠금 화면과 로컬 비밀 정보를 보호합니다. 클라우드 동기화가 활성화되어 있는 동안에는 계속 활성화 상태여야 합니다.",
+    "masterPasswordSwitchDesc": "잠금 화면과 로컬 비밀 정보를 보호합니다.",
     "maxTransferRetries": "최대 재시도 횟수",
     "maxTransferRetriesDesc": "전송 실패 후 재시도 횟수(0-10).",
     "minimizeToTray": "닫을 때 트레이로 최소화",

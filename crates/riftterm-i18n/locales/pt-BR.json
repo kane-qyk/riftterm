@@ -4199,7 +4199,7 @@
     "masterPasswordRequiredDesc": "Defina uma senha mestra nas configurações de segurança antes de realizar esta operação.",
     "masterPasswordSection": "Passe Mestre",
     "masterPasswordSwitch": "Ativar passe mestre",
-    "masterPasswordSwitchDesc": "Protege a tela de bloqueio e os segredos locais. Ele deve permanecer ativado enquanto a sincronização na nuvem estiver ativada.",
+    "masterPasswordSwitchDesc": "Protege a tela de bloqueio e os segredos locais.",
     "maxTransferRetries": "Máximo de tentativas",
     "maxTransferRetriesDesc": "Tente novamente após falha na transferência (0-10).",
     "minimizeToTray": "Minimizar para a bandeja ao fechar",

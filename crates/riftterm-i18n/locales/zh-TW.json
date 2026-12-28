@@ -4199,7 +4199,7 @@
     "masterPasswordRequiredDesc": "請先前往「安全」設定頁面設定主密碼，然後再進行此操作。",
     "masterPasswordSection": "主密碼",
     "masterPasswordSwitch": "啟用主密碼",
-    "masterPasswordSwitchDesc": "開啟後可保護鎖屏和本機敏感資料；雲端同步啟用時必須保持開啟。",
+    "masterPasswordSwitchDesc": "開啟後可保護鎖屏和本機敏感資料。",
     "maxTransferRetries": "最大重試次數",
     "maxTransferRetriesDesc": "傳輸失敗時的重試次數 (0-10)。",
     "minimizeToTray": "關閉時最小化到系統匣",

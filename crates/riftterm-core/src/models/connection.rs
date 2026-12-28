@@ -60,8 +60,8 @@ fn is_default_serial_flow_control(value: &SerialFlowControl) -> bool {
 ///
 /// Both flags default to `false`, so stored connections keep opening with their
 /// saved port and baud rate. When `port` is set the saved `port_name` is only a
-/// hint (it may even be empty, which is what cloud sync produces for imported
-/// records) and the desktop asks for the real device on every connect. When
+/// hint (it may even be empty) and the desktop asks for the real device on
+/// every connect. When
 /// `baud_rate` is set the saved value becomes the default offered by that
 /// dialog. Settings stay out of the transport contract: the desktop resolves a
 /// prompt into a concrete `SerialSessionConfig` before scheduling a start.
@@ -709,8 +709,8 @@ pub enum ConnectionType {
         /// Exchange the physical Command and Control keys while an RDP session
         /// runs on macOS, so the Command chord reaches the guest as Control.
         ///
-        /// The flag is kept on every platform because the setting travels with
-        /// the connection through cloud sync; only macOS offers the switch.
+        /// The flag is kept on every platform for compatibility with stored
+        /// connections; only macOS offers the switch.
         #[serde(default, skip_serializing_if = "is_false")]
         swap_control_command: bool,
     },

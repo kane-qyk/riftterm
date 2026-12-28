@@ -935,7 +935,7 @@ impl SessionFeatureState {
     /// running.
     ///
     /// Deliberately narrow, and only for configuration-replacement blockers
-    /// (cloud-sync pulls and backup imports): a tab kept for reconnect
+    /// (backup imports): a tab kept for reconnect
     /// (`disconnected`) holds no backend, and a local shell is spawned by the
     /// local runtime rather than from the connection catalog being rewritten,
     /// so neither one may stop the replacement.

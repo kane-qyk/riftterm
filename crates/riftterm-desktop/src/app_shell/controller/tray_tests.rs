@@ -91,7 +91,8 @@ fn tray_routes_live_ownership_after_move_and_ignores_closed_sessions() {
         shells.push(shell);
     }
     // These sessions stand for "another workspace is holding a backend", which is
-    // what the cloud-sync blockers below protect; a local shell no longer counts.
+    // what the configuration-replacement blockers below protect; a local shell
+    // no longer counts.
     let first_app = app_with_visible_ssh_session(&mut cx, &first_root, "first-session");
     let second_app = app_with_visible_ssh_session(&mut cx, &second_root, "second-session");
     cx.update_entity(&shells[0], |shell, _| shell.app = Some(first_app.clone()));
