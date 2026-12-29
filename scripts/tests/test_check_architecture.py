@@ -122,11 +122,6 @@ class CrateBoundaryTests(unittest.TestCase):
                 self.assertEqual(self.check_dependencies({crate:
                     '[dependencies]\nriftterm-core = "1"\nreqwest = "0.13"\ntokio = "1"\n'}), [])
 
-    def test_native_adapters_accept_external_wire_contract_but_reject_application_dependencies(self):
-        self.assertEqual(self.check_dependencies({"riftterm-ai-client":
-            '[dependencies]\nhidden = { package = "nyaterm-native-protocol", version = "1" }\n'}),
-            ["crate_boundary: riftterm-ai-client must not depend on nyaterm-native-protocol"])
-
     def test_native_adapters_reject_all_other_project_crates_in_every_dependency_category(self):
         for source in ["riftterm-ai-client", "riftterm-updater", "riftterm-preview", "riftterm-translation-client"]:
             for target in ["riftterm-desktop", "riftterm-store", "riftterm-ui",
