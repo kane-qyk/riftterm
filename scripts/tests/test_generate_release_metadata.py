@@ -36,7 +36,7 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
                 directory,
                 version="2.0.0",
                 tag="v2.0.0",
-                base_url="https://downloads.riftterm.app/",
+                base_url="https://github.com/kane-qyk/riftterm/",
                 notes="release notes",
                 pub_date="2026-08-31T00:00:00Z",
             )
@@ -51,7 +51,7 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
             self.assertIn("windows-x86_64-portable", updater["platforms"])
             self.assertEqual(
                 downloads["platforms"]["darwin-aarch64"]["url"],
-                "https://downloads.riftterm.app/releases/v2.0.0/"
+                "https://github.com/kane-qyk/riftterm/releases/download/v2.0.0/"
                 "RiftTerm_2.0.0_macos_arm64.dmg",
             )
             self.assertEqual(
@@ -79,7 +79,7 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
             for template in generate_release_metadata.updater_artifacts(version, include_focal=True).values():
                 (directory / (template.format(version=version) + ".sig")).write_text("signature")
             _, manifest = generate_release_metadata.generate(
-                directory, version=version, tag=f"v{version}", base_url="https://downloads.riftterm.app",
+                directory, version=version, tag=f"v{version}", base_url="https://github.com/kane-qyk/riftterm",
                 notes="", pub_date="2026-11-28T00:00:00Z", include_focal=True,
             )
             for arch in ("x86_64", "aarch64"):
@@ -90,34 +90,13 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
                 self.assertTrue(manifest["platforms"][f"linux-{arch}"]["url"].endswith(".AppImage"))
             self.assertTrue(manifest["platforms"]["linux-x86_64-deb-glibc231"]["url"].endswith("_glibc231.deb"))
             self.assertTrue(manifest["platforms"]["linux-aarch64-deb-glibc231"]["url"].endswith("_arm64_glibc231.deb"))
-            verify_release_metadata.verify(directory, version=version, tag=f"v{version}", base_url="https://downloads.riftterm.app", check_assets=False)
+            verify_release_metadata.verify(directory, version=version, tag=f"v{version}", base_url="https://github.com/kane-qyk/riftterm", check_assets=False)
             del manifest["platforms"]["linux-aarch64-deb-glibc231"]
             (directory / "latest.json").write_text(json.dumps(manifest))
-            verify_release_metadata.verify(directory, version=version, tag=f"v{version}", base_url="https://downloads.riftterm.app", check_assets=False)
+            verify_release_metadata.verify(directory, version=version, tag=f"v{version}", base_url="https://github.com/kane-qyk/riftterm", check_assets=False)
             (directory / f"RiftTerm_{version}_linux_x64.deb.sig").unlink()
             with self.assertRaisesRegex(RuntimeError, "missing updater signature"):
-                generate_release_metadata.generate(directory, version=version, tag=f"v{version}", base_url="https://downloads.riftterm.app", notes="", pub_date="", include_focal=True)
-
-    def test_stable_and_prerelease_publish_to_separate_channel_manifests(self) -> None:
-        self.assertEqual(
-            generate_release_metadata.channel_manifest_destinations("2.0.0"),
-            {
-                "latest.json": "latest.json",
-                "downloads.json": "downloads.json",
-            },
-        )
-        preview = generate_release_metadata.channel_manifest_destinations(
-            "2.0.0-preview.2"
-        )
-        self.assertEqual(
-            preview,
-            {
-                "latest.json": "channels/preview/latest.json",
-                "downloads.json": "channels/preview/downloads.json",
-            },
-        )
-        self.assertNotIn("latest.json", preview.values())
-        self.assertNotIn("downloads.json", preview.values())
+                generate_release_metadata.generate(directory, version=version, tag=f"v{version}", base_url="https://github.com/kane-qyk/riftterm", notes="", pub_date="", include_focal=True)
 
     def test_rejects_mismatched_tag_and_missing_signature(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -128,7 +107,7 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
                     directory,
                     version="2.0.0",
                     tag="v2.0.1",
-                    base_url="https://downloads.riftterm.app",
+                    base_url="https://github.com/kane-qyk/riftterm",
                     notes="",
                     pub_date="2026-08-31T00:00:00Z",
                 )
@@ -138,7 +117,7 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
                     directory,
                     version="2.0.0",
                     tag="v2.0.0",
-                    base_url="https://downloads.riftterm.app",
+                    base_url="https://github.com/kane-qyk/riftterm",
                     notes="",
                     pub_date="2026-08-31T00:00:00Z",
                 )
@@ -155,7 +134,7 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
                     directory,
                     version=version,
                     tag=f"v{version}",
-                    base_url="https://downloads.riftterm.app",
+                    base_url="https://github.com/kane-qyk/riftterm",
                     notes="",
                     pub_date="2026-08-31T00:00:00Z",
                 )
@@ -165,14 +144,14 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
                 directory,
                 version=version,
                 tag=f"v{version}",
-                base_url="https://downloads.riftterm.app",
+                base_url="https://github.com/kane-qyk/riftterm",
                 notes="prerelease",
                 pub_date="2026-08-31T00:00:00Z",
             )
             for manifest in (downloads, updater):
                 self.assertFalse(any(key.endswith("-msi") for key in manifest["platforms"]))
                 for platform in manifest["platforms"].values():
-                    self.assertIn(f"/releases/v{version}/", platform["url"])
+                    self.assertIn(f"/releases/download/v{version}/", platform["url"])
             self.assertEqual(len(downloads["platforms"]), 8)
             self.assertEqual(len(updater["platforms"]), 14)
 
@@ -186,27 +165,29 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
                 with self.subTest(suffix=suffix), self.assertRaisesRegex(RuntimeError, message):
                     generate_release_metadata.generate(
                         directory, version="2.0.0", tag="v2.0.0",
-                        base_url="https://downloads.riftterm.app", notes="", pub_date="2026-10-26T00:00:00Z",
+                        base_url="https://github.com/kane-qyk/riftterm", notes="", pub_date="2026-10-26T00:00:00Z",
                     )
 
     def test_build_metadata_hyphens_do_not_select_preview(self) -> None:
         version = "2.0.0+build-with-hyphen"
         self.assertEqual(len(generate_release_metadata.download_artifacts(version)), 10)
         self.assertEqual(len(generate_release_metadata.updater_artifacts(version)), 16)
-        self.assertEqual(generate_release_metadata.channel_manifest_destinations(version)["latest.json"], "latest.json")
 
     def test_rejects_noncanonical_release_base_urls(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
             self.make_release(directory)
             for base_url in (
-                "http://downloads.riftterm.app",
-                "https://download.riftterm.app",
-                "https://downloads.riftterm.app/releases",
-                "https://downloads.riftterm.app?source=release",
+                "http://github.com/kane-qyk/riftterm",
+                "https://github.com/kane-qyk/other",
+                "https://gitlab.com/kane-qyk/riftterm",
+                "https://downloads.riftterm.app",
+                "https://github.com/kane-qyk/riftterm/releases",
+                "https://github.com/kane-qyk/riftterm?source=release",
+                "https://github.com/kane-qyk/riftterm#frag",
             ):
                 with self.subTest(base_url=base_url), self.assertRaisesRegex(
-                    ValueError, "canonical origin"
+                    ValueError, "canonical GitHub repository origin"
                 ):
                     generate_release_metadata.generate(
                         directory,
@@ -225,7 +206,7 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
                 directory,
                 version="2.0.0",
                 tag="v2.0.0",
-                base_url="https://downloads.riftterm.app",
+                base_url="https://github.com/kane-qyk/riftterm",
                 notes="",
                 pub_date="2026-09-22T00:00:00Z",
             )
@@ -233,7 +214,7 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
                 directory,
                 version="2.0.0",
                 tag="v2.0.0",
-                base_url="https://downloads.riftterm.app",
+                base_url="https://github.com/kane-qyk/riftterm",
                 check_assets=False,
             )
             expected_urls = {
@@ -248,7 +229,7 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
             latest_path = directory / "latest.json"
             latest = json.loads(latest_path.read_text(encoding="utf-8"))
             latest["platforms"]["windows-x86_64"]["url"] = (
-                "https://downloads.riftterm.app/releases/releases/v2.0.0/"
+                "https://github.com/kane-qyk/riftterm/releases/v2.0.0/"
                 "RiftTerm_2.0.0_windows_x64-setup.exe"
             )
             latest_path.write_text(json.dumps(latest), encoding="utf-8")
@@ -257,7 +238,7 @@ class GenerateReleaseMetadataTests(unittest.TestCase):
                     directory,
                     version="2.0.0",
                     tag="v2.0.0",
-                    base_url="https://downloads.riftterm.app",
+                    base_url="https://github.com/kane-qyk/riftterm",
                     check_assets=False,
                 )
 

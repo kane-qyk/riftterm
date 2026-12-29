@@ -155,7 +155,7 @@ owns their updates and they must not set it.
 
 Every Release and full signing rehearsal also builds and verifies glibc 2.31 compatibility packages, uploaded as separate attachments to the GitHub draft release and upgraded manually. A manual `Main Snapshot` run overwrites the `main-snapshot` prerelease without publishing to downstream channels.
 
-The tag-driven Release build workflow only depends on the `RIFTTERM_GITHUB_GIST_CLIENT_ID` repository variable; artifacts are staged as a draft release and official publication is a manual `gh release` operation, so no extra secrets are required.
+The tag-driven Release build workflow depends on the `RIFTTERM_GITHUB_GIST_CLIENT_ID` repository variable and the `RIFTTERM_MINISIGN_SECRET_KEY` secret (base64 of the minisign secret key file; add `RIFTTERM_MINISIGN_PASSPHRASE` only for a passphrase-protected key). It builds the packages, signs every updater artifact with that key, generates `SHA256SUMS`, `latest.json` and `downloads.json` whose artifact URLs point at GitHub Releases downloads, and stages everything as a draft release. Official publication is a manual `gh release` operation; in-app auto-update works once the draft is published. Missing release secrets fail the workflow hard.
 
 ### Native tools and the manual-acceptance boundary
 

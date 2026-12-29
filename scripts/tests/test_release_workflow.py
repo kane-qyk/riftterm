@@ -1,10 +1,12 @@
 """Pin the release pipeline contract without dispatching any publishing operation.
 
 The steady-state release path is tag-driven (release-build.yml): a v* tag push
-validates the version against the Cargo workspace, packages unsigned artifacts
-through native-package.yml and stages a DRAFT GitHub release for manual
-publication. main-snapshot.yml reuses the same test matrix and packaging
-workflow for snapshot builds.
+validates the version against the Cargo workspace, packages artifacts through
+native-package.yml, signs every updater artifact with the repository minisign
+secret, generates the SHA256SUMS and updater/download manifests with GitHub
+release asset URLs, and stages a DRAFT GitHub release for manual publication.
+main-snapshot.yml reuses the same test matrix and packaging workflow for
+snapshot builds.
 """
 
 from __future__ import annotations
@@ -122,8 +124,19 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertIn("contents: write", draft)
         self.assertIn("cancel-in-progress: false", content)
         for forbidden in ("aws s3", "gh workflow run", "release_channel.py publish",
-                          "TAURI_SIGNING_PRIVATE_KEY", "minisign"):
+                          "TAURI_SIGNING_PRIVATE_KEY"):
             self.assertNotIn(forbidden, content)
+
+    def test_draft_release_signs_payloads_and_generates_github_manifests(self) -> None:
+        draft = jobs("release-build.yml")["draft-release"]
+        self.assertIn("scripts/ci/install-minisign.sh", draft)
+        self.assertIn("scripts/release/sign_release_artifacts.py", draft)
+        self.assertIn("secrets.RIFTTERM_MINISIGN_SECRET_KEY", draft)
+        self.assertIn("scripts/release/generate_release_metadata.py", draft)
+        self.assertIn("--base-url https://github.com/kane-qyk/riftterm", draft)
+        self.assertIn("scripts/release/verify_release_metadata.py", draft)
+        # Intermediate signature files stay out of the release; the manifest embeds them.
+        self.assertIn('[[ "${path}" == *.sig ]]', draft)
 
     def test_focal_installs_buildkit_capable_client_for_sudo_docker(self) -> None:
         focal = workflow("linux-focal.yml")

@@ -66,9 +66,6 @@ def updater_artifacts(version: str, *, include_focal: bool = False) -> dict[str,
             **(FOCAL_PACKAGE_UPDATES if include_focal else {})}
 
 
-CHANNEL_MANIFEST_NAMES = ("latest.json", "downloads.json")
-
-
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -81,27 +78,30 @@ def expected_artifacts(version: str, *, include_focal: bool = False) -> set[str]
     return artifact_catalog.expected(version, include_focal=include_focal)
 
 
+GITHUB_REPOSITORY_ORIGIN = "https://github.com/kane-qyk/riftterm"
+
+
 def canonical_base_url(base_url: str) -> str:
     parsed = urlsplit(base_url)
     if (
         parsed.scheme != "https"
-        or parsed.hostname != "downloads.riftterm.app"
+        or parsed.hostname != "github.com"
         or parsed.port is not None
         or parsed.username is not None
         or parsed.password is not None
-        or parsed.path not in ("", "/")
+        or parsed.path.rstrip("/") != "/kane-qyk/riftterm"
         or parsed.query
         or parsed.fragment
     ):
         raise ValueError(
-            "release base URL must be the canonical origin "
-            "https://downloads.riftterm.app"
+            "release base URL must be the canonical GitHub repository origin "
+            "https://github.com/kane-qyk/riftterm"
         )
-    return "https://downloads.riftterm.app"
+    return GITHUB_REPOSITORY_ORIGIN
 
 
 def artifact_url(base_url: str, tag: str, filename: str) -> str:
-    return f"{canonical_base_url(base_url)}/releases/{tag}/{filename}"
+    return f"{canonical_base_url(base_url)}/releases/download/{tag}/{filename}"
 
 
 def validate_release_manifest(
@@ -137,12 +137,6 @@ def validate_release_manifest(
             raise ValueError(f"missing {integrity_field} for {platform}")
         urls.add(expected_url)
     return urls
-
-
-def channel_manifest_destinations(version: str) -> dict[str, str]:
-    version = package_native.validate_version(version)
-    prefix = "channels/preview/" if package_native.parse_version(version).group("pre") else ""
-    return {name: f"{prefix}{name}" for name in CHANNEL_MANIFEST_NAMES}
 
 
 def generate(

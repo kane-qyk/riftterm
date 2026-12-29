@@ -165,12 +165,13 @@ python scripts/release/verify_native_package.py \
   --artifact-version main-snapshot --dist dist
 ```
 
-Tag releases publish the verified assets to GitHub and Cloudflare R2, then
-trigger the Gitee, AUR, and Homebrew workflows. `downloads.json` is the website
-download catalog; the signed `latest.json` exists only to migrate installed
-Tauri releases. A manual `Main Snapshot` run overwrites the `main-snapshot`
-prerelease and does not publish to downstream channels. Release builds require
-the repository variables and secrets named by those workflows; missing release
+Tag releases build the packages, sign every updater artifact with the
+repository minisign secret key, generate `SHA256SUMS`, the updater
+`latest.json`, and the `downloads.json` catalog with GitHub release asset URLs,
+and stage everything as a draft release. Publication is a manual `gh release`
+step; there are no downstream distribution channels. A manual `Main Snapshot`
+run overwrites the `main-snapshot` prerelease. Release builds require the
+repository variables and secrets named by those workflows; missing release
 configuration is a hard failure.
 
 Tests should live beside the behavior they cover. Storage, credentials,

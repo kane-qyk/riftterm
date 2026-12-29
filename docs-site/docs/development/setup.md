@@ -144,7 +144,7 @@ RIFTTERM_PACKAGE_MANAGER=nix cargo build -p riftterm-app --release --locked
 
 所有 Release 和完整签名演练还会构建并验证 glibc 2.31 兼容包，作为独立附件上传 GitHub draft release；它们继续采用手动升级策略。手动运行 `Main Snapshot` 会覆盖 `main-snapshot` prerelease，不发布到外部分发渠道。
 
-Tag 触发的 Release build workflow 只依赖仓库变量 `RIFTTERM_GITHUB_GIST_CLIENT_ID`，产物暂存为 draft release，正式发布为手动 `gh release` 操作，不需要额外 Secrets。
+Tag 触发的 Release build workflow 依赖仓库变量 `RIFTTERM_GITHUB_GIST_CLIENT_ID` 和 Secret `RIFTTERM_MINISIGN_SECRET_KEY`（minisign secret key 文件的 base64 编码；密钥带口令时另需 `RIFTTERM_MINISIGN_PASSPHRASE`）。workflow 构建安装包后用该密钥为每个 updater 产物生成 minisign 签名，并产出 `SHA256SUMS`、`latest.json` 与 `downloads.json`（产物 URL 指向 GitHub Releases 下载链接），全部暂存为 draft release；正式发布为手动 `gh release` 操作，发布后应用内自动更新即可用。缺少 release secret 会让 workflow 硬性失败。
 
 ### 原生工具与手工验收边界
 
