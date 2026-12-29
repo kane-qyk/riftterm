@@ -153,7 +153,7 @@ The variable only applies to packages built from source. AUR and the Homebrew
 cask repack the published `.deb` / `.dmg` artifacts, so the application still
 owns their updates and they must not set it.
 
-Every Release and full signing rehearsal also builds and verifies glibc 2.31 compatibility packages, uploaded as separate attachments to the GitHub draft release and upgraded manually. A manual `Main Snapshot` run overwrites the `main-snapshot` prerelease without publishing to downstream channels.
+The glibc 2.31 compatibility build is not part of regular releases or snapshots: maintainers run `linux-focal.yml` manually when it is needed and take the packages from the workflow artifacts; compatibility users keep upgrading manually. A manual `Main Snapshot` run overwrites the `main-snapshot` prerelease.
 
 The tag-driven Release build workflow depends on the `RIFTTERM_GITHUB_GIST_CLIENT_ID` repository variable and the `RIFTTERM_MINISIGN_SECRET_KEY` secret (base64 of the minisign secret key file; add `RIFTTERM_MINISIGN_PASSPHRASE` only for a passphrase-protected key). It builds the packages, signs every updater artifact with that key, generates `SHA256SUMS`, `latest.json` and `downloads.json` whose artifact URLs point at GitHub Releases downloads, and stages everything as a draft release. Official publication is a manual `gh release` operation; in-app auto-update works once the draft is published. Missing release secrets fail the workflow hard.
 
@@ -169,7 +169,7 @@ The Rust and Docs workflows start with a lightweight `orchestrate` job that test
 
 The four tmux compatibility jobs run when transport, terminal, core, the MCP protocol, or shared build/CI configuration changes. Python and workflow checks have their own path rules. Documentation-site or root Markdown changes select documentation validation; pure Rust changes skip the documentation build. Shared build configuration and unclassified paths enable the full suite.
 
-Add the `run-tmux` label to a PR to force the full tmux matrix; later commits continue to run it while the label remains. Label events also rerun the other checks selected for that PR's paths, rather than reporting only tmux results. Pushes to `main` or `migration/gpui` and Merge Queue also select jobs by changes; manual runs execute the full suite. Full regular CI runs on main every Sunday at 03:00 Asia/Shanghai (UTC cron `0 19 * * 6`). The focal Docker build runs only through Release or manual dispatch.
+Add the `run-tmux` label to a PR to force the full tmux matrix; later commits continue to run it while the label remains. Label events also rerun the other checks selected for that PR's paths, rather than reporting only tmux results. Pushes to `main` or `migration/gpui` and Merge Queue also select jobs by changes; manual runs execute the full suite. Full regular CI runs on main every Sunday at 03:00 Asia/Shanghai (UTC cron `0 19 * * 6`). The focal Docker build runs only through manual dispatch of `linux-focal.yml`.
 
 Unclassified paths, new crates, Cargo manifests/lockfiles, and shared build configuration enable all jobs. Missing comparison revisions or a failed Git diff also fall back to the full suite. A selection-script exception or failing regression test fails `Rust gate`. When adding a workspace crate or changing a related crate's dependencies, update the registration and dependency sets in `scripts/ci/select_rust_jobs.py`; manifest checks guard against missing coverage.
 
@@ -179,7 +179,7 @@ Regular CI and packaging share Rust 1.99.1 pinned in the root `rust-toolchain.to
 
 Release and Snapshot share six-platform packaging. Provenance binds actual source, target/variant, compiler, lockfile, build configuration and package hashes. `release_provenance.py verify --legacy` supports old records; new publication requires complete v2 provenance and compatibility packages, otherwise all packages must be rebuilt. See the [Release tooling runbook](https://github.com/kane-qyk/riftterm/blob/main/scripts/release/README.md) for recovery.
 
-Stable releases, prereleases and signed rehearsals with `verify_release=true` all include glibc 2.31; ordinary Linux packages retain a glibc 2.35 baseline. Download `_linux_x64_glibc231.tar.gz` or `.deb` from the corresponding GitHub Release assets and verify `SHA256SUMS`. Compatibility packages continue to require manual upgrades and leave existing updater channels intact. Snapshot builds only the six native platforms by default and retains fixed `main-snapshot` download links. Stable releases generate Windows MSI packages; prereleases and Snapshots do not.
+Ordinary Linux packages retain a glibc 2.35 baseline. The glibc 2.31 compatibility packages are not part of regular release assets; build them by manually running `linux-focal.yml` and take them from the workflow artifacts. Compatibility packages continue to require manual upgrades and leave existing updater channels intact. Snapshot builds only the six native platforms by default and retains fixed `main-snapshot` download links. Stable releases generate Windows MSI packages; prereleases and Snapshots do not.
 
 ## Documentation development
 
@@ -223,10 +223,4 @@ The workflow is: commit to the fork branch, push, then bump the pinned revision 
 - Transport, terminal, and core crates stay independent of GPUI.
 - New UI text updates both locale files under `crates/riftterm-i18n/locales/`.
 - Never use real credentials in tests, logs, or diagnostic data.
-
-## GPUI main-branch cutover
-
-The GPUI cutover candidate is submitted from `cutover/gpui` to `main`. Keep `migration/gpui` during the transition and archive the former Tauri main branch at `archive/tauri-v1`. Subsequent development and stable publishing move to `main` only after the cutover PR merges.
-
-The candidate version `2.0.0` does not mean it has been published. Maintainers run Release with `verify_release=true`, `upload_release=false`, and a fixed `source_ref` for a signed rehearsal. See `scripts/release/GPUI_CUTOVER.md` in the repository for gates, evidence, and recovery steps, and the [migration guide](../getting-started/migration-v2) for user upgrades.
 
