@@ -341,7 +341,7 @@ For a rehearsal matching the release Linux machines, dispatch `Release` from the
 reviewed candidate revision with `source_ref` set to that same full SHA,
 `verify_release=true`, `upload_release=false`, and `self_hosted_linux=true`.
 The runner choice covers preflight, tests, native packages and focal packages.
-A tag still automatically builds, verifies and publishes; rehearsals do not move
+A tag still automatically builds, verifies and stages a draft; rehearsals do not move
 tags or alter the existing draft. After a rehearsal
 passes, the existing `source_run_id` flow can publish the identical signed bytes.
 
@@ -354,60 +354,25 @@ suite records its run/skip/failure counts in Job Summary.
 Release and Main Snapshot call the same native packaging workflow. Release also
 calls Linux glibc 2.31, whose ABI audit, helper lifecycle and CPU fallback smoke
 must pass. All compatibility packages and their sidecars enter `SHA256SUMS` and
-versioned GitHub/R2 assets. Existing `latest.json` and `downloads.json` platform
+the GitHub draft release. Existing `latest.json` and `downloads.json` platform
 keys are unchanged; compatibility users continue to upgrade manually.
 
-Publication first validates the candidate, stages matching GitHub assets and
-conditionally creates immutable R2 version assets. Existing bytes must match;
-changed bytes require a new version. Stable and preview promotion jobs have
-separate non-cancelling locks. Within the lock, both old manifests (including
-recorded absence) are backed up before any writes. SemVer downgrades and
-same-version/different-byte changes are refused. Origin and public manifests
-are verified before making the GitHub release public. GitHub and R2 do not
-provide a shared atomic transaction; the journal records completed stages.
-GitHub concurrency does not guarantee FIFO and can replace a pending job; rerun
-an affected candidate explicitly. The version guard still prevents regression.
+The tag-driven workflow only stages a draft release: it builds the release
+packages and uploads them with `SHA256SUMS` and the updater manifests to the
+draft, then stops. Publication is a manual `gh release edit <tag> --draft=false`
+step a maintainer runs once the draft is verified. There is no R2 channel, no
+channel journal and no publication receipt. The checksums and updater manifests
+keep the canonical `https://downloads.riftterm.app` base URL for manifest
+validation, but nothing serves them, so in-app auto-update cannot reach these
+releases and users update manually from GitHub Releases.
 
-Set `github_only=true` on a publication dispatch to publish the GitHub release
-alone: the R2 staging job is skipped, no channel backup or commit runs, and the
-verified draft is published directly with `release_channel.py publish-github`.
-The `R2_PUBLIC_BASE_URL` repository variable is not required in this mode; the
-checksums and updater manifests keep the canonical `https://downloads.riftterm.app`
-base URL because candidate validation pins it, but nothing serves them, so
-in-app auto-update cannot reach these releases and users must update manually
-from GitHub Releases.
+## Release interruption and recovery
 
-A successful run uploads `published-release/release-receipt.json` with schema,
-tag, frozen source SHA, channel, run ID and `SHA256SUMS` digest. Signing
-rehearsals and build-only runs have no publication receipt and cannot start
-distribution.
-
-## Channel interruption and recovery
-
-Prefer **Re-run failed jobs** on the original Release run. A partial channel
-write can resume with the same verified candidate; a published GitHub release
-can finish a failed receipt upload without changing its bytes. Keep the
-existing tag and draft release. The dispatch-based Release workflow — including
-its `source_run_id` recovery inputs and the v2.1.4 stage-recovery copy — was
-removed on 2026-12-29; the tag-driven `release-build.yml` pipeline is the only
-release path, so an interrupted publication is recovered by re-running jobs or
-manual `gh release` steps rather than by dispatch.
-
-The `channel-preimage-<attempt>` artifact is saved before writes, and
-`channel-recovery-<attempt>` records progress even on failure (90-day retention).
-To restore a failed channel, first stop competing publishing runs. Download the
-chosen artifact into a fresh recovery directory, configure the same existing
-R2 credentials used by CI, and run from the matching source checkout:
-
-```sh
-python scripts/release/release_channel.py restore --version 2.0.2 --recovery /path/to/channel-recovery
-```
-
-Restore checks every backup before writing, preserves original absence, refuses
-to overwrite a newer channel, and verifies both origin bytes and public
-responses. It does not delete immutable versioned packages or change installed
-applications. GitHub Latest/publication state must be recovered separately
-following the existing cutover runbook.
+Prefer **Re-run failed jobs** on the original Release run. The tag-driven
+`release-build.yml` pipeline is the only release path and only ever stages a
+draft, so an interrupted run is recovered by re-running the failed jobs; an
+already-staged draft is published with manual `gh release` steps. Re-running
+never publishes on its own.
 
 ## Fixed Snapshot recovery
 

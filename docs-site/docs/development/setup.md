@@ -142,7 +142,7 @@ RIFTTERM_PACKAGE_MANAGER=nix cargo build -p riftterm-app --release --locked
 
 该变量只对源码构建的包有意义。AUR 与 Homebrew cask 由发布产物（`.deb` / `.dmg`）重打包，更新仍由应用自身负责，无需设置。
 
-正式标签在验包后发布 GitHub Release 和 R2 版本目录，再触发 Gitee、AUR 与 Homebrew。官网读取 `downloads.json`；签名的 `latest.json` 只用于让已安装的旧 Tauri 版本迁移到 GPUI。稳定版更新 R2 根目录清单；预发布更新 `channels/preview/` 清单。所有 Release 和完整签名演练还会构建并验证 glibc 2.31 兼容包，作为独立附件上传 GitHub 和 R2；它们继续采用手动升级策略。手动运行 `Main Snapshot` 会覆盖 `main-snapshot` prerelease，不发布到外部分发渠道。
+所有 Release 和完整签名演练还会构建并验证 glibc 2.31 兼容包，作为独立附件上传 GitHub draft release；它们继续采用手动升级策略。手动运行 `Main Snapshot` 会覆盖 `main-snapshot` prerelease，不发布到外部分发渠道。
 
 Tag 触发的 Release build workflow 只依赖仓库变量 `RIFTTERM_GITHUB_GIST_CLIENT_ID`，产物暂存为 draft release，正式发布为手动 `gh release` 操作，不需要额外 Secrets。
 
@@ -166,9 +166,9 @@ Rust 和 Docs 工作流先运行轻量的 `orchestrate`，验证筛选规则：P
 
 普通 CI 与发布共用根目录 `rust-toolchain.toml` 固定的 Rust 1.99.1。Python 脚本测试通过 `python scripts/ci/test_scripts.py` 自动发现；Windows 资源、WiX 和诊断原生测试分别通过 `--suite windows-resources`、`--suite windows-msi`、`--suite diagnostic` 执行，指定套件缺少必需工具会失败。每个平台的跳过数量写入 Job Summary。
 
-Release 和 Snapshot 共用六平台打包流程，来源记录绑定实际源码、target/variant、编译器、锁文件、构建配置与文件哈希。旧来源记录可用 `release_provenance.py verify --legacy` 验证；正式发布要求完整版本 2 记录及全部兼容包，信息不完整时重建全部产物。发布后的结构化回执供 Gitee、AUR 和 Homebrew 共用；渠道失败可单独重试。恢复步骤见 [Release 工具说明](https://github.com/kane-qyk/riftterm/blob/main/scripts/release/README.md)。
+Release 和 Snapshot 共用六平台打包流程，来源记录绑定实际源码、target/variant、编译器、锁文件、构建配置与文件哈希。旧来源记录可用 `release_provenance.py verify --legacy` 验证；正式发布要求完整版本 2 记录及全部兼容包，信息不完整时重建全部产物。恢复步骤见 [Release 工具说明](https://github.com/kane-qyk/riftterm/blob/main/scripts/release/README.md)。
 
-稳定版、预发布版和 `verify_release=true` 签名演练均包含 glibc 2.31；普通 Linux 安装包保持 glibc 2.35 基线。在对应 GitHub Release 附件或 R2 的 `releases/v<版本>/` 目录获取 `_linux_x64_glibc231.tar.gz` 或 `.deb`，并核对 `SHA256SUMS`。兼容包继续手动升级，不更改现有自动更新渠道。Snapshot 默认只构建六平台原生包，保留 `main-snapshot` 固定下载链接；稳定版生成 Windows MSI，预发布版与 Snapshot 不生成 MSI。
+稳定版、预发布版和 `verify_release=true` 签名演练均包含 glibc 2.31；普通 Linux 安装包保持 glibc 2.35 基线。在对应 GitHub Release 附件获取 `_linux_x64_glibc231.tar.gz` 或 `.deb`，并核对 `SHA256SUMS`。兼容包继续手动升级，不更改现有自动更新渠道。Snapshot 默认只构建六平台原生包，保留 `main-snapshot` 固定下载链接；稳定版生成 Windows MSI，预发布版与 Snapshot 不生成 MSI。
 
 ## 文档站开发
 

@@ -90,7 +90,6 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertIn("runner.os == 'Windows' && inputs.release_type == 'release' && !contains(inputs.version, '-')", install)
         self.assertIn("./scripts/ci/install-wix.ps1", install)
         root = WORKFLOWS.parents[1]
-        self.assertIn('".msi": "application/x-msi"', (root / "scripts/release/release_io.py").read_text(encoding="utf-8"))
         installer = root / "scripts/ci/install-wix.ps1"
         self.assertIn("$version = '6.0.2'", installer.read_text(encoding="utf-8"))
         self.assertNotIn("install-wix", workflow("main-snapshot.yml"))
