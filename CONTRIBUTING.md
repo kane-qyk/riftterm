@@ -174,7 +174,7 @@ the repository variables and secrets named by those workflows; missing release
 configuration is a hard failure.
 
 Tests should live beside the behavior they cover. Storage, credentials,
-encryption, backup, cloud-sync, known-host, and session changes must include
+encryption, backup, known-host, and session changes must include
 new-data round trips and representative legacy-data tests. Never log passwords,
 private keys, OTP secrets, API keys, or unredacted terminal context.
 

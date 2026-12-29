@@ -50,11 +50,9 @@ Database implementation is grouped under `riftterm-store/src/storage/`. Storage 
 
 Pure compatibility models and policies belong in `riftterm-core`; database transactions, file I/O, and compatibility readers belong in `riftterm-store`.
 
-## AI, sync, and native HTTP
+## AI and native HTTP
 
-AI providers, translation, cloud sync, and update checks use native HTTP adapters. Request construction, risk policy, and schema-neutral provider settings stay in `riftterm-core` where practical. The desktop owns secret masking, interaction state, and task coordination.
-
-Cloud sync treats portable snapshots as a compatibility contract. Pulled data is decrypted, parsed, and validated before it is applied; conflicts, retries, and errors return to the UI as typed results.
+AI providers, translation, and update checks use native HTTP adapters. Request construction, risk policy, and schema-neutral provider settings stay in `riftterm-core` where practical. The desktop owns secret masking, interaction state, and task coordination.
 
 ## Errors and security
 

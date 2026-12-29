@@ -4,11 +4,11 @@
 
 RiftTerm is a native GPUI desktop application written in Rust. It provides SSH,
 local shell, Telnet, Serial, SFTP, tunnels, OTP, AI assistance, and
-encrypted sync and backup in one workspace.
+encrypted backup in one workspace.
 
 This repository is a Rust 2024 Cargo workspace using resolver `3`. Preserve
 compatibility with existing RiftTerm configuration, credentials, backups,
-cloud-sync data, known hosts, and sessions. Any incompatible data-format change
+known hosts, and sessions. Any incompatible data-format change
 must include explicit conversion logic and tests.
 
 ## Workspace Structure
@@ -98,10 +98,6 @@ must include explicit conversion logic and tests.
 * `crates/riftterm-translation-client`: UI-independent native translation HTTP
   clients and provider request/response adapters. Desktop owns translation
   tasks, settings persistence, credential state and presentation.
-* `crates/riftterm-cloud-storage`: UI-independent native and OpenDAL cloud-storage
-  adapters, OAuth device authorization, token-refresh sinks, and HTTP I/O counters.
-  Sync orchestration, caches, and credential persistence remain in desktop/store.
-  Its default-off `test-support` feature exposes local fixtures only for tests.
 * `crates/riftterm-updater`: UI-independent native update HTTP checks, signed
   downloads, typed download/package errors, installation preparation, helper execution, and portable recovery.
   Desktop owns update state, scheduling, close guards, and native progress UI;
@@ -155,10 +151,6 @@ must include explicit conversion logic and tests.
   `presentation` owns stateless menu rows and panel
   headers. `child_window::shell` and `window_chrome` own reusable child-window
   presentation and placement; desktop injects application and platform policies.
-* `crates/riftterm-sync`: UI-independent sync protocol and policies, including typed
-  fixed/legacy publication decryption, parsing and identity validation. Its
-  `auto_sync` schedule receives time from callers; desktop owns operations,
-  task cancellation, safe-window checks, result mapping and history persistence.
 * `crates/riftterm-store`: persistence implementation, transactions, redb
   schema, encryption adapters, and database compatibility readers. Keep pure
   data models and serialization policies in `riftterm-core`. The blocking store
@@ -191,7 +183,7 @@ returns a cancellable task and is not a drop-in replacement for these calls.
 `RiftTermApp` is the central GPUI composition owner. Feature-specific state
 lives in focused structs for connections, commands, remote operations, remote
 desktop, security, settings, AI, terminal presentation, sessions, transfers,
-sync, translation, updates, tunnels, recording, and shell behavior.
+translation, updates, tunnels, recording, and shell behavior.
 
 Command completion state belongs to `TerminalAssistState.commands`, whose
 `CommandSuggestionFeatureState` owns the popup, selection, suppression, pending
@@ -309,7 +301,7 @@ above.
 
 ## Persistence and Compatibility
 
-Changes involving redb, credentials, known hosts, OTP, cloud sync, portable
+Changes involving redb, credentials, known hosts, OTP, portable
 snapshots, `.rift` backups, AI or translation secrets, and application settings
 are compatibility-sensitive.
 
@@ -336,7 +328,7 @@ Never log or commit:
 * passwords or decrypted saved credentials;
 * private-key contents or passphrases;
 * OTP secrets or generated codes;
-* AI, cloud-sync, OAuth, snippet, or translation API secrets;
+* AI, OAuth, snippet, or translation API secrets;
 * unredacted diagnostics containing terminal output, command context, or user
   data.
 
@@ -429,7 +421,7 @@ Use Conventional Commit-style subjects:
 `type(scope): imperative summary`
 
 Common scopes include `terminal`, `transport`, `desktop`, `storage`, `ui`,
-`remote-desktop`, `ai`, and `sync`.
+`remote-desktop`, and `ai`.
 
 Pull requests should include:
 

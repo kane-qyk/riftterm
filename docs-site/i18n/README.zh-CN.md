@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  在一个桌面客户端中处理 SSH、本地 Shell、Telnet、串口、RDP、VNC、SFTP、隧道、OTP、AI 辅助与加密同步。
+  在一个桌面客户端中处理 SSH、本地 Shell、Telnet、串口、RDP、VNC、SFTP、隧道、OTP、AI 辅助与加密备份。
 </p>
 
 <p align="center">
@@ -80,7 +80,7 @@ RiftTerm 内置 AI Assistant 面板，可用于生成命令、解释终端输出
 <a name="riftterm-是什么"></a>
 # RiftTerm 是什么
 
-**RiftTerm** 是一个面向 SSH 运维和混合终端工作流的原生 GPUI 桌面客户端。它通过 Rust 工作区统一实现桌面界面、终端渲染、传输协议、持久化、认证、网络工具、AI 辅助终端操作、导入导出、诊断、加密同步与备份。
+**RiftTerm** 是一个面向 SSH 运维和混合终端工作流的原生 GPUI 桌面客户端。它通过 Rust 工作区统一实现桌面界面、终端渲染、传输协议、持久化、认证、网络工具、AI 辅助终端操作、导入导出、诊断与加密备份。
 
 - **RiftTerm 是** 面向开发者、系统管理员和 DevOps 工程师的 SSH 客户端
 - **RiftTerm 是** 支持标签页、横向分屏和纵向分屏的终端工作区
@@ -97,7 +97,7 @@ RiftTerm 适合每天在服务器、本地命令、设备调试和配置文件�
 - **工作区优先**：用标签页、分屏、侧边面板和子窗口组织相关任务
 - **远程操作不脱离上下文**：在会话旁浏览 SFTP 文件、跟随终端路径、管理传输、编辑远程文件
 - **面向安全的工作流**：管理凭据、私钥、known hosts、OTP、锁屏和主密码保护的本地存储
-- **可迁移配置**：从已有工具导入会话，导出加密 `.rift` 备份，并通过 WebDAV 或 S3 兼容存储同步加密快照
+- **可迁移配置**：从已有工具导入会话，导出加密 `.rift` 备份
 - **恰到好处的 AI**：从当前终端上下文生成命令、检查输出，并在审批后执行多步操作
 
 ---
@@ -113,8 +113,8 @@ RiftTerm 适合每天在服务器、本地命令、设备调试和配置文件�
 - 已保存连接支持分组、图标、元数据、复制、键盘复制、重连和导入
 - 命令面板与会话快速切换器，可查找应用动作、已打开会话、已保存连接和新建会话入口
 - 主窗口支持 `Background Image` 背景图自定义，可调 `cover` / `contain` / `stretch` / `tile` 以及 `Background Content Opacity`
-- 左右活动栏覆盖文件浏览器、网络、Security/Auth、Sync & Backup、AI Assistant、Notes、已保存连接、活动会话、命令历史、资产监控和资源监控
-- Notes 面板和编辑器支持树形导航、右键菜单、自动保存、工具栏控制，以及可参与同步 / 备份的持久化
+- 左右活动栏覆盖文件浏览器、网络、Security/Auth、AI Assistant、Notes、已保存连接、活动会话、命令历史、资产监控和资源监控
+- Notes 面板和编辑器支持树形导航、右键菜单、自动保存、工具栏控制，以及可参与备份的持久化
 - 资产监控工作区支持连接分组视图、面包屑导航、表格 / 卡片布局，并集成资源、GPU 与 NPU 状态
 - SSH 会话远程主机监控面板覆盖资源监控、NVIDIA / Ascend GPU 与 NPU 总览、进程管理和 Docker 管理
 - 设置、新建连接、快捷命令编辑、远程文件编辑和自动上传提示使用独立子窗口
@@ -156,12 +156,10 @@ RiftTerm 适合每天在服务器、本地命令、设备调试和配置文件�
 - 支持 SSH X11 转发，可配合本地 X server 使用
 - 支持锁屏、空闲应用锁定、主密码、诊断设置、本地日志管理和诊断包导出
 
-## 同步、备份与迁移
+## 备份与迁移
 
-- 通过 WebDAV、S3 兼容存储和 GitHub Gist 进行加密云同步与备份
-- 启用同步、备份、加密导入导出或定时加密备份前必须设置主密码
-- 支持启动同步检查、本地变更后的防抖自动推送、详细状态更新和定时备份保留策略
-- 支持手动测试、推送、拉取、备份、远程备份恢复和快照级冲突处理
+- 支持加密 `.rift` 完整备份和数据目录迁移归档
+- 执行 `.rift` 加密导入导出或备份前必须设置主密码
 - 支持从 Xshell、MobaXterm、WindTerm 和 RiftTerm JSON 定义导入会话
 - 支持完整 RiftTerm 配置的加密 `.rift` 导入导出
 
@@ -230,15 +228,15 @@ RiftTerm 适合每天在服务器、本地命令、设备调试和配置文件�
   </picture>
 </p>
 
-## 同步与备份
+## 备份
 
-通过 WebDAV 或 S3 兼容存储同步加密的可移植配置快照，并按需恢复远程备份。
+将连接、凭据和常用设置打包为加密快照，用于备份和迁移，需要时可导入恢复。
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../static/img/home/sync-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="../static/img/home/sync-light.png">
-    <img alt="RiftTerm 同步与备份" src="../static/img/home/sync-light.png">
+    <img alt="RiftTerm 备份" src="../static/img/home/sync-light.png">
   </picture>
 </p>
 

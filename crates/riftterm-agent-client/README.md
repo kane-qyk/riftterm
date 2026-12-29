@@ -35,7 +35,7 @@ History uses the additive `acp` backend identifier for new generic strategies, r
 - `riftterm-core::ai::external_agents`: profile identity, secret environment values, legacy migration, compatibility aliases and session bindings. No UI or I/O.
 - `riftterm-agent-client::acp`: Rust SDK 5.5.1, discovery, exact-version policy, bounded protocol transport, authentication, session setup, model selection and cancellation. Child processes remain owned by the existing process-tree guard.
 - Desktop: profile editing, worker scheduling, generation validation, MCP credentials/approvals, transcript persistence and presentation. The internal RiftTerm agent keeps its own runtime.
-- Store: encrypted environment values using the existing credential/master-key formats and portable backup/sync path. No database table or key was renamed. ACP launch profiles are device-local in the current field-level cloud-sync schema (as the old Codex/Claude settings were); portable backup and legacy raw snapshot paths retain their encrypted values.
+- Store: encrypted environment values using the existing credential/master-key formats and portable backup path. No database table or key was renamed. ACP launch profiles are device-local in the current field-level encryption schema (as the old Codex/Claude settings were); portable backup and legacy raw snapshot paths retain their encrypted values.
 
 The old `codex`, `claude_code`, `account`, and `probe` clients are retained until the full acceptance gate passes. Desktop chat dispatch uses ACP for external agents; it never silently falls back to a private protocol when ACP fails. Codex now has a version-pinned execution path; the remaining migration and platform gates below still apply before removing the private-protocol clients.
 

@@ -6,7 +6,7 @@ RiftScript runs interactive tasks using RiftTerm connections, terminals and cred
 
 ## Editing and running
 
-Scripts share the macro library, categories, import/export, backup and cloud sync. You can save unfinished source as a draft; execution requires a successful check. Diagnostics identify the source line and column. Editing after a run starts does not change that run.
+Scripts share the macro library, categories, import/export, and backup. You can save unfinished source as a draft; execution requires a successful check. Diagnostics identify the source line and column. Editing after a run starts does not change that run.
 
 The editor provides RiftScript highlighting, keyword and builtin completion, and function documentation on hover. It checks the source after 500 ms without edits; **Check** checks immediately. Click a diagnostic to locate its source. Warnings allow execution.
 
@@ -127,6 +127,6 @@ Pausing freezes script waits and delays while continuing to receive output. Disc
 
 The run view shows status, duration, targets, tasks, source locations and explicit `log` messages, with filtering by task. Clicking a log or error location opens the source snapshot used by that run, even if the original script has since changed.
 
-**Export log** retains the message-only text format. **Export run report** adds timestamps, targets, status, errors and task locations without automatically including full source, terminal output or credentials. Each run retains at most 2000 entries and 1 MiB of explicit logs; a truncation marker replaces further messages while execution continues. In-memory history retains at most 512 runs and applies a combined 64 MiB source/log budget, evicting the oldest completed records first. Results are not automatically stored in the database or cloud sync and do not enter application diagnostic logs. Do not hardcode passwords in source.
+**Export log** retains the message-only text format. **Export run report** adds timestamps, targets, status, errors and task locations without automatically including full source, terminal output or credentials. Each run retains at most 2000 entries and 1 MiB of explicit logs; a truncation marker replaces further messages while execution continues. In-memory history retains at most 512 runs and applies a combined 64 MiB source/log budget, evicting the oldest completed records first. Results are not automatically stored in the database and do not enter application diagnostic logs. Do not hardcode passwords in source.
 
 Unconsumed output is limited to 1 MiB per session and 8 MiB per run; exceeding the limit fails explicitly. A run allows up to 32 live tasks including the root, 16 sessions and one million interpreter instructions. Source is limited to 1 MiB; expressions, blocks and lists allow up to 64 nesting levels, and runtime values have an 8 MiB memory budget. A wait accepts at most 32 patterns of up to 4 KiB each; matched text and capturing groups have a combined 64 KiB limit. Scripts have no arbitrary file, network, process or module import APIs.

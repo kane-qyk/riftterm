@@ -4199,7 +4199,7 @@
     "masterPasswordRequiredDesc": "Veuillez définir un mot de passe maître dans les paramètres de sécurité avant d'effectuer cette opération.",
     "masterPasswordSection": "Mot de passe maître",
     "masterPasswordSwitch": "Activer le mot de passe maître",
-    "masterPasswordSwitchDesc": "Protège l'écran de verrouillage et les secrets locaux. Il doit rester activé tant que la synchronisation cloud est activée.",
+    "masterPasswordSwitchDesc": "Protège l'écran de verrouillage et les secrets locaux.",
     "maxTransferRetries": "Nombre maximal de tentatives",
     "maxTransferRetriesDesc": "Tentatives de reprise après un échec de transfert (0-10).",
     "minimizeToTray": "Réduire dans la zone de notification à la fermeture",

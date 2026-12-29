@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  SSH, local shells, Telnet, Serial, SFTP, tunnels, OTP, AI assistance, and encrypted sync in one desktop client.
+  SSH, local shells, Telnet, Serial, SFTP, tunnels, OTP, AI assistance, and encrypted backup in one desktop client.
 </p>
 
 <p align="center">
@@ -66,7 +66,7 @@ RiftTerm includes an AI Assistant panel for command generation, terminal output 
 <a name="what-is-riftterm"></a>
 # What is RiftTerm
 
-**RiftTerm** is a native GPUI desktop client for SSH-centric operations and mixed terminal workflows. Its Rust workspace combines the desktop interface, terminal rendering, transport protocols, persistence, authentication, network tooling, AI-assisted terminal actions, session import/export, diagnostics, and encrypted sync/backup in one application.
+**RiftTerm** is a native GPUI desktop client for SSH-centric operations and mixed terminal workflows. Its Rust workspace combines the desktop interface, terminal rendering, transport protocols, persistence, authentication, network tooling, AI-assisted terminal actions, session import/export, diagnostics, and encrypted backup in one application.
 
 - **RiftTerm is** an SSH client for developers, sysadmins, and DevOps engineers
 - **RiftTerm is** a terminal workspace with tabs, horizontal splits, and vertical splits
@@ -83,7 +83,7 @@ RiftTerm is built for people who move between servers, local commands, devices, 
 - **Workspace-first** — keep related terminals together with tabs, split panes, side panels, and child windows
 - **Remote operations in context** — browse SFTP files, follow terminal paths, run transfers, and edit remote files without leaving the session
 - **Security-aware workflows** — manage credentials, keys, known hosts, OTP, lock screen, and master-password protected storage
-- **Portable configuration** — import from existing tools, export encrypted `.rift` backups, and sync encrypted snapshots through WebDAV or S3-compatible storage
+- **Portable configuration** — import from existing tools and export encrypted `.rift` backups
 - **AI where it is useful** — generate commands, inspect output, and run approved multi-step actions from the active terminal context
 
 ---
@@ -98,8 +98,8 @@ RiftTerm is built for people who move between servers, local commands, devices, 
 - Saved connections with folders, icons, metadata, duplication, keyboard copy, reconnect, and import flows
 - Command Palette and session quick switcher for finding actions, open sessions, saved connections, and new-session entry points
 - Main-window `Background Image` customization with `cover` / `contain` / `stretch` / `tile` sizing and adjustable `Background Content Opacity`
-- Left and right activity bars for file explorer, network, Security/Auth, Sync & Backup, AI Assistant, Notes, saved connections, active sessions, command history, asset monitoring, resource monitoring, GPU monitor, process manager, and Docker manager
-- Notes panel and editor with tree navigation, context menus, autosave, toolbar controls, and sync/backup-aware persistence
+- Left and right activity bars for file explorer, network, Security/Auth, AI Assistant, Notes, saved connections, active sessions, command history, asset monitoring, resource monitoring, GPU monitor, process manager, and Docker manager
+- Notes panel and editor with tree navigation, context menus, autosave, toolbar controls, and backup-aware persistence
 - Asset monitoring workspace with grouped connection views, breadcrumb navigation, table/card layouts, and resource/GPU/NPU status integration
 - Remote host monitoring panels for SSH sessions: resource monitor, NVIDIA GPU and Ascend NPU overviews, process manager (signal/renice), and Docker manager (containers, images, volumes, networks, Compose)
 - Session input sync groups to broadcast typed input and sent commands to multiple sessions at once
@@ -146,12 +146,10 @@ RiftTerm is built for people who move between servers, local commands, devices, 
 - Proxy configurations including SOCKS5, HTTP, and ProxyCommand; SSH jump hosts with cycle prevention; local / remote / dynamic tunnels
 - Screen lock, idle app lock, master password, diagnostics settings, local log management, and diagnostics bundle export
 
-## Sync, Backup, and Migration
+## Backup and Migration
 
-- Encrypted cloud sync and backup through WebDAV, S3-compatible storage, and GitHub Gist
-- Master password required before sync, backup, encrypted import/export, or scheduled encrypted backup actions
-- Startup sync checks, debounced auto-push after supported local changes, detailed status updates, and scheduled backup retention
-- Manual test / push / pull / backup actions, remote backup restore, and snapshot-level conflict resolution
+- Encrypted `.rift` full backups and data-directory migration archives
+- Master password required before encrypted `.rift` import/export or backup actions
 - Session import from Xshell, MobaXterm, WindTerm, and RiftTerm JSON definitions
 - Full-app encrypted `.rift` import/export for portable RiftTerm configuration
 
@@ -220,15 +218,15 @@ Manage credentials, OTP, known hosts, proxies, jump hosts, and SSH tunnels from 
   </picture>
 </p>
 
-## Sync and Backup
+## Backup
 
-Sync encrypted portable configuration snapshots and restore backups through WebDAV or S3-compatible storage.
+Pack connections, credentials, and common settings into encrypted snapshots for backup and migration, and import them to restore when needed.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs-site/static/img/home/sync-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="./docs-site/static/img/home/sync-light.png">
-    <img alt="RiftTerm sync and backup" src="./docs-site/static/img/home/sync-light.png">
+    <img alt="RiftTerm backup" src="./docs-site/static/img/home/sync-light.png">
   </picture>
 </p>
 

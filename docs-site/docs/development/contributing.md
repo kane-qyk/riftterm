@@ -60,7 +60,7 @@ fix(transport): handle closed SSH channels
 docs: update development setup
 ```
 
-常用类型包括 `feat`、`fix`、`docs`、`refactor`、`perf`、`test` 和 `chore`。常用 scope 包括 `terminal`、`transport`、`desktop`、`storage`、`ui`、`ai` 和 `sync`。
+常用类型包括 `feat`、`fix`、`docs`、`refactor`、`perf`、`test` 和 `chore`。常用 scope 包括 `terminal`、`transport`、`desktop`、`storage`、`ui` 和 `ai`。
 
 ## 代码与测试
 
@@ -74,7 +74,7 @@ cargo clippy --workspace --all-targets
 - 使用 Rust 2024 idiom、标准 rustfmt 和显式 import。
 - 不要增加 `#[path = "..."]`、`use super::*` 或共享 feature prelude。
 - render 路径中不执行数据库、文件系统、网络或其他阻塞操作。
-- 存储、凭据、加密、备份和同步修改需要新数据 round trip 与代表性旧数据测试。
+- 存储、凭据、加密和备份修改需要新数据 round trip 与代表性旧数据测试。
 - 平台相关窗口、PTY、串口、剪贴板和输入行为需在目标系统验证。
 
 ## 国际化与文档

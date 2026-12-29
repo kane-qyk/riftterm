@@ -41,8 +41,7 @@ send action explicitly submits the lines, following the existing paste semantics
 Unsupported text and uncertain terminal states cannot authorize a write. Multiline
 buffers remain outside scalar editing and its single-line echo acknowledgement.
 
-Scoped history is device-local and excluded from portable backup and cloud-sync
-documents. Restoring/replacing history clears scoped contributions and registers
+Scoped history is device-local and excluded from portable backup documents. Restoring/replacing history clears scoped contributions and registers
 restored rows as legacy global history. The learning filter intentionally drops
 entire suspicious commands; it cannot recognize every possible secret.
 

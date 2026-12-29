@@ -4199,7 +4199,7 @@
     "masterPasswordRequiredDesc": "Please set a master password in Security settings before performing this operation.",
     "masterPasswordSection": "Master Pass",
     "masterPasswordSwitch": "Enable Master Pass",
-    "masterPasswordSwitchDesc": "Protects the lock screen and local secrets. It must stay enabled while cloud sync is enabled.",
+    "masterPasswordSwitchDesc": "Protects the lock screen and local secrets.",
     "maxTransferRetries": "Max Retries",
     "maxTransferRetriesDesc": "Retry attempts after transfer failure (0-10).",
     "minimizeToTray": "Minimize to tray on close",

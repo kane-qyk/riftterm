@@ -63,7 +63,7 @@ for its kernel/JIT policy, Chinese input, clipboard, local shell, actual interna
 SSH/SFTP/RDP/VNC services and sustained software-renderer performance. No claim
 is made that every feature is fully certified on that unavailable machine.
 
-Network-dependent AI, external OAuth, public cloud sync, online translation and
+Network-dependent AI, external OAuth, online translation and
 online updates cannot work on an isolated network without reachable internal
 services. Use the same offline compatibility build to upgrade, retaining `data/`.
 Hardware-accelerated system-driver mode is optional and remains unverified on

@@ -1,7 +1,7 @@
 # Security Policy
 
- handles credentials, private keys, OTP secrets, known hosts, cloud-sync
-configuration, and AI or translation provider credentials. Please do not report
+ handles credentials, private keys, OTP secrets, known hosts,
+and AI or translation provider credentials. Please do not report
 security issues in public issues or pull requests.
 
 ## Reporting
@@ -29,7 +29,7 @@ or coordinated disclosure has been agreed.
 ## Security expectations for contributors
 
 Never commit or log passwords, decrypted credentials, private-key contents or
-passphrases, OTP secrets or generated codes, cloud-sync/OAuth/API secrets, or
+passphrases, OTP secrets or generated codes, OAuth/API secrets, or
 unredacted terminal and command context. Secret-bearing types must use redacted
 `Debug` implementations when diagnostic output is required. Compatibility
 readers must preserve unknown fields and must validate data before replacing

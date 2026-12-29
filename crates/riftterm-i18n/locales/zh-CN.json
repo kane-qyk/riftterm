@@ -4199,7 +4199,7 @@
     "masterPasswordRequiredDesc": "请先前往「安全」设置页面设置主密码，然后再进行此操作。",
     "masterPasswordSection": "主密码",
     "masterPasswordSwitch": "启用主密码",
-    "masterPasswordSwitchDesc": "开启后可保护锁屏和本地敏感数据；云同步启用时必须保持开启。",
+    "masterPasswordSwitchDesc": "开启后可保护锁屏和本地敏感数据。",
     "maxTransferRetries": "最大重试次数",
     "maxTransferRetriesDesc": "传输失败时的重试次数 (0-10)。",
     "minimizeToTray": "关闭时最小化到托盘",

@@ -49,7 +49,7 @@ riftterm-app
 
 ## 状态所有权
 
-`RiftTermApp` 是 GPUI 组合中心，但主要 UI 域由 focused feature state 管理，例如连接、会话、终端、传输、设置、安全、AI、同步和远程操作。
+`RiftTermApp` 是 GPUI 组合中心，但主要 UI 域由 focused feature state 管理，例如连接、会话、终端、传输、设置、安全、AI 和远程操作。
 
 每份状态只有一个可写 owner。当前独立 Entity store 只拥有 `RiftTermApp` 不拥有的状态：
 
@@ -92,7 +92,7 @@ riftterm-terminal-gpui layout, input and painting
 
 `riftterm-store` 通过专用 `StoreRuntime` 执行数据库工作，桌面层使用 UI client 或 blocking client 提交有类型的请求。GPUI 视图不直接访问 redb。
 
-配置模型、备份格式、云同步文档和加密策略等 schema-neutral 合约位于 `riftterm-core`。数据库实现与旧数据读取位于 `riftterm-store`。现有 table 名、key、字段名、加密前缀、`.rift` 备份和 Dragonfly fallback 都属于兼容性边界。
+配置模型、备份格式和加密策略等 schema-neutral 合约位于 `riftterm-core`。数据库实现与旧数据读取位于 `riftterm-store`。现有 table 名、key、字段名、加密前缀、`.rift` 备份和 Dragonfly fallback 都属于兼容性边界。
 
 ## 依赖规则
 

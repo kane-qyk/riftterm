@@ -1,7 +1,7 @@
 # Data-directory switching and recovery
 
-Installed builds keep bootstrap configuration, logs, crash reports, MCP discovery
-and cloud-sync staging in the fixed local installation directory. The selected
+Installed builds keep bootstrap configuration, logs, crash reports,
+MCP discovery in the fixed local installation directory. The selected
 data root contains the database, plugins and recordings. Portable layouts remain
 unchanged and do not expose data-directory switching.
 
@@ -50,23 +50,9 @@ and Windows UNC or mapped-drive classification. Third-party sync-client markers
 are searched on the selected directory and its three parents.
 
 Default session settings are local application settings. They are included in
-existing backup/restore data; they are not published through the fixed V4 cloud
-sync contract. Each protocol keeps its own draft; Save validates every modified
+existing backup/restore data. Each protocol keeps its own draft; Save validates
+every modified
 draft and commits all of them in one transaction. Unknown fields survive edits,
 and SSH Agent forwarding with the All policy requires consent even in an inactive
 modified draft. New connections inherit common identity fields on their first
 switch to a protocol; returning to a protocol restores that protocol's draft.
-
-Cloud synchronization preserves locally bound endpoint and authentication fields
-when credentials are excluded. Rejected fields stay deferred without generating
-causal address rewrites. Verified publications with conflicts or deferred fields
-are shown as needing attention; transport verification does not imply full local
-application.
-
-Native S3 GET, LIST and DELETE make up to three attempts for eligible transient
-transport or HTTP failures. HTTP outcomes are classified within each attempt.
-Responses carrying Retry-After are returned to the scheduler. Conditional 304 and
-missing-object 404 retain their existing semantics. PUT remains single-attempt
-because the publication journal handles ambiguous write outcomes. Native S3 keeps
-its 30-second request timeout; OpenDAL uses a 90-second total request timeout and
-a separate 30-second read-stall timeout.

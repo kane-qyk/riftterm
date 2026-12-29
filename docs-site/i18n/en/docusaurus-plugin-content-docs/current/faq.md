@@ -75,7 +75,7 @@ When using a custom provider, confirm it is OpenAI-compatible and that the base 
 
 Check **Minimize the last window to tray on close** in **Settings → General**.
 
-When enabled, only closing the last workspace window hides it to the tray; active sessions and sync continue. With multiple windows, × closes the current workspace normally. Launching again or clicking the tray wakes an existing window. Choose **Quit RiftTerm** to exit the entire app. The session-tab restoration setting does not control workspace window restoration, and existing extra windows are not deleted automatically.
+When enabled, only closing the last workspace window hides it to the tray; active sessions and background jobs continue. With multiple windows, × closes the current workspace normally. Launching again or clicking the tray wakes an existing window. Choose **Quit RiftTerm** to exit the entire app. The session-tab restoration setting does not control workspace window restoration, and existing extra windows are not deleted automatically.
 
 ## File transfer
 

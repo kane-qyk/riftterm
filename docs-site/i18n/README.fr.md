@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  SSH, shells locaux, Telnet, série, RDP, VNC, SFTP, tunnels, OTP, assistance IA et synchronisation chiffrée dans un seul client de bureau.
+  SSH, shells locaux, Telnet, série, RDP, VNC, SFTP, tunnels, OTP, assistance IA et sauvegarde chiffrée dans un seul client de bureau.
 </p>
 
 <p align="center">
@@ -67,7 +67,7 @@ RiftTerm comprend un panneau d'assistance IA pour générer des commandes, expli
 <a name="what-is-riftterm"></a>
 # Qu'est-ce que RiftTerm ?
 
-**RiftTerm** est un client de bureau natif basé sur GPUI, conçu pour l'administration via SSH et les usages variés du terminal. Son espace de travail Rust réunit dans une seule application l'interface de bureau, le rendu du terminal, les protocoles de transport, la persistance, l'authentification, les outils réseau, les actions assistées par IA, l'import/export de sessions, les diagnostics et la synchronisation/sauvegarde chiffrée.
+**RiftTerm** est un client de bureau natif basé sur GPUI, conçu pour l'administration via SSH et les usages variés du terminal. Son espace de travail Rust réunit dans une seule application l'interface de bureau, le rendu du terminal, les protocoles de transport, la persistance, l'authentification, les outils réseau, les actions assistées par IA, l'import/export de sessions, les diagnostics et la sauvegarde chiffrée.
 
 - **RiftTerm est** un client SSH destiné aux développeurs, administrateurs système et ingénieurs DevOps
 - **RiftTerm est** un espace de travail de terminal avec onglets et divisions horizontales et verticales
@@ -84,7 +84,7 @@ RiftTerm s'adresse aux personnes qui passent toute la journée des serveurs aux 
 - **Un espace de travail organisé** — regroupez les terminaux liés grâce aux onglets, volets divisés, panneaux latéraux et fenêtres secondaires
 - **Des opérations distantes dans leur contexte** — parcourez les fichiers SFTP, suivez les chemins du terminal, transférez et modifiez des fichiers distants sans quitter la session
 - **Des usages attentifs à la sécurité** — gérez identifiants, clés, hôtes connus, OTP, verrouillage de l'écran et stockage protégé par un mot de passe principal
-- **Une configuration portable** — importez depuis vos outils existants, exportez des sauvegardes `.rift` chiffrées et synchronisez des instantanés chiffrés via WebDAV ou un stockage compatible S3
+- **Une configuration portable** — importez depuis vos outils existants, exportez des sauvegardes `.rift` chiffrées
 - **L'IA là où elle est utile** — générez des commandes, examinez les sorties et exécutez des actions approuvées en plusieurs étapes à partir du contexte du terminal actif
 
 ---
@@ -100,8 +100,8 @@ RiftTerm s'adresse aux personnes qui passent toute la journée des serveurs aux 
 - Connexions enregistrées avec dossiers, icônes, métadonnées, duplication, copie au clavier, reconnexion et import
 - Palette de commandes et sélecteur rapide de sessions pour trouver les actions, sessions ouvertes, connexions enregistrées et points d'entrée de création de session
 - Personnalisation de l'image de fond de la fenêtre principale via `Background Image`, avec les modes `cover` / `contain` / `stretch` / `tile` et le réglage `Background Content Opacity`
-- Barres d'activité à gauche et à droite donnant accès à l'explorateur de fichiers, au réseau, à la sécurité/authentification, à la synchronisation et aux sauvegardes, à l'assistant IA, aux notes, aux connexions enregistrées, aux sessions actives, à l'historique des commandes, au suivi du parc et des ressources, au suivi GPU, au gestionnaire de processus et au gestionnaire Docker
-- Panneau et éditeur de notes avec navigation arborescente, menus contextuels, enregistrement automatique, barre d'outils et persistance intégrée à la synchronisation et aux sauvegardes
+- Barres d'activité à gauche et à droite donnant accès à l'explorateur de fichiers, au réseau, à la sécurité/authentification, à l'assistant IA, aux notes, aux connexions enregistrées, aux sessions actives, à l'historique des commandes, au suivi du parc et des ressources, au suivi GPU, au gestionnaire de processus et au gestionnaire Docker
+- Panneau et éditeur de notes avec navigation arborescente, menus contextuels, enregistrement automatique, barre d'outils et persistance intégrée à la sauvegarde
 - Espace de suivi du parc avec vues de connexions groupées, fil d'Ariane, affichage en tableau ou en cartes et intégration de l'état des ressources, GPU et NPU
 - Panneaux de suivi des hôtes distants pour les sessions SSH : moniteur de ressources, vues d'ensemble NVIDIA GPU et Ascend NPU, gestionnaire de processus (signal/renice) et gestionnaire Docker (conteneurs, images, volumes, réseaux, Compose)
 - Groupes de synchronisation des entrées pour diffuser le texte saisi et les commandes vers plusieurs sessions à la fois
@@ -149,12 +149,10 @@ RiftTerm s'adresse aux personnes qui passent toute la journée des serveurs aux 
 - Transfert X11 via SSH pour les environnements dotés d'un serveur X local
 - Verrouillage de l'écran, verrouillage de l'application en cas d'inactivité, mot de passe principal, paramètres de diagnostic, gestion des journaux locaux et export d'archives de diagnostic
 
-## Synchronisation, sauvegarde et migration
+## Sauvegarde et migration
 
-- Synchronisation et sauvegarde chiffrées dans le cloud via WebDAV, stockage compatible S3 et GitHub Gist
-- Mot de passe principal requis avant la synchronisation, les sauvegardes, l'import/export chiffré et les sauvegardes chiffrées planifiées
-- Vérification de la synchronisation au démarrage, envoi automatique temporisé après les modifications locales prises en charge, suivi détaillé de l'état et politique de conservation des sauvegardes planifiées
-- Actions manuelles de test, d'envoi, de récupération et de sauvegarde, restauration de sauvegardes distantes et résolution des conflits au niveau des instantanés
+- Sauvegardes complètes `.rift` chiffrées et archives de migration du répertoire de données
+- Mot de passe principal requis avant l'import/export chiffré `.rift` et les sauvegardes
 - Import de sessions depuis Xshell, MobaXterm, WindTerm et les définitions JSON de RiftTerm
 - Import/export chiffré de l'ensemble de l'application au format `.rift` pour une configuration RiftTerm portable
 
@@ -223,15 +221,15 @@ Gérez identifiants, OTP, hôtes connus, proxys, hôtes de rebond et tunnels SSH
   </picture>
 </p>
 
-## Synchronisation et sauvegarde
+## Sauvegarde
 
-Synchronisez des instantanés chiffrés de configuration portable et restaurez vos sauvegardes via WebDAV ou un stockage compatible S3.
+Emballage connexions, identifiants et réglages courants en instantanés chiffrés pour la sauvegarde et la migration, avec restauration par import si nécessaire.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../static/img/home/sync-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="../static/img/home/sync-light.png">
-    <img alt="Synchronisation et sauvegarde de RiftTerm" src="../static/img/home/sync-light.png">
+    <img alt="Sauvegarde de RiftTerm" src="../static/img/home/sync-light.png">
   </picture>
 </p>
 
