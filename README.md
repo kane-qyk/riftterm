@@ -277,52 +277,17 @@ Download the latest build for your platform from [riftterm.app](https://riftterm
 | macOS | `.dmg` |
 | Linux | `.deb` / `.AppImage` / `.rpm` |
 
-For the Windows portable edition, extract the ZIP and run `RiftTerm.exe`; data lives in the adjacent `data/` directory. GPUI **Help → Check Updates** uses signed manifests and supports downloading and installing updates for supported installation types. Linux deb/rpm editions install signed updates through the system package manager with Polkit or sudo authorization, then offer a restart. Dependencies must already be installed. Homebrew and externally managed builds use their package manager.
+For the Windows portable edition, extract the ZIP and run `RiftTerm.exe`; data lives in the adjacent `data/` directory. GPUI **Help → Check Updates** uses signed manifests and supports downloading and installing updates for supported installation types. Linux deb/rpm editions install signed updates through the system package manager with Polkit or sudo authorization, then offer a restart. Dependencies must already be installed. Externally managed builds use their package manager.
 
 **Migrating from 1.x: Windows portable and old MSI installations require manual upgrades.** Quit and back up all data and keys first. Replace the complete portable program payload while preserving `data/`; for MSI, back up, uninstall the old version, and install NSIS. Replacing only the main executable is insufficient, and automatic migration is not promised for all legacy installers. See the [2.0 migration guide](https://riftterm.app/en/docs/getting-started/migration-v2).
 
 ### macOS
-
-macOS users can install RiftTerm with Homebrew:
-
-```bash
-brew install kane-qyk/riftterm/riftterm
-```
-
-This uses the [`kane-qyk/homebrew-riftterm`](https://github.com/kane-qyk/homebrew-riftterm) tap and installs the `riftterm` cask. You can also download the `.dmg` installer from [riftterm.app](https://riftterm.app) or [Releases](https://github.com/kane-qyk/riftterm/releases), then drag RiftTerm into `/Applications`.
 
 RiftTerm is currently not signed with an Apple Developer certificate. If macOS reports that the app is damaged or cannot be opened after installation, remove the quarantine attribute and open it again:
 
 ```bash
 sudo xattr -cr /Applications/RiftTerm.app
 ```
-
-### Arch Linux / AUR
-
-Arch Linux users can install RiftTerm from the AUR:
-
-```bash
-yay -S riftterm-bin
-```
-
-Or with `paru`:
-
-```bash
-paru -S riftterm-bin
-```
-
-You can also build it manually from the AUR repository:
-
-```bash
-git clone https://aur.archlinux.org/riftterm-bin.git
-cd riftterm-bin
-makepkg -si
-```
-
-AUR package: [`riftterm-bin`](https://aur.archlinux.org/packages/riftterm-bin)
-
-> `riftterm-bin` is a community-maintained binary AUR package. If the AUR package has not yet caught up with the latest release, download the official package from [Releases](https://github.com/kane-qyk/riftterm/releases).
-
 
 ## Prerequisites for Development
 

@@ -1,8 +1,8 @@
 # Linux X11 IME regression checks
 
-Related reports: [#1073](https://github.com/nyakang/riftterm/issues/1073),
-[#1017](https://github.com/nyakang/riftterm/issues/1017), and
-[#1156](https://github.com/nyakang/riftterm/issues/1156).
+Related reports: [#1073](https://github.com/nyakang/nyaterm/issues/1073),
+[#1017](https://github.com/nyakang/nyaterm/issues/1017), and
+[#1156](https://github.com/nyakang/nyaterm/issues/1156).
 
 #1073 and #1156 explicitly concern X11 input-method integration, but do not
 establish one identical failure. #1073 includes both permanent connection loss and

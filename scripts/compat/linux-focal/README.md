@@ -32,12 +32,9 @@ The default command also runs the remote-desktop and Android crate tests.
 
 `build.sh` sets `RIFTTERM_LINUX_COMPAT=glibc231` at compile time for all
 executables, preserving installed-data isolation even for direct binary launches.
-The installed `riftterm-compat` deb can download the signed
-`linux-x86_64-deb-glibc231` or `linux-aarch64-deb-glibc231` update for its own
-architecture and install it with Polkit or sudo authorization.
-Archive installations still require manual replacement with compatibility artifacts.
-Previously shipped builds that disabled update checks require one manual upgrade
-to enable this flow.
+No update channel publishes signed compatibility packages, so compatibility
+users upgrade manually: replace the archive or reinstall the deb with a newer
+compatibility artifact.
 
 On managed cloud builders, preserve their Docker proxy configuration. Supply a
 combined trusted CA bundle with `docker buildx build --secret id=proxy_ca,src=<bundle>`.
