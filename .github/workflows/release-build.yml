@@ -1,12 +1,13 @@
 name: Release build
 
-# Tag-driven release pipeline for this repository. Builds unsigned installer
-# packages for all supported platforms on GitHub-hosted runners and stages
+# Tag-driven release pipeline for this repository. Builds installer packages
+# for all supported platforms on GitHub-hosted runners, signs every updater
+# artifact with the repository minisign secret key, generates SHA256SUMS and
+# the updater/download manifests with GitHub release asset URLs, and stages
 # them in a draft GitHub release for manual review and publication. The
-# upstream Release workflow's Tauri signing, R2 channel publishing, and
-# downstream distribution (AUR, Homebrew, Nix, Gitee) require maintainer
-# infrastructure and are not triggered from this repository; pushing a tag
-# therefore produces a draft release only.
+# upstream Release workflow's downstream distribution (AUR, Homebrew, Nix,
+# Gitee) requires maintainer infrastructure and is not triggered from this
+# repository; pushing a tag therefore produces a draft release only.
 
 on:
   push:
@@ -118,6 +119,44 @@ jobs:
             git log -20 --no-merges --format='- %s' >> release-notes.md
           fi
 
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install minisign
+        run: bash scripts/ci/install-minisign.sh
+
+      - name: Sign updater artifacts
+        env:
+          RIFTTERM_MINISIGN_SECRET_KEY: ${{ secrets.RIFTTERM_MINISIGN_SECRET_KEY }}
+          RIFTTERM_MINISIGN_PASSPHRASE: ${{ secrets.RIFTTERM_MINISIGN_PASSPHRASE }}
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          set -euo pipefail
+          python3 scripts/release/sign_release_artifacts.py \
+            --dist dist-release \
+            --version "${VERSION}"
+
+      - name: Generate and verify release manifests
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+          TAG: ${{ needs.preflight.outputs.tag }}
+        run: |
+          set -euo pipefail
+          python3 scripts/release/generate_release_metadata.py \
+            --dist dist-release \
+            --version "${VERSION}" \
+            --tag "${TAG}" \
+            --base-url https://github.com/kane-qyk/riftterm \
+            --notes-file release-notes.md \
+            --pub-date "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          python3 scripts/release/verify_release_metadata.py \
+            --directory dist-release \
+            --version "${VERSION}" \
+            --tag "${TAG}" \
+            --base-url https://github.com/kane-qyk/riftterm
+
       - name: Create or refresh draft release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -125,7 +164,14 @@ jobs:
           TAG: ${{ needs.preflight.outputs.tag }}
         run: |
           set -euo pipefail
-          files=(dist-release/*)
+          # Signature files are intermediate artifacts; the manifest embeds them.
+          files=()
+          for path in dist-release/*; do
+            if [[ "${path}" == *.sig ]]; then
+              continue
+            fi
+            files+=("${path}")
+          done
           [[ ${#files[@]} -gt 0 ]] || { echo 'no package artifacts to upload' >&2; exit 1; }
           if gh release view "${TAG}" >/dev/null 2>&1; then
             gh release edit "${TAG}" --draft --title "RiftTerm ${VERSION}" --notes-file release-notes.md

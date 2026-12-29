@@ -357,14 +357,18 @@ must pass. All compatibility packages and their sidecars enter `SHA256SUMS` and
 the GitHub draft release. Existing `latest.json` and `downloads.json` platform
 keys are unchanged; compatibility users continue to upgrade manually.
 
-The tag-driven workflow only stages a draft release: it builds the release
-packages and uploads them with `SHA256SUMS` and the updater manifests to the
-draft, then stops. Publication is a manual `gh release edit <tag> --draft=false`
-step a maintainer runs once the draft is verified. There is no R2 channel, no
-channel journal and no publication receipt. The checksums and updater manifests
-keep the canonical `https://downloads.riftterm.app` base URL for manifest
-validation, but nothing serves them, so in-app auto-update cannot reach these
-releases and users update manually from GitHub Releases.
+The tag-driven workflow stages a complete draft release: it builds the
+packages, signs every updater artifact with the repository minisign secret key,
+generates `SHA256SUMS`, `latest.json` and `downloads.json` whose artifact URLs
+point at `https://github.com/kane-qyk/riftterm/releases/download/<tag>/`,
+verifies the manifests, and uploads everything except the intermediate `.sig`
+files (the manifest embeds the signatures). Publication is a manual
+`gh release edit <tag> --draft=false` step a maintainer runs once the draft is
+verified; in-app auto-update works as soon as the draft is published. The
+workflow needs the `RIFTTERM_MINISIGN_SECRET_KEY` secret (base64 of the minisign
+secret key file, plus `RIFTTERM_MINISIGN_PASSPHRASE` only for a protected key);
+a missing secret is a hard failure. There is no R2 channel, no channel journal
+and no publication receipt.
 
 ## Release interruption and recovery
 
