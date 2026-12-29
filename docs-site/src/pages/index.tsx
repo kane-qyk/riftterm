@@ -11,6 +11,7 @@ import Translate, {translate} from '@docusaurus/Translate';
 import DownloadButton from '@site/src/components/Download';
 import FeatureShowcase, {type ShowcaseFeature} from '@site/src/components/FeatureShowcase';
 import Testimonials from '@site/src/components/Testimonials';
+import {testimonials} from '@site/src/components/Testimonials/data';
 
 import styles from './index.module.css';
 
@@ -375,7 +376,7 @@ export default function Home(): React.ReactElement {
         <FeatureShowcase id="features" heading={translate({message: '功能展示'})} features={features} />
         <CapabilitySection />
         <FaqSection />
-        <TestimonialSection />
+        {testimonials.length > 0 && <TestimonialSection />}
       </main>
     </Layout>
   );
