@@ -84,4 +84,4 @@ SM2 PKCS#8 patches; the exact revision is pinned in the root Cargo manifest.
 SM2 certificates, other vendor wire profiles and cryptographic certification
 are outside this change. Windows/macOS require native platform verification.
 
-Related issue: [#1387](https://github.com/nyakang/riftterm/issues/1387).
+Related issue: [#1387](https://github.com/nyakang/nyaterm/issues/1387).
