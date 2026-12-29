@@ -1,2 +1,2 @@
-untrusted comment: minisign public key: C54F047027393385
-RWSFMzkncARPxU1w6a1K7LBHhYZrDOW+f0gk97x/HqkA0Sq/Tkhaoicg
+untrusted comment: minisign public key E7B6F56F1F61E961
+RWRh6WEfb/W255ByzkZqzYIZd1+xCZAusU/RQTte8VgS+Sbco6Y2+BGX
