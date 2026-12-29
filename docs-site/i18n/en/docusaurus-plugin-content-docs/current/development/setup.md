@@ -153,7 +153,7 @@ The variable only applies to packages built from source. AUR and the Homebrew
 cask repack the published `.deb` / `.dmg` artifacts, so the application still
 owns their updates and they must not set it.
 
-After validation, a version tag publishes GitHub Release and versioned R2 assets, then triggers Gitee, AUR, and Homebrew. The website reads `downloads.json`; signed `latest.json` exists only to migrate installed Tauri releases to GPUI. Stable releases update the root R2 manifests; prereleases update `channels/preview/`. Every Release and full signing rehearsal also builds and verifies glibc 2.31 compatibility packages, uploaded as separate GitHub and R2 assets and upgraded manually. A manual `Main Snapshot` run overwrites the `main-snapshot` prerelease without publishing to downstream channels.
+Every Release and full signing rehearsal also builds and verifies glibc 2.31 compatibility packages, uploaded as separate attachments to the GitHub draft release and upgraded manually. A manual `Main Snapshot` run overwrites the `main-snapshot` prerelease without publishing to downstream channels.
 
 The tag-driven Release build workflow only depends on the `RIFTTERM_GITHUB_GIST_CLIENT_ID` repository variable; artifacts are staged as a draft release and official publication is a manual `gh release` operation, so no extra secrets are required.
 
@@ -177,9 +177,9 @@ Unclassified paths, new crates, Cargo manifests/lockfiles, and shared build conf
 
 Regular CI and packaging share Rust 1.99.1 pinned in the root `rust-toolchain.toml`. `python scripts/ci/test_scripts.py` discovers script regressions automatically. Windows resource, WiX and diagnostic native tests use `--suite windows-resources`, `--suite windows-msi` and `--suite diagnostic`; a selected suite fails if required tools are missing. Job Summary records skipped test counts.
 
-Release and Snapshot share six-platform packaging. Provenance binds actual source, target/variant, compiler, lockfile, build configuration and package hashes. `release_provenance.py verify --legacy` supports old records; new publication requires complete v2 provenance and compatibility packages, otherwise all packages must be rebuilt. Gitee, AUR and Homebrew share structured publication receipts and support independent retries. See the [Release tooling runbook](https://github.com/kane-qyk/riftterm/blob/main/scripts/release/README.md) for recovery.
+Release and Snapshot share six-platform packaging. Provenance binds actual source, target/variant, compiler, lockfile, build configuration and package hashes. `release_provenance.py verify --legacy` supports old records; new publication requires complete v2 provenance and compatibility packages, otherwise all packages must be rebuilt. See the [Release tooling runbook](https://github.com/kane-qyk/riftterm/blob/main/scripts/release/README.md) for recovery.
 
-Stable releases, prereleases and signed rehearsals with `verify_release=true` all include glibc 2.31; ordinary Linux packages retain a glibc 2.35 baseline. Download `_linux_x64_glibc231.tar.gz` or `.deb` from the corresponding GitHub Release assets or the R2 `releases/v<version>/` directory and verify `SHA256SUMS`. Compatibility packages continue to require manual upgrades and leave existing updater channels intact. Snapshot builds only the six native platforms by default and retains fixed `main-snapshot` download links. Stable releases generate Windows MSI packages; prereleases and Snapshots do not.
+Stable releases, prereleases and signed rehearsals with `verify_release=true` all include glibc 2.31; ordinary Linux packages retain a glibc 2.35 baseline. Download `_linux_x64_glibc231.tar.gz` or `.deb` from the corresponding GitHub Release assets and verify `SHA256SUMS`. Compatibility packages continue to require manual upgrades and leave existing updater channels intact. Snapshot builds only the six native platforms by default and retains fixed `main-snapshot` download links. Stable releases generate Windows MSI packages; prereleases and Snapshots do not.
 
 ## Documentation development
 
