@@ -1,7 +1,7 @@
 # Changelog
 
 Notable changes are grouped by release tag. Unreleased entries, when present,
-cover changes after the latest tag, v2.1.6. Dates follow tagged commits;
+cover changes after the latest tag, v2.1.7. Dates follow tagged commits;
 a tag may exist before its GitHub Release is published.
 
 Version 2.x is the native GPUI desktop application. Version 1.x entries describe
@@ -13,19 +13,17 @@ The documentation site builds its changelog page from this file. The Simplified
 Chinese edition is `docs-site/i18n/CHANGELOG.zh-CN.md`; update both files when
 preparing a release and keep their releases and sections in step.
 
-## [Unreleased]
-
-### Removed
-
-- **Cloud sync:** Cloud synchronization is fully removed. On first launch after upgrading, a one-time migration clears stored cloud-sync credentials (including OAuth tokens) and auto-sync settings. Local encrypted backup, full `.rift` import/export, safety backups, and data-directory migration are unaffected: full-backup snapshots stay readable and writable, while snapshots created by cloud sync are rejected on import with a clear error. Downgrading to an older build leaves the migrated sync tables missing, which older versions tolerate.
-
-## [2.1.7] - 2026-12-21
+## [2.1.7] - 2026-12-29
 
 ### Added
 
 - **App icons:** Customize app icon colors in appearance settings, following the theme or choosing a preset, with native icon updates where supported.
 - **Quick commands:** Duplicate commands while retaining their configuration without copying shortcuts; record shortcuts and alternative bindings directly in the editor.
 - **Assets:** Add a separate port column with numeric sorting and search, and refine card address display.
+
+### Removed
+
+- **Cloud sync:** Cloud synchronization is fully removed. On first launch after upgrading, a one-time migration clears stored cloud-sync credentials (including OAuth tokens) and auto-sync settings. Local encrypted backup, full `.rift` import/export, safety backups, and data-directory migration are unaffected: full-backup snapshots stay readable and writable, while snapshots created by cloud sync are rejected on import with a clear error. Downgrading to an older build leaves the migrated sync tables missing, which older versions tolerate.
 
 ### Fixed
 
