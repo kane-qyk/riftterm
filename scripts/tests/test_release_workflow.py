@@ -3,9 +3,7 @@
 The steady-state release path is tag-driven (release-build.yml): a v* tag push
 validates the version against the Cargo workspace, packages unsigned artifacts
 through native-package.yml and stages a DRAFT GitHub release for manual
-publication. release.yml is the frozen v2.1.4 stage-recovery copy kept for
-dispatch-only recovery; it is asserted solely to guarantee it never
-auto-triggers. main-snapshot.yml reuses the same test matrix and packaging
+publication. main-snapshot.yml reuses the same test matrix and packaging
 workflow for snapshot builds.
 """
 
@@ -101,11 +99,6 @@ class ReleaseWorkflowTests(unittest.TestCase):
         content = workflow("release-build.yml")
         self.assertRegex(content, r"(?m)^  push:\n    tags: \['v\*'\]")
         self.assertNotRegex(content, r"(?m)^  (workflow_dispatch|schedule|merge_group|pull_request):")
-
-    def test_recovery_workflow_never_auto_triggers(self) -> None:
-        content = workflow("release.yml")
-        self.assertIn("workflow_dispatch:", content)
-        self.assertNotRegex(content, r"(?m)^  (push|schedule|merge_group|pull_request):")
 
     def test_tag_preflight_pins_release_version_to_workspace(self) -> None:
         preflight = jobs("release-build.yml")["preflight"]

@@ -386,26 +386,12 @@ distribution.
 
 Prefer **Re-run failed jobs** on the original Release run. A partial channel
 write can resume with the same verified candidate; a published GitHub release
-can finish a failed receipt upload without changing its bytes. For a new
-publication run, use `source_run_id` from a complete signed rehearsal or an
-interrupted publication, and the same frozen `source_ref`. If interruption
-occurred before candidate creation, the raw recovery requirements above apply.
-The source run must have completed; its overall conclusion may be failed or
-cancelled. Keep repository build variables unchanged; build configuration
-identity is checked during reuse. Keep the existing tag and draft release.
-
-For example, after the recovery workflow changes reach `main`:
-
-```sh
-gh workflow run release.yml --ref main \
-  -f version=2.1.0 -f upload_release=true \
-  -f source_run_id=47499437141 \
-  -f source_ref=13013b0b79ca88e1030e358f30e0b0e0994f6460
-```
-
-Use `upload_release=false` and `verify_release=true` to validate and sign without
-publishing. Do not omit `source_ref` after updating `main`: it must still match
-the original package provenance and, for publication, the existing version tag.
+can finish a failed receipt upload without changing its bytes. Keep the
+existing tag and draft release. The dispatch-based Release workflow — including
+its `source_run_id` recovery inputs and the v2.1.4 stage-recovery copy — was
+removed on 2026-12-29; the tag-driven `release-build.yml` pipeline is the only
+release path, so an interrupted publication is recovered by re-running jobs or
+manual `gh release` steps rather than by dispatch.
 
 The `channel-preimage-<attempt>` artifact is saved before writes, and
 `channel-recovery-<attempt>` records progress even on failure (90-day retention).

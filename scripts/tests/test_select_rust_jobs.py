@@ -76,7 +76,6 @@ class PathSelectionTests(unittest.TestCase):
             ("scripts/tests/test_windows_resources.py", {"run_rust", "run_python"}),
             ("scripts/tests/test_prepare_android.py", {"run_rust", "run_python"}),
             ("scripts/release/prepare_android.py", {"run_rust", "run_python"}),
-            (".github/workflows/release.yml", ALL),
             (".github/workflows/docs.yml", {"run_python", "run_workflows", "run_docs"}),
             (".github/actionlint.yaml", {"run_workflows"}),
         )
