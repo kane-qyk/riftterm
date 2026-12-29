@@ -7,9 +7,9 @@ local shell, Telnet, Serial, SFTP, tunnels, OTP, AI assistance, and
 encrypted backup in one workspace.
 
 This repository is a Rust 2024 Cargo workspace using resolver `3`. Preserve
-compatibility with existing RiftTerm configuration, credentials, backups,
-known hosts, and sessions. Any incompatible data-format change
-must include explicit conversion logic and tests.
+compatibility with existing RiftTerm configuration, credentials, backups, known
+hosts, and sessions. Any incompatible data-format change must include explicit
+conversion logic and tests.
 
 ## Workspace Structure
 
@@ -301,9 +301,9 @@ above.
 
 ## Persistence and Compatibility
 
-Changes involving redb, credentials, known hosts, OTP, portable
-snapshots, `.rift` backups, AI or translation secrets, and application settings
-are compatibility-sensitive.
+Changes involving redb, credentials, known hosts, OTP, portable snapshots,
+`.rift` backups, AI or translation secrets, and application settings are
+compatibility-sensitive.
 
 Before changing these areas:
 
