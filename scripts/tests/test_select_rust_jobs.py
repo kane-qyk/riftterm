@@ -13,11 +13,24 @@ import unittest
 from unittest.mock import patch
 
 from scripts.ci import select_rust_jobs as selector
-from scripts.tests.test_release_workflow import gate
 
 
 ROOT = Path(__file__).resolve().parents[2]
 ALL = set(selector.OUTPUTS)
+
+
+def gate(job: str, values: dict[str, object]) -> bool:
+    condition = re.search(r"^    if: (.+(?:\n      [^\n]+)*)", job, flags=re.M).group(1)
+    condition = condition.removeprefix(">-").strip().replace("\n", " ")
+    condition = condition.replace("always()", "True")
+    for name, value in sorted(values.items(), key=lambda item: -len(item[0])):
+        condition = condition.replace(name, repr(value))
+    condition = re.sub(r"\btrue\b(?=(?:[^']*'[^']*')*[^']*$)", "True", condition)
+    condition = condition.replace("&&", " and ").replace("||", " or ")
+    # Only literals/boolean operators remain; never evaluate shell or workflow code.
+    if re.search(r"[^\w\s'().=!-]", condition):
+        raise ValueError(f"unexpected gate expression: {condition}")
+    return bool(eval(condition, {"__builtins__": {}}, {}))
 
 
 def workflow_jobs(filename: str) -> dict[str, str]:

@@ -1,4 +1,13 @@
-"""Exercise release job gates without dispatching any publishing operation."""
+"""Pin the release pipeline contract without dispatching any publishing operation.
+
+The steady-state release path is tag-driven (release-build.yml): a v* tag push
+validates the version against the Cargo workspace, packages unsigned artifacts
+through native-package.yml and stages a DRAFT GitHub release for manual
+publication. release.yml is the frozen v2.1.4 stage-recovery copy kept for
+dispatch-only recovery; it is asserted solely to guarantee it never
+auto-triggers. main-snapshot.yml reuses the same test matrix and packaging
+workflow for snapshot builds.
+"""
 
 from __future__ import annotations
 
@@ -7,31 +16,21 @@ import unittest
 from pathlib import Path
 
 
-WORKFLOW = Path(__file__).resolve().parents[2] / ".github/workflows/release.yml"
+WORKFLOWS = Path(__file__).resolve().parents[2] / ".github/workflows"
 
 
-def jobs() -> dict[str, str]:
-    parts = re.split(r"^  ([a-z_][a-z_0-9]*):\s*$", WORKFLOW.read_text(encoding="utf-8"), flags=re.M)
+def workflow(name: str) -> str:
+    return (WORKFLOWS / name).read_text(encoding="utf-8")
+
+
+def jobs(name: str) -> dict[str, str]:
+    parts = re.split(r"^  ([a-z_][a-z_0-9-]*):\s*$", workflow(name), flags=re.M)
     return dict(zip(parts[1::2], parts[2::2]))
-
-
-def gate(job: str, values: dict[str, object]) -> bool:
-    condition = re.search(r"^    if: (.+(?:\n      [^\n]+)*)", job, flags=re.M).group(1)
-    condition = condition.removeprefix(">-").strip().replace("\n", " ")
-    condition = condition.replace("always()", "True")
-    for name, value in sorted(values.items(), key=lambda item: -len(item[0])):
-        condition = condition.replace(name, repr(value))
-    condition = re.sub(r"\btrue\b(?=(?:[^']*'[^']*')*[^']*$)", "True", condition)
-    condition = condition.replace("&&", " and ").replace("||", " or ")
-    # Only literals/boolean operators remain; never evaluate shell or workflow code.
-    if re.search(r"[^\w\s'().=!-]", condition):
-        raise ValueError(f"unexpected gate expression: {condition}")
-    return bool(eval(condition, {"__builtins__": {}}, {}))
 
 
 class ReleaseWorkflowTests(unittest.TestCase):
     def test_packaged_macos_archive_runs_the_updater_validation(self) -> None:
-        package = WORKFLOW.with_name("native-package.yml").read_text(encoding="utf-8")
+        package = workflow("native-package.yml")
         validation = re.search(
             r"      - name: Test macOS updater against packaged archive\n(.*?)(?=      - name:)",
             package, re.S,
@@ -45,7 +44,7 @@ class ReleaseWorkflowTests(unittest.TestCase):
         )
 
     def test_packaged_portable_zip_runs_the_updater_round_trip_test(self) -> None:
-        package = WORKFLOW.with_name("native-package.yml").read_text(encoding="utf-8")
+        package = workflow("native-package.yml")
         validation = re.search(
             r"      - name: Test portable updater against packaged ZIP\n(.*?)(?=      - name:)",
             package, re.S,
@@ -59,116 +58,93 @@ class ReleaseWorkflowTests(unittest.TestCase):
         )
 
     def test_windows_packaging_preserves_msvc_path_in_release_and_snapshot(self) -> None:
-        for workflow in (WORKFLOW.with_name("native-package.yml"),):
-            with self.subTest(workflow=workflow.name):
-                content = workflow.read_text(encoding="utf-8")
-                linux_macos = re.search(
-                    r"      - name: Package native application\n(.*?)(?=      - name:)",
-                    content, re.S,
-                ).group(1)
-                windows = re.search(
-                    r"      - name: Package native application \(Windows MSVC\)\n(.*?)(?=      - name:)",
-                    content, re.S,
-                ).group(1)
-                self.assertIn("if: runner.os != 'Windows'", linux_macos)
-                self.assertIn("shell: bash", linux_macos)
-                self.assertIn("if: runner.os == 'Windows'", windows)
-                self.assertIn("shell: pwsh", windows)
-                self.assertIn("Get-Command link.exe -CommandType Application", windows)
-                self.assertIn("Select-Object -First 1).Source", windows)
-                self.assertNotIn("Application -ErrorAction Stop).Source", windows)
-                self.assertIn(r"\\VC\\Tools\\MSVC", windows)
-                linker_pattern = re.search(
-                    r"if \(\$linker -notmatch '([^']+)'\)", windows
-                ).group(1)
-                for arch in ("x64", "arm64"):
-                    with self.subTest(arch=arch):
-                        msvc = rf"C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.51.36231\bin\HostX64\{arch}\link.exe"
-                        self.assertRegex(msvc, re.compile(linker_pattern, re.I))
-                self.assertIsNone(re.search(linker_pattern, r"C:\Program Files\Git\usr\bin\link.exe", re.I))
-                self.assertIn('python scripts/release/package_native.py "$env:TARGET"', windows)
-                self.assertIn("if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }", windows)
+        content = workflow("native-package.yml")
+        linux_macos = re.search(
+            r"      - name: Package native application\n(.*?)(?=      - name:)",
+            content, re.S,
+        ).group(1)
+        windows = re.search(
+            r"      - name: Package native application \(Windows MSVC\)\n(.*?)(?=      - name:)",
+            content, re.S,
+        ).group(1)
+        self.assertIn("if: runner.os != 'Windows'", linux_macos)
+        self.assertIn("shell: bash", linux_macos)
+        self.assertIn("if: runner.os == 'Windows'", windows)
+        self.assertIn("shell: pwsh", windows)
+        self.assertIn("Get-Command link.exe -CommandType Application", windows)
+        self.assertIn("Select-Object -First 1).Source", windows)
+        self.assertNotIn("Application -ErrorAction Stop).Source", windows)
+        self.assertIn(r"\\VC\\Tools\\MSVC", windows)
+        linker_pattern = re.search(
+            r"if \(\$linker -notmatch '([^']+)'\)", windows
+        ).group(1)
+        for arch in ("x64", "arm64"):
+            with self.subTest(arch=arch):
+                msvc = rf"C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.51.36231\bin\HostX64\{arch}\link.exe"
+                self.assertRegex(msvc, re.compile(linker_pattern, re.I))
+        self.assertIsNone(re.search(linker_pattern, r"C:\Program Files\Git\usr\bin\link.exe", re.I))
+        self.assertIn('python scripts/release/package_native.py "$env:TARGET"', windows)
+        self.assertIn("if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }", windows)
 
     def test_stable_windows_packages_install_pinned_wix_and_sign_msi(self) -> None:
-        package = WORKFLOW.with_name("native-package.yml").read_text(encoding="utf-8")
+        package = workflow("native-package.yml")
         install = re.search(r"      - name: Install WiX\n(.*?)(?=      - name:)", package, re.S).group(1)
         self.assertIn("runner.os == 'Windows' && inputs.release_type == 'release' && !contains(inputs.version, '-')", install)
         self.assertIn("./scripts/ci/install-wix.ps1", install)
-        preparation = jobs()["prepare_release"]
-        self.assertIn('if [[ "${PRERELEASE}" == \'false\' ]]; then', preparation)
-        for architecture in ("x64", "arm64"):
-            self.assertIn(f'"dist-release/RiftTerm_${{VERSION}}_windows_{architecture}.msi"', preparation)
-        self.assertIn('".msi": "application/x-msi"', (WORKFLOW.parents[2] / "scripts/release/release_io.py").read_text(encoding="utf-8"))
-        installer = WORKFLOW.parents[2] / "scripts/ci/install-wix.ps1"
+        root = WORKFLOWS.parents[1]
+        self.assertIn('".msi": "application/x-msi"', (root / "scripts/release/release_io.py").read_text(encoding="utf-8"))
+        installer = root / "scripts/ci/install-wix.ps1"
         self.assertIn("$version = '6.0.2'", installer.read_text(encoding="utf-8"))
-        snapshot = WORKFLOW.with_name("main-snapshot.yml").read_text(encoding="utf-8")
-        self.assertNotIn("install-wix", snapshot)
+        self.assertNotIn("install-wix", workflow("main-snapshot.yml"))
 
-    def test_rehearsal_never_enables_publication(self) -> None:
-        blocks = jobs()
-        for publish, verify, package, reuse, expected in (
-            (False, False, "success", "", False),
-            (False, True, "success", "", True),
-            (False, True, "skipped", "123", True),
-            (False, True, "failure", "", False),
-            (True, False, "success", "", True),
-        ):
-            with self.subTest(publish=publish, verify=verify, package=package):
-                values = {
-                    "needs.preflight.result": "success",
-                    "needs.test.result": "skipped" if reuse else "success",
-                    "needs.preflight.outputs.publish": str(publish).lower(),
-                    "inputs.github_only": False,
-                    "inputs.verify_release": verify,
-                    "needs.package.result": package,
-                    "needs.focal.result": package,
-                    "inputs.source_run_id": reuse,
-                    "needs.release.result": "success",
-                    "needs.prepare_release.result": "success",
-                }
-                self.assertEqual(gate(blocks["prepare_release"], values), expected)
-                self.assertEqual(gate(blocks["release"], values), publish)
-                self.assertEqual(gate(blocks["r2"], values), publish)
+    def test_release_pipeline_only_triggers_on_version_tags(self) -> None:
+        content = workflow("release-build.yml")
+        self.assertRegex(content, r"(?m)^  push:\n    tags: \['v\*'\]")
+        self.assertNotRegex(content, r"(?m)^  (workflow_dispatch|schedule|merge_group|pull_request):")
 
-    def test_three_platform_gate_blocks_new_candidates_but_preserves_validated_reuse(self):
-        blocks = jobs()
-        self.assertIn("uses: ./.github/workflows/rust-tests.yml", blocks["test"])
-        self.assertIn("source_sha: ${{ needs.preflight.outputs.source_sha }}", blocks["test"])
-        for job in ("package", "focal"):
-            self.assertIn("needs: [preflight, test]", blocks[job])
-        for result in ("failure", "cancelled", "skipped"):
-            values = {
-                "needs.preflight.result": "success", "needs.test.result": result,
-                "needs.preflight.outputs.publish": "true", "inputs.verify_release": False,
-                "needs.package.result": "success", "needs.focal.result": "success", "inputs.source_run_id": "",
-            }
-            self.assertFalse(gate(blocks["prepare_release"], values))
-        snapshot = WORKFLOW.with_name("main-snapshot.yml").read_text()
-        self.assertIn("uses: ./.github/workflows/rust-tests.yml", snapshot)
-        self.assertIn("needs: [prepare, test]", snapshot)
+    def test_recovery_workflow_never_auto_triggers(self) -> None:
+        content = workflow("release.yml")
+        self.assertIn("workflow_dispatch:", content)
+        self.assertNotRegex(content, r"(?m)^  (push|schedule|merge_group|pull_request):")
 
-    def test_manual_rehearsal_routes_every_linux_stage_to_the_selected_runners(self):
-        blocks = jobs()
-        for name in ("preflight", "test", "package", "focal"):
-            self.assertIn("inputs.self_hosted_linux", blocks[name])
-        shared = WORKFLOW.with_name("rust-tests.yml").read_text()
-        self.assertIn("github.event_name == 'workflow_dispatch'", shared)
-        self.assertIn("ubuntu-22.04", shared)
-        self.assertIn("if: always()", shared)
-        self.assertIn("artifacts/rust-tests/", shared)
+    def test_tag_preflight_pins_release_version_to_workspace(self) -> None:
+        preflight = jobs("release-build.yml")["preflight"]
+        self.assertIn('[[ "${GITHUB_REF_TYPE}" == \'tag\' ]]', preflight)
+        self.assertIn("does not match Cargo workspace version", preflight)
+        self.assertIn("fetch-depth: 0", preflight)
 
-    def test_focal_installs_buildkit_capable_client_for_sudo_docker(self):
-        focal = WORKFLOW.with_name("linux-focal.yml").read_text()
+    def test_package_and_draft_stages_follow_preflight(self) -> None:
+        blocks = jobs("release-build.yml")
+        self.assertIn("needs: [preflight]", blocks["package"])
+        self.assertIn("uses: ./.github/workflows/native-package.yml", blocks["package"])
+        self.assertIn("release_type: release", blocks["package"])
+        self.assertIn("needs: [preflight, package]", blocks["draft-release"])
+
+    def test_draft_release_stage_cannot_publish(self) -> None:
+        content = workflow("release-build.yml")
+        draft = jobs("release-build.yml")["draft-release"]
+        self.assertIn("--draft", draft)
+        self.assertNotIn("--draft=false", draft)
+        # Least privilege: only the staging job may write contents.
+        self.assertEqual(content.count("contents: write"), 1)
+        self.assertIn("contents: write", draft)
+        self.assertIn("cancel-in-progress: false", content)
+        for forbidden in ("aws s3", "gh workflow run", "release_channel.py publish",
+                          "TAURI_SIGNING_PRIVATE_KEY", "minisign"):
+            self.assertNotIn(forbidden, content)
+
+    def test_focal_installs_buildkit_capable_client_for_sudo_docker(self) -> None:
+        focal = workflow("linux-focal.yml")
         self.assertLess(focal.index("bash scripts/ci/install-docker-buildx.sh"),
                         focal.index("sudo -n docker buildx build"))
         self.assertIn("--builder default --load", focal)
         self.assertNotIn("sudo -n docker build --", focal)
-        installer = (WORKFLOW.parents[2] / "scripts/ci/install-docker-buildx.sh").read_text()
+        installer = (WORKFLOWS.parents[1] / "scripts/ci/install-docker-buildx.sh").read_text()
         self.assertIn("sha256sum --check --strict", installer)
         self.assertIn("/usr/local/lib/docker/cli-plugins/docker-buildx", installer)
 
-    def test_focal_builds_and_signs_both_native_architectures(self):
-        focal = WORKFLOW.with_name("linux-focal.yml").read_text()
+    def test_focal_builds_and_signs_both_native_architectures(self) -> None:
+        focal = workflow("linux-focal.yml")
         self.assertIn("target: x86_64-unknown-linux-gnu", focal)
         self.assertIn("target: aarch64-unknown-linux-gnu", focal)
         self.assertIn("ubuntu-24.04-arm", focal)
@@ -176,139 +152,29 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertIn("--target ${{ matrix.target }} --variant glibc231", focal)
         for prefix in ("RiftTerm-linux-", "provenance-linux-"):
             self.assertIn(prefix + "${{ matrix.arch }}-glibc231", focal)
-        for arch in ("x64", "arm64"):
-            self.assertIn('"dist-release/RiftTerm_${VERSION}_linux_' + arch + '_glibc231.deb"', jobs()["prepare_release"])
 
-    def test_signing_job_has_no_publication_commands(self) -> None:
-        preparation = jobs()["prepare_release"]
-        for forbidden in ("gh release create", "gh release upload", "gh release edit", "aws s3", "git push", "gh workflow run"):
-            self.assertNotIn(forbidden, preparation)
-        self.assertIn("needs: [preflight, prepare_release]", jobs()["release"])
-
-    def test_decoded_signing_key_is_not_persisted_in_step_environment(self) -> None:
-        preparation = jobs()["prepare_release"]
-        self.assertNotIn('>> "${GITHUB_ENV}"', preparation)
-        self.assertIn("unset TAURI_SIGNING_PRIVATE_KEY", preparation)
-
-    def test_later_checkouts_cannot_follow_a_moving_branch(self) -> None:
-        blocks = jobs()
-        for name in ("prepare_release", "release", "r2", "publish"):
-            self.assertIn("ref: ${{ needs.preflight.outputs.source_sha }}", blocks[name])
-        self.assertIn("source_sha: ${{ needs.preflight.outputs.source_sha }}", blocks["package"])
-        self.assertIn("source_ref: ${{ needs.preflight.outputs.source_sha }}", blocks["focal"])
-        self.assertIn("uses: ./.github/workflows/native-package.yml", blocks["package"])
-        snapshot = WORKFLOW.with_name("main-snapshot.yml").read_text(encoding="utf-8")
+    def test_snapshot_pipeline_reuses_test_matrix_and_never_wixes(self) -> None:
+        snapshot = workflow("main-snapshot.yml")
+        self.assertIn("uses: ./.github/workflows/rust-tests.yml", snapshot)
+        self.assertIn("needs: [prepare, test]", snapshot)
         self.assertIn("uses: ./.github/workflows/native-package.yml", snapshot)
         self.assertIn("cancel-in-progress: false", snapshot)
+        self.assertNotIn("install-wix", snapshot)
 
-    def test_publication_lock_covers_channel_commit_and_receipt(self) -> None:
-        publication = jobs()["publish"]
-        self.assertIn("group: release-channel-", publication)
-        self.assertIn("cancel-in-progress: false", publication)
-        self.assertLess(publication.index("Retain preimage before"), publication.index("release_channel.py commit"))
-        self.assertIn("if: always()", publication)
-        # Parallel builds, including manual runs from main, must not cancel one another.
-        self.assertNotRegex(WORKFLOW.read_text(encoding="utf-8"), r"(?m)^concurrency:")
-        self.assertNotIn("cancel-in-progress: true", WORKFLOW.with_name("linux-focal.yml").read_text(encoding="utf-8"))
-
-    def test_recovery_can_verify_a_candidate_from_an_interrupted_publication(self) -> None:
-        preflight = jobs()["preflight"]
-        self.assertIn('"${RUNNER_TEMP}/release_recovery.py" resolve', preflight)
-        preparation = jobs()["prepare_release"]
-        self.assertIn("name: release-candidate", preparation)
-        self.assertIn("scripts/release/verify_candidate.py", preparation)
-
-    def test_raw_recovery_runs_validation_signing_and_metadata_without_rebuilding(self):
-        blocks = jobs()
-        preparation = blocks["prepare_release"]
-        for name in ("Download and verify raw recovery archives", "Download reused signed candidate",
-                     "Verify reused signed candidate", "Validate release assets", "Prepare release notes",
-                     "Sign and verify legacy updater artifacts", "Generate checksums and manifests"):
-            step = re.search(r"      - name: " + re.escape(name) + r"\n(.*?)(?=      - name:)",
-                             preparation, re.S).group(1)
-            for mode in ("", "raw", "signed"):
-                expected = ((mode == "raw") if name == "Download and verify raw recovery archives" else
-                            (mode == "signed") if "reused signed candidate" in name else mode != "signed")
-                condition = re.search(r"^        if: (.+)$", step, re.M).group(1)
-                self.assertEqual(gate(f"    if: {condition}",
-                                      {"needs.preflight.outputs.recovery_mode": mode}), expected)
-        for name in ("test", "package", "focal"):
-            self.assertIn("if: inputs.source_run_id == ''", blocks[name])
-        self.assertLess(preparation.index("Verify package provenance"),
-                        preparation.index("Sign and verify legacy updater artifacts"))
-        self.assertIn("SOURCE_RUN_ID: ${{ inputs.source_run_id || github.run_id }}", preparation)
-
-    def test_recovery_helper_uses_workflow_revision_outside_frozen_source_tree(self):
-        blocks = jobs()
-        for name in ("preflight", "prepare_release"):
-            self.assertIn("WORKFLOW_SHA: ${{ github.workflow_sha }}", blocks[name])
-            self.assertIn('git show "${WORKFLOW_SHA}:scripts/release/release_recovery.py" > "${RUNNER_TEMP}/release_recovery.py"',
-                          blocks[name])
-        self.assertIn("recovery_mode: ${{ steps.source.outputs.recovery_mode }}", blocks["preflight"])
-
-    def test_draft_notes_are_preserved_until_publish_gate(self) -> None:
-        blocks = jobs()
-        # A GITHUB_TOKEN with contents:read cannot see unpublished draft releases.
-        for name in ("preflight", "prepare_release", "release", "publish"):
-            self.assertIn("contents: write", blocks[name])
-        self.assertIn("Wait for populated draft release", blocks["preflight"])
-        self.assertIn("gh release view", blocks["prepare_release"])
-        self.assertIn("--json body --jq '.body'", blocks["prepare_release"])
-        self.assertNotIn("gh release create", blocks["release"])
-        self.assertNotIn("body=@release-notes.md", blocks["release"])
-        self.assertNotIn("--draft=false", blocks["release"])
-        self.assertIn("release_channel.py commit", blocks["publish"])
-        values = {
-            "needs.preflight.result": "success",
-            "needs.preflight.outputs.publish": "true",
-            "needs.release.result": "success",
-            "needs.r2.result": "success",
-            "inputs.github_only": False,
-        }
-        self.assertTrue(gate(blocks["publish"], values))
-        values["needs.r2.result"] = "failure"
-        self.assertFalse(gate(blocks["publish"], values))
-
-    def test_github_only_publication_skips_the_r2_channel(self) -> None:
-        blocks = jobs()
-        publication = blocks["publish"]
-        self.assertIn("release_channel.py publish-github", publication)
-        self.assertIn("if: ${{ !inputs.github_only }}", publication)
-        self.assertIn("if: ${{ inputs.github_only }}", publication)
-        preparation = blocks["prepare_release"]
-        self.assertIn("GITHUB_ONLY: ${{ inputs.github_only }}", preparation)
-        self.assertIn('BASE_URL="https://downloads.riftterm.app"', preparation)
-        values = {
-            "needs.preflight.result": "success",
-            "needs.preflight.outputs.publish": "true",
-            "needs.release.result": "success",
-            "needs.r2.result": "skipped",
-            "inputs.github_only": True,
-        }
-        self.assertFalse(gate(blocks["r2"], values))
-        self.assertTrue(gate(publication, values))
-        values["needs.r2.result"] = "success"
-        self.assertFalse(gate(blocks["r2"], values))
-        self.assertTrue(gate(publication, values))
-        values["inputs.github_only"] = False
-        values["needs.r2.result"] = "success"
-        self.assertTrue(gate(blocks["r2"], values))
-        self.assertTrue(gate(publication, values))
-        values["needs.r2.result"] = "skipped"
-        self.assertFalse(gate(publication, values))
-
-    def test_recovery_lints_triggering_workflow_not_frozen_checkout(self) -> None:
-        preflight = jobs()["preflight"]
-        self.assertIn('for _ in {1..36}; do', preflight)
-        self.assertIn('git show "${GITHUB_SHA}:.github/workflows/release.yml"', preflight)
-        self.assertIn("docker run --rm", preflight)
+    def test_reusable_test_matrix_gates_self_hosted_runners(self) -> None:
+        shared = workflow("rust-tests.yml")
+        self.assertIn("github.event_name == 'workflow_dispatch'", shared)
+        self.assertIn("ubuntu-22.04", shared)
+        self.assertIn("if: always()", shared)
+        self.assertIn("artifacts/rust-tests/", shared)
 
     def test_auto_discovered_historical_compatibility_fixtures_have_git_history(self) -> None:
-        for filename, job_name in (("rust.yml", "python"), ("release.yml", "preflight"), ("main-snapshot.yml", "prepare")):
-            content = WORKFLOW.with_name(filename).read_text(encoding="utf-8")
+        for filename, job_name in (("rust.yml", "python"), ("main-snapshot.yml", "prepare")):
+            content = workflow(filename)
             checkout = content.split(f"\n  {job_name}:\n", 1)[1].split("      - name: Install Python", 1)[0]
             with self.subTest(workflow=filename):
                 self.assertIn("fetch-depth: 0", checkout)
+
 
 if __name__ == "__main__":
     unittest.main()
