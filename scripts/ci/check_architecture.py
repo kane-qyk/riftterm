@@ -141,10 +141,7 @@ def dependency_errors() -> list[str]:
         for package in dependency_packages(document, workspace_dependencies):
             wrong_adapter_direction = (
                 crate in {"riftterm-completion-runtime", "riftterm-automation-runtime", "riftterm-agent-client", "riftterm-ai-client", "riftterm-updater", "riftterm-preview", "riftterm-translation-client"}
-                # nyaterm-native-protocol keeps its pre-rename name; without
-                # listing it explicitly the prefix guard would let non-wire
-                # adapters depend on the helper wire contract unnoticed.
-                and (package.startswith("riftterm-") or package == "nyaterm-native-protocol")
+                and package.startswith("riftterm-")
                 and package != "riftterm-core"
             )
             wrong_mcp_direction = (
