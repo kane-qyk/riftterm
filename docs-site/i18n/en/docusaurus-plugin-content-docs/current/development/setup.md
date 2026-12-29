@@ -155,7 +155,7 @@ owns their updates and they must not set it.
 
 After validation, a version tag publishes GitHub Release and versioned R2 assets, then triggers Gitee, AUR, and Homebrew. The website reads `downloads.json`; signed `latest.json` exists only to migrate installed Tauri releases to GPUI. Stable releases update the root R2 manifests; prereleases update `channels/preview/`. Every Release and full signing rehearsal also builds and verifies glibc 2.31 compatibility packages, uploaded as separate GitHub and R2 assets and upgraded manually. A manual `Main Snapshot` run overwrites the `main-snapshot` prerelease without publishing to downstream channels.
 
-The Release workflow requires `RIFTTERM_GITHUB_GIST_CLIENT_ID`, the Gitee/R2 repository variables, and the updater, R2, Gitee, AUR, and Homebrew secrets named in the workflows. Missing configuration fails the relevant release step instead of producing an incomplete official release.
+The tag-driven Release build workflow only depends on the `RIFTTERM_GITHUB_GIST_CLIENT_ID` repository variable; artifacts are staged as a draft release and official publication is a manual `gh release` operation, so no extra secrets are required.
 
 ### Native tools and the manual-acceptance boundary
 

@@ -144,7 +144,7 @@ RIFTTERM_PACKAGE_MANAGER=nix cargo build -p riftterm-app --release --locked
 
 正式标签在验包后发布 GitHub Release 和 R2 版本目录，再触发 Gitee、AUR 与 Homebrew。官网读取 `downloads.json`；签名的 `latest.json` 只用于让已安装的旧 Tauri 版本迁移到 GPUI。稳定版更新 R2 根目录清单；预发布更新 `channels/preview/` 清单。所有 Release 和完整签名演练还会构建并验证 glibc 2.31 兼容包，作为独立附件上传 GitHub 和 R2；它们继续采用手动升级策略。手动运行 `Main Snapshot` 会覆盖 `main-snapshot` prerelease，不发布到外部分发渠道。
 
-Release workflow 需要 `RIFTTERM_GITHUB_GIST_CLIENT_ID`、Gitee/R2 Variables，以及 Tauri updater、R2、Gitee、AUR、Homebrew 对应的 Secrets。相关发布步骤缺少配置时会失败，不会生成缺功能或只发布一部分渠道的正式包。
+Tag 触发的 Release build workflow 只依赖仓库变量 `RIFTTERM_GITHUB_GIST_CLIENT_ID`，产物暂存为 draft release，正式发布为手动 `gh release` 操作，不需要额外 Secrets。
 
 ### 原生工具与手工验收边界
 
