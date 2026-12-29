@@ -225,9 +225,7 @@ The test operates on isolated temporary directories and does not run the ZIP's
 executables. Before release, also verify helper launch, file-lock recovery and
 application restart on Windows 10 and Windows 11. If rollback fails, retain the
 reported `portable-backup` directory for recovery; it must not be automatically
-cleaned or followed by an automatic application restart. Include
-[the prepared upgrade notice](notes/portable-update-recovery.md) in the next
-version's release notes.
+cleaned or followed by an automatic application restart.
 
 ## CI and publication topology
 

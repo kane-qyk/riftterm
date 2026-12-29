@@ -197,9 +197,7 @@ export default function Download(): React.ReactElement {
         {key: 'darwin-x86_64', extension: '.dmg', kind: diskImage, arch: 'Intel'},
       ],
       notes: [
-        <Translate key="homebrew" values={{command: <Command>brew install nyakang/riftterm/riftterm</Command>}}>
-          {'macOS 12 及以上。也可以用 Homebrew 安装：{command}'}
-        </Translate>,
+        <Translate key="macos-baseline">macOS 12 及以上。</Translate>,
       ],
       warning: (
         <Translate values={{command: <Command>sudo xattr -cr /Applications/RiftTerm.app</Command>}}>
@@ -221,22 +219,6 @@ export default function Download(): React.ReactElement {
       ],
       notes: [
         <Translate key="requirements">需要 glibc 2.35 及以上、可用的 Vulkan 驱动，以及 X11 或 Wayland 会话。</Translate>,
-        <Translate
-          key="alternatives"
-          values={{
-            compat: (
-              <Link to={latestReleaseUrl}>
-                <Translate>glibc 2.31 兼容包</Translate>
-              </Link>
-            ),
-            aur: (
-              <Link to="https://aur.archlinux.org/packages/riftterm-bin">
-                <code>riftterm-bin</code>
-              </Link>
-            ),
-          }}>
-          {'Ubuntu 20.04 请使用 {compat}；Arch Linux 可以从 AUR 安装 {aur}。'}
-        </Translate>,
       ],
     },
   ];

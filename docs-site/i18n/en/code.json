@@ -320,20 +320,14 @@
   "从 1.x 升级前，请先阅读 {guide}。": {
     "message": "Before upgrading from 1.x, read the {guide}."
   },
-  "macOS 12 及以上。也可以用 Homebrew 安装：{command}": {
-    "message": "macOS 12 or later. Also available through Homebrew: {command}"
+  "macOS 12 及以上。": {
+    "message": "macOS 12 or later."
   },
   "应用尚未使用 Apple 开发者证书签名。如果系统提示已损坏或无法打开，请执行 {command}": {
     "message": "The app is not yet signed with an Apple Developer certificate. If macOS reports it as damaged or refuses to open it, run {command}"
   },
   "需要 glibc 2.35 及以上、可用的 Vulkan 驱动，以及 X11 或 Wayland 会话。": {
     "message": "Requires glibc 2.35 or later, a working Vulkan driver, and an X11 or Wayland session."
-  },
-  "glibc 2.31 兼容包": {
-    "message": "glibc 2.31 compatibility packages"
-  },
-  "Ubuntu 20.04 请使用 {compat}；Arch Linux 可以从 AUR 安装 {aur}。": {
-    "message": "On Ubuntu 20.04, use the {compat}. Arch Linux users can install {aur} from the AUR."
   },
   "安装步骤见 {guide}。": {
     "message": "See the {guide} for installation steps."

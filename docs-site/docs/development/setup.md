@@ -140,7 +140,7 @@ RIFTTERM_PACKAGE_MANAGER=nix cargo build -p riftterm-app --release --locked
 
 该值在编译期写入二进制：应用跳过启动静默更新检查，隐藏标题栏与托盘中的应用内更新入口，并在“关于”窗口的支持信息里显示包管理器名称。未设置时行为与普通构建完全一致，开发构建应保持未设置；Cargo 会随该变量的变化重编相关 crate，不需要额外的 build script。
 
-该变量只对源码构建的包有意义。AUR 与 Homebrew cask 由发布产物（`.deb` / `.dmg`）重打包，更新仍由应用自身负责，无需设置。
+该变量只对源码构建的包有意义。
 
 glibc 2.31 兼容包不属于常规 Release 或 Snapshot 产物：需要时由维护者手动运行 `linux-focal.yml` 按需构建，从 workflow 附件获取，继续采用手动升级策略。手动运行 `Main Snapshot` 会覆盖 `main-snapshot` prerelease。
 

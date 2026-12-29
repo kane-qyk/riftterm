@@ -28,19 +28,13 @@ Visit the [Releases](https://github.com/kane-qyk/riftterm/releases) page and dow
 | macOS | `.dmg` / `.app.tar.gz` |
 | Linux | `.deb` / `.AppImage` / `.rpm` |
 
-For the Windows portable edition, extract the ZIP and run `RiftTerm.exe`; data lives in the adjacent `data/` directory. GPUI **Help → Check Updates** uses signed manifests and supports downloading and installing updates for supported installation types. Homebrew and deb/rpm installations use their package manager.
+For the Windows portable edition, extract the ZIP and run `RiftTerm.exe`; data lives in the adjacent `data/` directory. GPUI **Help → Check Updates** uses signed manifests and supports downloading and installing updates for supported installation types. deb/rpm installations use their package manager.
 
 **Migrating from 1.x: Windows portable and old MSI installations require manual upgrades.** Quit and back up all data and keys first. Replace the complete portable program payload while preserving `data/`; for MSI, back up, uninstall the old version, and install NSIS. Replacing only the main executable is insufficient, and automatic migration is not promised for all legacy installers. See the [2.0 migration guide](./migration-v2).
 
 ### macOS
 
-macOS users can install RiftTerm with Homebrew:
-
-```bash
-brew install nyakang/riftterm/riftterm
-```
-
-This uses the [`nyakang/homebrew-riftterm`](https://github.com/nyakang/homebrew-riftterm) tap and installs the `riftterm` cask. You can also download the `.dmg` installer from [riftterm.app](https://riftterm.app) or [Releases](https://github.com/nyakang/riftterm/releases), then drag RiftTerm into `/Applications`.
+Download the `.dmg` installer from [riftterm.app](https://riftterm.app) or [Releases](https://github.com/kane-qyk/riftterm/releases), then drag RiftTerm into `/Applications`.
 
 RiftTerm is currently not signed with an Apple Developer certificate. If macOS reports that the app is damaged or cannot be opened after installation, remove the quarantine attribute and open it again:
 

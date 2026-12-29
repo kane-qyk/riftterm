@@ -149,9 +149,7 @@ information. Leaving it unset keeps the ordinary build behaviour; development
 builds should not set it. Cargo rebuilds the affected crates when the variable
 changes, so no build script is required.
 
-The variable only applies to packages built from source. AUR and the Homebrew
-cask repack the published `.deb` / `.dmg` artifacts, so the application still
-owns their updates and they must not set it.
+The variable only applies to packages built from source.
 
 The glibc 2.31 compatibility build is not part of regular releases or snapshots: maintainers run `linux-focal.yml` manually when it is needed and take the packages from the workflow artifacts; compatibility users keep upgrading manually. A manual `Main Snapshot` run overwrites the `main-snapshot` prerelease.
 

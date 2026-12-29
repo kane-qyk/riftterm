@@ -28,19 +28,13 @@ RiftTerm 是桌面客户端而不是终端复用器，在纯 SSH 的无头服务
 | macOS | `.dmg` / `.app.tar.gz` |
 | Linux | `.deb` / `.AppImage` / `.rpm` |
 
-Windows 便携版解压后运行 `RiftTerm.exe`，数据保存在旁边的 `data/`。GPUI 的 **Help → 检查更新** 使用签名更新清单，支持适用安装方式的下载和安装；Homebrew、deb/rpm 用户通过包管理器更新。
+Windows 便携版解压后运行 `RiftTerm.exe`，数据保存在旁边的 `data/`。GPUI 的 **Help → 检查更新** 使用签名更新清单，支持适用安装方式的下载和安装；deb/rpm 用户通过包管理器更新。
 
 **从 1.x 迁移：Windows 便携版和旧 MSI 必须手动升级。** 先退出并备份完整数据及密钥；便携版完整覆盖程序文件并保留 `data/`，MSI 备份后卸载旧版再安装 NSIS。不能只复制主程序，也不承诺所有旧安装方式都能自动升级。详见 [2.0 迁移指南](./migration-v2)。
 
 ### macOS
 
-macOS 用户可以通过 Homebrew 安装 RiftTerm：
-
-```bash
-brew install nyakang/riftterm/riftterm
-```
-
-该命令会使用 [`nyakang/homebrew-riftterm`](https://github.com/nyakang/homebrew-riftterm) tap，并安装 `riftterm` cask。也可以从 [riftterm.app](https://riftterm.app) 或 [Releases](https://github.com/nyakang/riftterm/releases) 下载 `.dmg` 安装包，然后将 RiftTerm 拖入 `/Applications`。
+从 [riftterm.app](https://riftterm.app) 或 [Releases](https://github.com/kane-qyk/riftterm/releases) 下载 `.dmg` 安装包，然后将 RiftTerm 拖入 `/Applications`。
 
 RiftTerm 目前还没有使用 Apple Developer 证书签名。安装后如果 macOS 提示应用已损坏或无法打开，可以移除 quarantine 属性后再打开：
 
