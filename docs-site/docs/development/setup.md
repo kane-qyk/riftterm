@@ -142,7 +142,7 @@ RIFTTERM_PACKAGE_MANAGER=nix cargo build -p riftterm-app --release --locked
 
 该变量只对源码构建的包有意义。AUR 与 Homebrew cask 由发布产物（`.deb` / `.dmg`）重打包，更新仍由应用自身负责，无需设置。
 
-所有 Release 和完整签名演练还会构建并验证 glibc 2.31 兼容包，作为独立附件上传 GitHub draft release；它们继续采用手动升级策略。手动运行 `Main Snapshot` 会覆盖 `main-snapshot` prerelease，不发布到外部分发渠道。
+glibc 2.31 兼容包不属于常规 Release 或 Snapshot 产物：需要时由维护者手动运行 `linux-focal.yml` 按需构建，从 workflow 附件获取，继续采用手动升级策略。手动运行 `Main Snapshot` 会覆盖 `main-snapshot` prerelease。
 
 Tag 触发的 Release build workflow 依赖仓库变量 `RIFTTERM_GITHUB_GIST_CLIENT_ID` 和 Secret `RIFTTERM_MINISIGN_SECRET_KEY`（minisign secret key 文件的 base64 编码；密钥带口令时另需 `RIFTTERM_MINISIGN_PASSPHRASE`）。workflow 构建安装包后用该密钥为每个 updater 产物生成 minisign 签名，并产出 `SHA256SUMS`、`latest.json` 与 `downloads.json`（产物 URL 指向 GitHub Releases 下载链接），全部暂存为 draft release；正式发布为手动 `gh release` 操作，发布后应用内自动更新即可用。缺少 release secret 会让 workflow 硬性失败。
 
@@ -158,7 +158,7 @@ Rust 和 Docs 工作流先运行轻量的 `orchestrate`，验证筛选规则：P
 
 四组 tmux 兼容性任务仅在 transport、terminal、core、MCP 协议及共享构建/CI 配置变化时运行。Python 和工作流检查也有各自的路径规则。纯文档站或根目录 Markdown 改动只执行文档相关验证；纯 Rust 改动跳过文档站构建。共享构建配置或无法分类的路径启用全套检查。
 
-给 PR 添加 `run-tmux` 标签可以强制执行完整 tmux 矩阵；标签保留时，后续提交也会继续运行。标签事件同时重新执行该 PR 按路径应运行的其他检查，不会只报告 tmux 结果。Push 到 `main` 或 `migration/gpui` 及 Merge Queue 也按改动选择任务；手动运行保持全量。每周日北京时间 03:00（UTC cron `0 19 * * 6`）在默认 main 分支运行完整常规 CI。focal Docker 构建只通过 Release 调用或手动运行。
+给 PR 添加 `run-tmux` 标签可以强制执行完整 tmux 矩阵；标签保留时，后续提交也会继续运行。标签事件同时重新执行该 PR 按路径应运行的其他检查，不会只报告 tmux 结果。Push 到 `main` 或 `migration/gpui` 及 Merge Queue 也按改动选择任务；手动运行保持全量。每周日北京时间 03:00（UTC cron `0 19 * * 6`）在默认 main 分支运行完整常规 CI。focal Docker 构建只通过手动运行 `linux-focal.yml` 按需触发。
 
 筛选无法识别的路径、新 crate、Cargo 清单/锁文件及共享构建配置改动会启用全部任务；比较版本缺失或 Git diff 失败也回退到全量。筛选脚本异常或其回归测试失败则使 `Rust gate` 失败。新增 workspace crate 或调整相关 crate 的依赖时，需要同步更新 `scripts/ci/select_rust_jobs.py` 的登记与依赖集合，清单检查会防止漏测。
 
@@ -168,7 +168,7 @@ Rust 和 Docs 工作流先运行轻量的 `orchestrate`，验证筛选规则：P
 
 Release 和 Snapshot 共用六平台打包流程，来源记录绑定实际源码、target/variant、编译器、锁文件、构建配置与文件哈希。旧来源记录可用 `release_provenance.py verify --legacy` 验证；正式发布要求完整版本 2 记录及全部兼容包，信息不完整时重建全部产物。恢复步骤见 [Release 工具说明](https://github.com/kane-qyk/riftterm/blob/main/scripts/release/README.md)。
 
-稳定版、预发布版和 `verify_release=true` 签名演练均包含 glibc 2.31；普通 Linux 安装包保持 glibc 2.35 基线。在对应 GitHub Release 附件获取 `_linux_x64_glibc231.tar.gz` 或 `.deb`，并核对 `SHA256SUMS`。兼容包继续手动升级，不更改现有自动更新渠道。Snapshot 默认只构建六平台原生包，保留 `main-snapshot` 固定下载链接；稳定版生成 Windows MSI，预发布版与 Snapshot 不生成 MSI。
+普通 Linux 安装包保持 glibc 2.35 基线。glibc 2.31 兼容包不在常规发布产物中，需要时手动运行 `linux-focal.yml` 构建并从 workflow 附件获取；兼容包继续手动升级，不更改现有自动更新渠道。Snapshot 默认只构建六平台原生包，保留 `main-snapshot` 固定下载链接；稳定版生成 Windows MSI，预发布版与 Snapshot 不生成 MSI。
 
 ## 文档站开发
 
@@ -212,9 +212,3 @@ RiftTerm 打了补丁的第三方依赖**没有 vendor 到仓库里**。每个�
 - transport、terminal 和 core crate 保持独立于 GPUI。
 - 新增 UI 文本时同步更新 `crates/riftterm-i18n/locales/` 下的中英文文件。
 - 不要在测试、日志或诊断数据中使用真实凭据。
-
-## GPUI 主线切换
-
-GPUI 切换候选以 `cutover/gpui` 提交 PR 到 `main`；`migration/gpui` 在过渡期保留，旧 Tauri 主线保存在 `archive/tauri-v1`。只有切换 PR 合并后才从 `main` 开展后续开发和正式发布。
-
-候选的 `2.0.0` 版本号不代表已经发布。维护者使用 Release 工作流的 `verify_release=true`、`upload_release=false` 和固定 `source_ref` 完成签名演练；具体门槛、证据和恢复步骤见仓库 `scripts/release/GPUI_CUTOVER.md`。用户升级见 [迁移指南](../getting-started/migration-v2)。

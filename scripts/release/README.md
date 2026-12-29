@@ -1,49 +1,19 @@
 # Release tooling
 
-## Linux tag-release runners
+## Release runners
 
-For `v*` tag runs, `Release` sends Preflight, Linux tests and all Linux packages to the
-repository's self-hosted Ubuntu 22.04 runners:
+Tag releases build entirely on GitHub-hosted runners. `release-build.yml`
+validates the tag and stages the draft on `ubuntu-24.04`, and its package job
+calls `native-package.yml` with `self_hosted_linux: false`, so Linux packages
+build on the hosted `ubuntu-22.04` / `ubuntu-22.04-arm` runners and keep the
+glibc 2.35 baseline. Windows and macOS packages use their existing hosted
+runners. Main snapshots, ordinary CI and manual Focal builds also use hosted
+runners.
 
-| Job | Required runner labels |
-| --- | --- |
-| Preflight | `self-hosted`, `Linux`, `X64`, `riftterm-x64` |
-| Linux rest tests (`linux-x64`) | `self-hosted`, `Linux`, `X64`, `riftterm-x64` |
-| Linux desktop tests (`linux-desktop`) | `self-hosted`, `Linux`, `ARM64`, `riftterm-arm64` |
-| Linux x64 | `self-hosted`, `Linux`, `X64`, `riftterm-x64` |
-| Linux x64 glibc 2.31 | `self-hosted`, `Linux`, `X64`, `riftterm-x64` |
-| Linux ARM64 | `self-hosted`, `Linux`, `ARM64`, `riftterm-arm64` |
-
-Both runners must be available to this repository and have Git, curl, tar,
-gzip, unzip and passwordless sudo for the existing apt dependency installer.
-The workflow installs Python 3.12, the pinned Rust toolchain, native build
-dependencies and AppImage tooling. It checks Ubuntu 22.04 before building to
-preserve the glibc 2.35 baseline. Keep enough free disk space for Cargo builds,
-caches and package staging on these persistent machines.
-
-The x64 runner also needs GitHub CLI (`gh`) and a running Docker daemon
-accessible through `sudo -n docker`; Docker group membership is not required.
-Preflight checks these tools before
-checkout, uses the workflow token for GitHub requests, installs its script-test
-dependencies. Self-hosted Cargo output persists outside the checkout in the
-runner's local cache; hosted jobs use the GitHub Actions cache.
-Ubuntu 22.04 has no `minisign` apt package; Preflight installs the upstream
-static Linux release through `scripts/ci/install-minisign.sh`, with a pinned
-version and SHA-256, before running the signature tests.
-Package jobs start after Preflight and the three-platform tests succeed.
-The standard x64 and glibc 2.31 jobs queue on the single x64 runner. Focal keeps
-its pinned Ubuntu 20.04 container and explicitly forwards build metadata through
-sudo, with the runner's UID/GID for output ownership. Its workflow installs
-SHA-256-verified Buildx 0.20.1 through `scripts/ci/install-docker-buildx.sh` and
-uses `sudo docker buildx build --builder default --load`, including on Docker
-installations that otherwise select the legacy builder.
-
-Branch-based manual releases default to hosted runners and can select
-`self_hosted_linux=true` for a rehearsal matching tag builds. Main snapshots,
-ordinary CI and standalone manual Focal builds use hosted runners. Windows/macOS
-packages and publication also retain their existing runners.
-A tag build queues until its matching self-hosted runner is
-available; there is no automatic hosted-runner fallback.
+The packaging, Rust-test and Focal workflows keep a default-off
+`self_hosted_linux` input that would select the repository's self-hosted
+`riftterm-x64` / `riftterm-arm64` Ubuntu runners instead, but no workflow
+currently enables it.
 
 ## Release size and diagnostics
 
@@ -202,49 +172,6 @@ tag. The release workflow requires the tag/input version to match the Cargo
 workspace version. The script can create a local commit with `--commit`; tags,
 pushes, and release publishing remain separate steps.
 
-## Signed rehearsal and GPUI cutover
-
-See [GPUI_CUTOVER.md](GPUI_CUTOVER.md) for frozen sources, migration acceptance,
-PowerShell commands, release gates and distribution recovery.
-
-`Release` accepts `verify_release` (default `false`) in both dispatch and reusable
-workflow calls. Set it to `true` with `upload_release=false` to build all targets,
-verify all six native targets and the glibc 2.31 tar.gz/deb variant, sign updater
-payloads, and generate/verify the manifests without publishing. The `release-candidate` Actions artifact retains
-packages, manifests, hashes, release notes and per-target source records for 30
-days. This is distinct from OS code signing/notarization.
-
-`source_ref` is resolved once to a full SHA. Reusing `source_run_id` requires a
-completed run of this repository's Release workflow and complete v2
-source/version/target/variant/compiler/lockfile/build-configuration records and
-package hashes. Recovery automatically selects one of two paths:
-
-- An existing signed `release-candidate` is verified and reused byte for byte,
-  without resigning or regenerating manifests. An expired or ambiguous candidate
-  fails recovery rather than falling back to raw packages.
-- If no candidate exists, all seven `RiftTerm-*` and seven `provenance-*` artifacts
-  must be present, unexpired and carry GitHub SHA256 digests. The source Preflight
-  and all six Rust test jobs must have succeeded. Package jobs may have been
-  cancelled after uploading their artifacts. Recovery strictly verifies each
-  downloaded archive digest, then the original provenance and package inventory,
-  before signing updater payloads and generating a new candidate. It skips Rust
-  tests and compilation in the new run.
-
-Incomplete raw inventories must rebuild the missing packages in the original
-run before recovery. Supported v1 records remain
-readable with `release_provenance.py verify --legacy`, but cannot authorize a
-new publication. Reuse is
-allowed for signed rehearsals as well as publication; build-only mode does not
-accept it. A recovery dispatch can use an updated workflow on `main` while
-`source_ref` remains the full original source SHA. The standalone recovery helper
-is loaded from the workflow revision into `RUNNER_TEMP`; the frozen checkout and
-its build-configuration identity remain unchanged.
-
-Release notes use `scripts/release/notes/<version>.md` when present, otherwise a
-local Git history summary. The 2.0.0 notes include the required manual portable
-and MSI migration instructions. Check in version-specific notes before the
-candidate is frozen.
-
 ## macOS update recovery after native component separation
 
 The v2.0.9 and v2.1.0 macOS updaters still require bundled RDP/VNC helpers,
@@ -310,14 +237,12 @@ full regular CI. `Rust gate` and `Docs gate` always report. Rust changes retain
 Linux x64, macOS arm64 and Windows x64 tests. Rust 1.100.1 is pinned in the root
 `rust-toolchain.toml`; frozen diagnostic builds keep their requested compiler.
 
-Rust CI, snapshots and formal releases call the same `rust-tests.yml` workflow
-at a frozen full source SHA. Its six jobs cover desktop/rest separately on
-Linux, macOS and Windows. New release packages wait for every job to pass;
-verified candidate recovery retains its existing provenance and signature gates.
-Linux tests use Ubuntu 22.04. Pull requests stay on hosted x64 runners; version
-tags and self-hosted rehearsals run rest tests on `riftterm-x64` and desktop tests
-natively on `riftterm-arm64`, allowing both suites to run on separate machines.
-Each test job allows 90 minutes, with separate caches and reports per matrix label.
+Rust CI and Main Snapshot call the same `rust-tests.yml` workflow at a frozen
+full source SHA. Its six jobs cover desktop/rest separately on Linux, macOS and
+Windows, all on GitHub-hosted runners; Linux tests use Ubuntu 22.04. Formal tag
+releases do not call `rust-tests.yml`: `release-build.yml` builds, signs and
+stages the draft directly from the tagged revision. Each test job allows 90
+minutes, with separate caches and reports per matrix label.
 
 `python scripts/ci/test_rust.py --suite full` is the local and CI test entry point.
 `desktop` and `rest` select the same disjoint stages used by the matrix. Install
@@ -337,25 +262,17 @@ record the source SHA, tool versions, test counts, exit status and durations.
 Compilation/discovery failures and unexpectedly empty test suites fail the job.
 Existing Windows native shell/resource, SSH lifecycle and tmux jobs remain gates.
 
-For a rehearsal matching the release Linux machines, dispatch `Release` from the
-reviewed candidate revision with `source_ref` set to that same full SHA,
-`verify_release=true`, `upload_release=false`, and `self_hosted_linux=true`.
-The runner choice covers preflight, tests, native packages and focal packages.
-A tag still automatically builds, verifies and stages a draft; rehearsals do not move
-tags or alter the existing draft. After a rehearsal
-passes, the existing `source_run_id` flow can publish the identical signed bytes.
-
 `python scripts/ci/test_scripts.py` discovers script tests. Real Cargo/WiX
 integration classes are excluded from this common suite and run explicitly on
 Windows using `--suite windows-resources`, `--suite windows-msi` and
 `--suite diagnostic`. Selected native suites fail on missing tools, and every
 suite records its run/skip/failure counts in Job Summary.
 
-Release and Main Snapshot call the same native packaging workflow. Release also
-calls Linux glibc 2.31, whose ABI audit, helper lifecycle and CPU fallback smoke
-must pass. All compatibility packages and their sidecars enter `SHA256SUMS` and
-the GitHub draft release. Existing `latest.json` and `downloads.json` platform
-keys are unchanged; compatibility users continue to upgrade manually.
+Release and Main Snapshot call the same native packaging workflow. The glibc
+2.31 compatibility build is not part of tag releases; it runs on demand through
+the manually dispatched `linux-focal.yml` workflow or the offline build in
+`scripts/compat/linux-focal/`, and compatibility users continue to upgrade
+manually.
 
 The tag-driven workflow stages a complete draft release: it builds the
 packages, signs every updater artifact with the repository minisign secret key,

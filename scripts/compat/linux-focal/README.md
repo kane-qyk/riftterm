@@ -47,8 +47,7 @@ Never disable TLS or package-signature verification. Do not pass secret values
 as image build arguments.
 
 The build writes `dist/RiftTerm_<version>_linux_<arch>_glibc231.tar.gz`, where
-`<arch>` is `x64` or `arm64`. Release records both in the unified `SHA256SUMS`;
-there are no per-package checksum files. `RIFTTERM_FOCAL_VERSION` optionally labels a compatibility packaging revision
+`<arch>` is `x64` or `arm64`. There are no per-package checksum files. `RIFTTERM_FOCAL_VERSION` optionally labels a compatibility packaging revision
 (for example, `2.0.1+compat.2` for tag `compat-glibc231-2.0.1-r2`) while the
 application keeps its upstream version. Pass this variable into the container;
 use an independent `RIFTTERM_FOCAL_DIST` so existing release assets remain intact.
@@ -238,19 +237,18 @@ explicit renderer selection using a recording executable.
 Evidence is retained in `target/linux-focal/smoke/`. See
 [validation evidence](VALIDATION.md).
 
-The dedicated `Linux glibc 2.31` Actions workflow is callable by Release and
-manually through `workflow_dispatch` (Actions → Linux glibc 2.31 → Run workflow).
-It does not run automatically for PRs or main pushes. Every stable/preview Release
-and full signing rehearsal requires both architectures. The matrix uses native
-Ubuntu x64/ARM64 runners, or the corresponding `riftterm-x64`/`riftterm-arm64`
-self-hosted runners. Each job builds,
+The dedicated `Linux glibc 2.31` Actions workflow runs manually through
+`workflow_dispatch` (Actions → Linux glibc 2.31 → Run workflow). It does not run
+automatically for PRs or main pushes, and tag releases do not build or ship the
+compatibility packages. The matrix builds on GitHub-hosted Ubuntu x64/ARM64
+runners. Each job builds,
 audits, tests, exercises the CPU fallback without Vulkan/NVIDIA, and uploads the
-archive and deb with v2 source records after all gates pass. No per-package
-`.sha256` files are generated. The
-standalone workflow does not publish a release or change the updater channel;
-Release includes its outputs in the versioned GitHub/R2 assets and global
-`SHA256SUMS`. Release also signs the deb and adds the dedicated
-`linux-x86_64-deb-glibc231` and `linux-aarch64-deb-glibc231` updater manifest keys.
+archive and deb with v2 source records after all gates pass; CI builds run
+inside the pinned Ubuntu 20.04 container through SHA-256-verified Buildx under
+`sudo`, forwarding the runner UID/GID so outputs stay owned by the runner. No
+per-package `.sha256` files are generated. The workflow does not publish a
+release or change the updater channel; compatibility users take the workflow
+artifacts and upgrade manually.
 
 ARM64 package fixtures, release contracts and updater selection are covered by
 tests. The pinned ARM64 runtime libraries have also been inspected for ELF

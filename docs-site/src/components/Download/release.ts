@@ -40,11 +40,12 @@ export const packageKeys: PackageKey[] = [
   'linux-aarch64',
 ];
 
-const downloadOrigin = 'https://downloads.riftterm.app';
+const repositoryOrigin = 'https://github.com/kane-qyk/riftterm';
 
-// downloads.json is intentionally separate from latest.json. The latter remains a
-// signed Tauri updater bridge for installed pre-GPUI releases.
-const manifestUrl = `${downloadOrigin}/downloads.json`;
+// downloads.json is the website download catalog; latest.json is the signed
+// updater manifest. Both are assets of the latest published GitHub release,
+// served through the /releases/latest/download/ redirect.
+const manifestUrl = `${repositoryOrigin}/releases/latest/download/downloads.json`;
 
 // Published with every release next to the manifest packages, but not listed in downloads.json.
 const linuxPackageFiles: Record<LinuxPackageKey, string> = {
@@ -65,12 +66,12 @@ function parseRelease(document: unknown): LatestRelease {
   const packages: LatestRelease['packages'] = {};
   for (const key of packageKeys) {
     const {url} = ((platforms as Record<string, unknown> | null)?.[key] ?? {}) as Record<string, unknown>;
-    if (typeof url === 'string' && url.startsWith(`${downloadOrigin}/`)) {
+    if (typeof url === 'string' && url.startsWith(`${repositoryOrigin}/releases/download/`)) {
       packages[key] = url;
     }
   }
 
-  const directory = `${downloadOrigin}/releases/v${version}`;
+  const directory = `${repositoryOrigin}/releases/download/v${version}`;
   for (const [key, file] of Object.entries(linuxPackageFiles)) {
     packages[key as LinuxPackageKey] = `${directory}/RiftTerm_${version}_${file}`;
   }
