@@ -4,8 +4,8 @@ use futures::StreamExt as _;
 use gpui::{Context, IntoElement, SharedString, Window, div, prelude::*, px, rgb};
 use riftterm_core::TranslationSettings;
 use riftterm_store::StoreDomain;
-use riftterm_ui::RiftDialogWindowExt as _;
-use riftterm_ui::RiftScrollable;
+use riftterm_ui::text::RiftTextStyle;
+use riftterm_ui::{RiftDialogWindowExt as _, RiftScrollable, RiftSelectableText};
 
 use crate::features::RiftTermApp;
 use crate::http::translation::translate_text;
@@ -257,6 +257,7 @@ impl RiftTermApp {
 
         let source_box = div()
             .id(SharedString::from("translation-dialog-source"))
+            .debug_selector(|| "translation-dialog-source".to_string())
             .rounded_sm()
             .border_1()
             .border_color(rgb(palette.border))
@@ -268,10 +269,20 @@ impl RiftTermApp {
             .line_height(gpui::rems(1.25))
             .whitespace_normal()
             .text_color(rgb(palette.text))
-            .child(source.clone());
+            .child(
+                div()
+                    .min_w_0()
+                    .w_full()
+                    .debug_selector(|| "translation-dialog-source-text".to_string())
+                    .child(
+                        RiftSelectableText::new("translation-dialog-source-text-view", source)
+                            .style(RiftTextStyle::default().foreground(palette.text)),
+                    ),
+            );
 
         let mut result_box = div()
             .id(SharedString::from("translation-dialog-result"))
+            .debug_selector(|| "translation-dialog-result".to_string())
             .rounded_sm()
             .border_1()
             .border_color(rgb(palette.border))
@@ -297,7 +308,16 @@ impl RiftTermApp {
                     .child(format!("{error_label}: {detail}")),
             );
         } else if !translated.is_empty() {
-            result_box = result_box.child(translated.clone());
+            result_box = result_box.child(
+                div()
+                    .min_w_0()
+                    .w_full()
+                    .debug_selector(|| "translation-dialog-result-text".to_string())
+                    .child(
+                        RiftSelectableText::new("translation-dialog-result-text-view", translated)
+                            .style(RiftTextStyle::default().foreground(palette.text)),
+                    ),
+            );
         }
 
         div()
