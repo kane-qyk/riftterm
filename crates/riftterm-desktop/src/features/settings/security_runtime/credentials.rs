@@ -528,12 +528,15 @@ impl RiftTermApp {
         ) {
             return;
         }
-        self.load_security_credential_password(credential_id, window, cx);
+        self.load_security_credential_password(credential_id, false, window, cx);
     }
 
+    /// Fetches one credential secret. `copy` is false for a plain reveal: showing
+    /// a password must not also put it on the clipboard.
     fn load_security_credential_password(
         &mut self,
         credential_id: CredentialCandidateKey,
+        copy: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -567,24 +570,30 @@ impl RiftTermApp {
                         let value = entry.password.unwrap_or_default().into_secret();
                         if value.is_empty() {
                             this.security.set_status("credential has no password");
-                            this.notify_operation_at(
-                                origin_window,
-                                "copy-credential-password",
-                                riftterm_ui::notification::RiftNotificationKind::Warning,
-                                rust_i18n::t!("common.nothingToCopy").to_string(),
-                                cx,
-                            );
+                            if copy {
+                                this.notify_operation_at(
+                                    origin_window,
+                                    "copy-credential-password",
+                                    riftterm_ui::notification::RiftNotificationKind::Warning,
+                                    rust_i18n::t!("common.nothingToCopy").to_string(),
+                                    cx,
+                                );
+                            }
                         } else {
                             this.security
                                 .reveal_credential(request_credential_id.clone(), value.clone());
-                            this.copy_text_with_feedback_at(
-                                origin_window,
-                                "copy-credential-password",
-                                value,
-                                cx,
-                            );
-                            this.security
-                                .set_status("credential password revealed and copied");
+                            if copy {
+                                this.copy_text_with_feedback_at(
+                                    origin_window,
+                                    "copy-credential-password",
+                                    value,
+                                    cx,
+                                );
+                                this.security
+                                    .set_status("credential password revealed and copied");
+                            } else {
+                                this.security.set_status("credential password revealed");
+                            }
                         }
                     }
                     Ok(None) => {
@@ -651,14 +660,14 @@ impl RiftTermApp {
         if !self.require_security_secrets_unlocked(
             window,
             cx,
-            Some(SecurityUnlockAction::RevealCredential(
+            Some(SecurityUnlockAction::CopyCredentialPassword(
                 credential_id.clone(),
             )),
         ) {
             return;
         }
         // Resolve again: an account may have changed before its catalog refresh arrives.
-        self.load_security_credential_password(credential_id, window, cx);
+        self.load_security_credential_password(credential_id, true, window, cx);
     }
 
     fn load_security_credential_editor_secret(

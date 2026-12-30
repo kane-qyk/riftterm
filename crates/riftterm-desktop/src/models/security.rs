@@ -30,6 +30,7 @@ pub(crate) enum SecurityUnlockAction {
     CreateAccountCredential(String),
     ToggleCredentialEnabled(String),
     RevealCredential(riftterm_core::models::credentials::CredentialCandidateKey),
+    CopyCredentialPassword(riftterm_core::models::credentials::CredentialCandidateKey),
     DeleteCredential(String),
 }
 
