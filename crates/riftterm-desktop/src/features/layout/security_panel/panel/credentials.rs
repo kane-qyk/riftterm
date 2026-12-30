@@ -110,33 +110,12 @@ impl RiftTermApp {
                                         .gap(px(1.))
                                         .child(
                                             div()
-                                                .flex()
-                                                .items_center()
-                                                .gap_2()
-                                                .child(
-                                                    div()
-                                                        .min_w_0()
-                                                        .flex_1()
-                                                        .text_xs()
-                                                        .font_weight(FontWeight(600.))
-                                                        .text_color(rgb(palette.text))
-                                                        .overflow_hidden()
-                                                        .child(truncate_preview(&entry.name, 24)),
-                                                )
-                                                .child(
-                                                    div()
-                                                        .text_size(riftterm_ui::typography::UI_MICRO_REMS)
-                                                        .text_color(if entry.enabled {
-                                                            rgb(palette.success)
-                                                        } else {
-                                                            rgb(palette.text_muted)
-                                                        })
-                                                        .child(t!(if entry.enabled {
-                                                            "credentialManager.enabled"
-                                                        } else {
-                                                            "credentialManager.disabled"
-                                                        })),
-                                                ),
+                                                .min_w_0()
+                                                .text_xs()
+                                                .font_weight(FontWeight(600.))
+                                                .text_color(rgb(palette.text))
+                                                .overflow_hidden()
+                                                .child(truncate_preview(&entry.name, 24)),
                                         )
                                         .child(
                                             div()
@@ -233,6 +212,27 @@ impl RiftTermApp {
                                 .flex()
                                 .items_center()
                                 .gap_1()
+                                // The status belongs to the whole row, so it sits with
+                                // the actions and centres on the row height instead of
+                                // on the first line of the name column.
+                                .child(
+                                    div()
+                                        .flex_none()
+                                        .flex()
+                                        .items_center()
+                                        .line_height(riftterm_ui::typography::UI_MICRO_LINE)
+                                        .text_size(riftterm_ui::typography::UI_MICRO_REMS)
+                                        .text_color(if entry.enabled {
+                                            rgb(palette.success)
+                                        } else {
+                                            rgb(palette.text_muted)
+                                        })
+                                        .child(t!(if entry.enabled {
+                                            "credentialManager.enabled"
+                                        } else {
+                                            "credentialManager.disabled"
+                                        })),
+                                )
                                 .child(
                                     riftterm_ui::RiftIconButton::new(
                                         format!("security-cred-show-{id}"),
