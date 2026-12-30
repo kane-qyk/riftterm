@@ -36,6 +36,7 @@ mod mcp_attention;
 pub(crate) mod mcp_http;
 pub(crate) mod native_menu;
 mod notes;
+mod privacy_shield;
 mod restart;
 mod shutdown;
 #[cfg(test)]
@@ -68,6 +69,8 @@ use workspaces::normalize_new_workspace_ui;
 
 pub struct DesktopControllerGlobal(pub gpui::Entity<DesktopController>);
 impl gpui::Global for DesktopControllerGlobal {}
+
+pub(crate) use privacy_shield::PrivacyLockWindowGlobal;
 
 struct WorkspaceWindow {
     handle: AnyWindowHandle,
@@ -119,6 +122,9 @@ pub struct DesktopController {
     tray: Option<SystemTray>,
     tray_refresh_pending: bool,
     screen_locked: bool,
+    /// The windows the privacy lock took off screen, and the one still showing
+    /// the lock screen. Set only while `screen_locked` is true.
+    privacy_lock: privacy_shield::PrivacyShield,
     idle_lock: idle_lock::IdleLockCoordinator,
     most_recent_workspace_id: Option<WorkspaceId>,
     recent_activations: RecentActivationCache,
@@ -171,6 +177,7 @@ impl DesktopController {
             tray: None,
             tray_refresh_pending: false,
             screen_locked: false,
+            privacy_lock: Default::default(),
             idle_lock: idle_lock::IdleLockCoordinator::new(cx),
             recent_activations: RecentActivationCache::default(),
             recent_connections: Default::default(),
