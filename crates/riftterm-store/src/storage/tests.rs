@@ -3475,6 +3475,39 @@ fn retired_ime_setting_survives_loading_and_saving_interaction_settings() {
 }
 
 #[test]
+fn interaction_default_encoding_roundtrips_all_supported_charsets() {
+    let dir = unique_temp_dir("interaction-default-encoding");
+    let store = ConnectionStore::open(&dir).expect("store");
+    let mut settings = store.load_app_settings_summary().expect("load");
+
+    for encoding in riftterm_core::character_encoding::CharacterEncoding::ALL {
+        settings.interaction_default_encoding = encoding.label().to_string();
+        let saved = store
+            .save_interaction_settings(&settings)
+            .expect("save interaction settings");
+        assert_eq!(saved.interaction_default_encoding, encoding.label());
+
+        let raw = store.load_settings_value().expect("raw settings");
+        assert_eq!(raw["interaction"]["default_encoding"], encoding.label());
+
+        let loaded = store.load_app_settings_summary().expect("reload");
+        assert_eq!(loaded.interaction_default_encoding, encoding.label());
+    }
+
+    settings.interaction_default_encoding = "shift-jis".to_string();
+    let saved = store
+        .save_interaction_settings(&settings)
+        .expect("save alias");
+    assert_eq!(saved.interaction_default_encoding, "Shift_JIS");
+
+    settings.interaction_default_encoding = "unsupported-encoding".to_string();
+    let saved = store
+        .save_interaction_settings(&settings)
+        .expect("save unsupported encoding");
+    assert_eq!(saved.interaction_default_encoding, "UTF-8");
+}
+
+#[test]
 fn app_settings_summary_reads_and_updates_host_key_policy() {
     let dir = unique_temp_dir("settings-summary");
     let store = ConnectionStore::open(&dir).expect("store");
@@ -8349,6 +8382,70 @@ fn default_session_settings_round_trip_per_kind_and_reject_non_objects() {
 
     drop(store);
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn default_session_settings_accept_every_catalog_kind_and_keep_local_distinct() {
+    let root = TestTempDir::new("riftterm-default-session-every-kind");
+    let store = ConnectionStore::open(root.path()).unwrap();
+    // The catalog key is the connection-kind id, which for a local terminal is
+    // `local` while its serde discriminator is `local_terminal`.
+    let payloads = [
+        ("et", r#"{"name":"","type":"et","host":"localhost"}"#),
+        ("mosh", r#"{"name":"","type":"mosh","host":"localhost"}"#),
+        ("ssh", r#"{"name":"","type":"ssh","host":"localhost"}"#),
+        (
+            "local",
+            r#"{"name":"","type":"local_terminal","shell_path":"default","encoding":"UTF-8"}"#,
+        ),
+        (
+            "telnet",
+            r#"{"name":"","type":"telnet","host":"localhost"}"#,
+        ),
+        (
+            "serial",
+            r#"{"name":"","type":"serial","port_name":"COM1"}"#,
+        ),
+        ("rdp", r#"{"name":"","type":"rdp","host":"localhost"}"#),
+        ("vnc", r#"{"name":"","type":"vnc","host":"localhost"}"#),
+        (
+            "spice",
+            r#"{"name":"","type":"spice","endpoint":{"host":"localhost","port":5900,"tls_port":null}}"#,
+        ),
+        (
+            "adb",
+            r#"{"name":"","type":"adb","device":{"kind":"usb","serial":"dev"}}"#,
+        ),
+        ("ftp", r#"{"name":"","type":"ftp","host":"localhost"}"#),
+        (
+            "browser",
+            r#"{"name":"","type":"browser","url":"https://example.test/"}"#,
+        ),
+    ];
+    for (kind, raw) in payloads {
+        let settings: serde_json::Value = serde_json::from_str(raw).unwrap();
+        store
+            .save_default_session_settings(kind, &settings)
+            .unwrap_or_else(|error| panic!("{kind} defaults should save: {error}"));
+    }
+    let stored = store.load_default_session_settings().unwrap().unwrap();
+    assert_eq!(stored["local"]["type"], "local_terminal");
+    assert_eq!(stored["local"]["encoding"], "UTF-8");
+    for (kind, _) in payloads {
+        assert!(stored.get(kind).is_some(), "{kind} defaults missing");
+    }
+
+    // A payload for a different protocol can never claim this key.
+    let before = store.load_default_session_settings().unwrap();
+    assert!(
+        store
+            .save_default_session_settings(
+                "local",
+                &serde_json::json!({"name":"","type":"ssh","host":"localhost"}),
+            )
+            .is_err()
+    );
+    assert_eq!(store.load_default_session_settings().unwrap(), before);
 }
 
 #[test]
