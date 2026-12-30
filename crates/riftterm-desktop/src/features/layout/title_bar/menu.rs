@@ -142,6 +142,10 @@ impl RiftTermApp {
                 self.prepare_title_menu(cx);
                 self.open_connection_editor(None, None, false, window, cx);
             }
+            TitleMenuCommand::TemporaryConnection => {
+                self.prepare_title_menu(cx);
+                self.open_temporary_ssh_link_dialog(window, cx);
+            }
             TitleMenuCommand::DefaultSessionSettings => {
                 self.prepare_title_menu(cx);
                 self.open_default_session_settings(window, cx);
@@ -330,6 +334,10 @@ impl RiftTermApp {
                 .icon("icons/conn/add.svg")
                 .shortcut(self.display_shortcut_for("tab.newSession", "Ctrl+Shift+T"))
                 .command(TitleMenuCommand::NewSession),
+            TitleMenuDefinition::action(t!("temporarySsh.title"))
+                .icon("icons/conn/connect.svg")
+                .shortcut(self.display_shortcut_for("tab.temporarySshLink", "Ctrl+Alt+N"))
+                .command(TitleMenuCommand::TemporaryConnection),
             TitleMenuDefinition::action(t!("menu.defaultSessionSettings"))
                 .icon("icons/settings.svg")
                 .command(TitleMenuCommand::DefaultSessionSettings),
@@ -1078,6 +1086,67 @@ mod tests {
                 });
             })
             .unwrap();
+    }
+
+    #[test]
+    fn file_menu_lists_temporary_connection_after_new_session_and_opens_dialog() {
+        let mut cx = TestAppContext::single();
+        let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
+        let app = menu_app(&mut cx);
+        cx.read_entity(&app, |app, cx| {
+            let items = app.title_file_menu_items(cx);
+            let position = |command: &TitleMenuCommand| {
+                items
+                    .iter()
+                    .position(|item| {
+                        matches!(&item.kind, TitleMenuKind::Action(Some(candidate)) if candidate == command)
+                    })
+                    .expect("file menu command")
+            };
+            let new_session = position(&TitleMenuCommand::NewSession);
+            let temporary = position(&TitleMenuCommand::TemporaryConnection);
+            assert_eq!(temporary, new_session + 1);
+            assert_eq!(
+                position(&TitleMenuCommand::DefaultSessionSettings),
+                temporary + 1
+            );
+            let item = &items[temporary];
+            assert_eq!(
+                item.label.as_ref(),
+                rust_i18n::t!("temporarySsh.title").as_ref()
+            );
+            assert_eq!(item.shortcut.as_deref(), Some("Ctrl+Alt+N"));
+            assert!(!item.disabled);
+            assert!(app.title_menu_command_enabled(&TitleMenuCommand::TemporaryConnection, cx));
+        });
+        // The dialog entry renders through the gpui-kit component root, so
+        // use a riftterm_ui::rift_root window like the dialog tests do.
+        use gpui::Styled as _;
+        struct TemporaryDialogHost;
+        impl gpui::Render for TemporaryDialogHost {
+            fn render(
+                &mut self,
+                _: &mut gpui::Window,
+                _: &mut gpui::Context<Self>,
+            ) -> impl gpui::IntoElement {
+                gpui::div().size_full()
+            }
+        }
+        cx.update(riftterm_ui::init_components);
+        app.update(&mut cx, |app, cx| app.sync_component_theme(cx));
+        let host = cx.new(|_| TemporaryDialogHost);
+        let (_, ref mut vcx) =
+            cx.add_window_view(move |window, cx| riftterm_ui::rift_root(host.clone(), window, cx));
+        vcx.update(|window, cx| {
+            window.activate_window();
+            let _ = window.draw(cx);
+        });
+        vcx.update(|window, cx| {
+            app.update(cx, |app, cx| {
+                app.execute_title_menu_command(&TitleMenuCommand::TemporaryConnection, window, cx);
+                assert_eq!(app.shell.status(), "temporary link opened");
+            });
+        });
     }
 
     fn unique_test_dir() -> PathBuf {

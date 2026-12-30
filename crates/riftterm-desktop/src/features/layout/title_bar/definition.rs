@@ -12,6 +12,7 @@ use crate::shortcuts;
 pub(crate) enum TitleMenuCommand {
     NewWindow,
     NewSession,
+    TemporaryConnection,
     DefaultSessionSettings,
     OpenFileManager,
     OpenAssets,
@@ -107,6 +108,7 @@ impl TitleMenuCommand {
                 | Self::ViewLogs
                 | Self::NewWindow
                 | Self::NewSession
+                | Self::TemporaryConnection
                 | Self::DefaultSessionSettings
                 | Self::OpenFileManager
                 | Self::OpenAssets
