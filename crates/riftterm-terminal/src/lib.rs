@@ -12,6 +12,7 @@ use alacritty_terminal::term::search::{RegexIter, RegexSearch};
 use alacritty_terminal::term::{Config, Term, TermDamage, TermMode};
 use alacritty_terminal::vte::ansi;
 use alacritty_terminal::vte::ansi::{Color, Handler as _, NamedColor, NamedPrivateMode, Rgb};
+use alacritty_terminal::vte::{Params, Parser, Perform};
 
 pub mod action_links;
 pub mod agent_capture;
@@ -1436,7 +1437,30 @@ impl TerminalCore {
         self.stamp_changed_lines();
     }
 
+    /// Upper bound on the memory the scrollback ring may keep resident.
+    ///
+    /// Every retained line costs one full grid row, so a line count alone lets a wide terminal
+    /// pin gigabytes and keeps the ring growing (fresh buffer per line) through the whole flood.
+    /// Bounding the bytes keeps retention bounded and lets the ring reach its reuse steady state
+    /// early, which is worth more than twice the throughput on plain-text floods.
+    pub(crate) const SCROLLBACK_MEMORY_BUDGET: usize = 256 * 1024 * 1024;
+
+    /// Retained rows allowed by [`Self::SCROLLBACK_MEMORY_BUDGET`] for the current width.
+    fn scrollback_rows_for_budget(&self, requested: usize) -> usize {
+        let row_cost = self
+            .term
+            .columns()
+            .saturating_mul(std::mem::size_of::<alacritty_terminal::term::cell::Cell>());
+        if row_cost == 0 {
+            return requested;
+        }
+
+        let budget_rows = (Self::SCROLLBACK_MEMORY_BUDGET / row_cost).max(1_000);
+        requested.min(budget_rows)
+    }
+
     pub fn set_scrollback_limit(&mut self, limit: usize) {
+        let limit = self.scrollback_rows_for_budget(limit);
         if self.scrollback_limit == limit {
             return;
         }
@@ -1639,6 +1663,8 @@ impl TerminalCore {
         self.graphics_ingress = GraphicsIngress::new();
         self.session_encoding.reset_decoder();
         self.sidecar.osc = None;
+        self.sidecar.escaped = false;
+        self.sidecar.clear_scrollback_parser = Parser::new();
     }
 
     /// Reset connection-local input protocols without clearing either screen or history.
@@ -1924,7 +1950,11 @@ impl TerminalCore {
         self.synchronized_output = synchronized_output;
     }
 
-    fn advance_terminal_data_with_boundaries(&mut self, data: &[u8], boundaries: &[ShellBoundary]) {
+    fn advance_terminal_data_with_boundaries(
+        &mut self,
+        data: &[u8],
+        boundaries: &[StreamBoundary],
+    ) {
         self.scroll_region_tracker.advance(data);
         let mut start = 0usize;
         for boundary in boundaries {
@@ -1932,7 +1962,14 @@ impl TerminalCore {
             if end > start {
                 self.advance_parser_chunks(&data[start..end]);
             }
-            self.apply_shell_boundary(boundary.kind);
+            match boundary.kind {
+                StreamBoundaryKind::Shell(kind) => self.apply_shell_boundary(kind),
+                StreamBoundaryKind::ScrollbackCleared => {
+                    // VTE may still buffer the erase inside a synchronized frame.
+                    self.flush_synchronized_parser();
+                    self.rebase_after_scrollback_clear();
+                }
+            }
             start = end;
         }
         if start < data.len() {
@@ -1977,7 +2014,25 @@ impl TerminalCore {
         self.parser.advance(&mut self.term, CLEAR_SAVED_LINES);
         self.drain_alacritty_events();
         self.sync_presentation_state();
+        self.rebase_after_scrollback_clear();
+    }
+
+    /// Number the first retained line as one, after pruning erased history.
+    fn rebase_after_scrollback_clear(&mut self) {
+        // Old wraps have already contributed to the discarded-wrap counter.
+        // Counting them again here would shift the origin on the next scroll.
         self.retain_active_presentation_range();
+        if self.alternate_screen() {
+            return;
+        }
+        let state = self.active_line_state_mut();
+        // Rows above a local clear's input are blank and stay unnumbered.
+        let first = state
+            .clear_line_origin
+            .map_or(state.logical_origin, |origin| {
+                origin.max(state.logical_origin)
+            });
+        state.line_numbers.start_at(first);
     }
 
     pub fn history_state(&self) -> TerminalHistoryState {
@@ -3901,15 +3956,43 @@ enum ShellBoundaryKind {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct ShellBoundary {
+enum StreamBoundaryKind {
+    Shell(ShellBoundaryKind),
+    /// A VTE clear-saved-lines request erased the scrollback.
+    ScrollbackCleared,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct StreamBoundary {
     offset: usize,
-    kind: ShellBoundaryKind,
+    kind: StreamBoundaryKind,
+}
+
+#[derive(Default)]
+struct ScrollbackClearBoundary {
+    cleared: bool,
+}
+
+impl Perform for ScrollbackClearBoundary {
+    fn csi_dispatch(&mut self, params: &Params, intermediates: &[u8], ignore: bool, action: char) {
+        // Match VTE's ClearMode::Saved dispatch, including leading zeroes,
+        // extra parameters and executable control bytes within the CSI.
+        self.cleared = !ignore
+            && intermediates.is_empty()
+            && action == 'J'
+            && params.iter().next().is_some_and(|param| param[0] == 3);
+    }
+
+    fn terminated(&self) -> bool {
+        self.cleared
+    }
 }
 
 #[derive(Default)]
 struct RiftTermSidecar {
     osc: Option<Vec<u8>>,
     escaped: bool,
+    clear_scrollback_parser: Parser,
     file_context: Option<Arc<riftterm_core::terminal::file_context::ShellFileContext>>,
     window_title: Option<String>,
     cwd: Option<String>,
@@ -3929,17 +4012,30 @@ impl RiftTermSidecar {
             self.pending_lifecycle.push(ShellLifecycleEvent::Lost);
         }
     }
-    fn advance(&mut self, bytes: &[u8]) -> Vec<ShellBoundary> {
+    fn advance(&mut self, bytes: &[u8]) -> Vec<StreamBoundary> {
         let mut boundaries = Vec::new();
+        let mut consumed = 0;
+        while consumed < bytes.len() {
+            let mut boundary = ScrollbackClearBoundary::default();
+            consumed += self
+                .clear_scrollback_parser
+                .advance_until_terminated(&mut boundary, &bytes[consumed..]);
+            if boundary.cleared {
+                boundaries.push(StreamBoundary {
+                    offset: consumed,
+                    kind: StreamBoundaryKind::ScrollbackCleared,
+                });
+            }
+        }
         for (offset, &byte) in bytes.iter().enumerate() {
             if self.osc.is_some() {
                 if byte == 0x07 || (self.escaped && byte == b'\\') {
                     self.escaped = false;
                     let payload = self.osc.take().unwrap();
                     if let Some(kind) = self.handle_osc(&payload) {
-                        boundaries.push(ShellBoundary {
+                        boundaries.push(StreamBoundary {
                             offset: offset + 1,
-                            kind,
+                            kind: StreamBoundaryKind::Shell(kind),
                         });
                     }
                 } else if byte == 0x1b {
@@ -3971,6 +4067,8 @@ impl RiftTermSidecar {
                 self.escaped = byte == 0x1b;
             }
         }
+        // Shell and erase boundaries must reach the terminal in wire order.
+        boundaries.sort_unstable_by_key(|boundary| boundary.offset);
         boundaries
     }
 
