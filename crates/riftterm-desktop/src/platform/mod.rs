@@ -1,4 +1,5 @@
 pub(crate) mod app_icon;
+pub(crate) mod privacy_lock;
 
 #[cfg(target_os = "linux")]
 pub(crate) mod linux;
