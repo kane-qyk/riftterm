@@ -795,6 +795,37 @@ impl FileBrowserService {
         }
     }
 
+    /// Read only the file-type sample, even when the file is larger than the budget.
+    pub fn read_file_prefix_path(
+        &self,
+        path: &RemoteFilePath,
+        control: &SftpTransferControl,
+    ) -> anyhow::Result<crate::sftp::RemoteFilePrefix> {
+        let limit = riftterm_core::remote_preview::REMOTE_FILE_PROBE_BYTES;
+        control.check_cancelled()?;
+        let sample = match self {
+            Self::Local(service) => {
+                service.read_file_prefix(resolve_local_path(&path.display_path), limit)?
+            }
+            Self::Remote(service) => service.read_file_prefix_path(path, limit, control)?,
+            Self::Ftp(service) => {
+                let stat = service.stat_with_control(&path.display_path, control)?;
+                anyhow::ensure!(!stat.is_directory(), "cannot inspect a directory");
+                crate::sftp::RemoteFilePrefix {
+                    prefix: service.read_file_prefix(&path.display_path, limit, control)?,
+                    size: stat.size,
+                    modified_at: stat.modified.and_then(system_time_secs),
+                }
+            }
+        };
+        control.check_cancelled()?;
+        anyhow::ensure!(
+            sample.prefix.len() as u64 == sample.size.min(limit),
+            FileTransferEntryError::SourceChanged
+        );
+        Ok(sample)
+    }
+
     pub fn transfer_endpoint(&self, path: &RemoteFilePath) -> FileTransferEndpoint {
         match self {
             Self::Local(_) => FileTransferEndpoint::Local(resolve_local_path(&path.display_path)),
