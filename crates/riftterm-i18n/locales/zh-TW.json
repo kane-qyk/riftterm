@@ -372,7 +372,8 @@
       "disable": "停用",
       "enable": "啟用",
       "enableAgent": "啟用 %{agent}",
-      "disableAgent": "停用 %{agent}",      "persistentOn": "Persistent: on",
+      "disableAgent": "停用 %{agent}",
+      "persistentOn": "Persistent: on",
       "persistentOff": "Persistent: off",
       "addEnv": "Add environment variable",
       "copy": "複製為新設定…",
@@ -1556,7 +1557,12 @@
     "dynamicTabTitleDesc": "隨目前應用程式或目錄更新標籤和視窗標題，下次連線生效。",
     "dynamicTabTitleCustomArgsHint": "使用自訂終端參數時，目錄可能無法自動跟隨。",
     "savingConnection": "正在儲存連線…",
-    "savingDefaultSessionSettings": "正在儲存預設工作階段設定…"
+    "savingDefaultSessionSettings": "正在儲存預設工作階段設定…",
+    "telnetAutoLoginPrompts": "提示字元比對規則",
+    "sectionBehaviorCompatibility": "行為與相容性",
+    "sectionTransferMode": "傳輸模式",
+    "sectionTlsSecurity": "TLS 安全性",
+    "sectionDirectoriesTimeout": "目錄與逾時"
   },
   "dockerManager": {
     "actionRunning": "正在執行容器操作…",

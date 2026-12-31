@@ -372,7 +372,8 @@
       "disable": "비활성화",
       "enable": "활성화",
       "enableAgent": "%{agent} 활성화",
-      "disableAgent": "%{agent} 비활성화",      "persistentOn": "Persistent: on",
+      "disableAgent": "%{agent} 비활성화",
+      "persistentOn": "Persistent: on",
       "persistentOff": "Persistent: off",
       "addEnv": "Add environment variable",
       "copy": "새 설정으로 복제…",
@@ -1556,7 +1557,12 @@
     "dynamicTabTitleDesc": "현재 앱이나 디렉터리에 따라 탭과 창 제목을 업데이트합니다. 다음 연결부터 적용됩니다.",
     "dynamicTabTitleCustomArgsHint": "사용자 지정 터미널 옵션을 사용하면 디렉터리를 자동으로 추적하지 못할 수 있습니다.",
     "savingConnection": "연결 저장 중…",
-    "savingDefaultSessionSettings": "기본 세션 설정 저장 중…"
+    "savingDefaultSessionSettings": "기본 세션 설정 저장 중…",
+    "telnetAutoLoginPrompts": "프롬프트 일치 패턴",
+    "sectionBehaviorCompatibility": "동작 및 호환성",
+    "sectionTransferMode": "전송 모드",
+    "sectionTlsSecurity": "TLS 보안",
+    "sectionDirectoriesTimeout": "디렉터리 및 시간 제한"
   },
   "dockerManager": {
     "actionRunning": "Docker / Podman 작업 실행 중…",

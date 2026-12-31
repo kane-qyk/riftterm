@@ -2385,11 +2385,14 @@ fn connection_editor_test_button_probes_a_telnet_draft_without_saving(cx: &mut T
 fn category_navigation_keeps_the_hand_cursor_across_each_button(cx: &mut TestAppContext) {
     let test_dir = TestConfigDir::new("riftterm-editor-navigation-cursor");
     let (app, vcx) = hosted_editor(cx, test_dir.path(), 900., 680., 12.);
-    let nav = vcx.debug_bounds("connection-editor-navigation").unwrap();
     // Move from the label into the empty part of the selected and next rows.
-    for y in [32., 76.] {
-        for x in [30., 130.] {
-            let position = nav.origin + point(px(x), px(y));
+    for selector in [
+        "connection-editor-nav-basic",
+        "connection-editor-nav-network",
+    ] {
+        let button = vcx.debug_bounds(selector).unwrap();
+        for x in [24., 120.] {
+            let position = point(button.left() + px(x), button.center().y);
             let assert_hand = |vcx: &VisualTestContext| {
                 vcx.cx.read(|cx| {
                     assert_eq!(
