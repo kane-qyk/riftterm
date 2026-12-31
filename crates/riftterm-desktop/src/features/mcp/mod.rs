@@ -11,7 +11,10 @@ use super::RiftTermApp;
 use super::ai::{McpHelperStatus, mcp_helper_status};
 use futures::StreamExt;
 use gpui::Context;
-use riftterm_core::{CapabilityScope, ExternalMcpSessionScope, ExternalMcpSettings};
+use riftterm_core::{
+    AgentCommandExecutionMode, AiAgentKind, AiSettings, CapabilityScope, ExternalMcpSessionScope,
+    ExternalMcpSettings,
+};
 use std::collections::HashMap;
 
 pub(in crate::features) use riftterm_core::capabilities::AgentApprovalDecision as McpApprovalDecision;
@@ -25,6 +28,37 @@ pub(in crate::features) use super::capability_runtime::{
 
 const MCP_WINDOW_OWNER_PREFIX: &str = "mcp-window-";
 
+/// Frozen for one embedded agent turn. The host credential keeps its original
+/// permission for every capability outside terminal command execution.
+pub(in crate::features) struct AgentTerminalPolicy {
+    execution: TerminalExecutionPolicy,
+    commands: Option<AgentCommandExecutionMode>,
+}
+
+impl AgentTerminalPolicy {
+    pub(in crate::features) fn for_agent(settings: &AiSettings, kind: &AiAgentKind) -> Self {
+        Self {
+            execution: TerminalExecutionPolicy {
+                background: settings.agent_background_execution_enabled,
+                max_lines: settings.terminal_output_lines,
+            },
+            commands: riftterm_core::ai::external_agents::command_execution_mode(settings, kind),
+        }
+    }
+}
+
+#[cfg(test)]
+impl From<TerminalExecutionPolicy> for AgentTerminalPolicy {
+    fn from(execution: TerminalExecutionPolicy) -> Self {
+        Self {
+            execution,
+            commands: None,
+        }
+    }
+}
+
+type AgentPolicies = std::sync::Arc<std::sync::Mutex<HashMap<String, AgentTerminalPolicy>>>;
+
 pub(in crate::features) struct McpHostFeatureState {
     runtime: Option<McpHostRuntime>,
     public_http: bool,
@@ -33,8 +67,7 @@ pub(in crate::features) struct McpHostFeatureState {
     request_sender: futures::channel::mpsc::UnboundedSender<McpHostEvent>,
     pub(in crate::features) owner_window_label: String,
     generation: Option<String>,
-    ephemeral_generations:
-        std::sync::Arc<std::sync::Mutex<HashMap<String, TerminalExecutionPolicy>>>,
+    ephemeral_generations: AgentPolicies,
     pub(in crate::features) capabilities: CapabilityRuntimeState,
     approval_dialog: approval_dialog::McpApprovalPresentation,
     approval_notifications: approval_notifications::McpApprovalNotificationState,
@@ -52,7 +85,7 @@ pub(in crate::features) enum McpHostStatus {
 pub(in crate::features) struct McpEphemeralCredential {
     runtime: McpHostRuntime,
     generation: String,
-    generation_registry: std::sync::Arc<std::sync::Mutex<HashMap<String, TerminalExecutionPolicy>>>,
+    generation_registry: AgentPolicies,
     events: futures::channel::mpsc::UnboundedSender<McpHostEvent>,
 }
 
@@ -181,7 +214,7 @@ impl McpHostFeatureState {
         session_ids: Vec<String>,
         default_session_id: Option<String>,
         permission_mode: riftterm_core::AiPermissionMode,
-        policy: TerminalExecutionPolicy,
+        policy: AgentTerminalPolicy,
     ) -> Result<McpEphemeralCredential, String> {
         let sender = self.request_sender.clone();
         let runtime = McpHostRuntime::start(
@@ -212,7 +245,19 @@ impl McpHostFeatureState {
             .lock()
             .ok()?
             .get(generation)
-            .copied()
+            .map(|policy| policy.execution)
+    }
+
+    pub(in crate::features) fn agent_command_mode(
+        &self,
+        generation: &str,
+    ) -> Option<AgentCommandExecutionMode> {
+        self.ephemeral_generations
+            .lock()
+            .ok()?
+            .get(generation)?
+            .commands
+            .clone()
     }
 
     fn take_request_receiver(
@@ -454,10 +499,14 @@ impl RiftTermApp {
         session_ids: Vec<String>,
         default_session_id: Option<String>,
         permission_mode: riftterm_core::AiPermissionMode,
-        policy: TerminalExecutionPolicy,
+        policy: impl Into<AgentTerminalPolicy>,
     ) -> Result<McpEphemeralCredential, String> {
-        self.mcp
-            .create_ephemeral(session_ids, default_session_id, permission_mode, policy)
+        self.mcp.create_ephemeral(
+            session_ids,
+            default_session_id,
+            permission_mode,
+            policy.into(),
+        )
     }
 
     pub(in crate::features) fn mcp_host_status(&self) -> McpHostStatus {
@@ -508,7 +557,7 @@ mod tests {
                 vec!["a".into()],
                 Some("a".into()),
                 AiPermissionMode::FullAccess,
-                foreground,
+                foreground.into(),
             )
             .unwrap();
         let claude = state
@@ -516,7 +565,7 @@ mod tests {
                 vec!["b".into()],
                 Some("b".into()),
                 AiPermissionMode::FullAccess,
-                background,
+                background.into(),
             )
             .unwrap();
         let codex_generation = codex
@@ -553,7 +602,8 @@ mod tests {
                     TerminalExecutionPolicy {
                         background: false,
                         max_lines: 5,
-                    },
+                    }
+                    .into(),
                 )
                 .unwrap();
             let generation = credential
