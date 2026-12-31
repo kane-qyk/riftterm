@@ -32,7 +32,6 @@ pub(super) struct TerminalJob {
     pub target: ExecutionTarget,
     pub command: String,
     pub client: String,
-    pub target_name: String,
     pub window_label: String,
     pub backend: TerminalBackend,
     pub status: TerminalJobStatus,
@@ -86,10 +85,8 @@ impl TerminalJob {
             request.operation_id.clone(),
             request.command.clone(),
             request.source.clone(),
-            request.session_id.clone(),
         )
     }
-    #[allow(clippy::too_many_arguments)]
     pub(super) fn new(
         mcp_owned: bool,
         owner: String,
@@ -98,7 +95,6 @@ impl TerminalJob {
         operation_id: Option<String>,
         command: String,
         client: String,
-        target_name: String,
     ) -> Self {
         Self {
             mcp_owned,
@@ -106,7 +102,6 @@ impl TerminalJob {
             target,
             command,
             client,
-            target_name,
             window_label: String::new(),
             backend,
             status: TerminalJobStatus::Starting,
@@ -1104,9 +1099,6 @@ impl RiftTermApp {
             !job.finished
                 .is_some_and(|at| now.duration_since(at) >= Duration::from_secs(600))
         });
-        if self.mcp.background_tasks.open {
-            self.request_settings_panel_refresh(cx);
-        }
         self.mcp.capabilities.ledger.cleanup();
         for event in presentation_events {
             if let TerminalExecutionEvent::Finished { session_id, .. } = &event {

@@ -114,7 +114,6 @@ impl RiftTermApp {
                 ),
                 agent_management: self.ai.agent_management_view().clone(),
                 agent_editor: self.ai.agent_editor_view().clone(),
-                background_tasks: self.background_tasks_view(),
                 mcp_activity: self.mcp.activity.view.clone(),
             },
             translation: self.translation.settings_view(
