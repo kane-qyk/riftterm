@@ -372,7 +372,8 @@
       "disable": "禁用",
       "enable": "启用",
       "enableAgent": "启用 %{agent}",
-      "disableAgent": "禁用 %{agent}",      "persistentOn": "会话持久化：开",
+      "disableAgent": "禁用 %{agent}",
+      "persistentOn": "会话持久化：开",
       "persistentOff": "会话持久化：关",
       "addEnv": "添加环境变量",
       "copy": "复制为新配置…",
@@ -1556,7 +1557,12 @@
     "dynamicTabTitleDesc": "随当前应用或目录更新标签和窗口标题，下次连接生效。",
     "dynamicTabTitleCustomArgsHint": "使用自定义终端参数时，目录可能无法自动跟随。",
     "savingConnection": "正在保存连接…",
-    "savingDefaultSessionSettings": "正在保存默认会话设置…"
+    "savingDefaultSessionSettings": "正在保存默认会话设置…",
+    "telnetAutoLoginPrompts": "提示符匹配规则",
+    "sectionBehaviorCompatibility": "行为与兼容性",
+    "sectionTransferMode": "传输模式",
+    "sectionTlsSecurity": "TLS 安全",
+    "sectionDirectoriesTimeout": "目录与超时"
   },
   "dockerManager": {
     "actionRunning": "正在执行容器操作…",

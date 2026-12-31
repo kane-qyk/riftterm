@@ -372,7 +372,8 @@
       "disable": "無効にする",
       "enable": "有効にする",
       "enableAgent": "%{agent} を有効にする",
-      "disableAgent": "%{agent} を無効にする",      "persistentOn": "Persistent: on",
+      "disableAgent": "%{agent} を無効にする",
+      "persistentOn": "Persistent: on",
       "persistentOff": "Persistent: off",
       "addEnv": "Add environment variable",
       "copy": "新しい設定として複製…",
@@ -1556,7 +1557,12 @@
     "dynamicTabTitleDesc": "現在のアプリやディレクトリに合わせてタブ名とウィンドウタイトルを更新します。次回接続時から有効です。",
     "dynamicTabTitleCustomArgsHint": "カスタムシェルオプションを使うとディレクトリを自動追跡できない場合があります。",
     "savingConnection": "接続を保存中…",
-    "savingDefaultSessionSettings": "既定のセッション設定を保存中…"
+    "savingDefaultSessionSettings": "既定のセッション設定を保存中…",
+    "telnetAutoLoginPrompts": "プロンプト一致パターン",
+    "sectionBehaviorCompatibility": "動作と互換性",
+    "sectionTransferMode": "転送モード",
+    "sectionTlsSecurity": "TLS セキュリティ",
+    "sectionDirectoriesTimeout": "ディレクトリとタイムアウト"
   },
   "dockerManager": {
     "actionRunning": "Docker / Podman アクションを実行中…",

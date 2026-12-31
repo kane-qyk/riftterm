@@ -15,7 +15,7 @@ use crate::models::{ConnectionEditorField, ConnectionEditorSelect};
 
 use super::super::super::list::{
     ConnectionEditorRenderContext, FieldLabel, connection_editor_select,
-    connection_editor_select_on_open, editor_stepper_field, required,
+    connection_editor_select_on_open, editor_section_group, editor_stepper_field, required,
 };
 use super::{ConnectionEditorSectionContext, recording::connection_editor_recording_section};
 
@@ -415,18 +415,17 @@ fn serial_terminal(
         narrow,
         ..
     } = section;
-    div().flex().flex_col().gap_3().child(
-        div()
-            .id("connection-editor-serial-advanced")
-            .debug_selector(|| "connection-editor-serial-advanced".to_string())
-            .rounded_md()
-            .border_1()
-            .border_color(rgb(palette.border))
-            .p_3()
-            .flex()
-            .flex_col()
-            .gap_3()
-            .child(
+    div()
+        .debug_selector(|| "connection-editor-serial-advanced".to_string())
+        .flex()
+        .flex_col()
+        .gap_4()
+        .child(editor_section_group(
+            palette,
+            Some(t!("dialog.encodingSettings").into()),
+            None,
+            None,
+            div().flex().flex_col().gap_3().child(
                 div()
                     .flex()
                     .when(!narrow, |this| this.flex_wrap())
@@ -462,7 +461,7 @@ fn serial_terminal(
                                 ConnectionEditorSelect::Encoding,
                             )),
                     ),
-            )
-            .child(connection_editor_recording_section(section, cx)),
-    )
+            ),
+        ))
+        .child(connection_editor_recording_section(section, cx))
 }

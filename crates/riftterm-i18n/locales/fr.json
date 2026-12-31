@@ -372,7 +372,8 @@
       "disable": "Désactiver",
       "enable": "Activer",
       "enableAgent": "Activer %{agent}",
-      "disableAgent": "Désactiver %{agent}",      "persistentOn": "Persistent: on",
+      "disableAgent": "Désactiver %{agent}",
+      "persistentOn": "Persistent: on",
       "persistentOff": "Persistent: off",
       "addEnv": "Add environment variable",
       "copy": "Dupliquer la configuration…",
@@ -1556,7 +1557,12 @@
     "dynamicTabTitleDesc": "Actualiser le titre de l’onglet et de la fenêtre selon l’application ou le dossier actuel. Prend effet à la prochaine connexion.",
     "dynamicTabTitleCustomArgsHint": "Les options de shell personnalisées peuvent empêcher le suivi automatique du dossier.",
     "savingConnection": "Enregistrement de la connexion…",
-    "savingDefaultSessionSettings": "Enregistrement des paramètres de session par défaut…"
+    "savingDefaultSessionSettings": "Enregistrement des paramètres de session par défaut…",
+    "telnetAutoLoginPrompts": "Motifs d'invite",
+    "sectionBehaviorCompatibility": "Comportement et compatibilité",
+    "sectionTransferMode": "Mode de transfert",
+    "sectionTlsSecurity": "Sécurité TLS",
+    "sectionDirectoriesTimeout": "Répertoires et délai"
   },
   "dockerManager": {
     "actionRunning": "Action Docker / Podman en cours…",

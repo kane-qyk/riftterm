@@ -372,7 +372,8 @@
       "disable": "Disable",
       "enable": "Enable",
       "enableAgent": "Enable %{agent}",
-      "disableAgent": "Disable %{agent}",      "persistentOn": "Persistent: on",
+      "disableAgent": "Disable %{agent}",
+      "persistentOn": "Persistent: on",
       "persistentOff": "Persistent: off",
       "addEnv": "Add environment variable",
       "copy": "Duplicate configuration…",
@@ -1556,7 +1557,12 @@
     "dynamicTabTitleDesc": "Update the tab and window title with the current app or folder. Applies on the next connection.",
     "dynamicTabTitleCustomArgsHint": "Custom shell options may prevent automatic folder tracking.",
     "savingConnection": "Saving connection…",
-    "savingDefaultSessionSettings": "Saving default session settings…"
+    "savingDefaultSessionSettings": "Saving default session settings…",
+    "telnetAutoLoginPrompts": "Prompt match patterns",
+    "sectionBehaviorCompatibility": "Behavior & compatibility",
+    "sectionTransferMode": "Transfer mode",
+    "sectionTlsSecurity": "TLS security",
+    "sectionDirectoriesTimeout": "Directories & timeout"
   },
   "dockerManager": {
     "actionRunning": "Running container action…",
