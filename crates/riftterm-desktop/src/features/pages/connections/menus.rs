@@ -2,8 +2,11 @@ use super::editor::ordered_connection_groups;
 use crate::features::RiftTermApp;
 use crate::models::ConnectionListContextTarget;
 use gpui::{Context, Window};
-use riftterm_connections_gpui::panel::menus::{ConnectionMenuAction as A, ConnectionMenus};
+use riftterm_connections_gpui::panel::menus::{
+    ConnectionMenuAction as A, ConnectionMenuSource, ConnectionMenus,
+};
 use riftterm_core::SavedConnection;
+use riftterm_core::connection_tree::NodeKind;
 use riftterm_ui::{RiftDialogWindowExt as _, RiftMenuItem};
 use std::rc::Rc;
 
@@ -30,14 +33,18 @@ impl RiftTermApp {
             A::Connect(ids) => self.start_saved_connections_by_ids(&ids, window, cx),
             A::FileManager(id) => self.open_saved_connection_file_manager_by_id(&id, window, cx),
             A::Edit(id) => self.edit_saved_connection_by_id(&id, window, cx),
+            A::Rename(id, source) => self.begin_connection_rename(id, source, window, cx),
             A::Copy {
                 ids,
                 clear_selection,
             } => self.copy_connections_by_ids(&ids, clear_selection, cx),
             A::MoveToGroup { ids, parent } => {
                 if self.resolve_saved_connection_targets(&ids, cx).is_some() {
-                    self.move_connections_into_group(ids, parent, cx);
+                    self.move_tree_nodes_into_group(NodeKind::Connection, ids, parent, cx);
                 }
+            }
+            A::MoveGroup { id, parent } => {
+                self.move_tree_nodes_into_group(NodeKind::Group, vec![id], parent, cx);
             }
             A::Delete(ids) => self.delete_connections_by_ids(&ids, window, cx),
             A::NewConnection(parent) => {
@@ -64,7 +71,7 @@ impl RiftTermApp {
         &mut self,
         connection_id: String,
         ids: Vec<String>,
-        clear_selection: bool,
+        source: ConnectionMenuSource,
         cx: &mut Context<Self>,
     ) -> Vec<RiftMenuItem> {
         let Some(connection) = self
@@ -77,7 +84,7 @@ impl RiftTermApp {
             return Vec::new();
         };
         self.connection_menu_builder(cx)
-            .build_connection_target_menu_items(&connection, ids, clear_selection)
+            .build_connection_target_menu_items(&connection, ids, source)
     }
     pub(in crate::features::pages::connections) fn connection_group_context_menu_items(
         &mut self,
@@ -180,7 +187,12 @@ impl RiftTermApp {
         } else {
             vec![connection.id.clone()]
         };
-        self.build_connection_target_menu_items(connection.id, target_ids, true, cx)
+        self.build_connection_target_menu_items(
+            connection.id,
+            target_ids,
+            ConnectionMenuSource::Sidebar,
+            cx,
+        )
     }
 
     pub(in crate::features) fn connection_target_menu_items(
@@ -189,7 +201,12 @@ impl RiftTermApp {
         target_ids: Vec<String>,
         cx: &mut Context<Self>,
     ) -> Vec<RiftMenuItem> {
-        self.build_connection_target_menu_items(connection_id, target_ids, false, cx)
+        self.build_connection_target_menu_items(
+            connection_id,
+            target_ids,
+            ConnectionMenuSource::Assets,
+            cx,
+        )
     }
 
     pub(in crate::features::pages::connections) fn connection_list_target_context_menu_items(
