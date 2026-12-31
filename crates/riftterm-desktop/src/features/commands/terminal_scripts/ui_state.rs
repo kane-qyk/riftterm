@@ -1,7 +1,7 @@
 use std::collections::{BTreeSet, VecDeque};
 
 use gpui::{Entity, Subscription, Task};
-use riftterm_automation_runtime::syntax::{BindingRequirement, Diagnostic};
+use riftterm_automation_runtime::syntax::{BindingRequirement, Diagnostic, Program};
 use riftterm_core::terminal_macro::TerminalMacro;
 use riftterm_ui::{RiftDocumentEditorState, document_snapshot::RiftDocumentSnapshot};
 
@@ -111,6 +111,8 @@ pub(in crate::features) struct ScriptRunPrompt {
     pub document: TerminalMacro,
     pub rows: Vec<ScriptBindingRow>,
     pub batch: bool,
+    pub batch_alias: Option<String>,
+    pub program: Option<std::sync::Arc<Program>>,
     pub concurrency: String,
     pub target_query: String,
 }
