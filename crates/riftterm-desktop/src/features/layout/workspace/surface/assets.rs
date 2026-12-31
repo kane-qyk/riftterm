@@ -346,6 +346,34 @@ fn responsive_asset_card_columns(viewport_width: f32) -> usize {
 }
 
 impl RiftTermApp {
+    fn asset_name(
+        &self,
+        connection: &SavedConnection,
+        label: gpui::Div,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let Some(edit) = self.connection_state.asset_rename(&connection.id) else {
+            return label.child(connection.name.clone()).into_any_element();
+        };
+        let field = edit.field.entity_id();
+        riftterm_connections_gpui::rows::inline_name_input(
+            edit.field.clone(),
+            self.theme_palette(),
+            self.effective_ui_metrics(),
+            edit.invalid,
+            cx,
+        )
+        .flex_none()
+        .w_full()
+        .on_key_down(cx.listener(move |app, event: &gpui::KeyDownEvent, _, cx| {
+            if event.keystroke.key == "escape" {
+                cx.stop_propagation();
+                app.cancel_connection_rename(field, cx);
+            }
+        }))
+        .into_any_element()
+    }
+
     fn asset_item(
         &self,
         connection_id: &str,
@@ -1302,13 +1330,16 @@ impl RiftTermApp {
                             .flex()
                             .flex_col()
                             .child(
-                                div()
-                                    .overflow_hidden()
-                                    .whitespace_nowrap()
-                                    .text_ellipsis()
-                                    .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
-                                    .text_color(rgb(palette.text))
-                                    .child(connection.name.clone()),
+                                self.asset_name(
+                                    &connection,
+                                    div()
+                                        .overflow_hidden()
+                                        .whitespace_nowrap()
+                                        .text_ellipsis()
+                                        .text_size(riftterm_ui::typography::UI_CAPTION_REMS)
+                                        .text_color(rgb(palette.text)),
+                                    cx,
+                                ),
                             )
                             .child(
                                 div()
@@ -1538,13 +1569,16 @@ impl RiftTermApp {
                                 .flex_1()
                                 .overflow_hidden()
                                 .child(
-                                    div()
-                                        .text_size(riftterm_ui::typography::UI_COMPACT_REMS)
-                                        .font_weight(FontWeight(600.))
-                                        .whitespace_nowrap()
-                                        .overflow_hidden()
-                                        .text_ellipsis()
-                                        .child(connection.name.clone()),
+                                    self.asset_name(
+                                        &connection,
+                                        div()
+                                            .text_size(riftterm_ui::typography::UI_COMPACT_REMS)
+                                            .font_weight(FontWeight(600.))
+                                            .whitespace_nowrap()
+                                            .overflow_hidden()
+                                            .text_ellipsis(),
+                                        cx,
+                                    ),
                                 )
                                 .child(
                                     div()
