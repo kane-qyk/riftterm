@@ -1,7 +1,7 @@
 use gpui::{Context, Div, InteractiveElement, Stateful, Window};
 
 use crate::features::RiftTermApp;
-use crate::models::{NavItem, StartupCommandAction};
+use crate::models::StartupCommandAction;
 use crate::shortcuts::{
     CloseTab, CommandShortcutTarget, CopySelectedConnections, DownloadFiles, DuplicateSession,
     DuplicateSessionWithCommand, LockScreen, ManageSyncGroups, MultiplexSsh,
@@ -322,10 +322,7 @@ impl RiftTermApp {
                 self.execute_title_menu_command(&TitleMenuCommand::OpenSettings, window, cx)
             }
             ShortcutId::OpenChat => {
-                self.ensure_panel_open(NavItem::AiAssistant, cx);
-                window.focus(self.ai.chat_focus(), cx);
-                self.shell.set_status("AI panel focused".to_string());
-                cx.notify();
+                self.toggle_ai_panel(window, cx);
             }
             ShortcutId::ShowAllCommands => {
                 self.toggle_quick_commands_panel(window, cx);

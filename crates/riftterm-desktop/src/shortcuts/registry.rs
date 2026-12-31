@@ -750,7 +750,7 @@ pub(crate) const SHORTCUT_REGISTRY: [ShortcutDefinition; 48] = [
         "ctrl+alt+i",
         "meta+alt+i",
         Supported,
-        "Focuses the AI panel."
+        "Shows or hides the AI panel."
     ),
     shortcut!(
         ShowAllCommands,
