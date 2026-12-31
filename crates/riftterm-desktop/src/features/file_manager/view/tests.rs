@@ -395,6 +395,191 @@ fn opening_an_sftp_session_loads_the_local_pane_without_a_manual_refresh(cx: &mu
 }
 
 #[gpui::test]
+fn an_ftp_session_view_waits_for_the_backend_before_its_first_listing(cx: &mut TestAppContext) {
+    cx.executor().allow_parking();
+    let root = TestTempDir::new("riftterm-ftp-initial-readiness");
+    let session_id = "ftp-initial-readiness";
+    let app = app_with_visible_ssh_session(cx, root.path(), session_id);
+    let workspace = app.update(cx, |app, cx| {
+        // The fork has no standalone SFTP launch config; an FTP connection is
+        // the file-only session whose backend registers after the tab attaches,
+        // so the view must wait for it instead of listing into a race.
+        app.session.metadata_mut(session_id).unwrap().launch_config =
+            crate::models::SessionLaunchConfig::Ftp(crate::models::FtpSessionConfig {
+                name: "ftp-initial-readiness".into(),
+                host: "127.0.0.1".into(),
+                port: 21,
+                username: String::new(),
+                initial_directory: "/srv/data".into(),
+                local_initial_directory: String::new(),
+                config: riftterm_files::ftp::FtpConfig::new("127.0.0.1"),
+                login: riftterm_files::ftp::FtpLogin::anonymous(""),
+            });
+        app.ensure_sftp_session_view(session_id, cx);
+        app.file_manager
+            .workspace(&format!("sftp-{session_id}"))
+            .unwrap()
+    });
+    cx.read(|cx| {
+        let left = workspace.read(cx).pane(PaneId::Left);
+        // The configured directory seeds the pane, but nothing is requested
+        // until the FTP service registers.
+        assert_eq!(left.path.display_path, "/srv/data");
+        assert_eq!(left.generation, 0, "no listing before the backend is ready");
+        assert!(left.error.is_none());
+        assert!(!left.loading);
+        // The pane says it is connecting instead of looking like an empty tree.
+        assert!(left.waiting_for_backend);
+    });
+}
+
+#[gpui::test]
+fn a_failed_first_listing_is_retried_across_the_handshake_window(cx: &mut TestAppContext) {
+    cx.executor().allow_parking();
+    let root = TestTempDir::new("riftterm-sftp-initial-retry");
+    let session_id = "sftp-initial-retry";
+    let app = app_with_visible_ssh_session(cx, root.path(), session_id);
+    app.update(cx, |app, _| {
+        let metadata = app.session.metadata_mut(session_id).unwrap();
+        // The fork has no standalone SFTP launch config; a confirmed SFTP
+        // runtime mode makes the session file-only the same way.
+        metadata.confirmed_ssh_runtime_mode =
+            Some(riftterm_core::models::ssh_runtime::SshRuntimeMode::Sftp);
+        // No SSH configuration means the remote service cannot be resolved, so
+        // the first listing fails and the retry schedule is all that can move
+        // the pane.
+        metadata.ssh_config = None;
+    });
+    // Pre-create the workspace with a concrete remote path: without a launch
+    // config to seed one, an empty path would send every attempt down the
+    // home-directory resolver, whose error path does not bump the generation
+    // counter the retry schedule is measured with.
+    let seed = FileManagerSeed {
+        left: PaneEndpoint::Session(session_id.to_string()),
+        left_path: Some(RemoteFilePath::new("/srv/data")),
+        right: PaneEndpoint::Local,
+        right_path: None,
+    };
+    let workspace =
+        cx.new(|cx| FileManagerWorkspace::new(app.clone(), format!("sftp-{session_id}"), seed, cx));
+    app.update(cx, |app, cx| {
+        app.file_manager
+            .sftp_workspaces
+            .insert(session_id.to_string(), workspace.clone());
+        // ensure finds the existing workspace and starts the first listing.
+        app.ensure_sftp_session_view(session_id, cx);
+    });
+    cx.read(|cx| {
+        let left = workspace.read(cx).pane(PaneId::Left);
+        assert!(left.error.is_some(), "the first attempt fails");
+        assert_eq!(left.generation, 1);
+        assert!(left.last_successful_path.is_none());
+    });
+    // A retry that only waits for the next frame would never reach a backend
+    // that needs seconds to come up, so each wait is advanced through.
+    for (delay, expected) in [
+        (Duration::from_millis(400), 2),
+        (Duration::from_millis(1_200), 3),
+        (Duration::from_secs(3), 4),
+        (Duration::from_secs(5), 5),
+    ] {
+        cx.executor().advance_clock(delay);
+        cx.run_until_parked();
+        assert_eq!(
+            cx.read(|cx| workspace.read(cx).pane(PaneId::Left).generation),
+            expected,
+            "retry after {delay:?}"
+        );
+    }
+    // The budget stops a permanently broken endpoint from looping.
+    cx.executor().advance_clock(Duration::from_secs(10));
+    cx.run_until_parked();
+    assert_eq!(
+        cx.read(|cx| workspace.read(cx).pane(PaneId::Left).generation),
+        5
+    );
+}
+
+#[gpui::test]
+fn a_permission_failure_does_not_spend_the_retry_budget(cx: &mut TestAppContext) {
+    cx.executor().allow_parking();
+    let root = TestTempDir::new("riftterm-sftp-permanent-failure");
+    let session_id = "sftp-permanent-failure";
+    let app = app_with_visible_ssh_session(cx, root.path(), session_id);
+    let workspace = app.update(cx, |app, cx| {
+        let metadata = app.session.metadata_mut(session_id).unwrap();
+        // The fork has no standalone SFTP launch config; a confirmed SFTP
+        // runtime mode makes the session file-only the same way.
+        metadata.confirmed_ssh_runtime_mode =
+            Some(riftterm_core::models::ssh_runtime::SshRuntimeMode::Sftp);
+        // No SSH configuration means the remote service cannot be resolved, so
+        // the first listing fails through the home-directory path.
+        metadata.ssh_config = None;
+        app.ensure_sftp_session_view(session_id, cx);
+        app.file_manager
+            .workspace(&format!("sftp-{session_id}"))
+            .unwrap()
+    });
+    let manager_id = format!("sftp-{session_id}");
+    let key = format!("{manager_id}/{}", PaneId::Left.as_str());
+    app.update(cx, |app, cx| {
+        // The first attempt failed; say it was caused by refused credentials.
+        workspace.update(cx, |workspace, cx| {
+            workspace.pane_mut(PaneId::Left).error = Some("sftp: Permission denied".into());
+            cx.notify();
+        });
+        let spent = app.file_manager.initial_reloads.get(&key).copied();
+        assert_eq!(spent, Some(1), "the failure alone spent one retry");
+        app.retry_file_manager_initial_listing(manager_id, PaneId::Left, cx);
+        assert_eq!(
+            app.file_manager.initial_reloads.get(&key).copied(),
+            Some(1),
+            "a permanent failure must not spend another retry"
+        );
+    });
+}
+
+#[gpui::test]
+fn reconnecting_restores_the_initial_listing_budget(cx: &mut TestAppContext) {
+    cx.executor().allow_parking();
+    let root = TestTempDir::new("riftterm-sftp-reconnect-budget");
+    let session_id = "sftp-reconnect-budget";
+    let app = app_with_visible_ssh_session(cx, root.path(), session_id);
+    let workspace = app.update(cx, |app, cx| {
+        let metadata = app.session.metadata_mut(session_id).unwrap();
+        // The fork has no standalone SFTP launch config; a confirmed SFTP
+        // runtime mode makes the session file-only the same way.
+        metadata.confirmed_ssh_runtime_mode =
+            Some(riftterm_core::models::ssh_runtime::SshRuntimeMode::Sftp);
+        // No SSH configuration means the remote service cannot be resolved, so
+        // the first listing fails through the home-directory path.
+        metadata.ssh_config = None;
+        app.ensure_sftp_session_view(session_id, cx);
+        app.file_manager
+            .workspace(&format!("sftp-{session_id}"))
+            .unwrap()
+    });
+    let manager_id = format!("sftp-{session_id}");
+    let key = format!("{manager_id}/{}", PaneId::Left.as_str());
+    app.update(cx, |app, cx| {
+        for _ in 0..4 {
+            app.retry_file_manager_initial_listing(manager_id.clone(), PaneId::Left, cx);
+        }
+        assert_eq!(
+            app.file_manager.initial_reloads.get(&key).copied(),
+            Some(4),
+            "the retries are spent on the current connection"
+        );
+        app.mark_file_manager_session_disconnected(session_id, true, cx);
+        assert!(
+            app.file_manager.initial_reloads.is_empty(),
+            "a reconnect must start with fresh retries"
+        );
+        assert!(workspace.read(cx).pane(PaneId::Left).disconnected);
+    });
+}
+
+#[gpui::test]
 fn navigation_releases_workspace_before_app_updates_the_same_pane(cx: &mut TestAppContext) {
     // Directory listings use real blocking workers, which wake the test executor.
     cx.executor().allow_parking();

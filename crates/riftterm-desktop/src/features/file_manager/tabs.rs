@@ -630,15 +630,16 @@ impl RiftTermApp {
         }
         let app = cx.entity();
         let (seed, single_pane) = if let Some(config) = ftp_config {
-            let left_path = if config.initial_directory.trim().is_empty() {
+            let remote = config.initial_directory.trim();
+            let local = config.local_initial_directory.trim();
+            let left_path = if remote.is_empty() {
                 self.ftp
                     .service(id)
                     .map(|service| RemoteFilePath::new(service.home_dir().to_string()))
             } else {
-                Some(RemoteFilePath::new(config.initial_directory.clone()))
+                Some(RemoteFilePath::new(remote.to_string()))
             };
-            let right_path = (!config.local_initial_directory.trim().is_empty())
-                .then(|| RemoteFilePath::new(config.local_initial_directory.clone()));
+            let right_path = (!local.is_empty()).then(|| RemoteFilePath::new(local.to_string()));
             (
                 FileManagerSeed {
                     left: PaneEndpoint::Session(id.to_string()),
@@ -667,19 +668,48 @@ impl RiftTermApp {
         self.file_manager
             .sftp_workspaces
             .insert(id.to_string(), view);
-        self.refresh_file_manager_pane(format!("sftp-{id}"), PaneId::Left, cx);
-        self.refresh_file_manager_pane(format!("sftp-{id}"), PaneId::Right, cx);
+        // The view is created when the tab attaches, which can happen before
+        // the connection's file backend registers, so listing now would only
+        // record a transient error. Both backends reload the panes when they
+        // report ready; start the first listing right away when they already
+        // have.
+        self.reload_unloaded_sftp_panes(id, cx);
+    }
+
+    /// Whether a session's file backend can answer a listing yet.
+    ///
+    /// FTP registers its service when the connection comes up, so the first
+    /// automatic listing can wait for that instead of racing the connection.
+    /// Sessions of any other kind hold their backend from the start.
+    pub(super) fn sftp_session_ready(&mut self, id: &str) -> bool {
+        match self
+            .session
+            .metadata(id)
+            .map(|metadata| &metadata.launch_config)
+        {
+            Some(crate::models::SessionLaunchConfig::Ftp(_)) => self.ftp.service(id).is_some(),
+            _ => true,
+        }
     }
 
     /// Reload the panes of a file-only session that never produced a listing.
     ///
     /// Only panes with no successful load are touched, so a settled pane is
-    /// never re-listed just because the session view was ensured again.
+    /// never re-listed just because the session view was ensured again. While
+    /// the backend is not ready the panes say so instead of staying blank.
     fn reload_unloaded_sftp_panes(&mut self, id: &str, cx: &mut Context<Self>) {
+        let ready = self.sftp_session_ready(id);
         let manager_id = format!("sftp-{id}");
         let Some(workspace) = self.file_manager.sftp_workspaces.get(id).cloned() else {
             return;
         };
+        workspace.update(cx, |workspace, cx| {
+            workspace.mark_waiting_for_backend(id, !ready);
+            cx.notify();
+        });
+        if !ready {
+            return;
+        }
         let panes: Vec<PaneId> = [PaneId::Left, PaneId::Right]
             .into_iter()
             .filter(|pane| workspace.read(cx).pane(*pane).needs_initial_listing())
