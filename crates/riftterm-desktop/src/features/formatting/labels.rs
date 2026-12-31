@@ -58,28 +58,8 @@ pub(in crate::features) fn recent_terminal_output(output: &str, max_lines: usize
     lines[start..].join("\n")
 }
 
-pub(in crate::features) fn format_history_timestamp_ms(timestamp_ms: u64) -> String {
-    if timestamp_ms == 0 {
-        return "never".to_string();
-    }
-    // Timestamps are UTC epoch milliseconds; render them as local wall-clock like the
-    // terminal gutter formatter, otherwise sync rows display UTC and shift by the
-    // machine's UTC offset.
-    let secs = (timestamp_ms / 1000) as i64;
-    let offset = time::UtcOffset::current_local_offset().unwrap_or(time::UtcOffset::UTC);
-    let datetime = time::OffsetDateTime::from_unix_timestamp(secs)
-        .map(|value| value.to_offset(offset))
-        .unwrap_or_else(|_| time::OffsetDateTime::UNIX_EPOCH.to_offset(offset));
-    format!(
-        "{:02}:{:02}:{:02}",
-        datetime.hour(),
-        datetime.minute(),
-        datetime.second()
-    )
-}
-
-/// AiMessage.created_at is RFC3339 UTC; display local wall-clock like
-/// `format_history_timestamp_ms`, keeping the date for messages older than today.
+/// AiMessage.created_at is RFC3339 UTC; display local wall-clock, keeping
+/// the date for messages older than today.
 pub(in crate::features) fn format_ai_message_time(created_at: &str) -> Option<String> {
     let parsed = time::OffsetDateTime::parse(
         created_at.trim(),
@@ -209,34 +189,12 @@ pub(in crate::features) fn format_last_used_ms(last_used_at_ms: Option<u64>) -> 
 
 #[cfg(test)]
 mod tests {
-    use super::{format_history_timestamp_ms, recent_terminal_output};
+    use super::recent_terminal_output;
 
     #[test]
     fn recent_output_is_plain_text_tail() {
         let raw = "\x1b]0;title\x07old\r\n\x1b[32mok\x1b[0m\r\n10%\r50%\r100%\r\nuser@host:~$ \x07";
         assert_eq!(recent_terminal_output(raw, 3), "ok\n100%\nuser@host:~$ ");
         assert_eq!(recent_terminal_output(raw, 1), "user@host:~$ ");
-    }
-
-    #[test]
-    fn history_timestamp_is_local_wall_clock_not_utc() {
-        assert_eq!(format_history_timestamp_ms(0), "never");
-
-        let timestamp_ms = 1_600_000_000_000;
-        let offset = time::UtcOffset::current_local_offset().unwrap_or(time::UtcOffset::UTC);
-        let datetime = time::OffsetDateTime::from_unix_timestamp((timestamp_ms / 1000) as i64)
-            .expect("valid timestamp")
-            .to_offset(offset);
-        let expected = format!(
-            "{:02}:{:02}:{:02}",
-            datetime.hour(),
-            datetime.minute(),
-            datetime.second()
-        );
-        assert_eq!(
-            format_history_timestamp_ms(timestamp_ms),
-            expected,
-            "history timestamps must honor the local UTC offset"
-        );
     }
 }
