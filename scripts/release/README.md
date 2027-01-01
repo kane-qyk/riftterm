@@ -172,6 +172,13 @@ tag. The release workflow requires the tag/input version to match the Cargo
 workspace version. The script can create a local commit with `--commit`; tags,
 pushes, and release publishing remain separate steps.
 
+Release notes are curated, not generated. Commit a root-level `release-notes.md`
+whose first line names the tagged version (`## RiftTerm v<version>`) before
+pushing the tag; the release workflow reads that file as the draft release body
+and fails when it is missing or names another version, so a stale notes file can
+never be published. Keep `CHANGELOG.md` and
+`docs-site/i18n/CHANGELOG.zh-CN.md` in step as described in `CHANGELOG.md`.
+
 ## macOS update recovery after native component separation
 
 The v2.0.9 and v2.1.0 macOS updaters still require bundled RDP/VNC helpers,

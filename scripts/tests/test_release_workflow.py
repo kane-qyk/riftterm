@@ -138,6 +138,14 @@ class ReleaseWorkflowTests(unittest.TestCase):
         # Intermediate signature files stay out of the release; the manifest embeds them.
         self.assertIn('[[ "${path}" == *.sig ]]', draft)
 
+    def test_draft_release_uses_curated_notes_and_rejects_stale_ones(self) -> None:
+        draft = jobs("release-build.yml")["draft-release"]
+        self.assertIn("- name: Validate release notes", draft)
+        self.assertIn("if [[ ! -f release-notes.md ]]; then", draft)
+        self.assertIn("does not name v${VERSION}", draft)
+        # Notes are curated in the repository, never derived from commit subjects.
+        self.assertNotIn("git log --no-merges", draft)
+
     def test_focal_installs_buildkit_capable_client_for_sudo_docker(self) -> None:
         focal = workflow("linux-focal.yml")
         self.assertLess(focal.index("bash scripts/ci/install-docker-buildx.sh"),
