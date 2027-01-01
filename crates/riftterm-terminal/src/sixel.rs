@@ -187,7 +187,7 @@ pub fn decode_sixel_rgba(dcs_body: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
 }
 
 /// Pack RGBA into the shared RFTARC container used by size peek + GPUI decode.
-pub fn pack_nyar_rgba(width: u32, height: u32, rgba: &[u8]) -> Vec<u8> {
+pub fn pack_rftarc_rgba(width: u32, height: u32, rgba: &[u8]) -> Vec<u8> {
     let need = (width as usize)
         .saturating_mul(height as usize)
         .saturating_mul(4);
@@ -205,7 +205,7 @@ pub fn pack_nyar_rgba(width: u32, height: u32, rgba: &[u8]) -> Vec<u8> {
 }
 
 /// Read RFTARC width/height without copying pixel bytes.
-pub fn nyar_dimensions(data: &[u8]) -> Option<(u32, u32)> {
+pub fn rftarc_dimensions(data: &[u8]) -> Option<(u32, u32)> {
     if data.len() < 14 || &data[..6] != b"RFTARC" {
         return None;
     }
@@ -219,8 +219,8 @@ pub fn nyar_dimensions(data: &[u8]) -> Option<(u32, u32)> {
 
 /// Decode RFTARC container into `(width, height, rgba)`.
 #[cfg(test)]
-pub fn unpack_nyar_rgba(data: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
-    let (width, height) = nyar_dimensions(data)?;
+pub fn unpack_rftarc_rgba(data: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
+    let (width, height) = rftarc_dimensions(data)?;
     let need = (width as usize)
         .checked_mul(height as usize)?
         .checked_mul(4)?;
@@ -403,7 +403,7 @@ fn default_palette() -> [[u8; 4]; 256] {
 
 #[cfg(test)]
 mod tests {
-    use super::{decode_sixel_rgba, pack_nyar_rgba, unpack_nyar_rgba};
+    use super::{decode_sixel_rgba, pack_rftarc_rgba, unpack_rftarc_rgba};
 
     #[test]
     fn decodes_solid_red_band() {
@@ -414,8 +414,8 @@ mod tests {
         assert!(h >= 6);
         // Top pixel should be red opaque.
         assert_eq!(&rgba[0..4], &[255, 0, 0, 255]);
-        let packed = pack_nyar_rgba(w, h, &rgba);
-        let (w2, h2, rgba2) = unpack_nyar_rgba(&packed).expect("unpack");
+        let packed = pack_rftarc_rgba(w, h, &rgba);
+        let (w2, h2, rgba2) = unpack_rftarc_rgba(&packed).expect("unpack");
         assert_eq!((w, h), (w2, h2));
         assert_eq!(rgba, rgba2);
     }
