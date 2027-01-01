@@ -276,12 +276,16 @@ real NVIDIA driver or real network services. Finish acceptance on that machine
 using `OFFLINE-README.zh-CN.md`. No private glibc or system driver replacement is
 shipped; default system-driver mode still needs a working graphics driver.
 
-## Native components
+## Archive contents
 
-The application archive contains the application, MCP and the private OpenGL
-runtime. RDP, VNC, SPICE and Android helpers are released independently from
-`nyakang/nyaterm-plugins`. The application requests its own Rust target
-(`x86_64-unknown-linux-gnu` or `aarch64-unknown-linux-gnu`) and the `glibc-2.31`
-runtime. Helper availability depends on that repository publishing a matching
-signed component; this workflow does not build or publish those components.
-Offline users must import matching signed ZIPs. See `NATIVE_COMPONENTS.md`.
+The focal archive is self-contained. It contains the `riftterm` and
+`riftterm-mcp` binaries, the private OpenGL runtime copied under `opengl/`
+(together with its architecture lock file and `egl_desktop.c`), the empty
+`riftterm-portable` marker that selects portable mode, `LICENSE`,
+`diagnose.sh`, `start-riftterm.sh`, `OFFLINE-README.zh-CN.md`, and the
+`abi-report.json` build report.
+
+It ships no RDP, VNC, SPICE or Android helper, so the report's
+`android_runtime` and `spice_runtime` sections are always empty. RiftTerm does
+not fetch components from an external repository, and offline use needs nothing
+beyond this archive.
