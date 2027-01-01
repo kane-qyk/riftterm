@@ -106,17 +106,19 @@ jobs:
           path: dist-release
           merge-multiple: true
 
-      - name: Prepare release notes
+      - name: Validate release notes
         env:
           VERSION: ${{ needs.preflight.outputs.version }}
         run: |
           set -euo pipefail
-          printf 'RiftTerm %s\n\n' "${VERSION}" > release-notes.md
-          previous_tag="$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)"
-          if [[ -n "${previous_tag}" ]]; then
-            git log --no-merges --format='- %s' "${previous_tag}..HEAD" >> release-notes.md
-          else
-            git log -20 --no-merges --format='- %s' >> release-notes.md
+          if [[ ! -f release-notes.md ]]; then
+            echo "::error::release-notes.md is missing; commit curated release notes for v${VERSION} before tagging"
+            exit 1
+          fi
+          heading="$(head -n 1 release-notes.md)"
+          if [[ "${heading}" != *"v${VERSION}"* ]]; then
+            echo "::error::release-notes.md first line does not name v${VERSION} (found: ${heading}); refusing to publish notes for another version"
+            exit 1
           fi
 
       - name: Install Python
