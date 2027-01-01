@@ -29,7 +29,7 @@ Build time, peak memory and binary size with this profile still require
 measurement, including in the Focal builder. With `lto = false`, Cargo can still
 perform local Thin LTO within crates that use multiple codegen units.
 
-Panic unwinding remains enabled: executor and plugin workers rely on catching
+Panic unwinding remains enabled: executor and store workers rely on catching
 panics. A stripped release still records the panic message and source location,
 but its backtrace can contain addresses without function names. For a local
 diagnostic build, override the release profile before building:
@@ -160,10 +160,7 @@ The application's product version retains the full Cargo SemVer string.
 
 Other version values have separate meanings and remain unchanged:
 
-- `riftterm-otp`, `riftterm-plugin-api`, and plugin guest packages have independent
-  package versions.
-- Plugin `host_version` constraints record the minimum compatible host release;
-  example manifests, documentation, and compatibility fixtures retain that floor.
+- `riftterm-otp` has an independent package version.
 - The docs site's `package.json` and the pinned ConPTY package have independent
   versions.
 
