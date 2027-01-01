@@ -224,14 +224,6 @@ def prepare_adb(target: str) -> Path:
     return output
 
 
-def prepare_scrcpy() -> Path:
-    package = download(METADATA["scrcpy"], "scrcpy-server-v5.0.1")
-    output = ROOT / "crates" / "riftterm-android" / "assets"
-    output.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(package, output / "scrcpy-server-v5.0.1")
-    return output
-
-
 def prepare_ffmpeg(target: str) -> Path:
     prefix = STAGING / "ffmpeg" / target
     stamp = prefix / "SOURCE.json"
@@ -315,7 +307,6 @@ def write_resource_manifest(destination: Path, target: str) -> list[Path]:
 
 def prepare(target: str, *, adb_only: bool = False) -> tuple[Path, Path | None]:
     adb = prepare_adb(target)
-    prepare_scrcpy()
     ffmpeg = None if adb_only else prepare_ffmpeg(target)
     target_dir = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target"))
     for profile in ["debug", "release"]:
