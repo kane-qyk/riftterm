@@ -45,9 +45,7 @@ Use the package tests while iterating, then run the repository architecture chec
 `cargo check --workspace`, `cargo test --workspace`, `cargo fmt --all -- --check`,
 and `cargo clippy --workspace --all-targets`.
 
-On Windows, run `scripts/release/prepare_android.py` and export its reported
-`FFMPEG_DIR`, adding its `bin` directory to `PATH`, before workspace helper builds
-and tests. The extracted monitor's GPUI debug rendering tests require a larger
+The extracted monitor's GPUI debug rendering tests require a larger
 thread stack on this platform (`RUST_MIN_STACK=16777216`); the default stack was
 insufficient. The same login-user popover test also overflowed in an existing
 pre-extraction desktop test binary with the default stack. Automated rendering
