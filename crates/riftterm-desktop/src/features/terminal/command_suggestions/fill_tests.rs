@@ -466,7 +466,7 @@ fn suggestions_in_decorated_windows_stay_at_cursor_and_inside_visible_frame() {
     f.cx.update(riftterm_ui::init_components);
     let app = f.app.clone();
     let id = f.id.clone();
-    let (_, cx) = f.cx.add_window_view(|window, cx| {
+    let (_, mut cx) = f.cx.add_window_view(|window, cx| {
         let content = cx.new(|_| FramedPopupView(app.clone()));
         riftterm_ui::rift_root(content, window, cx)
     });
@@ -499,13 +499,13 @@ fn suggestions_in_decorated_windows_stay_at_cursor_and_inside_visible_frame() {
             .unwrap()
             .simulate_decorations_change(decorations);
         for scale in [1., 2.2] {
-            cx.simulate_window_scale_factor_change(handle, scale);
+            cx.simulate_scale_factor_change(scale);
             // WindowBorder publishes its client inset while rendering the root.
-            draw_popup(&app, cx);
+            draw_popup(&app, &mut cx);
             let visible =
                 cx.update(|window, _| riftterm_ui::overlay::window_overlay_bounds(window));
             for (row, at_bottom) in [(2, false), (20, false), (20, true)] {
-                let (cursor_x, cursor_top, cell_h) = app.update(cx, |app, _| {
+                let (cursor_x, cursor_top, cell_h) = app.update(&mut cx, |app, _| {
                     let (cell_w, cell_h) = app.terminal_cell_size();
                     // Keep the cursor inside the fixture's terminal rows while
                     // placing its surface near the bottom of the visible window.
@@ -536,7 +536,7 @@ fn suggestions_in_decorated_windows_stay_at_cursor_and_inside_visible_frame() {
                         px(cell_h),
                     )
                 });
-                draw_popup(&app, cx);
+                draw_popup(&app, &mut cx);
                 let menu = cx.debug_bounds("command-suggestions-overlay").unwrap();
                 assert!(
                     (menu.left() - cursor_x).abs() <= px(1.),

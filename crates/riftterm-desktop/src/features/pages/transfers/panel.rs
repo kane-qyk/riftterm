@@ -526,7 +526,7 @@ mod tests {
         let dir = TestConfigDir::new("riftterm-middle-click-path");
         let mut cx = TestAppContext::single();
         let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_file_browser(&mut cx, dir.path());
+        let (app, mut vcx) = hosted_file_browser(&mut cx, dir.path());
         let manager = vcx.update(|_, cx| app.read(cx).session.manager_handle());
         // Read a single line as data so the fixture never evaluates terminal input.
         let open = |name: &str| {
@@ -571,7 +571,7 @@ mod tests {
                 app.flush_transfer_panel_snapshot(cx);
             })
         });
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         let click = |vcx: &mut VisualTestContext, position| {
             vcx.simulate_mouse_down(position, MouseButton::Middle, Modifiers::none());
             vcx.simulate_mouse_up(position, MouseButton::Middle, Modifiers::none());
@@ -579,11 +579,11 @@ mod tests {
         };
         let viewport = vcx.debug_bounds("transfer-browser-table-scroll").unwrap();
         click(
-            vcx,
+            &mut vcx,
             gpui::point(viewport.left() + px(60.), viewport.top() + px(8.)),
         );
         click(
-            vcx,
+            &mut vcx,
             gpui::point(viewport.left() + px(60.), viewport.bottom() - px(2.)),
         );
         for selector in [
@@ -592,10 +592,10 @@ mod tests {
             "transfer-browser-entry-parent",
         ] {
             let row = vcx.debug_bounds(selector).unwrap();
-            click(vcx, gpui::point(row.left() + px(80.), row.center().y));
+            click(&mut vcx, gpui::point(row.left() + px(80.), row.center().y));
         }
         click(
-            vcx,
+            &mut vcx,
             gpui::point(viewport.left() + px(60.), viewport.bottom() - px(36.)),
         );
         vcx.update(|_, cx| {
@@ -617,12 +617,12 @@ mod tests {
                 app.flush_transfer_panel_snapshot(cx);
             })
         });
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         let row = vcx.debug_bounds("transfer-tree-row:/entry-0001").unwrap();
-        click(vcx, row.center());
+        click(&mut vcx, row.center());
         let tree = vcx.debug_bounds("transfer-tree-viewport").unwrap();
         click(
-            vcx,
+            &mut vcx,
             gpui::point(tree.left() + px(60.), tree.bottom() - px(36.)),
         );
 
