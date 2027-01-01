@@ -455,7 +455,10 @@ fn default_serial_send_panel_height() -> u32 {
 }
 
 fn default_bottom_panel_mode() -> String {
-    "quick_commands".to_string()
+    // First-run default: the Quick Commands bottom panel stays hidden until the
+    // user opens it. Persisted manifests always carry an explicit mode, so this
+    // default only shapes fresh installs and documents missing the field.
+    "hidden".to_string()
 }
 
 fn default_panel_open_mode() -> String {

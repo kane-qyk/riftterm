@@ -1001,7 +1001,7 @@ impl Default for AppSettingsSummary {
             ui_right_panel_width: 288,
             ui_transfer_height: 180,
             ui_quick_cmd_height: 180,
-            ui_quick_cmd_visible: true,
+            ui_quick_cmd_visible: false,
             ui_serial_send_height: 180,
             ui_serial_send_clear_after_send: false,
             ui_serial_send_visible: false,
