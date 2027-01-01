@@ -320,7 +320,7 @@ fn sixel_is_rasterized_into_snapshot() {
     assert!(images[0].data.starts_with(b"RFTARC"));
     assert!(images[0].width_cells >= 1);
     assert!(images[0].height_cells >= 1);
-    let (w, h) = crate::sixel::nyar_dimensions(&images[0].data).expect("nyar");
+    let (w, h) = crate::sixel::rftarc_dimensions(&images[0].data).expect("rftarc");
     assert!(w >= 1 && h >= 6);
     assert_eq!(&images[0].data[14..18], &[255, 0, 0, 255]);
 }
