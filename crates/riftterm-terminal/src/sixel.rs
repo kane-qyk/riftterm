@@ -1,7 +1,7 @@
 //! Minimal VT340-style Sixel decoder.
 //!
 //! Converts a DCS body (`params q sixel-data`) into an RGBA8 raster packed as
-//! [`crate::graphics::NYAR_MAGIC`] for the GPUI paint path.
+//! the shared RFTARC container consumed by the GPUI paint path.
 
 const MAX_SIXEL_DIMENSION: u32 = 4096;
 const MAX_SIXEL_CURSOR_EXTENT: u32 = 8192;
@@ -186,7 +186,7 @@ pub fn decode_sixel_rgba(dcs_body: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
     Some((width, height, rgba))
 }
 
-/// Pack RGBA into the shared NYAR container used by size peek + GPUI decode.
+/// Pack RGBA into the shared RFTARC container used by size peek + GPUI decode.
 pub fn pack_nyar_rgba(width: u32, height: u32, rgba: &[u8]) -> Vec<u8> {
     let need = (width as usize)
         .saturating_mul(height as usize)
@@ -196,38 +196,38 @@ pub fn pack_nyar_rgba(width: u32, height: u32, rgba: &[u8]) -> Vec<u8> {
     } else {
         rgba
     };
-    let mut out = Vec::with_capacity(12 + pixels.len());
-    out.extend_from_slice(b"NYAR");
+    let mut out = Vec::with_capacity(14 + pixels.len());
+    out.extend_from_slice(b"RFTARC");
     out.extend_from_slice(&width.to_le_bytes());
     out.extend_from_slice(&height.to_le_bytes());
     out.extend_from_slice(pixels);
     out
 }
 
-/// Read NYAR width/height without copying pixel bytes.
+/// Read RFTARC width/height without copying pixel bytes.
 pub fn nyar_dimensions(data: &[u8]) -> Option<(u32, u32)> {
-    if data.len() < 12 || &data[..4] != b"NYAR" {
+    if data.len() < 14 || &data[..6] != b"RFTARC" {
         return None;
     }
-    let width = u32::from_le_bytes(data[4..8].try_into().ok()?);
-    let height = u32::from_le_bytes(data[8..12].try_into().ok()?);
+    let width = u32::from_le_bytes(data[6..10].try_into().ok()?);
+    let height = u32::from_le_bytes(data[10..14].try_into().ok()?);
     if width == 0 || height == 0 || width > 4096 || height > 4096 {
         return None;
     }
     Some((width, height))
 }
 
-/// Decode NYAR container into `(width, height, rgba)`.
+/// Decode RFTARC container into `(width, height, rgba)`.
 #[cfg(test)]
 pub fn unpack_nyar_rgba(data: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
     let (width, height) = nyar_dimensions(data)?;
     let need = (width as usize)
         .checked_mul(height as usize)?
         .checked_mul(4)?;
-    if data.len() < 12 + need {
+    if data.len() < 14 + need {
         return None;
     }
-    Some((width, height, data[12..12 + need].to_vec()))
+    Some((width, height, data[14..14 + need].to_vec()))
 }
 
 fn plot_sixel(

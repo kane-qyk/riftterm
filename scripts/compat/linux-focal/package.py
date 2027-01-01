@@ -325,7 +325,7 @@ def create_package(binary_dir, output, version, opengl, deb=False):
             (stage / name).chmod(0o755)
         android_reports = []
         spice_reports = []
-        reports = [audit(stage / name, android=name == "nyaterm-android-helper") for name in BINARIES]
+        reports = [audit(stage / name) for name in BINARIES]
         # Portable mode keeps all data beside the application, without touching
         # installed RiftTerm data or depending on a fixed installation prefix.
         (stage / "riftterm-portable").touch()

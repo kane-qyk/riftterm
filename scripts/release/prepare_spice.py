@@ -337,8 +337,6 @@ def main() -> None:
             manifest = verify_runtime(runtime, target)
             inventories[target] = sorted("spice/" + name for name in [*manifest["files"], "SOURCE.json"])
         data["spice_files"] = inventories
-        if "nyaterm-spice-helper.exe" not in data["helper_files"]:
-            data["helper_files"].append("nyaterm-spice-helper.exe")
         contract.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     else:
         print("RIFTTERM_SPICE_RUNTIME=" + str(prepare(args.target)))

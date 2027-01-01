@@ -80,22 +80,9 @@ pnpm --dir docs-site build
 
 `cargo test --workspace` builds every test target, so a separate `cargo check
 --workspace` before it is redundant. `--no-fail-fast` matters: without it the
-first failing crate hides every crate after it. The non-ignored RDP and VNC
-helper lifecycle integration tests are included automatically in the workspace
-test; they can also be reproduced directly:
-
-```bash
-cargo test -p nyaterm-rdp-helper --test lifecycle --locked
-cargo test -p nyaterm-vnc-helper --test lifecycle --locked
-```
+first failing crate hides every crate after it.
 
 Use `cargo run -p riftterm-app --bin riftterm` for a local graphical smoke test.
-That command builds only the application, not the RDP/VNC helpers. Build the
-helpers first when the smoke test includes those protocols:
-
-```bash
-cargo build -p nyaterm-rdp-helper -p nyaterm-vnc-helper --locked
-```
 
 The full workspace and application checks may need platform-native GPUI, PTY,
 serial, clipboard, and window-system dependencies.
