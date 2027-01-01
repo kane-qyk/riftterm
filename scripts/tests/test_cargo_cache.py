@@ -120,6 +120,41 @@ class CargoCacheTests(unittest.TestCase):
         self.assertIn("symlinked", result.stderr)
         self.assertFalse((self.root / "cargo-calls").exists())
 
+    def test_focal_cache_isolates_directories_and_resets_when_oversized(self):
+        result = self.run_helper("configure-focal", CACHE_TARGETS="x64")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        root = Path((self.root / "environment").read_text().splitlines()[-1].split("=", 1)[1])
+        self.assertTrue(root.is_relative_to(self.home / ".cache/riftterm-ci"))
+        for subdir in ("cargo", "target", "opengl"):
+            self.assertTrue((root / subdir).is_dir())
+        sentinel = root / "target/stale"
+        sentinel.write_text("old")
+        cargo_keep = root / "cargo/keep"
+        cargo_keep.write_text("registry")
+        result = self.run_helper("configure-focal", CACHE_TARGETS="x64",
+                                 TEST_SIZE_KIB=str(100 * 1024**2 + 1))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(sentinel.exists())
+        self.assertTrue((root / "target").is_dir())
+        self.assertEqual(cargo_keep.read_text(), "registry")
+
+    def test_focal_cache_rejects_repository_traversal_and_symlinks(self):
+        result = self.run_helper("configure-focal", GITHUB_REPOSITORY="owner/../other",
+                                 CACHE_TARGETS="arm64")
+        self.assertNotEqual(result.returncode, 0)
+        if os.name != "nt":
+            result = self.run_helper("configure-focal", CACHE_TARGETS="arm64")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            root = Path((self.root / "environment").read_text().splitlines()[-1].split("=", 1)[1])
+            (root / "target").rmdir()
+            outside = self.root / "outside-focal"
+            outside.mkdir()
+            (root / "target").symlink_to(outside, target_is_directory=True)
+            result = self.run_helper("configure-focal", CACHE_TARGETS="arm64",
+                                     TEST_SIZE_KIB=str(101 * 1024**2))
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("symlinked", result.stderr)
+
     def test_hosted_summary_reports_restore_and_directory_sizes(self):
         for directory in (self.home / ".cargo/registry", self.home / ".cargo/git", self.root / "target"):
             directory.mkdir(parents=True)
