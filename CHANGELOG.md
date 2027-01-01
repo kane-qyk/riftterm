@@ -1,7 +1,7 @@
 # Changelog
 
 Notable changes are grouped by release tag. Unreleased entries, when present,
-cover changes after the latest tag, v2.1.7. Dates follow tagged commits;
+cover changes after the latest tag, v2.2.1. Dates follow tagged commits;
 a tag may exist before its GitHub Release is published.
 
 Version 2.x is the native GPUI desktop application. Version 1.x entries describe
@@ -12,6 +12,52 @@ are preserved from the original changelog and may retain historical release date
 The documentation site builds its changelog page from this file. The Simplified
 Chinese edition is `docs-site/i18n/CHANGELOG.zh-CN.md`; update both files when
 preparing a release and keep their releases and sections in step.
+
+## [2.2.1] - 2027-01-01
+
+### Added
+
+- **Privacy screen lock:** Add a dedicated lock window that conceals every other RiftTerm window at the system level while the lock is engaged, keeping terminal content hidden in public settings.
+- **Connection editors:** Rebuild the SSH, serial, Telnet, ET, Mosh, FTP, local and recording editors around functional sections, adding behavior-compatibility, transfer-mode, TLS-and-security, and directories-and-timeout groups.
+- **File manager:** Show a "Connecting…" pane instead of an empty tree until an SFTP session is ready, keep the path editor focused during list refreshes, and retry initial listings with 300ms/1s/3s/5s backoff.
+- **Remote files:** Unify remote file open actions, probing the file-type prefix to decide between system open, editor open and transfer, and re-probing when a file changes.
+- **Connections:** Rename a connection in place from the connection list, with a rewritten drag-group interaction and fixed saved-account linking.
+- **Terminal clipboard:** Allow OSC 52 clipboard write sequences by default so remote programs can write to the local clipboard.
+- **Session defaults:** Import sessions from top-level Xshell configurations, persist every terminal encoding option, and configure default session settings for local terminals.
+- **AI and menus:** Add a hotkey that opens the AI chat window, and a Temporary Connection entry in the title menu.
+
+### Removed
+
+- **MCP background tasks:** Remove the MCP background-task panel from AI settings along with its toggles and labels.
+- **Legacy migration:** Remove the legacy NyaTerm migration path and residual brand identifiers, including the `nyar` to `rftarc` rename.
+
+### Fixed
+
+- **Credentials:** Revealing a credential no longer copies its password to the clipboard.
+- **Crashes and diagnostics:** Redact crash reports and the diagnostic overlay instead of writing raw panic messages and thread names.
+- **Terminal:** Fix the right-click menu and keyword highlighting on long wrapped lines, and rebase line numbers correctly after a scrollback clear.
+- **Sessions:** Fix closing interrupted sessions and hiding windows on process quit; keep the Quick Commands panel collapsed on first run.
+- **Translation:** Update translation service endpoints and fix the retired GET interface.
+- **MCP:** Emit a plain-object root for tool schemas and drop unsupported `anyOf`/`not`.
+- **Sessions and credentials:** Fix saved-account credential resolution for non-FTP protocols and send escaped commands grouped by editor lines.
+- **File services:** Add FTP listing-encoding fallback without second-guessing forced encodings; fix `CommandChannelRefused` and the `home_dir` `/` fallback; show clipboard upload progress; let tree views navigate on double click.
+- **AI:** Fix Codex ACP launch on Windows and its Code Mode tools.
+- **Interface:** Fix text selection inside dialogs, asset card checkbox click isolation, settings tab drag geometry, file-browser search redraws, saved-connection icon colors and macOS Dock icon consistency.
+
+### Performance and stability
+
+- **Terminal rendering:** Port the upstream flood output pipeline — direct write path, plain-ASCII bypass, batched bridging, observer handoff, wide-cell fusion, grid-fill hoisting and snapshot throttling — reducing parsing and painting cost under heavy output.
+- **Storage:** Harden configuration-backup verification and isolate storage-worker panics so one failure cannot take down the application.
+- **Processes and executor:** Cap single-instance connections at 32 and guard executor outcome callbacks with `catch_unwind`.
+- **Transport:** Add an OSC-stripping fast path, raise the session-event limit to 1 MiB, replace 25ms polling with cancellation tokens, and allow ZMODEM transfers.
+- **SFTP:** Reuse one SSH connection for dedicated SFTP channels and retry uploads safely after verified failures.
+- **Build:** Port the upstream Rust build cache and packaging pipeline optimizations (release profile `opt-level="s"` / `codegen-units=16`, hot packages at `opt-level=3`).
+
+### Documentation and localization
+
+- **Offline archive:** Describe the actual focal archive contents instead of listing components that are not distributed.
+- **Localization:** Add "Connecting…", remote file open actions, connection-editor sections and Telnet auto-login prompts across seven locales.
+- **Cleanup:** Remove stale brand references and dead helper documentation.
 
 ## [2.1.7] - 2026-12-29
 
