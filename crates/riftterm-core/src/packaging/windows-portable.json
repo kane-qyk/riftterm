@@ -340,12 +340,6 @@
       "spice/zlib1.dll"
     ]
   },
-  "native_helper_files": [
-    "nyaterm-rdp-helper.exe",
-    "nyaterm-vnc-helper.exe",
-    "nyaterm-android-helper.exe",
-    "nyaterm-spice-helper.exe"
-  ],
   "native_support_files": [
     "adb/adb.exe",
     "adb/AdbWinApi.dll",

@@ -438,7 +438,7 @@ class PackageNativeTests(unittest.TestCase):
         )
 
     def test_helper_binaries_resolve_beside_the_application(self) -> None:
-        self.assertNotIn("nyaterm-rdp-helper", package_native.HELPER_BINS)
+        self.assertNotIn("riftterm-rdp-helper", package_native.HELPER_BINS)
         self.assertIn("riftterm-mcp", package_native.HELPER_BINS)
         with mock.patch.dict("os.environ", {}, clear=True):
             linux = package_native.helper_binary_paths("x86_64-unknown-linux-gnu")
@@ -521,9 +521,8 @@ class PackageNativeTests(unittest.TestCase):
             with self.subTest(helper=filename):
                 self.assertRegex(script, rf'File ".*{filename}"')
                 self.assertIn(f'Delete "$INSTDIR\\{filename}"', script)
-        self.assertNotIn("nyaterm-activex-helper", package_native.HELPER_BINS)
-        self.assertIn('Delete "$INSTDIR\\nyaterm-activex-helper.exe"', script)
-        self.assertNotIn("RiftTerm-portable/nyaterm-activex-helper.exe", portable_entries)
+        self.assertNotIn("riftterm-activex-helper", package_native.HELPER_BINS)
+        self.assertNotIn("RiftTerm-portable/riftterm-activex-helper.exe", portable_entries)
         for relative in package_native.conpty_files(target):
             self.assertIn(str(relative.name), script)
             self.assertIn(
@@ -563,7 +562,7 @@ class PackageNativeTests(unittest.TestCase):
     def test_deb_dependencies_cover_helper_binaries(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            binaries = [root / "riftterm", root / "nyaterm-rdp-helper"]
+            binaries = [root / "riftterm", root / "riftterm-rdp-helper"]
             with (
                 mock.patch.object(package_native, "WORK_DIR", root / "work"),
                 mock.patch.object(

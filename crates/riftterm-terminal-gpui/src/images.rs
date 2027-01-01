@@ -335,7 +335,7 @@ fn decode_workers() -> &'static DecodeWorkerPool {
     DECODE_WORKERS.get_or_init(DecodeWorkerPool::new)
 }
 
-/// Decode encoded image bytes (NYAR RGBA / PNG/JPEG/GIF/BMP) into a BGRA `RenderImage`.
+/// Decode encoded image bytes (RFTARC RGBA / PNG/JPEG/GIF/BMP) into a BGRA `RenderImage`.
 pub fn decode_render_image(data: &[u8]) -> Option<Arc<RenderImage>> {
     if data.is_empty() {
         return None;
@@ -388,18 +388,18 @@ fn decoded_rgba_bytes(width: u32, height: u32) -> Option<u64> {
 }
 
 /// RiftTerm intermediate raster container produced by the Sixel decoder:
-/// `NYAR` + width:u32le + height:u32le + RGBA8 pixels.
+/// `RFTARC` + width:u32le + height:u32le + RGBA8 pixels.
 fn unpack_nyar(data: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
-    if data.len() < 12 || &data[..4] != b"NYAR" {
+    if data.len() < 14 || &data[..6] != b"RFTARC" {
         return None;
     }
-    let width = u32::from_le_bytes(data[4..8].try_into().ok()?);
-    let height = u32::from_le_bytes(data[8..12].try_into().ok()?);
+    let width = u32::from_le_bytes(data[6..10].try_into().ok()?);
+    let height = u32::from_le_bytes(data[10..14].try_into().ok()?);
     let need = usize::try_from(decoded_rgba_bytes(width, height)?).ok()?;
-    if data.len() < 12 + need {
+    if data.len() < 14 + need {
         return None;
     }
-    Some((width, height, data[12..12 + need].to_vec()))
+    Some((width, height, data[14..14 + need].to_vec()))
 }
 
 /// Cached decode for a payload. First access schedules decode work and returns
@@ -586,7 +586,7 @@ mod tests {
     }
 
     fn tiny_nyar(pixel: [u8; 4]) -> Vec<u8> {
-        let mut data = b"NYAR".to_vec();
+        let mut data = b"RFTARC".to_vec();
         data.extend_from_slice(&1u32.to_le_bytes());
         data.extend_from_slice(&1u32.to_le_bytes());
         data.extend_from_slice(&pixel);
@@ -704,7 +704,7 @@ mod tests {
 
     #[test]
     fn rejects_nyar_that_expands_past_decode_budget() {
-        let mut data = b"NYAR".to_vec();
+        let mut data = b"RFTARC".to_vec();
         data.extend_from_slice(&1025u32.to_le_bytes());
         data.extend_from_slice(&1025u32.to_le_bytes());
         assert!(decode_render_image(&data).is_none());
@@ -830,9 +830,9 @@ mod tests {
 
     #[test]
     fn decodes_nyar_rgba_from_sixel_path() {
-        // 1x1 blue pixel packed as NYAR.
+        // 1x1 blue pixel packed as RFTARC.
         let data = tiny_nyar([0, 0, 255, 255]);
-        let image = decode_render_image(&data).expect("decode nyar");
+        let image = decode_render_image(&data).expect("decode rftarc");
         assert_eq!(image.frame_count(), 1);
         let size = image.size(0);
         assert_eq!(u32::from(size.width), 1);

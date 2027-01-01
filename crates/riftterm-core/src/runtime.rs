@@ -131,11 +131,6 @@ impl AppRuntime {
         compatibility: bool,
     ) -> Self {
         let (config_name, cache_name) = Self::installed_directory_names(flavor, compatibility);
-        migrate_legacy_data_directory(
-            home,
-            legacy_installed_dir_name(flavor, compatibility),
-            config_name,
-        );
         let local_dir = home.join(config_name);
         let default_dir = local_dir.clone();
 
@@ -253,7 +248,6 @@ impl AppRuntime {
     }
 
     fn portable_from_directory(exe_dir: &Path) -> Option<Self> {
-        migrate_legacy_portable_marker(exe_dir);
         let marker = exe_dir.join("riftterm-portable");
         if !marker.exists() {
             return None;
@@ -300,65 +294,10 @@ impl AppRuntime {
     }
 }
 
-/// Legacy NyaTerm installation directory name for this flavor and layout.
-/// Only used to migrate existing user data onto RiftTerm names once.
-fn legacy_installed_dir_name(flavor: AppFlavor, compatibility: bool) -> &'static str {
-    match (flavor, compatibility) {
-        (AppFlavor::Stable, true) => ".nyaterm-compat",
-        (AppFlavor::Preview, true) => ".nyaterm-compat-preview",
-        (AppFlavor::Stable, false) => ".nyaterm",
-        (AppFlavor::Preview, false) => ".nyaterm-preview",
-    }
-}
-
-/// Renames a legacy NyaTerm data directory onto the RiftTerm layout once.
-/// An existing RiftTerm directory always wins: migration never merges into
-/// or overwrites data that is already present.
-fn migrate_legacy_data_directory(home: &Path, legacy: &str, current: &str) {
-    if legacy == current {
-        return;
-    }
-    let legacy_dir = home.join(legacy);
-    let current_dir = home.join(current);
-    if !legacy_dir.is_dir() || current_dir.exists() {
-        return;
-    }
-    if std::fs::rename(&legacy_dir, &current_dir).is_err() {
-        return;
-    }
-    // Rename the persisted data files inside the migrated directory onto
-    // RiftTerm names so the store and marker readers find them unchanged.
-    rename_entry(
-        &current_dir,
-        "nyaterm.redb",
-        data_directory::DATABASE_FILE_NAME,
-    );
-    rename_entry(
-        &current_dir,
-        "nyaterm-data.json",
-        data_directory::DATA_MARKER_FILE_NAME,
-    );
-}
-
-/// Renames a legacy portable marker file onto the RiftTerm name once.
-fn migrate_legacy_portable_marker(exe_dir: &Path) {
-    rename_entry(exe_dir, "nyaterm-portable", "riftterm-portable");
-}
-
-fn rename_entry(dir: &Path, legacy_name: &str, current_name: &str) {
-    let legacy = dir.join(legacy_name);
-    let current = dir.join(current_name);
-    if legacy.exists() && !current.exists() {
-        let _ = std::fs::rename(legacy, current);
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use crate::app_identity::AppFlavor;
-    use crate::runtime::{
-        AppRuntime, RuntimeMode, migrate_legacy_data_directory, migrate_legacy_portable_marker,
-    };
+    use crate::runtime::{AppRuntime, RuntimeMode};
     use std::path::Path;
 
     #[test]
@@ -513,63 +452,5 @@ mod tests {
         std::fs::write(runtime.crash_dir(), b"blocked").unwrap();
         runtime.ensure_directories().unwrap();
         assert!(runtime.crash_dir().is_file());
-    }
-
-    #[test]
-    fn legacy_data_directory_is_migrated_onto_riftterm_names() {
-        let directory = crate::test_support::TestTempDir::new("riftterm-runtime-legacy-migration");
-        let home = directory.path();
-        std::fs::create_dir_all(home).unwrap();
-        let legacy = home.join(".nyaterm");
-        std::fs::create_dir(&legacy).unwrap();
-        std::fs::write(legacy.join("nyaterm.redb"), b"database").unwrap();
-        std::fs::write(legacy.join("nyaterm-data.json"), b"marker").unwrap();
-
-        migrate_legacy_data_directory(home, ".nyaterm", ".riftterm");
-
-        assert!(!legacy.exists());
-        let current = home.join(".riftterm");
-        assert_eq!(
-            std::fs::read(current.join("riftterm.redb")).unwrap(),
-            b"database"
-        );
-        assert_eq!(
-            std::fs::read(current.join("riftterm-data.json")).unwrap(),
-            b"marker"
-        );
-    }
-
-    #[test]
-    fn legacy_data_directory_migration_keeps_an_existing_riftterm_directory() {
-        let directory =
-            crate::test_support::TestTempDir::new("riftterm-runtime-legacy-keeps-current");
-        let home = directory.path();
-        std::fs::create_dir_all(home).unwrap();
-        let legacy = home.join(".nyaterm");
-        std::fs::create_dir(&legacy).unwrap();
-        std::fs::write(legacy.join("nyaterm.redb"), b"legacy").unwrap();
-        let current = home.join(".riftterm");
-        std::fs::create_dir(&current).unwrap();
-        std::fs::write(current.join("riftterm.redb"), b"current").unwrap();
-
-        migrate_legacy_data_directory(home, ".nyaterm", ".riftterm");
-
-        assert!(legacy.exists());
-        assert_eq!(
-            std::fs::read(current.join("riftterm.redb")).unwrap(),
-            b"current"
-        );
-    }
-
-    #[test]
-    fn legacy_portable_marker_is_renamed_onto_riftterm_name() {
-        let directory = crate::test_support::TestTempDir::new("riftterm-runtime-legacy-portable");
-        std::fs::create_dir_all(directory.path()).unwrap();
-        std::fs::write(directory.path().join("nyaterm-portable"), b"").unwrap();
-
-        migrate_legacy_portable_marker(directory.path());
-
-        assert!(!directory.path().join("nyaterm-portable").exists());
-        assert!(directory.path().join("riftterm-portable").exists());
     }
 }

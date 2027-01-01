@@ -73,7 +73,7 @@ class AndroidReleaseTests(unittest.TestCase):
                 subprocess.run(["cc", "-shared", "-fPIC", str(source), "-Wl,-soname," + name,
                                 "-o", str(libraries / name)], check=True)
             source.write_text("void probe(void); int main(void) { probe(); return 0; }\n")
-            helper = root / "nyaterm-android-helper"
+            helper = root / "riftterm-android-helper"
             subprocess.run(["cc", str(source), "-L" + str(libraries), "-l:libavcodec.so.62",
                             "-Wl,-rpath,$ORIGIN/android-libs", "-o", str(helper)], check=True)
             (root / "adb").mkdir()
@@ -114,7 +114,7 @@ class AndroidReleaseTests(unittest.TestCase):
             self.assertEqual(payload["opt/riftterm/riftterm"], original)
             self.assertEqual(payload["opt/riftterm/riftterm-mcp"], original)
             for component in ("rdp", "vnc", "spice", "android"):
-                self.assertNotIn(f"opt/riftterm/nyaterm-{component}-helper", payload)
+                self.assertNotIn(f"opt/riftterm/riftterm-{component}-helper", payload)
             self.assertFalse(any(name.startswith(("opt/riftterm/adb/", "opt/riftterm/android-libs/",
                                                   "opt/riftterm/spice/")) for name in payload))
 

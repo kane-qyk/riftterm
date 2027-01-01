@@ -1,8 +1,8 @@
 //! Finalize Kitty transmit payloads (`f=`, `o=`, `s=`, `v=`) into store/paint bytes.
 //!
 //! - `f=100`: PNG (optionally zlib-wrapped with `o=z`)
-//! - `f=24`: RGB8 raw → NYAR RGBA (`s`/`v` pixel size required)
-//! - `f=32`: RGBA8 raw → NYAR (`s`/`v` required)
+//! - `f=24`: RGB8 raw → RFTARC RGBA (`s`/`v` pixel size required)
+//! - `f=32`: RGBA8 raw → RFTARC (`s`/`v` required)
 //! - missing `f`: RGBA8 when pixel dimensions are set, otherwise legacy encoded data
 
 use crate::sixel::pack_nyar_rgba;
@@ -111,17 +111,17 @@ mod tests {
     fn rgb24_becomes_nyar_red_pixel() {
         let data = vec![255, 0, 0];
         let out = finalize_kitty_payload(data, Some(24), false, Some(1), Some(1)).unwrap();
-        assert!(out.starts_with(b"NYAR"));
+        assert!(out.starts_with(b"RFTARC"));
         let (w, h) = nyar_dimensions(&out).unwrap();
         assert_eq!((w, h), (1, 1));
-        assert_eq!(&out[12..16], &[255, 0, 0, 255]);
+        assert_eq!(&out[14..18], &[255, 0, 0, 255]);
     }
 
     #[test]
     fn rgba32_becomes_nyar() {
         let data = vec![0, 255, 0, 128];
         let out = finalize_kitty_payload(data, None, false, Some(1), Some(1)).unwrap();
-        assert_eq!(&out[12..16], &[0, 255, 0, 128]);
+        assert_eq!(&out[14..18], &[0, 255, 0, 128]);
     }
 
     #[test]

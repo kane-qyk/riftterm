@@ -95,7 +95,7 @@ class FocalAbiTests(unittest.TestCase):
             root = Path(directory)
             source = root / "helper.cc"
             source.write_text('#include <iostream>\nint main() { std::cout << "helper"; }\n')
-            binary = root / "nyaterm-rdp-helper"
+            binary = root / "riftterm-rdp-helper"
             subprocess.run(["g++", str(source), "-o", str(binary)], check=True)
             depends = focal.deb_dependencies([Path("/bin/true"), binary])
             self.assertIn("libstdc++6", depends)
@@ -241,7 +241,7 @@ print(count.value)
     def check_archive(self, machine):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            for name in (*focal.BINARIES, *["nyaterm-" + component + "-helper" for component in ("spice", "rdp", "vnc", "android")]):
+            for name in (*focal.BINARIES, *["riftterm-" + component + "-helper" for component in ("spice", "rdp", "vnc", "android")]):
                 (root / name).write_bytes(name.encode())
                 (root / name).chmod(0o600)
             runtime = root / "opengl"

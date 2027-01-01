@@ -288,7 +288,7 @@ def spice_file_names(root: Path) -> list[str]:
 
 
 def verify_native_resources(read, target: str, *, names=None) -> None:
-    for name in [*windows_portable.LAYOUT["native_helper_files"], "spice/SOURCE.json", "android-resources.json"]:
+    for name in ["spice/SOURCE.json", "android-resources.json"]:
         if "windows" not in target:
             name = name.removesuffix(".exe")
         try:
@@ -535,10 +535,9 @@ def verify_windows_installer(path: Path, target: str, version: str) -> None:
 
 
 def verify_windows_msi_cleanup(rows: list[dict[str, str]], application_component: str) -> None:
-    # Cleanup is limited to the legacy helper in INSTALLDIR and the empty Start
-    # Menu folder, with both rules owned by the installed application's component.
+    # Cleanup is limited to the empty Start Menu folder, owned by the installed
+    # application's component.
     expected = {
-        ("RemoveLegacyActiveXHelper", application_component, "nyaterm-activex-helper.exe", "INSTALLDIR", "1"),
         ("RemoveStartMenuFolder", application_component, "", "ApplicationProgramsFolder", "2"),
     }
     actual = {(row["FileKey"], row["Component_"], row["FileName"].split("|")[-1],

@@ -594,7 +594,6 @@ def create_windows_packages(
 
             Section "{identity.display_name}" SecMain
               SetOutPath "$INSTDIR"
-              Delete "$INSTDIR\nyaterm-activex-helper.exe"
               File "{nsis_path(installer_root / 'RiftTerm.exe')}"
               {helper_install}
               File "{nsis_path(installer_root / 'LICENSE')}"

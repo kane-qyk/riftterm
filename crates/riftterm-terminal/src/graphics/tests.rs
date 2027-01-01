@@ -317,12 +317,12 @@ fn sixel_is_rasterized_into_snapshot() {
     let images = state.viewport_images(0, 24, 80);
     assert_eq!(images.len(), 1);
     assert_eq!(images[0].protocol, GraphicsProtocol::Sixel);
-    assert!(images[0].data.starts_with(b"NYAR"));
+    assert!(images[0].data.starts_with(b"RFTARC"));
     assert!(images[0].width_cells >= 1);
     assert!(images[0].height_cells >= 1);
     let (w, h) = crate::sixel::nyar_dimensions(&images[0].data).expect("nyar");
     assert!(w >= 1 && h >= 6);
-    assert_eq!(&images[0].data[12..16], &[255, 0, 0, 255]);
+    assert_eq!(&images[0].data[14..18], &[255, 0, 0, 255]);
 }
 
 #[test]
@@ -1321,9 +1321,9 @@ fn kitty_rgb24_payload_is_rasterized() {
     );
     let images = state.viewport_images(0, 24, 80);
     assert_eq!(images.len(), 1);
-    assert!(images[0].data.starts_with(b"NYAR"));
-    assert_eq!(&images[0].data[12..16], &[255, 0, 0, 255]);
-    assert_eq!(&images[0].data[16..20], &[0, 255, 0, 255]);
+    assert!(images[0].data.starts_with(b"RFTARC"));
+    assert_eq!(&images[0].data[14..18], &[255, 0, 0, 255]);
+    assert_eq!(&images[0].data[18..22], &[0, 255, 0, 255]);
     assert!(result.cursor_motion.is_none());
 }
 
