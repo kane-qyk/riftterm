@@ -9644,7 +9644,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-agent-client"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "agent-client-protocol",
  "base64 0.22.1",
@@ -9663,7 +9663,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-ai-client"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "base64 0.22.1",
  "futures",
@@ -9680,7 +9680,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-ai-gpui"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "gpui",
  "riftterm-core",
@@ -9694,7 +9694,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-app"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "anyhow",
  "embed-resource",
@@ -9722,7 +9722,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-automation-runtime"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "futures",
  "regex",
@@ -9733,7 +9733,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-completion-runtime"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "futures",
  "libc",
@@ -9745,7 +9745,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-connections-gpui"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "gpui",
  "riftterm-core",
@@ -9757,7 +9757,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-core"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "aes 0.8.4",
  "aes-gcm",
@@ -9806,7 +9806,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-desktop"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "anyhow",
  "arboard",
@@ -9884,7 +9884,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-et"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "blake2 0.10.6",
  "crypto_secretbox",
@@ -9898,14 +9898,14 @@ dependencies = [
 
 [[package]]
 name = "riftterm-executor"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "futures",
 ]
 
 [[package]]
 name = "riftterm-file-browser-gpui"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "gpui",
  "riftterm-core",
@@ -9919,7 +9919,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-files"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -9951,7 +9951,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-host-tools-gpui"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "anyhow",
  "futures",
@@ -9968,7 +9968,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-i18n"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "regex",
  "rust-i18n",
@@ -9979,7 +9979,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-mcp"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "bytes",
  "dirs 6.0.0",
@@ -10007,7 +10007,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-mcp-host"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "anyhow",
  "futures",
@@ -10027,7 +10027,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-mcp-protocol"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "base64 0.22.1",
  "schemars 1.2.2",
@@ -10037,7 +10037,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-mosh"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "aes 0.8.4",
  "base64 0.22.1",
@@ -10055,7 +10055,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-notes-gpui"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "gpui",
  "riftterm-core",
@@ -10070,7 +10070,7 @@ version = "0.1.0"
 
 [[package]]
 name = "riftterm-preview"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "bytemuck",
  "hayro",
@@ -10084,7 +10084,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-recording"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "futures",
  "riftterm-core",
@@ -10098,7 +10098,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-remote-monitor-gpui"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "gpui",
  "gpui_platform",
@@ -10111,7 +10111,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-remote-ops"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "anyhow",
  "libc",
@@ -10131,7 +10131,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-store"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "aes-gcm",
  "base64 0.22.1",
@@ -10158,7 +10158,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-terminal"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "alacritty_terminal",
  "base64 0.22.1",
@@ -10174,7 +10174,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-terminal-gpui"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "aho-corasick",
  "futures",
@@ -10193,7 +10193,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-terminal-runtime"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "futures",
  "riftterm-core",
@@ -10206,7 +10206,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-translation-client"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "riftterm-core",
  "serde_json",
@@ -10216,7 +10216,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-transport"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "anyhow",
  "async-http-proxy",
@@ -10262,7 +10262,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-ui"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "anyhow",
  "gpui",
@@ -10280,7 +10280,7 @@ dependencies = [
 
 [[package]]
 name = "riftterm-updater"
-version = "2.1.7"
+version = "2.2.1"
 dependencies = [
  "base64 0.22.1",
  "flate2",
