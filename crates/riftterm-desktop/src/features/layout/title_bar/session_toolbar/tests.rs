@@ -153,7 +153,7 @@ fn show_command_restores_saved_preference_without_selecting_fallback() {
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app_with_visible_ssh_session(&mut cx, root.path(), "ssh");
-    let vcx = session_focus_test_window(&mut cx, &app);
+    let mut vcx = session_focus_test_window(&mut cx, &app);
     vcx.update(|window, cx| {
         app.update(cx, |app, cx| {
             for value in [

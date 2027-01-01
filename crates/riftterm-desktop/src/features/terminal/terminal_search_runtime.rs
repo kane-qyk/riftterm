@@ -891,7 +891,7 @@ mod tests {
         let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
         cx.update(riftterm_ui::init_components);
         let app = app_with_visible_local_session(&mut cx, root.path(), "s1");
-        let (_, window) = cx.add_window_view(|window, cx| {
+        let (_, mut window) = cx.add_window_view(|window, cx| {
             let content = cx.new(|_| FindWindow(app.clone()));
             riftterm_ui::rift_root(content, window, cx)
         });

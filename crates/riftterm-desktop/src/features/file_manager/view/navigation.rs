@@ -2,7 +2,7 @@ use super::{icon_button, small_button};
 use crate::features::file_manager::pane::{PaneEndpoint, PaneId};
 use crate::features::file_manager::workspace::FileManagerWorkspace;
 use crate::theme::ThemePalette;
-use gpui::{AnyElement, Context, IntoElement, div, prelude::*, px, rgb};
+use gpui::{AnyElement, ClipboardKind, Context, IntoElement, div, prelude::*, px, rgb};
 use riftterm_ui::{RiftDropdownMenu, RiftMenuItem, RiftSearchInput};
 use rust_i18n::t;
 
@@ -111,9 +111,10 @@ impl FileManagerWorkspace {
                 "icons/copy.svg",
                 t!("fileExplorer.copyDirPath"),
                 cx.listener(move |this, _, _, cx| {
-                    cx.write_to_clipboard(gpui::ClipboardItem::new_string(
-                        this.pane(pane).path.display_path.clone(),
-                    ));
+                    cx.write_clipboard(
+                        ClipboardKind::Standard,
+                        gpui::ClipboardItem::new_string(this.pane(pane).path.display_path.clone()),
+                    );
                 }),
             ))
             .child(

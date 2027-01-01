@@ -1,9 +1,9 @@
 use std::{collections::HashMap, path::Path, sync::Arc};
 
 use gpui::{
-    AppContext as _, Entity, InteractiveElement as _, IntoElement, Modifiers, ParentElement as _,
-    Render, RenderImage, ScrollDelta, ScrollEvent, Styled as _, TestAppContext, VisualTestContext,
-    div, point, px,
+    AppContext as _, ClipboardKind, Entity, InteractiveElement as _, IntoElement, Modifiers,
+    ParentElement as _, Render, RenderImage, ScrollDelta, ScrollEvent, Styled as _, TestAppContext,
+    VisualTestContext, div, point, px,
 };
 use riftterm_core::{AppRuntime, Group, RuntimeMode, models::sessions::ConnectionCustomIcon};
 
@@ -16,6 +16,7 @@ use crate::models::{
     ConnectionEditorState, ConnectionKindTab,
 };
 use crate::test_support::TestConfigDir;
+use gpui::TestBackgroundExecutorExt as _;
 
 struct EditorHost {
     app: Entity<RiftTermApp>,
@@ -104,13 +105,13 @@ fn test_app(cx: &mut TestAppContext, root: &Path) -> Entity<RiftTermApp> {
     cx.new(|cx| RiftTermApp::new(runtime, stores, cx))
 }
 
-fn hosted_editor<'a>(
-    cx: &'a mut TestAppContext,
+fn hosted_editor(
+    cx: &mut TestAppContext,
     root: &Path,
     width: f32,
     height: f32,
     font_size: f32,
-) -> (Entity<RiftTermApp>, &'a mut VisualTestContext) {
+) -> (Entity<RiftTermApp>, VisualTestContext) {
     let app = test_app(cx, root);
     cx.update_entity(&app, |app, cx| {
         app.sync_component_theme(cx);
@@ -118,17 +119,16 @@ fn hosted_editor<'a>(
         app.connection_state.build_editor_fields(cx);
     });
     let host_app = app.clone();
-    let (_, vcx) = cx.add_window_view(move |_, _| EditorHost {
+    let (_, mut vcx) = cx.add_window_view(move |_, _| EditorHost {
         app: host_app,
         width,
         height,
         font_size,
         native_window: false,
     });
-    let vcx: &mut VisualTestContext = vcx;
     vcx.run_until_parked();
     for _ in 0..3 {
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
     }
     (app, vcx)
 }
@@ -137,7 +137,7 @@ fn draw_editor(app: &Entity<RiftTermApp>, vcx: &mut VisualTestContext) {
     vcx.update(|window, cx| {
         app.update(cx, |_, cx| cx.notify());
         _ = window.draw(cx);
-        window.simulate_next_frame(cx);
+        window.run_next_frame_callbacks(cx);
     });
     vcx.run_until_parked();
 }
@@ -147,7 +147,7 @@ fn connection_type_layout_clicks_reordered_tabs_and_keeps_narrow_selection(
     cx: &mut TestAppContext,
 ) {
     let test_dir = TestConfigDir::new("riftterm-connection-type-layout-view");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 900., 680., 12.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 900., 680., 12.);
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             for kind in ConnectionKindTab::ALL {
@@ -162,7 +162,7 @@ fn connection_type_layout_clicks_reordered_tabs_and_keeps_narrow_selection(
             app.set_connection_editor_kind(ConnectionKindTab::Local, cx);
         });
     });
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     let tabs = vcx.debug_bounds("connection-editor-protocols").unwrap();
     vcx.simulate_click(
         point(tabs.left() + tabs.size.width / 4., tabs.top() + px(16.)),
@@ -187,7 +187,7 @@ fn connection_type_layout_clicks_reordered_tabs_and_keeps_narrow_selection(
 fn telnet_network_page_and_select_focus_work_in_raw_tcp_mode(cx: &mut TestAppContext) {
     use crate::models::ConnectionEditorSection;
     let test_dir = TestConfigDir::new("riftterm-telnet-network-editor");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 640., 900., 12.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 640., 900., 12.);
     for raw in [false, true] {
         vcx.update(|_, cx| {
             app.update(cx, |app, cx| {
@@ -201,7 +201,7 @@ fn telnet_network_page_and_select_focus_work_in_raw_tcp_mode(cx: &mut TestAppCon
                 app.set_connection_editor_section(ConnectionEditorSection::Network, cx);
             });
         });
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
         vcx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 let draft = app.connection_state.active_editor_draft().unwrap();
@@ -233,8 +233,8 @@ fn ssh_algorithm_lists_keep_rows_full_height_and_scroll_inside_the_viewport() {
         let app = test_app(&mut cx, test_dir.path());
         cx.update_entity(&app, |app, cx| app.sync_component_theme(cx));
         let host_app = app.clone();
-        let (_, vcx) = cx.add_window_view(move |_, _| AlgorithmListHost { app: host_app, tab });
-        let vcx: &mut VisualTestContext = vcx;
+        let (_, mut vcx) = cx.add_window_view(move |_, _| AlgorithmListHost { app: host_app, tab });
+        let vcx: &mut VisualTestContext = &mut vcx;
         draw_editor(&app, vcx);
 
         let viewport = vcx
@@ -558,7 +558,7 @@ fn saved_connection_password_supports_typing_paste_clear_and_locked_delete(
 ) {
     use crate::models::ConnectionPasswordEdit;
     let test_dir = TestConfigDir::new("riftterm-single-password-input");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 640., 900., 12.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 640., 900., 12.);
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             let mut draft = editor(None, None);
@@ -571,7 +571,7 @@ fn saved_connection_password_supports_typing_paste_clear_and_locked_delete(
             app.connection_state.build_editor_fields(cx);
         })
     });
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     assert!(
         vcx.debug_bounds("connection-editor-field-Password")
             .is_some()
@@ -583,43 +583,48 @@ fn saved_connection_password_supports_typing_paste_clear_and_locked_delete(
         assert!(input.read(cx).is_masked());
         window.focus(&input.read(cx).component_focus_handle(cx), cx);
     });
-    draw_editor(&app, vcx);
-    let eye = visible_password_eye(&app, vcx);
+    draw_editor(&app, &mut vcx);
+    let eye = visible_password_eye(&app, &mut vcx);
     vcx.simulate_click(eye.center(), Modifiers::default());
-    draw_editor(&app, vcx);
-    assert!(app.read_with(vcx, |app, cx| {
+    draw_editor(&app, &mut vcx);
+    assert!(app.read_with(&vcx, |app, cx| {
         !app.connection_state.editor_fields()[&ConnectionEditorField::Password]
             .read(cx)
             .is_masked()
             && !app.security.unlock_prompt_open()
     }));
-    let eye = visible_password_eye(&app, vcx);
+    let eye = visible_password_eye(&app, &mut vcx);
     vcx.simulate_click(eye.center(), Modifiers::default());
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     vcx.simulate_keystrokes("secondary-a n e w");
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     assert!(vcx.update(|_, cx| {
         let draft = app.read(cx).connection_state.active_editor_draft().unwrap();
         draft.password_edit == ConnectionPasswordEdit::Replace
             && draft.password.expose_secret() == "new"
     }));
     vcx.simulate_keystrokes("tab");
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     assert!(vcx.update(|window, cx| {
         let input =
             &app.read(cx).connection_state.editor_fields()[&ConnectionEditorField::Password];
         !input.read(cx).component_focus_handle(cx).is_focused(window)
     }));
     vcx.simulate_keystrokes("shift-tab");
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     assert!(vcx.update(|window, cx| {
         let input =
             &app.read(cx).connection_state.editor_fields()[&ConnectionEditorField::Password];
         input.read(cx).component_focus_handle(cx).is_focused(window)
     }));
-    vcx.update(|_, cx| cx.write_to_clipboard(gpui::ClipboardItem::new_string(" pasted ".into())));
+    vcx.update(|_, cx| {
+        cx.write_clipboard(
+            ClipboardKind::Standard,
+            gpui::ClipboardItem::new_string(" pasted ".into()),
+        )
+    });
     vcx.simulate_keystrokes("secondary-a secondary-v");
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     assert!(vcx.update(|_, cx| {
         app.read(cx)
             .connection_state
@@ -630,7 +635,7 @@ fn saved_connection_password_supports_typing_paste_clear_and_locked_delete(
             == " pasted "
     }));
     vcx.simulate_keystrokes("secondary-a backspace");
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     assert_eq!(
         vcx.update(|_, cx| app
             .read(cx)
@@ -643,7 +648,7 @@ fn saved_connection_password_supports_typing_paste_clear_and_locked_delete(
 
     for key in ["backspace", "delete"] {
         vcx.update(|_, cx| app.update(cx, |app, cx| app.connection_state.clear_editor_secrets(cx)));
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
         vcx.update(|window, cx| {
             let input =
                 &app.read(cx).connection_state.editor_fields()[&ConnectionEditorField::Password];
@@ -655,7 +660,7 @@ fn saved_connection_password_supports_typing_paste_clear_and_locked_delete(
             );
             window.focus(&input.read(cx).component_focus_handle(cx), cx);
         });
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
         let keystroke = gpui::Keystroke::parse(key).unwrap();
         vcx.simulate_event(gpui::KeyDownEvent {
             keystroke: keystroke.clone(),
@@ -663,7 +668,7 @@ fn saved_connection_password_supports_typing_paste_clear_and_locked_delete(
             prefer_character_input: false,
         });
         vcx.simulate_event(gpui::KeyUpEvent { keystroke });
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
         assert_eq!(
             vcx.update(|_, cx| app
                 .read(cx)
@@ -675,7 +680,7 @@ fn saved_connection_password_supports_typing_paste_clear_and_locked_delete(
         );
     }
     vcx.simulate_keystrokes("n e w");
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     assert_eq!(
         vcx.update(|_, cx| app
             .read(cx)
@@ -692,7 +697,7 @@ fn draft_password_eye_does_not_unlock_stored_secrets(cx: &mut TestAppContext) {
     use crate::models::ConnectionPasswordEdit;
 
     let test_dir = TestConfigDir::new("riftterm-draft-password-eye");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 640., 900., 12.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 640., 900., 12.);
     for kind in [ConnectionKindTab::Ssh, ConnectionKindTab::Telnet] {
         for saved in [false, true] {
             vcx.update(|_, cx| {
@@ -714,20 +719,23 @@ fn draft_password_eye_does_not_unlock_stored_secrets(cx: &mut TestAppContext) {
                     app.connection_state.build_editor_fields(cx);
                 });
             });
-            draw_editor(&app, vcx);
+            draw_editor(&app, &mut vcx);
             vcx.update(|window, cx| {
                 let input = &app.read(cx).connection_state.editor_fields()
                     [&ConnectionEditorField::Password];
                 window.focus(&input.read(cx).component_focus_handle(cx), cx);
-                cx.write_to_clipboard(gpui::ClipboardItem::new_string(" new draft ".into()));
+                cx.write_clipboard(
+                    ClipboardKind::Standard,
+                    gpui::ClipboardItem::new_string(" new draft ".into()),
+                );
             });
             vcx.simulate_keystrokes("secondary-v");
-            draw_editor(&app, vcx);
+            draw_editor(&app, &mut vcx);
             for masked in [false, true] {
-                let eye = visible_password_eye(&app, vcx);
+                let eye = visible_password_eye(&app, &mut vcx);
                 vcx.simulate_click(eye.center(), Modifiers::default());
-                draw_editor(&app, vcx);
-                app.read_with(vcx, |app, cx| {
+                draw_editor(&app, &mut vcx);
+                app.read_with(&vcx, |app, cx| {
                     let input =
                         &app.connection_state.editor_fields()[&ConnectionEditorField::Password];
                     assert_eq!(input.read(cx).is_masked(), masked);
@@ -771,7 +779,7 @@ fn password_eye_unlock_failure_cancel_and_success_preserve_the_saved_password(
         app.connection_state.build_editor_fields(cx);
     });
     let host_app = app.clone();
-    let (_, vcx) = cx.add_window_view(move |window, cx| {
+    let (_, mut vcx) = cx.add_window_view(move |window, cx| {
         let content = cx.new(|_| EditorHost {
             app: host_app,
             width: 640.,
@@ -781,7 +789,7 @@ fn password_eye_unlock_failure_cancel_and_success_preserve_the_saved_password(
         });
         riftterm_ui::rift_root(content, window, cx)
     });
-    let vcx: &mut VisualTestContext = vcx;
+    let vcx: &mut VisualTestContext = &mut vcx;
     draw_editor(&app, vcx);
     app.update(vcx, |app, _| {
         let mut summary = app.settings.summary().clone();
@@ -872,7 +880,7 @@ fn account_password_input_rejects_typing_and_paste_and_unlink_restores_editing(
 ) {
     use crate::models::{ConnectionEditorSelect, ConnectionPasswordEdit};
     let test_dir = TestConfigDir::new("riftterm-account-readonly-password");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 640., 900., 12.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 640., 900., 12.);
     for kind in [ConnectionKindTab::Ssh, ConnectionKindTab::Telnet] {
         vcx.update(|_, cx| {
             app.update(cx, |app, cx| {
@@ -895,18 +903,21 @@ fn account_password_input_rejects_typing_and_paste_and_unlink_restores_editing(
                 );
             })
         });
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
         vcx.update(|window, cx| {
             let input =
                 &app.read(cx).connection_state.editor_fields()[&ConnectionEditorField::Password];
             window.focus(&input.read(cx).component_focus_handle(cx), cx);
-            cx.write_to_clipboard(gpui::ClipboardItem::new_string("paste".into()));
+            cx.write_clipboard(
+                ClipboardKind::Standard,
+                gpui::ClipboardItem::new_string("paste".into()),
+            );
         });
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
         vcx.simulate_keystrokes("secondary-a x secondary-v backspace delete");
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
         assert_eq!(
-            app.read_with(vcx, |app, cx| app.connection_state.editor_fields()
+            app.read_with(&vcx, |app, cx| app.connection_state.editor_fields()
                 [&ConnectionEditorField::Password]
                 .read(cx)
                 .value(cx)),
@@ -922,18 +933,18 @@ fn account_password_input_rejects_typing_and_paste_and_unlink_restores_editing(
                 app.set_connection_editor_select_value(select, None, cx);
             })
         });
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
         vcx.update(|window, cx| {
             let input =
                 &app.read(cx).connection_state.editor_fields()[&ConnectionEditorField::Password];
             assert!(input.read(cx).value(cx).is_empty());
             window.focus(&input.read(cx).component_focus_handle(cx), cx);
         });
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
         vcx.simulate_keystrokes("n e w");
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
         assert_eq!(
-            app.read_with(vcx, |app, _| app
+            app.read_with(&vcx, |app, _| app
                 .connection_state
                 .active_editor_draft()
                 .unwrap()
@@ -953,7 +964,7 @@ fn post_login_editor_preserves_edits_across_navigation_and_saves_only_with_short
     use crate::models::ConnectionEditorSection;
 
     let test_dir = TestConfigDir::new("riftterm-post-login-editor");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 640., 720., 12.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 640., 720., 12.);
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             let mut draft = editor(None, None);
@@ -965,7 +976,7 @@ fn post_login_editor_preserves_edits_across_navigation_and_saves_only_with_short
             app.set_connection_editor_section(ConnectionEditorSection::PostLogin, cx);
         });
     });
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     assert_eq!(
         vcx.debug_bounds("connection-editor-post-login-command")
             .unwrap()
@@ -981,7 +992,7 @@ fn post_login_editor_preserves_edits_across_navigation_and_saves_only_with_short
         input
     });
     vcx.simulate_keystrokes("enter shift-enter");
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     vcx.update(|_, cx| {
         let draft = app.read(cx).connection_state.active_editor_draft().unwrap();
         assert_eq!(draft.section, ConnectionEditorSection::PostLogin);
@@ -996,7 +1007,7 @@ fn post_login_editor_preserves_edits_across_navigation_and_saves_only_with_short
         vcx.update(|_, cx| {
             app.update(cx, |app, cx| app.set_connection_editor_section(section, cx))
         });
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
     }
     for _ in 0..2 {
         vcx.update(|_, cx| {
@@ -1004,7 +1015,7 @@ fn post_login_editor_preserves_edits_across_navigation_and_saves_only_with_short
                 app.toggle_connection_editor_flag(ConnectionEditorToggle::PostLogin, cx)
             })
         });
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
     }
     vcx.update(|window, cx| {
         assert_eq!(
@@ -1020,7 +1031,7 @@ fn post_login_editor_preserves_edits_across_navigation_and_saves_only_with_short
     } else {
         "ctrl-enter"
     });
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     vcx.update(|_, cx| {
         let draft = app.read(cx).connection_state.active_editor_draft().unwrap();
         assert!(draft.post_login_interpret_escapes);
@@ -1038,7 +1049,7 @@ fn post_login_editor_preserves_edits_across_navigation_and_saves_only_with_short
 #[gpui::test]
 fn connection_editor_enter_creates_inline_tags_and_keeps_input_focus(cx: &mut TestAppContext) {
     let test_dir = TestConfigDir::new("riftterm-connection-inline-tags");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 640., 720., 12.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 640., 720., 12.);
 
     for id in [None, Some("saved-local")] {
         vcx.update(|_, cx| {
@@ -1051,7 +1062,7 @@ fn connection_editor_enter_creates_inline_tags_and_keeps_input_focus(cx: &mut Te
                 cx.notify();
             });
         });
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
         let tags = vcx
             .debug_bounds("connection-editor-tags")
             .expect("tag field");
@@ -1064,9 +1075,9 @@ fn connection_editor_enter_creates_inline_tags_and_keeps_input_focus(cx: &mut Te
                 &app.read(cx).connection_state.editor_fields()[&ConnectionEditorField::NewTag];
             window.focus(&input.read(cx).component_focus_handle(cx), cx);
         });
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
         vcx.simulate_keystrokes("d o c k e r enter");
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
         vcx.update(|window, cx| {
             let state = &app.read(cx).connection_state;
             let draft = state
@@ -1079,7 +1090,7 @@ fn connection_editor_enter_creates_inline_tags_and_keeps_input_focus(cx: &mut Te
             assert!(input.read(cx).component_focus_handle(cx).is_focused(window));
         });
         vcx.simulate_keystrokes("g p u enter");
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
         let tags_after = vcx
             .debug_bounds("connection-editor-tags")
             .expect("inline tags");
@@ -1100,7 +1111,7 @@ fn connection_editor_enter_creates_inline_tags_and_keeps_input_focus(cx: &mut Te
 #[gpui::test]
 fn serial_custom_baud_accepts_pointer_focus_and_keyboard_edits(cx: &mut TestAppContext) {
     let test_dir = TestConfigDir::new("riftterm-serial-custom-baud-input");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 640., 720., 12.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 640., 720., 12.);
 
     for (id, seed, defaults_mode) in [
         (None, "115200", false),
@@ -1121,7 +1132,7 @@ fn serial_custom_baud_accepts_pointer_focus_and_keyboard_edits(cx: &mut TestAppC
             });
         });
         for _ in 0..3 {
-            draw_editor(&app, vcx);
+            draw_editor(&app, &mut vcx);
         }
         vcx.update(|_, cx| {
             use crate::models::ConnectionEditorSection;
@@ -1168,22 +1179,22 @@ fn serial_custom_baud_accepts_pointer_focus_and_keyboard_edits(cx: &mut TestAppC
                 .clone()
         });
         assert!(
-            input.read_with(vcx, |input, _| input.component_state().is_some()),
+            input.read_with(&vcx, |input, _| input.component_state().is_some()),
             "the popup must render the numeric input entity"
         );
-        assert_eq!(input.read_with(vcx, |input, cx| input.value(cx)), seed);
+        assert_eq!(input.read_with(&vcx, |input, cx| input.value(cx)), seed);
         assert!(bounds.size.width > px(0.));
         assert!(bounds.size.height >= px(32.));
         vcx.simulate_click(bounds.center(), Modifiers::default());
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
         assert!(
             vcx.update(|window, cx| {
                 input.read(cx).component_focus_handle(cx).is_focused(window)
             })
         );
         vcx.simulate_keystrokes("secondary-a 2 5 0 0 0 0");
-        draw_editor(&app, vcx);
-        assert_eq!(input.read_with(vcx, |input, cx| input.value(cx)), "250000");
+        draw_editor(&app, &mut vcx);
+        assert_eq!(input.read_with(&vcx, |input, cx| input.value(cx)), "250000");
         assert!(vcx.update(|_, cx| {
             let state = &app.read(cx).connection_state;
             assert_eq!(state.active_editor_draft().unwrap().baud_rate, "250000");
@@ -1194,7 +1205,7 @@ fn serial_custom_baud_accepts_pointer_focus_and_keyboard_edits(cx: &mut TestAppC
             .debug_bounds("connection-editor-apply-custom-baud")
             .expect("apply custom baud button should render");
         vcx.simulate_click(apply.center(), Modifiers::default());
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
         assert!(vcx.update(|_, cx| {
             let state = &app.read(cx).connection_state;
             assert_eq!(state.active_editor_draft().unwrap().baud_rate, "250000");
@@ -1208,7 +1219,7 @@ fn connection_editor_icon_picker_matches_protocol_defaults_and_explicit_icons(
     cx: &mut TestAppContext,
 ) {
     let test_dir = TestConfigDir::new("riftterm-connection-icon-picker-selection");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 640., 720., 12.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 640., 720., 12.);
     for (kind, key, selector) in [
         (
             ConnectionKindTab::Ssh,
@@ -1249,7 +1260,7 @@ fn connection_editor_icon_picker_matches_protocol_defaults_and_explicit_icons(
             });
         });
         for _ in 0..3 {
-            draw_editor(&app, vcx);
+            draw_editor(&app, &mut vcx);
         }
         let selected = vcx
             .debug_bounds(selector)
@@ -1261,7 +1272,7 @@ fn connection_editor_icon_picker_matches_protocol_defaults_and_explicit_icons(
             );
         }
         vcx.simulate_click(selected.center(), Modifiers::default());
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
         assert!(vcx.update(|_, cx| {
             app.read(cx)
                 .connection_state
@@ -1286,7 +1297,7 @@ fn connection_editor_icon_picker_matches_protocol_defaults_and_explicit_icons(
             });
         });
         for _ in 0..3 {
-            draw_editor(&app, vcx);
+            draw_editor(&app, &mut vcx);
         }
         assert!(vcx.debug_bounds(selector).is_some(), "{stored_key}");
     }
@@ -1304,7 +1315,7 @@ fn connection_editor_icon_picker_matches_protocol_defaults_and_explicit_icons(
         });
     });
     for _ in 0..3 {
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
     }
     assert!(
         vcx.debug_bounds("connection-editor-icon-selected-vnc")
@@ -1318,14 +1329,14 @@ fn connection_editor_icon_picker_scrolls_custom_icons_without_moving_actions(
     cx: &mut TestAppContext,
 ) {
     let test_dir = TestConfigDir::new("riftterm-connection-icon-picker-scroll");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 640., 720., 12.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 640., 720., 12.);
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.set_connection_icon_picker_open(true, cx);
         });
     });
     for _ in 0..3 {
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
     }
     let grid_without_custom = vcx
         .debug_bounds("connection-editor-icon-grid")
@@ -1357,7 +1368,7 @@ fn connection_editor_icon_picker_scrolls_custom_icons_without_moving_actions(
         });
     });
     for _ in 0..3 {
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
     }
     let popup_with_seven_custom = vcx
         .debug_bounds("connection-editor-icon-popover-content")
@@ -1390,7 +1401,7 @@ fn connection_editor_icon_picker_scrolls_custom_icons_without_moving_actions(
         });
     });
     for _ in 0..3 {
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
     }
 
     let grid_before = vcx
@@ -1420,7 +1431,7 @@ fn connection_editor_icon_picker_scrolls_custom_icons_without_moving_actions(
         delta: ScrollDelta::Pixels(point(px(0.), px(-48.))),
         ..Default::default()
     });
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
 
     let grid_after = vcx
         .debug_bounds("connection-editor-icon-grid")
@@ -1441,8 +1452,10 @@ fn connection_editor_icon_picker_scrolls_custom_icons_without_moving_actions(
 
 #[gpui::test]
 fn vnc_credential_manager_blocks_editor_clicks_and_closes(cx: &mut TestAppContext) {
+    // Opening and closing the overlay refreshes the catalog on the store worker.
+    cx.executor().allow_parking();
     let test_dir = TestConfigDir::new("riftterm-vnc-credential-overlay");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 640., 720., 12.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 640., 720., 12.);
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.set_connection_editor_kind(ConnectionKindTab::Vnc, cx);
@@ -1455,7 +1468,7 @@ fn vnc_credential_manager_blocks_editor_clicks_and_closes(cx: &mut TestAppContex
             );
         });
     });
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     assert_eq!(
         vcx.update(|_, cx| app.read(cx).connection_state.editor_credential_overlay()),
         Some(ConnectionEditorCredentialOverlay::Passwords)
@@ -1465,7 +1478,7 @@ fn vnc_credential_manager_blocks_editor_clicks_and_closes(cx: &mut TestAppContex
         .debug_bounds("connection-editor-close")
         .expect("editor close button should render under the overlay");
     vcx.simulate_click(editor_close.center(), Modifiers::default());
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     assert_eq!(
         vcx.update(|_, cx| app.read(cx).connection_state.editor_credential_overlay()),
         Some(ConnectionEditorCredentialOverlay::Passwords)
@@ -1481,7 +1494,7 @@ fn vnc_credential_manager_blocks_editor_clicks_and_closes(cx: &mut TestAppContex
         .debug_bounds("connection-editor-credential-close")
         .expect("credential manager close button should render");
     vcx.simulate_click(overlay_close.center(), Modifiers::default());
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     assert_eq!(
         vcx.update(|_, cx| app.read(cx).connection_state.editor_credential_overlay()),
         None
@@ -1496,7 +1509,7 @@ fn vnc_credential_manager_blocks_editor_clicks_and_closes(cx: &mut TestAppContex
 fn account_dropdown_escape_closes_the_menu_before_the_connection_editor(cx: &mut TestAppContext) {
     use crate::models::ConnectionEditorSelect;
     let test_dir = TestConfigDir::new("riftterm-account-dropdown-escape");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 640., 720., 12.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 640., 720., 12.);
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             let account = riftterm_core::SavedPassword {
@@ -1512,21 +1525,21 @@ fn account_dropdown_escape_closes_the_menu_before_the_connection_editor(cx: &mut
             app.set_connection_editor_section(crate::models::ConnectionEditorSection::Basic, cx);
         })
     });
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     vcx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.focus_connection_editor_select(ConnectionEditorSelect::Account, window, cx)
         })
     });
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     vcx.simulate_keystrokes("enter");
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     assert!(vcx.update(|window, cx| {
         app.read(cx)
             .connection_editor_select_menu_is_focused(window, cx)
     }));
     vcx.simulate_keystrokes("escape");
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     assert!(vcx.update(|window, cx| {
         let app = app.read(cx);
         app.connection_state.active_editor_draft().is_some()
@@ -1545,7 +1558,7 @@ fn account_dropdown_escape_closes_the_menu_before_the_connection_editor(cx: &mut
 #[gpui::test]
 fn ftp_passive_mode_select_routes_to_the_editor_draft(cx: &mut TestAppContext) {
     let test_dir = TestConfigDir::new("riftterm-ftp-passive-select");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 640., 720., 12.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 640., 720., 12.);
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.set_connection_editor_kind(ConnectionKindTab::Ftp, cx);
@@ -1558,7 +1571,7 @@ fn ftp_passive_mode_select_routes_to_the_editor_draft(cx: &mut TestAppContext) {
             assert_eq!(passive_mode.as_deref(), Some("epsv"));
         });
     });
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
 }
 
 #[test]
@@ -1579,7 +1592,7 @@ fn account_dialog_returns_to_the_same_connection_and_preserves_its_drafts() {
         app.set_connection_editor_section(crate::models::ConnectionEditorSection::Basic, cx);
     });
     let host_app = app.clone();
-    let (_, vcx) = cx.add_window_view(move |window, cx| {
+    let (_, mut vcx) = cx.add_window_view(move |window, cx| {
         let content = cx.new(|_| EditorHost {
             app: host_app,
             width: 640.,
@@ -1589,7 +1602,7 @@ fn account_dialog_returns_to_the_same_connection_and_preserves_its_drafts() {
         });
         riftterm_ui::rift_root(content, window, cx)
     });
-    let vcx: &mut VisualTestContext = vcx;
+    let vcx: &mut VisualTestContext = &mut vcx;
     draw_editor(&app, vcx);
     vcx.update(|window, cx| {
         app.update(cx, |app, cx| {
@@ -1714,7 +1727,7 @@ fn username_ime_composition_survives_editor_renders_and_replaces_the_selection(
         app.set_connection_editor_section(crate::models::ConnectionEditorSection::Basic, cx);
     });
     let host_app = app.clone();
-    let (_, vcx) = cx.add_window_view(move |window, cx| {
+    let (_, mut vcx) = cx.add_window_view(move |window, cx| {
         let content = cx.new(|_| EditorHost {
             app: host_app,
             width: 900.,
@@ -1724,7 +1737,7 @@ fn username_ime_composition_survives_editor_renders_and_replaces_the_selection(
         });
         riftterm_ui::rift_root(content, window, cx)
     });
-    let vcx: &mut VisualTestContext = vcx;
+    let vcx: &mut VisualTestContext = &mut vcx;
     draw_editor(&app, vcx);
 
     let field = vcx.update(|_, cx| {
@@ -1794,7 +1807,7 @@ fn password_ime_composition_survives_editor_renders(cx: &mut TestAppContext) {
         app.set_connection_editor_section(crate::models::ConnectionEditorSection::Basic, cx);
     });
     let host_app = app.clone();
-    let (_, vcx) = cx.add_window_view(move |window, cx| {
+    let (_, mut vcx) = cx.add_window_view(move |window, cx| {
         let content = cx.new(|_| EditorHost {
             app: host_app,
             width: 900.,
@@ -1804,7 +1817,7 @@ fn password_ime_composition_survives_editor_renders(cx: &mut TestAppContext) {
         });
         riftterm_ui::rift_root(content, window, cx)
     });
-    let vcx: &mut VisualTestContext = vcx;
+    let vcx: &mut VisualTestContext = &mut vcx;
     draw_editor(&app, vcx);
 
     let field = vcx.update(|_, cx| {
@@ -1889,7 +1902,7 @@ fn ending_account_follow_restores_the_connection_username(cx: &mut TestAppContex
         app.set_connection_editor_section(crate::models::ConnectionEditorSection::Basic, cx);
     });
     let host_app = app.clone();
-    let (_, vcx) = cx.add_window_view(move |window, cx| {
+    let (_, mut vcx) = cx.add_window_view(move |window, cx| {
         let content = cx.new(|_| EditorHost {
             app: host_app,
             width: 900.,
@@ -1899,7 +1912,7 @@ fn ending_account_follow_restores_the_connection_username(cx: &mut TestAppContex
         });
         riftterm_ui::rift_root(content, window, cx)
     });
-    let vcx: &mut VisualTestContext = vcx;
+    let vcx: &mut VisualTestContext = &mut vcx;
     draw_editor(&app, vcx);
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
@@ -1951,14 +1964,14 @@ fn draft_sync_preserves_an_uncommitted_ime_preedit(cx: &mut TestAppContext) {
     use gpui::EntityInputHandler as _;
 
     let test_dir = TestConfigDir::new("riftterm-draft-sync-ime");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 900., 720., 12.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 900., 720., 12.);
     let field = vcx.update(|_, cx| {
         app.read(cx).connection_state.editor_fields()[&ConnectionEditorField::Host].clone()
     });
     vcx.update(|window, cx| {
         window.focus(&field.read(cx).component_focus_handle(cx), cx);
     });
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     vcx.update(|window, cx| {
         let component = field.read(cx).component_state().unwrap();
         component.update(cx, |state, cx| {
@@ -1973,7 +1986,7 @@ fn draft_sync_preserves_an_uncommitted_ime_preedit(cx: &mut TestAppContext) {
             app.connection_state.sync_editor_fields_from_draft(cx);
         });
     });
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     vcx.update(|window, cx| {
         assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), "1");
         let component = field.read(cx).component_state().unwrap();
@@ -2005,14 +2018,14 @@ fn draft_sync_reconciles_a_skipped_value_on_blur(cx: &mut TestAppContext) {
     use gpui::EntityInputHandler as _;
 
     let test_dir = TestConfigDir::new("riftterm-draft-sync-blur");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 900., 720., 12.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 900., 720., 12.);
     let host = vcx.update(|_, cx| {
         app.read(cx).connection_state.editor_fields()[&ConnectionEditorField::Host].clone()
     });
     vcx.update(|window, cx| {
         window.focus(&host.read(cx).component_focus_handle(cx), cx);
     });
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     vcx.update(|window, cx| {
         let component = host.read(cx).component_state().unwrap();
         component.update(cx, |state, cx| {
@@ -2031,8 +2044,8 @@ fn draft_sync_reconciles_a_skipped_value_on_blur(cx: &mut TestAppContext) {
     vcx.update(|window, cx| {
         window.blur(cx);
     });
-    draw_editor(&app, vcx);
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
+    draw_editor(&app, &mut vcx);
     vcx.update(|window, cx| {
         let value = host.read_with(cx, |field, cx| field.value(cx));
         let host_draft = app
@@ -2053,14 +2066,14 @@ fn draft_sync_reconciles_a_skipped_value_on_blur(cx: &mut TestAppContext) {
 #[gpui::test]
 fn draft_sync_applies_a_deferred_value_on_blur(cx: &mut TestAppContext) {
     let test_dir = TestConfigDir::new("riftterm-draft-sync-deferred");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 900., 720., 12.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 900., 720., 12.);
     let host = vcx.update(|_, cx| {
         app.read(cx).connection_state.editor_fields()[&ConnectionEditorField::Host].clone()
     });
     vcx.update(|window, cx| {
         window.focus(&host.read(cx).component_focus_handle(cx), cx);
     });
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.connection_state
@@ -2073,8 +2086,8 @@ fn draft_sync_applies_a_deferred_value_on_blur(cx: &mut TestAppContext) {
     });
 
     vcx.update(|window, cx| window.blur(cx));
-    draw_editor(&app, vcx);
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
+    draw_editor(&app, &mut vcx);
     vcx.update(|_, cx| {
         assert_eq!(
             host.read_with(cx, |field, cx| field.value(cx)),
@@ -2094,14 +2107,14 @@ fn draft_sync_applies_a_deferred_value_on_blur(cx: &mut TestAppContext) {
 #[gpui::test]
 fn draft_sync_clears_a_reverted_pending_value(cx: &mut TestAppContext) {
     let test_dir = TestConfigDir::new("riftterm-draft-sync-revert");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 900., 720., 12.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 900., 720., 12.);
     let host = vcx.update(|_, cx| {
         app.read(cx).connection_state.editor_fields()[&ConnectionEditorField::Host].clone()
     });
     vcx.update(|window, cx| {
         window.focus(&host.read(cx).component_focus_handle(cx), cx);
     });
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.connection_state
@@ -2114,8 +2127,8 @@ fn draft_sync_clears_a_reverted_pending_value(cx: &mut TestAppContext) {
     });
 
     vcx.update(|window, cx| window.blur(cx));
-    draw_editor(&app, vcx);
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
+    draw_editor(&app, &mut vcx);
     vcx.update(|_, cx| {
         assert_eq!(host.read_with(cx, |field, cx| field.value(cx)), "");
         assert_eq!(
@@ -2134,14 +2147,14 @@ fn draft_sync_applies_a_value_hidden_behind_an_equal_preedit(cx: &mut TestAppCon
     use gpui::EntityInputHandler as _;
 
     let test_dir = TestConfigDir::new("riftterm-draft-sync-equal-preedit");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 900., 720., 12.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 900., 720., 12.);
     let host = vcx.update(|_, cx| {
         app.read(cx).connection_state.editor_fields()[&ConnectionEditorField::Host].clone()
     });
     vcx.update(|window, cx| {
         window.focus(&host.read(cx).component_focus_handle(cx), cx);
     });
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     vcx.update(|window, cx| {
         let component = host.read(cx).component_state().unwrap();
         component.update(cx, |state, cx| {
@@ -2169,14 +2182,14 @@ fn draft_sync_applies_a_value_hidden_behind_an_equal_preedit(cx: &mut TestAppCon
             state.replace_and_mark_text_in_range(None, "", None, window, cx);
         });
     });
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     vcx.update(|_, cx| {
         assert_eq!(host.read_with(cx, |field, cx| field.value(cx)), "");
     });
 
     vcx.update(|window, cx| window.blur(cx));
-    draw_editor(&app, vcx);
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
+    draw_editor(&app, &mut vcx);
     vcx.update(|_, cx| {
         assert_eq!(
             host.read_with(cx, |field, cx| field.value(cx)),
@@ -2209,7 +2222,7 @@ fn connection_editor_categories_fit_wide_and_compact_viewports() {
             let test_dir = TestConfigDir::new("riftterm-connection-editor-layout");
             let mut cx = TestAppContext::single();
             let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-            let (app, vcx) = hosted_editor(&mut cx, test_dir.path(), width, height, font_size);
+            let (app, mut vcx) = hosted_editor(&mut cx, test_dir.path(), width, height, font_size);
             vcx.update(|window, cx| {
                 let host = window.root::<EditorHost>().unwrap().unwrap();
                 host.update(cx, |host, cx| {
@@ -2258,7 +2271,7 @@ fn connection_editor_categories_fit_wide_and_compact_viewports() {
                             app.set_connection_editor_section(*section, cx)
                         })
                     });
-                    draw_editor(&app, vcx);
+                    draw_editor(&app, &mut vcx);
                     let host = vcx.debug_bounds("connection-editor-test-host").unwrap();
                     let panel = vcx.debug_bounds("connection-editor-panel").unwrap();
                     let scroll = vcx.debug_bounds("connection-editor-scroll").unwrap();
@@ -2334,7 +2347,7 @@ fn connection_editor_test_button_probes_a_telnet_draft_without_saving(cx: &mut T
     let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).expect("listener");
     let port = listener.local_addr().expect("listener address").port();
     let test_dir = TestConfigDir::new("riftterm-connection-editor-test-button");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 900., 680., 12.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 900., 680., 12.);
     let _ = &listener;
 
     vcx.update(|_, cx| {
@@ -2350,7 +2363,7 @@ fn connection_editor_test_button_probes_a_telnet_draft_without_saving(cx: &mut T
             app.connection_state.begin_editor(draft);
         });
     });
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     let test_button = vcx
         .debug_bounds("connection-editor-test")
         .expect("test button renders");
@@ -2384,7 +2397,7 @@ fn connection_editor_test_button_probes_a_telnet_draft_without_saving(cx: &mut T
 #[gpui::test]
 fn category_navigation_keeps_the_hand_cursor_across_each_button(cx: &mut TestAppContext) {
     let test_dir = TestConfigDir::new("riftterm-editor-navigation-cursor");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 900., 680., 12.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 900., 680., 12.);
     // Move from the label into the empty part of the selected and next rows.
     for selector in [
         "connection-editor-nav-basic",
@@ -2403,12 +2416,11 @@ fn category_navigation_keeps_the_hand_cursor_across_each_button(cx: &mut TestApp
                 })
             };
             vcx.simulate_mouse_move(position, None, Modifiers::default());
-            assert_hand(vcx);
+            assert_hand(&vcx);
             vcx.run_until_parked();
-            vcx.executor()
-                .advance_clock(std::time::Duration::from_millis(800));
-            draw_editor(&app, vcx);
-            assert_hand(vcx);
+            vcx.advance_clock(std::time::Duration::from_millis(800));
+            draw_editor(&app, &mut vcx);
+            assert_hand(&vcx);
         }
     }
 }
@@ -2417,11 +2429,11 @@ fn category_navigation_keeps_the_hand_cursor_across_each_button(cx: &mut TestApp
 fn category_navigation_preserves_input_entities_and_keyboard_focus(cx: &mut TestAppContext) {
     use crate::models::ConnectionEditorSection;
     let test_dir = TestConfigDir::new("riftterm-editor-navigation-entities");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 900., 680., 12.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 900., 680., 12.);
     let original = vcx.update(|_, cx| {
         app.read(cx).connection_state.editor_fields()[&ConnectionEditorField::Name].clone()
     });
-    let component = original.read_with(vcx, |input, _| input.component_state().unwrap());
+    let component = original.read_with(&vcx, |input, _| input.component_state().unwrap());
     for width in [420., 759., 760., 900., 420.] {
         vcx.update(|window, cx| {
             window
@@ -2435,7 +2447,7 @@ fn category_navigation_preserves_input_entities_and_keyboard_focus(cx: &mut Test
                 });
         });
         vcx.simulate_resize(gpui::size(px(width), px(480.)));
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
         assert!(vcx.debug_bounds("connection-editor-navigation").is_some());
     }
     vcx.update(|window, cx| {
@@ -2446,7 +2458,7 @@ fn category_navigation_preserves_input_entities_and_keyboard_focus(cx: &mut Test
         });
     });
     vcx.simulate_keystrokes("down");
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     assert!(vcx.update(|window, cx| {
         let state = &app.read(cx).connection_state;
         assert_eq!(
@@ -2456,7 +2468,7 @@ fn category_navigation_preserves_input_entities_and_keyboard_focus(cx: &mut Test
         state.editor_navigation_focus().is_focused(window)
     }));
     vcx.simulate_keystrokes("tab");
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     assert!(vcx.update(|window, cx| {
         !app.read(cx)
             .connection_state
@@ -2468,7 +2480,7 @@ fn category_navigation_preserves_input_entities_and_keyboard_focus(cx: &mut Test
             app.set_connection_editor_section(ConnectionEditorSection::Basic, cx)
         })
     });
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     vcx.update(|_, cx| {
         let state = &app.read(cx).connection_state;
         let current = &state.editor_fields()[&ConnectionEditorField::Name];
@@ -2488,7 +2500,7 @@ fn category_navigation_preserves_input_entities_and_keyboard_focus(cx: &mut Test
 fn save_reveals_focuses_and_scrolls_to_an_invalid_hidden_field(cx: &mut TestAppContext) {
     use crate::models::ConnectionEditorSection;
     let test_dir = TestConfigDir::new("riftterm-editor-validation-navigation");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 420., 480., 24.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 420., 480., 24.);
     vcx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.connection_state
@@ -2503,7 +2515,7 @@ fn save_reveals_focuses_and_scrolls_to_an_invalid_hidden_field(cx: &mut TestAppC
         })
     });
     for _ in 0..6 {
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
     }
     vcx.update(|window, cx| {
         let state = &app.read(cx).connection_state;
@@ -2541,7 +2553,7 @@ fn save_reveals_focuses_and_scrolls_to_an_invalid_hidden_field(cx: &mut TestAppC
 fn save_returns_to_basic_and_scrolls_to_an_invalid_authentication_field(cx: &mut TestAppContext) {
     use crate::models::ConnectionEditorSection;
     let test_dir = TestConfigDir::new("riftterm-editor-auth-validation");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 420., 480., 24.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 420., 480., 24.);
     vcx.update(|window, cx| {
         app.update(cx, |app, cx| {
             let mut draft = app.connection_state.active_editor_draft().unwrap();
@@ -2558,7 +2570,7 @@ fn save_returns_to_basic_and_scrolls_to_an_invalid_authentication_field(cx: &mut
         });
     });
     for _ in 0..6 {
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
     }
     vcx.update(|window, cx| {
         let state = &app.read(cx).connection_state;
@@ -2585,7 +2597,7 @@ fn save_returns_to_basic_and_scrolls_to_an_invalid_authentication_field(cx: &mut
 #[gpui::test]
 fn agent_identity_picker_escape_preserves_the_connection_editor(cx: &mut TestAppContext) {
     let test_dir = TestConfigDir::new("riftterm-editor-agent-picker-escape");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 900., 680., 12.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 900., 680., 12.);
     vcx.update(|window, cx| {
         app.update(cx, |app, cx| {
             let input = &app.connection_state.editor_fields()[&ConnectionEditorField::Name];
@@ -2593,9 +2605,9 @@ fn agent_identity_picker_escape_preserves_the_connection_editor(cx: &mut TestApp
             app.set_connection_editor_agent_identity_picker_open(true, cx);
         });
     });
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     vcx.simulate_keystrokes("escape");
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     vcx.update(|_, cx| {
         let state = &app.read(cx).connection_state;
         assert!(!state.editor_agent_identity_picker_is_open());
@@ -2607,7 +2619,7 @@ fn agent_identity_picker_escape_preserves_the_connection_editor(cx: &mut TestApp
 fn invalid_hidden_baud_rate_opens_its_picker_and_focuses_the_custom_input(cx: &mut TestAppContext) {
     use crate::models::ConnectionEditorSection;
     let test_dir = TestConfigDir::new("riftterm-editor-baud-validation");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 420., 480., 24.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 420., 480., 24.);
     vcx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.set_connection_editor_kind(ConnectionKindTab::Serial, cx);
@@ -2620,7 +2632,7 @@ fn invalid_hidden_baud_rate_opens_its_picker_and_focuses_the_custom_input(cx: &m
         });
     });
     for _ in 0..6 {
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
     }
     vcx.update(|window, cx| {
         let state = &app.read(cx).connection_state;
@@ -2639,7 +2651,7 @@ fn invalid_hidden_baud_rate_opens_its_picker_and_focuses_the_custom_input(cx: &m
 #[gpui::test]
 fn the_baud_popover_defers_the_rate_without_losing_the_saved_one(cx: &mut TestAppContext) {
     let test_dir = TestConfigDir::new("riftterm-serial-baud-ask");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 640., 720., 12.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 640., 720., 12.);
 
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
@@ -2654,14 +2666,14 @@ fn the_baud_popover_defers_the_rate_without_losing_the_saved_one(cx: &mut TestAp
         });
     });
     for _ in 0..3 {
-        draw_editor(&app, vcx);
+        draw_editor(&app, &mut vcx);
     }
 
     let ask = vcx
         .debug_bounds("connection-editor-baud-ask")
         .expect("the deferred option renders in the baud popover");
     vcx.simulate_click(ask.center(), Modifiers::default());
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     vcx.update(|_, cx| {
         let state = &app.read(cx).connection_state;
         let draft = state.active_editor_draft().unwrap();
@@ -2691,7 +2703,7 @@ fn login_identity_picker_keeps_policies_separate_and_discards_stale_previews(
     use crate::models::ConnectionEditorSelect;
     use crate::models::connections::AgentIdentityPickerPurpose;
     let test_dir = TestConfigDir::new("riftterm-editor-login-identities");
-    let (app, vcx) = hosted_editor(cx, test_dir.path(), 900., 680., 12.);
+    let (app, mut vcx) = hosted_editor(cx, test_dir.path(), 900., 680., 12.);
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.set_connection_editor_kind(ConnectionKindTab::Ssh, cx);
@@ -2745,7 +2757,7 @@ fn login_identity_picker_keeps_policies_separate_and_discards_stale_previews(
             cx.notify();
         })
     });
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     assert!(
         vcx.debug_bounds("connection-agent-missing-identity-0")
             .is_some()
@@ -2763,7 +2775,7 @@ fn login_identity_picker_keeps_policies_separate_and_discards_stale_previews(
 #[gpui::test]
 fn et_editor_displays_distinct_ssh_and_et_endpoints(cx: &mut TestAppContext) {
     let root = TestConfigDir::new("riftterm-et-editor-endpoints");
-    let (app, vcx) = hosted_editor(cx, root.path(), 760., 1000., 12.);
+    let (app, mut vcx) = hosted_editor(cx, root.path(), 760., 1000., 12.);
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             let mut draft = editor(None, None);
@@ -2777,7 +2789,7 @@ fn et_editor_displays_distinct_ssh_and_et_endpoints(cx: &mut TestAppContext) {
             cx.notify();
         });
     });
-    draw_editor(&app, vcx);
+    draw_editor(&app, &mut vcx);
     for selector in [
         "connection-editor-field-Port",
         "connection-editor-field-EtTcpHost",

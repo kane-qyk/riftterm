@@ -438,10 +438,10 @@ mod tests {
     #[gpui::test]
     fn command_state_exposes_query_and_selection_without_component_types(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
-        let (fixture, cx) = cx.add_window_view(|window, cx| CommandFixture {
+        let (fixture, mut cx) = cx.add_window_view(|window, cx| CommandFixture {
             state: cx.new(|cx| RiftCommandState::new(window, cx)),
         });
-        let state = fixture.read_with(cx, |fixture, _| fixture.state.clone());
+        let state = fixture.read_with(&cx, |fixture, _| fixture.state.clone());
 
         cx.update(|window, cx| {
             _ = window.draw(cx);
@@ -453,9 +453,9 @@ mod tests {
         });
         cx.run_until_parked();
 
-        assert_eq!(state.read_with(cx, |state, cx| state.query(cx)), "local");
+        assert_eq!(state.read_with(&cx, |state, cx| state.query(cx)), "local");
         assert_eq!(
-            state.read_with(cx, |state, cx| state.selected_index(cx)),
+            state.read_with(&cx, |state, cx| state.selected_index(cx)),
             Some(RiftCommandIndex { section: 0, row: 1 })
         );
 
@@ -467,7 +467,7 @@ mod tests {
         });
         cx.simulate_keystrokes("s");
         cx.run_until_parked();
-        assert_eq!(state.read_with(cx, |state, cx| state.query(cx)), "s");
+        assert_eq!(state.read_with(&cx, |state, cx| state.query(cx)), "s");
     }
 
     #[gpui::test]
@@ -477,7 +477,7 @@ mod tests {
         let propagated_cancel_count = Rc::new(Cell::new(0));
         let raw_keydown_count = Rc::new(Cell::new(0));
         let confirmed = Rc::new(RefCell::new(Vec::new()));
-        let (fixture, cx) = cx.add_window_view({
+        let (fixture, mut cx) = cx.add_window_view({
             let cancel_count = Rc::clone(&cancel_count);
             let propagated_cancel_count = Rc::clone(&propagated_cancel_count);
             let raw_keydown_count = Rc::clone(&raw_keydown_count);
@@ -490,7 +490,7 @@ mod tests {
                 confirmed,
             }
         });
-        let state = fixture.read_with(cx, |fixture, _| fixture.state.clone());
+        let state = fixture.read_with(&cx, |fixture, _| fixture.state.clone());
 
         cx.update(|window, cx| {
             _ = window.draw(cx);
@@ -501,7 +501,7 @@ mod tests {
         });
         cx.simulate_keystrokes("escape");
         cx.run_until_parked();
-        assert_eq!(state.read_with(cx, |state, cx| state.query(cx)), "");
+        assert_eq!(state.read_with(&cx, |state, cx| state.query(cx)), "");
         assert_eq!(cancel_count.get(), 0);
 
         cx.simulate_keystrokes("escape");
@@ -604,11 +604,11 @@ mod tests {
     #[gpui::test]
     fn selection_wash_covers_the_command_row_and_follows_the_keyboard(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
-        let (fixture, cx) = cx.add_window_view(|window, cx| SelectionWashFixture {
+        let (fixture, mut cx) = cx.add_window_view(|window, cx| SelectionWashFixture {
             state: cx.new(|cx| RiftCommandState::new(window, cx)),
             highlight: 0,
         });
-        let state = fixture.read_with(cx, |fixture, _| fixture.state.clone());
+        let state = fixture.read_with(&cx, |fixture, _| fixture.state.clone());
 
         cx.update(|window, cx| {
             _ = window.draw(cx);
@@ -616,8 +616,8 @@ mod tests {
         });
         cx.update(|window, cx| _ = window.draw(cx));
 
-        let (wash, first) = wash_and_marker(cx, 0xff2255);
-        let (_, second) = wash_and_marker(cx, 0x22cc88);
+        let (wash, first) = wash_and_marker(&mut cx, 0xff2255);
+        let (_, second) = wash_and_marker(&mut cx, 0x22cc88);
         assert!(
             wash.size.width > first.size.width + px(4.),
             "wash {wash:?} should cover the command row padding around {first:?}"
@@ -633,8 +633,8 @@ mod tests {
         cx.run_until_parked();
         cx.update(|window, cx| _ = window.draw(cx));
 
-        let (wash, second) = wash_and_marker(cx, 0x22cc88);
-        let (_, first) = wash_and_marker(cx, 0xff2255);
+        let (wash, second) = wash_and_marker(&mut cx, 0x22cc88);
+        let (_, first) = wash_and_marker(&mut cx, 0xff2255);
         assert!(
             wash.origin.y <= second.origin.y
                 && wash.origin.y + wash.size.height >= second.origin.y + second.size.height,
@@ -645,7 +645,7 @@ mod tests {
             "after Down the wash {wash:?} should leave the first row {first:?}"
         );
         assert_eq!(
-            state.read_with(cx, |state, cx| state.selected_index(cx)),
+            state.read_with(&cx, |state, cx| state.selected_index(cx)),
             Some(RiftCommandIndex { section: 0, row: 1 })
         );
     }

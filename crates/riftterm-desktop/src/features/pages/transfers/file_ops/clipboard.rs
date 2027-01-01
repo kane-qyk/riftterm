@@ -2,7 +2,7 @@ use crate::features::RiftTermApp;
 use crate::features::transfers::file_operations::{
     FileOperationEndpoint, FileTransferIntent, FileTransferOperation,
 };
-use gpui::{Context, Window};
+use gpui::{ClipboardKind, Context, Window};
 use riftterm_files::file_browser::FileBrowserBackendKind;
 use riftterm_files::sftp::{RemoteFilePath, SftpFileEntry, SftpFileType};
 use rust_i18n::t;
@@ -21,7 +21,7 @@ fn invalid_copy_destination(
 }
 
 fn external_file_paths(cx: &gpui::App) -> Vec<PathBuf> {
-    cx.read_from_clipboard()
+    cx.read_clipboard(ClipboardKind::Standard)
         .and_then(|item| {
             item.entries().iter().find_map(|entry| match entry {
                 gpui::ClipboardEntry::ExternalPaths(paths) => Some(paths.paths().to_vec()),
@@ -112,14 +112,14 @@ impl RiftTermApp {
                 return;
             }
         } else {
-            cx.write_to_clipboard(gpui::ClipboardItem::new_string_with_metadata(
-                String::new(),
-                riftterm_core::uuid(),
-            ));
+            cx.write_clipboard(
+                ClipboardKind::Standard,
+                gpui::ClipboardItem::new_string_with_metadata(String::new(), riftterm_core::uuid()),
+            );
         }
         let revision = cx.clipboard_revision();
         let item = if revision.is_none() {
-            cx.read_from_clipboard()
+            cx.read_clipboard(ClipboardKind::Standard)
         } else {
             None
         };

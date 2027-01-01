@@ -774,7 +774,7 @@ mod tests {
                 }
                 id
             });
-            let (_, cx) = cx.add_window_view(|window, cx| {
+            let (_, mut cx) = cx.add_window_view(|window, cx| {
                 let host = cx.new(|cx| {
                     cx.observe(&app, |_, _, cx| cx.notify()).detach();
                     EditorCloseHost {
@@ -785,7 +785,7 @@ mod tests {
                 riftterm_ui::rift_root(host, window, cx)
             });
             let handle = cx.update(|window, _| window.window_handle().downcast().unwrap());
-            app.update(cx, |app, _| app.shell.remember_main_window(handle));
+            app.update(&mut cx, |app, _| app.shell.remember_main_window(handle));
             cx.update(|window, cx| {
                 let _ = window.draw(cx);
             });
@@ -803,14 +803,14 @@ mod tests {
                 let _ = window.draw(cx);
                 assert!(window.has_active_rift_dialog(cx));
             });
-            app.read_with(cx, |app, _| {
+            app.read_with(&cx, |app, _| {
                 assert!(app.shell.workspace.editor_close.is_some());
                 assert!(app.transfer.editor_tab_snapshot(&id).unwrap().dirty);
             });
             cx.simulate_keystrokes("escape");
             cx.run_until_parked();
             cx.update(|window, cx| assert!(!window.has_active_rift_dialog(cx)));
-            app.read_with(cx, |app, _| {
+            app.read_with(&cx, |app, _| {
                 assert!(app.shell.workspace.editor_close.is_none());
                 let document = app.transfer.editor_tab_snapshot(&id).unwrap();
                 assert!(document.dirty);

@@ -4,7 +4,7 @@ use crate::features::file_manager::pane::PaneId;
 use crate::features::file_manager::workspace::FileManagerWorkspace;
 use crate::features::transfers::file_open::FileOpenMode;
 use crate::features::transfers::file_operations::{FileTransferIntent, FileTransferOperation};
-use gpui::{App, ClickEvent, ClipboardItem, Context, Window};
+use gpui::{App, ClickEvent, ClipboardItem, ClipboardKind, Context, Window};
 use riftterm_files::file_browser::{
     FileBrowserBackendKind, file_browser_parent, listing::compare_entries,
 };
@@ -304,7 +304,10 @@ impl FileManagerWorkspace {
             RiftMenuItem::action(t!(key))
                 .icon("icons/copy.svg")
                 .on_click(move |_, _, cx| {
-                    cx.write_to_clipboard(ClipboardItem::new_string(value.clone()));
+                    cx.write_clipboard(
+                        ClipboardKind::Standard,
+                        ClipboardItem::new_string(value.clone()),
+                    );
                 })
         })
         .collect();

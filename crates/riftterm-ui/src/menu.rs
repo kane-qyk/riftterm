@@ -1285,7 +1285,7 @@ mod tests {
     ) {
         cx.update(gpui_kit::init);
         let selected = Rc::new(Cell::new(false));
-        let (_, cx) = cx.add_window_view({
+        let (_, mut cx) = cx.add_window_view({
             let selected = selected.clone();
             move |_, _| SourceChoiceFixture(selected.clone())
         });
@@ -1330,7 +1330,7 @@ mod tests {
         use gpui::Focusable as _;
         use gpui_kit::component::menu::PopupMenu;
         cx.update(gpui_kit::init);
-        let cx = cx.add_empty_window();
+        let mut cx = cx.add_empty_window();
         let weak = cx.update(|window, cx| {
             let menu = PopupMenu::build(window, cx, |menu, window, cx| {
                 style_rift_popup_menu(menu, None, None, window, cx)
@@ -1754,13 +1754,13 @@ mod tests {
     fn action_bar_enabled_button_can_be_used_with_keyboard(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
         let invoked = Rc::new(Cell::new(0));
-        let (_, cx) = cx.add_window_view({
+        let (_, mut cx) = cx.add_window_view({
             let invoked = invoked.clone();
             move |_, _| ActionBarFixture {
                 invoked: invoked.clone(),
             }
         });
-        let cx: &mut VisualTestContext = cx;
+        let cx: &mut VisualTestContext = &mut cx;
         cx.run_until_parked();
         cx.update(|window, cx| {
             _ = window.draw(cx);
@@ -1789,7 +1789,7 @@ mod tests {
         let current_triggered = Rc::new(Cell::new(false));
         let parent_triggered = Rc::new(Cell::new(false));
         let entry_triggered = Rc::new(Cell::new(false));
-        let (_, cx) = cx.add_window_view({
+        let (_, mut cx) = cx.add_window_view({
             let target = target.clone();
             let current_triggered = current_triggered.clone();
             let parent_triggered = parent_triggered.clone();
@@ -1801,7 +1801,7 @@ mod tests {
                 entry_triggered: entry_triggered.clone(),
             }
         });
-        let cx: &mut VisualTestContext = cx;
+        let cx: &mut VisualTestContext = &mut cx;
         cx.run_until_parked();
         cx.update(|window, cx| {
             _ = window.draw(cx);

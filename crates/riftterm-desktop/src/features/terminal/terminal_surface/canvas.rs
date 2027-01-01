@@ -1839,7 +1839,8 @@ mod tests {
         use std::time::Duration;
 
         use gpui::{
-            AppContext as _, Bounds, Entity, Point, Render, Size, TestAppContext, Window, px,
+            AppContext as _, Bounds, ClipboardKind, Entity, Point, Render, Size, TestAppContext,
+            Window, px,
         };
         use riftterm_transport::TelnetSessionConfig;
         use riftterm_ui::{RiftInput, RiftInputState};
@@ -2001,7 +2002,7 @@ mod tests {
             .then(|| cx.new(|cx| RiftInputState::new(cx, "search input text")));
         #[cfg(target_os = "macos")]
         let input: Option<Entity<RiftInputState>> = None;
-        let (_, vcx) = cx.add_window_view(|window, cx| {
+        let (_, mut vcx) = cx.add_window_view(|window, cx| {
             let view = cx.new(|_| TerminalKeyDispatchView {
                 app: app.clone(),
                 input: input.clone(),
@@ -2026,10 +2027,16 @@ mod tests {
             }
             if let TestShortcutEffect::Clipboard(case) = effect {
                 if let Some(text) = case.clipboard {
-                    cx.write_to_clipboard(gpui::ClipboardItem::new_string(text.into()));
+                    cx.write_clipboard(
+                        ClipboardKind::Standard,
+                        gpui::ClipboardItem::new_string(text.into()),
+                    );
                 }
             } else {
-                cx.write_to_clipboard(gpui::ClipboardItem::new_string("paste payload".into()));
+                cx.write_clipboard(
+                    ClipboardKind::Standard,
+                    gpui::ClipboardItem::new_string("paste payload".into()),
+                );
             }
         });
         vcx.run_until_parked();
@@ -2061,7 +2068,10 @@ mod tests {
         }
         vcx.run_until_parked();
 
-        let copied = vcx.update(|_, cx| cx.read_from_clipboard().and_then(|item| item.text()));
+        let copied = vcx.update(|_, cx| {
+            cx.read_clipboard(ClipboardKind::Standard)
+                .and_then(|item| item.text())
+        });
         match effect {
             TestShortcutEffect::Clipboard(case) => {
                 assert_eq!(

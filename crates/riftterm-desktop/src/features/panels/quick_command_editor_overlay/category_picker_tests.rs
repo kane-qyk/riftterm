@@ -39,12 +39,12 @@ fn category(name: &str, order: i32) -> QuickCommandCategory {
     }
 }
 
-fn hosted_editor<'a>(
-    cx: &'a mut TestAppContext,
+fn hosted_editor(
+    cx: &mut TestAppContext,
     root: &TestConfigDir,
     native: bool,
     categories: Vec<QuickCommandCategory>,
-) -> (Entity<RiftTermApp>, &'a mut VisualTestContext) {
+) -> (Entity<RiftTermApp>, VisualTestContext) {
     let runtime = AppRuntime::from_parts_for_test(
         RuntimeMode::Portable,
         root.path().to_path_buf(),
@@ -75,7 +75,7 @@ fn hosted_editor<'a>(
         app.commands.open_quick_editor(editor);
     });
     let host_app = app.clone();
-    let (_, vcx) = cx.add_window_view(move |window, cx| {
+    let (_, mut vcx) = cx.add_window_view(move |window, cx| {
         cx.observe(&host_app, |_, _, cx| cx.notify()).detach();
         let host = cx.new(|_| EditorHost {
             app: host_app,
@@ -83,8 +83,8 @@ fn hosted_editor<'a>(
         });
         rift_root(host, window, cx)
     });
-    draw(vcx);
-    draw(vcx);
+    draw(&mut vcx);
+    draw(&mut vcx);
     (app, vcx)
 }
 
@@ -157,33 +157,33 @@ fn category_enter_selects_existing_and_empty_search_without_saving_in_both_surfa
         let root = TestConfigDir::new("riftterm-category-enter-existing");
         let mut cx = TestAppContext::single();
         let _cleanup = TestAppCleanup::new(&cx);
-        let (app, cx) = hosted_editor(&mut cx, &root, native, vec![category("TEST123", 0)]);
-        open_picker(&app, cx);
-        search(cx, "TEST1");
+        let (app, mut cx) = hosted_editor(&mut cx, &root, native, vec![category("TEST123", 0)]);
+        open_picker(&app, &mut cx);
+        search(&mut cx, "TEST1");
         assert!(
             cx.debug_bounds("quick-command-editor-category-create")
                 .is_some()
         );
         cx.simulate_keystrokes("enter");
-        assert_picker_closed_without_save(&app, cx);
-        app.read_with(cx, |app, _| {
+        assert_picker_closed_without_save(&app, &mut cx);
+        app.read_with(&cx, |app, _| {
             let editor = app.commands.quick_editor().unwrap();
             assert_eq!(editor.category_id.as_deref(), Some("TEST123"));
             assert!(editor.category_draft.is_empty());
         });
-        let input = open_picker(&app, cx);
-        app.read_with(cx, |app, _| {
+        let input = open_picker(&app, &mut cx);
+        app.read_with(&cx, |app, _| {
             assert_eq!(app.commands.quick_editor_category_search_draft(), "");
             assert_eq!(app.commands.quick_editor_category_highlight(), 1);
         });
-        assert_eq!(input.read_with(cx, |input, cx| input.value(cx)), "");
+        assert_eq!(input.read_with(&cx, |input, cx| input.value(cx)), "");
         cx.simulate_keystrokes("up");
-        app.read_with(cx, |app, _| {
+        app.read_with(&cx, |app, _| {
             assert_eq!(app.commands.quick_editor_category_highlight(), 0)
         });
         cx.simulate_keystrokes("enter");
-        assert_picker_closed_without_save(&app, cx);
-        app.read_with(cx, |app, _| {
+        assert_picker_closed_without_save(&app, &mut cx);
+        app.read_with(&cx, |app, _| {
             assert_eq!(app.commands.quick_editor().unwrap().category_id, None)
         });
     }
@@ -195,10 +195,10 @@ fn category_modified_enter_never_selects_creates_or_saves_in_both_surfaces() {
         let root = TestConfigDir::new("riftterm-category-modified-enter");
         let mut cx = TestAppContext::single();
         let _cleanup = TestAppCleanup::new(&cx);
-        let (app, cx) = hosted_editor(&mut cx, &root, native, vec![category("TEST123", 0)]);
-        open_picker(&app, cx);
+        let (app, mut cx) = hosted_editor(&mut cx, &root, native, vec![category("TEST123", 0)]);
+        open_picker(&app, &mut cx);
         for query in ["NEW", "TEST123", "   "] {
-            search(cx, query);
+            search(&mut cx, query);
             cx.simulate_keystrokes("shift-enter ctrl-enter alt-enter cmd-enter");
             let mut key = Keystroke::parse("enter").unwrap();
             key.modifiers.function = true;
@@ -207,18 +207,18 @@ fn category_modified_enter_never_selects_creates_or_saves_in_both_surfaces() {
                 is_held: false,
                 prefer_character_input: false,
             });
-            draw(cx);
-            app.read_with(cx, |app, _| {
+            draw(&mut cx);
+            app.read_with(&cx, |app, _| {
                 assert!(app.commands.quick_editor_category_picker_is_open());
                 let editor = app.commands.quick_editor().unwrap();
                 assert_eq!(editor.category_id, None);
                 assert!(editor.category_draft.is_empty());
                 assert!(editor.error.is_none());
             });
-            assert!(stored(&app, cx).commands.is_empty());
+            assert!(stored(&app, &mut cx).commands.is_empty());
         }
         cx.simulate_keystrokes("escape");
-        assert_picker_closed_without_save(&app, cx);
+        assert_picker_closed_without_save(&app, &mut cx);
     }
 }
 
@@ -228,39 +228,39 @@ fn category_navigation_and_click_share_creation_draft_and_escape_preserves_it() 
         let root = TestConfigDir::new("riftterm-category-create-draft");
         let mut cx = TestAppContext::single();
         let _cleanup = TestAppCleanup::new(&cx);
-        let (app, cx) = hosted_editor(&mut cx, &root, native, vec![category("TEST123", 0)]);
-        open_picker(&app, cx);
-        search(cx, "TEST1");
+        let (app, mut cx) = hosted_editor(&mut cx, &root, native, vec![category("TEST123", 0)]);
+        open_picker(&app, &mut cx);
+        search(&mut cx, "TEST1");
         cx.simulate_keystrokes("up down down enter");
-        assert_picker_closed_without_save(&app, cx);
-        app.read_with(cx, |app, _| {
+        assert_picker_closed_without_save(&app, &mut cx);
+        app.read_with(&cx, |app, _| {
             assert_eq!(app.commands.quick_editor().unwrap().category_draft, "TEST1")
         });
-        assert_eq!(stored(&app, cx).categories.len(), 1);
-        open_picker(&app, cx);
-        search(cx, "TEST123");
+        assert_eq!(stored(&app, &mut cx).categories.len(), 1);
+        open_picker(&app, &mut cx);
+        search(&mut cx, "TEST123");
         cx.simulate_keystrokes("escape");
-        assert_picker_closed_without_save(&app, cx);
-        app.read_with(cx, |app, _| {
+        assert_picker_closed_without_save(&app, &mut cx);
+        app.read_with(&cx, |app, _| {
             assert_eq!(app.commands.quick_editor().unwrap().category_draft, "TEST1")
         });
-        open_picker(&app, cx);
-        search(cx, "Operations");
+        open_picker(&app, &mut cx);
+        search(&mut cx, "Operations");
         let row = cx
             .debug_bounds("quick-command-editor-category-create")
             .unwrap();
         cx.simulate_click(row.center(), Modifiers::none());
-        assert_picker_closed_without_save(&app, cx);
-        app.read_with(cx, |app, _| {
+        assert_picker_closed_without_save(&app, &mut cx);
+        app.read_with(&cx, |app, _| {
             assert_eq!(
                 app.commands.quick_editor().unwrap().category_draft,
                 "Operations"
             )
         });
-        app.update(cx, |app, cx| app.close_quick_command_editor(cx));
-        draw(cx);
-        assert_eq!(stored(&app, cx).categories.len(), 1);
-        assert!(stored(&app, cx).commands.is_empty());
+        app.update(&mut cx, |app, cx| app.close_quick_command_editor(cx));
+        draw(&mut cx);
+        assert_eq!(stored(&app, &mut cx).categories.len(), 1);
+        assert!(stored(&app, &mut cx).commands.is_empty());
     }
 }
 
@@ -270,9 +270,9 @@ fn category_ime_confirmation_does_not_create_or_save_before_a_separate_enter() {
         let root = TestConfigDir::new("riftterm-category-ime");
         let mut cx = TestAppContext::single();
         let _cleanup = TestAppCleanup::new(&cx);
-        let (app, cx) = hosted_editor(&mut cx, &root, native, Vec::new());
-        let input = open_picker(&app, cx);
-        search(cx, "draft");
+        let (app, mut cx) = hosted_editor(&mut cx, &root, native, Vec::new());
+        let input = open_picker(&app, &mut cx);
+        search(&mut cx, "draft");
         cx.update(|window, cx| {
             let component = input.read(cx).component_state().unwrap();
             component.update(cx, |state, cx| {
@@ -286,13 +286,13 @@ fn category_ime_confirmation_does_not_create_or_save_before_a_separate_enter() {
             });
             assert!(input.update(cx, |state, cx| state.is_composing(window, cx)));
         });
-        draw(cx);
+        draw(&mut cx);
         let row = cx
             .debug_bounds("quick-command-editor-category-create")
             .unwrap();
         cx.simulate_click(row.center(), Modifiers::none());
-        draw(cx);
-        app.read_with(cx, |app, _| {
+        draw(&mut cx);
+        app.read_with(&cx, |app, _| {
             assert!(app.commands.quick_editor_category_picker_is_open());
             assert!(
                 app.commands
@@ -312,8 +312,8 @@ fn category_ime_confirmation_does_not_create_or_save_before_a_separate_enter() {
             });
         }
         cx.simulate_keystrokes("enter");
-        draw(cx);
-        app.read_with(cx, |app, _| {
+        draw(&mut cx);
+        app.read_with(&cx, |app, _| {
             assert!(app.commands.quick_editor_category_picker_is_open());
             assert!(
                 app.commands
@@ -323,8 +323,8 @@ fn category_ime_confirmation_does_not_create_or_save_before_a_separate_enter() {
                     .is_empty()
             );
         });
-        assert!(stored(&app, cx).commands.is_empty());
-        app.read_with(cx, |app, _| {
+        assert!(stored(&app, &mut cx).commands.is_empty());
+        app.read_with(&cx, |app, _| {
             assert_eq!(
                 app.commands.quick_editor_category_search_draft(),
                 "中文分类"
@@ -338,32 +338,32 @@ fn category_ime_confirmation_does_not_create_or_save_before_a_separate_enter() {
             let component = input.read(cx).component_state().unwrap();
             component.update(cx, |state, cx| state.unmark_text(window, cx));
         });
-        draw(cx);
+        draw(&mut cx);
         cx.simulate_keystrokes("enter");
-        assert_picker_closed_without_save(&app, cx);
-        app.read_with(cx, |app, _| {
+        assert_picker_closed_without_save(&app, &mut cx);
+        app.read_with(&cx, |app, _| {
             assert_eq!(
                 app.commands.quick_editor().unwrap().category_draft,
                 "中文分类"
             )
         });
-        assert!(stored(&app, cx).categories.is_empty());
-        let input = open_picker(&app, cx);
+        assert!(stored(&app, &mut cx).categories.is_empty());
+        let input = open_picker(&app, &mut cx);
         cx.update(|window, cx| {
             let component = input.read(cx).component_state().unwrap();
             component.update(cx, |state, cx| {
                 state.replace_and_mark_text_in_range(None, "候选", Some(0..2), window, cx);
             });
         });
-        draw(cx);
+        draw(&mut cx);
         cx.simulate_keystrokes("escape");
-        draw(cx);
-        app.read_with(cx, |app, _| {
+        draw(&mut cx);
+        app.read_with(&cx, |app, _| {
             assert!(app.commands.quick_editor_category_picker_is_open())
         });
         cx.simulate_keystrokes("escape");
-        assert_picker_closed_without_save(&app, cx);
-        app.read_with(cx, |app, _| {
+        assert_picker_closed_without_save(&app, &mut cx);
+        app.read_with(&cx, |app, _| {
             assert_eq!(
                 app.commands.quick_editor().unwrap().category_draft,
                 "中文分类"
@@ -381,12 +381,12 @@ fn category_keyboard_navigation_scrolls_and_mouse_hover_updates_the_highlight() 
         let categories = (0..20)
             .map(|i| category(&format!("Category{i:02}"), i))
             .collect();
-        let (app, cx) = hosted_editor(&mut cx, &root, native, categories);
-        open_picker(&app, cx);
-        search(cx, "Category");
+        let (app, mut cx) = hosted_editor(&mut cx, &root, native, categories);
+        open_picker(&app, &mut cx);
+        search(&mut cx, "Category");
         for _ in 0..20 {
             cx.simulate_keystrokes("down");
-            draw(cx);
+            draw(&mut cx);
         }
         let viewport = cx
             .debug_bounds("quick-command-editor-category-list")
@@ -395,7 +395,7 @@ fn category_keyboard_navigation_scrolls_and_mouse_hover_updates_the_highlight() 
             .debug_bounds("quick-command-editor-category-create")
             .unwrap();
         assert!(create.top() >= viewport.top() && create.bottom() <= viewport.bottom());
-        app.read_with(cx, |app, _| {
+        app.read_with(&cx, |app, _| {
             assert_eq!(app.commands.quick_editor_category_highlight(), 20);
             assert!(app.commands.quick_editor_category_scroll().offset().y < px(0.));
         });
@@ -403,13 +403,13 @@ fn category_keyboard_navigation_scrolls_and_mouse_hover_updates_the_highlight() 
             .debug_bounds("quick-command-editor-category-Category19")
             .unwrap();
         cx.simulate_mouse_move(row.center(), None, Modifiers::none());
-        draw(cx);
-        app.read_with(cx, |app, _| {
+        draw(&mut cx);
+        app.read_with(&cx, |app, _| {
             assert_eq!(app.commands.quick_editor_category_highlight(), 19)
         });
         cx.simulate_keystrokes("enter");
-        assert_picker_closed_without_save(&app, cx);
-        app.read_with(cx, |app, _| {
+        assert_picker_closed_without_save(&app, &mut cx);
+        app.read_with(&cx, |app, _| {
             assert_eq!(
                 app.commands.quick_editor().unwrap().category_id.as_deref(),
                 Some("Category19")
@@ -424,16 +424,16 @@ fn category_creation_persists_once_only_after_explicit_editor_save() {
         let root = TestConfigDir::new("riftterm-category-save");
         let mut cx = TestAppContext::single();
         let _cleanup = TestAppCleanup::new(&cx);
-        let (app, cx) = hosted_editor(&mut cx, &root, native, Vec::new());
-        open_picker(&app, cx);
-        search(cx, "Operations");
+        let (app, mut cx) = hosted_editor(&mut cx, &root, native, Vec::new());
+        open_picker(&app, &mut cx);
+        search(&mut cx, "Operations");
         cx.simulate_keystrokes("enter");
-        assert_picker_closed_without_save(&app, cx);
-        assert!(stored(&app, cx).categories.is_empty());
+        assert_picker_closed_without_save(&app, &mut cx);
+        assert!(stored(&app, &mut cx).categories.is_empty());
         cx.simulate_keystrokes("secondary-s");
-        draw(cx);
-        let config = stored(&app, cx);
-        draw(cx);
+        draw(&mut cx);
+        let config = stored(&app, &mut cx);
+        draw(&mut cx);
         assert_eq!(config.categories.len(), 1);
         assert_eq!(config.categories[0].name, "Operations");
         assert_eq!(config.commands.len(), 1);
@@ -441,7 +441,7 @@ fn category_creation_persists_once_only_after_explicit_editor_save() {
             config.commands[0].category_id.as_deref(),
             Some(config.categories[0].id.as_str())
         );
-        app.read_with(cx, |app, _| assert!(app.commands.quick_editor().is_none()));
+        app.read_with(&cx, |app, _| assert!(app.commands.quick_editor().is_none()));
     }
 }
 
@@ -451,9 +451,9 @@ fn shortcut_recording_appends_deduplicates_and_cancels_without_submitting_the_ed
         let root = TestConfigDir::new("riftterm-quick-shortcut");
         let mut cx = TestAppContext::single();
         let _cleanup = TestAppCleanup::new(&cx);
-        let (app, cx) = hosted_editor(&mut cx, &root, native, vec![]);
+        let (app, mut cx) = hosted_editor(&mut cx, &root, native, vec![]);
         let handle = cx.update(|window, _| window.window_handle().downcast().unwrap());
-        app.update(cx, |app, cx| {
+        app.update(&mut cx, |app, cx| {
             app.shell.remember_main_window(handle);
             app.ensure_shortcut_interceptor(cx);
         });
@@ -464,10 +464,10 @@ fn shortcut_recording_appends_deduplicates_and_cancels_without_submitting_the_ed
             ("escape", "ctrl+alt+1,ctrl+alt+2", false),
             ("secondary-shift-c", "ctrl+alt+1,ctrl+alt+2", true),
         ] {
-            draw(cx);
+            draw(&mut cx);
             let bounds = cx.debug_bounds("quick-command-shortcut-record").unwrap();
             cx.simulate_click(bounds.center(), Modifiers::none());
-            draw(cx);
+            draw(&mut cx);
             cx.update(|window, cx| {
                 assert!(
                     app.read(cx)
@@ -477,32 +477,32 @@ fn shortcut_recording_appends_deduplicates_and_cancels_without_submitting_the_ed
                 );
             });
             cx.simulate_keystrokes(key);
-            draw(cx);
-            app.read_with(cx, |app, _| {
+            draw(&mut cx);
+            app.read_with(&cx, |app, _| {
                 let draft = app.commands.quick_editor().unwrap();
                 assert_eq!(draft.shortcut, expected, "{key}");
                 assert_eq!(draft.error.is_some(), conflict, "{key}");
                 assert!(!app.commands.quick_editor_save_in_flight());
             });
         }
-        assert!(stored(&app, cx).commands.is_empty());
+        assert!(stored(&app, &mut cx).commands.is_empty());
         let clear = cx.debug_bounds("quick-command-shortcut-clear").unwrap();
         cx.simulate_click(clear.center(), Modifiers::none());
-        draw(cx);
-        app.read_with(cx, |app, _| {
+        draw(&mut cx);
+        app.read_with(&cx, |app, _| {
             let draft = app.commands.quick_editor().unwrap();
             assert!(draft.shortcut.is_empty());
             assert!(draft.error.is_none());
         });
         let record = cx.debug_bounds("quick-command-shortcut-record").unwrap();
         cx.simulate_click(record.center(), Modifiers::none());
-        draw(cx);
+        draw(&mut cx);
         cx.simulate_keystrokes("ctrl-s");
-        draw(cx);
-        assert!(stored(&app, cx).commands.is_empty());
+        draw(&mut cx);
+        assert!(stored(&app, &mut cx).commands.is_empty());
         cx.simulate_keystrokes("secondary-s");
-        draw(cx);
-        let config = stored(&app, cx);
+        draw(&mut cx);
+        let config = stored(&app, &mut cx);
         assert_eq!(config.commands.len(), 1);
         assert_eq!(config.commands[0].shortcut.as_deref(), Some("ctrl+s"));
     }

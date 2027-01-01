@@ -589,11 +589,11 @@ mod tests {
         let panel = cx.update_entity(&app, |app, _| app.settings_panel.clone());
 
         let host_panel = panel.clone();
-        let (_, cx) = cx.add_window_view(move |window, _| {
+        let (_, mut cx) = cx.add_window_view(move |window, _| {
             window.resize(gpui::size(px(800.), px(900.)));
             ConnectionTypesSectionHost { panel: host_panel }
         });
-        draw_settings(&app, &panel, cx);
+        draw_settings(&app, &panel, &mut cx);
 
         // Initially SSH is first and carries the default badge.
         assert!(cx.debug_bounds("connection-type-default-ssh").is_some());
@@ -603,10 +603,10 @@ mod tests {
         // without creating an unsaved settings draft or losing the ordering.
         let disclosure = cx.debug_bounds("connection-types-disclosure").unwrap();
         cx.simulate_click(disclosure.center(), Modifiers::default());
-        draw_settings(&app, &panel, cx);
+        draw_settings(&app, &panel, &mut cx);
         assert!(cx.debug_bounds("connection-types-list").is_none());
         assert!(cx.debug_bounds("connection-types-reset").is_none());
-        app.update(cx, |app, cx| {
+        app.update(&mut cx, |app, cx| {
             assert!(!app.settings_draft_dirty());
             app.focus_settings_tab(SettingsTab::Appearance, cx);
             app.focus_settings_tab(SettingsTab::General, cx);
@@ -614,23 +614,23 @@ mod tests {
             app.open_page(NavItem::Settings, cx);
             app.focus_settings_tab(SettingsTab::General, cx);
         });
-        draw_settings(&app, &panel, cx);
+        draw_settings(&app, &panel, &mut cx);
         assert!(cx.debug_bounds("connection-types-list").is_none());
         let disclosure = cx.debug_bounds("connection-types-disclosure").unwrap();
         let summary = point(disclosure.left() + px(24.), disclosure.bottom() - px(16.));
         cx.simulate_click(summary, Modifiers::default());
-        draw_settings(&app, &panel, cx);
+        draw_settings(&app, &panel, &mut cx);
         let reset = cx.debug_bounds("connection-types-reset").unwrap();
         let list = cx.debug_bounds("connection-types-list").unwrap();
         assert!(reset.left() > list.center().x && reset.bottom() <= list.top());
         assert!(cx.debug_bounds("connection-type-default-ssh").is_some());
-        app.read_with(cx, |app, _| assert!(!app.settings_draft_dirty()));
+        app.read_with(&cx, |app, _| assert!(!app.settings_draft_dirty()));
 
         // Hide SSH: the default badge immediately moves to Mosh.
-        app.update(cx, |app, cx| {
+        app.update(&mut cx, |app, cx| {
             app.set_connection_type_visible(ConnectionKindTab::Ssh, false, cx);
         });
-        draw_settings(&app, &panel, cx);
+        draw_settings(&app, &panel, &mut cx);
         assert!(cx.debug_bounds("connection-type-default-ssh").is_none());
         assert!(cx.debug_bounds("connection-type-default-mosh").is_some());
 
@@ -651,7 +651,7 @@ mod tests {
             Modifiers::default(),
         );
         cx.simulate_mouse_move(before_ssh, MouseButton::Left, Modifiers::default());
-        draw_settings(&app, &panel, cx);
+        draw_settings(&app, &panel, &mut cx);
         assert!(
             cx.debug_bounds("connection-type-drop-indicator-ssh-before")
                 .is_some(),
@@ -659,10 +659,10 @@ mod tests {
         );
 
         cx.simulate_mouse_up(before_ssh, MouseButton::Left, Modifiers::default());
-        draw_settings(&app, &panel, cx);
+        draw_settings(&app, &panel, &mut cx);
 
         let catalog = ConnectionKindTab::catalog_ids();
-        app.read_with(cx, |app, _| {
+        app.read_with(&cx, |app, _| {
             let ordered = app
                 .settings
                 .summary()
@@ -681,9 +681,9 @@ mod tests {
             .debug_bounds("connection-types-reset")
             .expect("reset action must be rendered in section header");
         cx.simulate_click(reset_bounds.center(), Modifiers::default());
-        draw_settings(&app, &panel, cx);
+        draw_settings(&app, &panel, &mut cx);
 
-        app.read_with(cx, |app, _| {
+        app.read_with(&cx, |app, _| {
             assert!(
                 app.settings
                     .summary()

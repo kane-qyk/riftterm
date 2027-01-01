@@ -273,6 +273,7 @@ mod tests {
     use crate::features::test_support::app_with_visible_local_session;
     use crate::test_support::TestConfigDir;
     use gpui::AppContext as _;
+    use gpui::TestBackgroundExecutorExt as _;
     use riftterm_core::capabilities::CapabilityScope;
     use riftterm_mcp_protocol::{
         ExecutionTarget, TerminalBackend, TerminalJobStatus, TerminalPollArgs, TerminalProcessState,

@@ -1226,8 +1226,8 @@ mod tests {
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
         let app = hosted(&mut cx, test_dir.path());
-        let (_, vcx) = cx.add_window_view(|_, _| BareHost);
-        let vcx: &mut VisualTestContext = vcx;
+        let (_, mut vcx) = cx.add_window_view(|_, _| BareHost);
+        let vcx: &mut VisualTestContext = &mut vcx;
 
         // A custom engine row. Adding opens the editor, which builds the two
         // fields. The ids carry the row index, so adding or removing an engine

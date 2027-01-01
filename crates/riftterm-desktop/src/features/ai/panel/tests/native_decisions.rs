@@ -44,7 +44,7 @@ fn completed_text_routes_to_an_unverified_final_step_and_survives_redraw() {
     let mut cx = TestAppContext::single();
     let root = TestConfigDir::new("riftterm-native-text-decision");
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             finish_decision(app, AgentDecision::FinalText("Explanation".into()), cx);
@@ -60,7 +60,7 @@ fn completed_text_routes_to_an_unverified_final_step_and_survives_redraw() {
             assert!(step.source_message_id.is_some());
         })
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     vcx.update(|_, cx| {
         let app = app.read(cx);
         assert!(
@@ -80,7 +80,7 @@ fn control_batch_stops_at_the_question_and_cancelled_answers_cannot_execute_its_
     let mut cx = TestAppContext::single();
     let root = TestConfigDir::new("riftterm-native-batch-question");
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
     let decision = AgentToolRegistry::decision(&AiChatCompletion {
         text: "Inspecting".into(),
         reasoning_content: None,
@@ -145,7 +145,7 @@ fn control_batch_stops_at_the_question_and_cancelled_answers_cannot_execute_its_
             app.flush_ai_panel_snapshot(cx);
         })
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
 }
 
 #[test]
@@ -153,7 +153,7 @@ fn target_disconnect_cancels_a_background_model_request_and_rejects_its_late_ans
     let mut cx = TestAppContext::single();
     let root = TestConfigDir::new("riftterm-native-background-disconnect");
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.ai.switch_scope("terminal:owner");
@@ -213,5 +213,5 @@ fn target_disconnect_cancels_a_background_model_request_and_rejects_its_late_ans
             app.flush_ai_panel_snapshot(cx);
         })
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
 }

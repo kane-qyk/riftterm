@@ -77,7 +77,7 @@ fn tunnel_copy_dialog_cancels_reseeds_and_saves_independent_closed_profiles() {
         })).unwrap()], Vec::new());
     });
     let host = cx.new(|_| Host);
-    let (_, cx) = cx.add_window_view(move |window, cx| rift_root(host, window, cx));
+    let (_, mut cx) = cx.add_window_view(move |window, cx| rift_root(host, window, cx));
     let mut copy_ids = Vec::new();
     for (iteration, save) in [false, true, true].into_iter().enumerate() {
         cx.update(|window, cx| {
@@ -85,9 +85,9 @@ fn tunnel_copy_dialog_cancels_reseeds_and_saves_independent_closed_profiles() {
                 app.copy_network_tunnel("source".into(), window, cx);
             })
         });
-        draw(cx);
-        draw(cx);
-        app.read_with(cx, |app, cx| {
+        draw(&mut cx);
+        draw(&mut cx);
+        app.read_with(&cx, |app, cx| {
             let draft = app.connection_state.active_network_tunnel_editor().unwrap();
             assert_eq!(draft.id, None);
             assert!(draft.is_copy && !draft.is_open && !draft.auto_open);
@@ -98,7 +98,7 @@ fn tunnel_copy_dialog_cancels_reseeds_and_saves_independent_closed_profiles() {
             assert_eq!(input.read(cx).value(cx), "Development (copy)");
         });
         let name = format!("Copy {iteration}");
-        app.update(cx, |app, cx| {
+        app.update(&mut cx, |app, cx| {
             app.reset_text_input("network.tunnel-editor.name", &name, cx);
             app.apply_network_tunnel_editor_input("name", name.clone(), cx);
             app.apply_network_tunnel_editor_input(
@@ -107,7 +107,7 @@ fn tunnel_copy_dialog_cancels_reseeds_and_saves_independent_closed_profiles() {
                 cx,
             );
         });
-        draw(cx);
+        draw(&mut cx);
         let button = cx
             .debug_bounds(if save {
                 "rift-dialog-action-button"
@@ -118,7 +118,7 @@ fn tunnel_copy_dialog_cancels_reseeds_and_saves_independent_closed_profiles() {
         cx.simulate_click(button.center(), Modifiers::default());
         let deadline = Instant::now() + Duration::from_secs(10);
         loop {
-            draw(cx);
+            draw(&mut cx);
             if cx.update(|window, cx| !window.has_active_rift_dialog(cx)) {
                 break;
             }
@@ -139,7 +139,7 @@ fn tunnel_copy_dialog_cancels_reseeds_and_saves_independent_closed_profiles() {
             copy_ids.push(copy.id.clone());
         }
         assert_eq!(saved.len(), 1 + copy_ids.len());
-        app.read_with(cx, |app, _| {
+        app.read_with(&cx, |app, _| {
             assert!(
                 app.connection_state
                     .active_network_tunnel_editor()

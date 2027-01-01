@@ -457,15 +457,11 @@ mod tests {
         }
     }
 
-    fn hosted<'a>(
-        cx: &'a mut TestAppContext,
+    fn hosted(
+        cx: &mut TestAppContext,
         root: &Path,
         has_master: bool,
-    ) -> (
-        Entity<RiftTermApp>,
-        &'a mut VisualTestContext,
-        Rc<Cell<usize>>,
-    ) {
+    ) -> (Entity<RiftTermApp>, VisualTestContext, Rc<Cell<usize>>) {
         let app = app_with_visible_local_session(cx, root, "unlock-fixture");
         app.update(cx, |app, cx| {
             let mut summary = app.settings.summary().clone();
@@ -521,7 +517,7 @@ mod tests {
         use crate::models::SecurityUnlockAction;
 
         let root = TestTempDir::new("riftterm-unlock-operation");
-        let (app, cx, _) = hosted(cx, root.path(), true);
+        let (app, mut cx, _) = hosted(cx, root.path(), true);
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.request_delete_security_password("id".into(), window, cx);
@@ -534,10 +530,10 @@ mod tests {
                 );
             });
         });
-        draw(cx);
+        draw(&mut cx);
         cx.simulate_keystrokes("escape");
-        draw(cx);
-        app.read_with(cx, |app, _| {
+        draw(&mut cx);
+        app.read_with(&cx, |app, _| {
             assert_eq!(
                 unlock_title_key(app.security.pending_unlock_action()),
                 "secretUnlock.unlockTitle"
@@ -556,11 +552,11 @@ mod tests {
         cx: &mut TestAppContext,
     ) {
         let root = TestTempDir::new("riftterm-key-edit-unlock");
-        let (app, cx, _) = hosted(cx, root.path(), true);
-        install_key_fixture(&app, cx);
+        let (app, mut cx, _) = hosted(cx, root.path(), true);
+        install_key_fixture(&app, &mut cx);
         // Exercise authorization and late-result handling with a deterministic
         // rejected job instead of waking GPUI's test scheduler from a real worker.
-        app.update(cx, |app, _| app.blocking_jobs.shutdown());
+        app.update(&mut cx, |app, _| app.blocking_jobs.shutdown());
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.open_security_key_editor(Some("saved-key".into()), window, cx);
@@ -589,8 +585,8 @@ mod tests {
                 app.security.lock_secrets();
             });
         });
-        draw(cx);
-        app.read_with(cx, |app, _| {
+        draw(&mut cx);
+        app.read_with(&cx, |app, _| {
             assert!(app.security.key_editor().is_none());
             assert!(!app.security.editor_busy());
             assert!(!app.security.secrets_unlocked());
@@ -600,17 +596,17 @@ mod tests {
     #[gpui::test]
     fn ssh_key_edit_cancelled_unlock_does_not_open_editor(cx: &mut TestAppContext) {
         let root = TestTempDir::new("riftterm-key-edit-cancel");
-        let (app, cx, _) = hosted(cx, root.path(), true);
-        install_key_fixture(&app, cx);
+        let (app, mut cx, _) = hosted(cx, root.path(), true);
+        install_key_fixture(&app, &mut cx);
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.open_security_key_editor(Some("saved-key".into()), window, cx);
             });
         });
-        draw(cx);
+        draw(&mut cx);
         cx.simulate_keystrokes("escape");
-        draw(cx);
-        app.read_with(cx, |app, _| {
+        draw(&mut cx);
+        app.read_with(&cx, |app, _| {
             assert!(!app.security.unlock_prompt_open());
             assert!(!app.security.secrets_unlocked());
             assert!(app.security.key_editor().is_none());
@@ -621,8 +617,8 @@ mod tests {
     #[gpui::test]
     fn ssh_key_edit_requires_master_password_but_new_key_does_not(cx: &mut TestAppContext) {
         let root = TestTempDir::new("riftterm-key-edit-master-required");
-        let (app, cx, _) = hosted(cx, root.path(), false);
-        install_key_fixture(&app, cx);
+        let (app, mut cx, _) = hosted(cx, root.path(), false);
+        install_key_fixture(&app, &mut cx);
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.open_security_key_editor(Some("saved-key".into()), window, cx);
@@ -631,9 +627,9 @@ mod tests {
                 assert!(!app.security.editor_busy());
             });
         });
-        draw(cx);
+        draw(&mut cx);
         cx.simulate_keystrokes("escape");
-        draw(cx);
+        draw(&mut cx);
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.open_security_key_editor(None, window, cx);
@@ -676,29 +672,29 @@ mod tests {
     #[gpui::test]
     fn security_unlock_is_window_modal_without_a_security_panel(cx: &mut TestAppContext) {
         let root = TestTempDir::new("riftterm-unlock-window-modal");
-        let (app, cx, clicks) = hosted(cx, root.path(), true);
+        let (app, mut cx, clicks) = hosted(cx, root.path(), true);
         cx.simulate_resize(size(px(1000.), px(600.)));
         cx.update(|window, cx| {
             app.update(cx, |app, cx| app.open_security_unlock_prompt(window, cx))
         });
-        draw(cx);
+        draw(&mut cx);
         let content = cx
             .debug_bounds("security-unlock-dialog-content")
             .expect("window dialog");
         assert!(content.center().x > px(400.));
         cx.simulate_click(point(px(5.), px(300.)), Default::default());
-        draw(cx);
+        draw(&mut cx);
         assert_eq!(clicks.get(), 0, "the modal must block the workspace");
-        assert!(app.read_with(cx, |app, _| app.security.unlock_prompt_open()));
+        assert!(app.read_with(&cx, |app, _| app.security.unlock_prompt_open()));
         cx.simulate_resize(size(px(240.), px(500.)));
-        draw(cx);
+        draw(&mut cx);
         let content = cx.debug_bounds("security-unlock-dialog-content").unwrap();
         assert!(content.origin.x >= px(0.));
         assert!(content.origin.x + content.size.width <= px(240.));
         cx.simulate_keystrokes("escape");
-        draw(cx);
+        draw(&mut cx);
         cx.update(|window, cx| assert!(!window.has_active_rift_dialog(cx)));
-        assert!(!app.read_with(cx, |app, _| app.security.unlock_prompt_open()));
+        assert!(!app.read_with(&cx, |app, _| app.security.unlock_prompt_open()));
     }
 
     #[gpui::test]
@@ -706,12 +702,12 @@ mod tests {
         cx: &mut TestAppContext,
     ) {
         let root = TestTempDir::new("riftterm-unlock-cancel-editor");
-        let (app, cx, _) = hosted(cx, root.path(), true);
-        let original = original_form(&app, cx);
+        let (app, mut cx, _) = hosted(cx, root.path(), true);
+        let original = original_form(&app, &mut cx);
         cx.update(|window, cx| {
             app.update(cx, |app, cx| app.open_security_unlock_prompt(window, cx))
         });
-        draw(cx);
+        draw(&mut cx);
         let (request, generation, origin) = cx.update(|window, cx| {
             app.update(cx, |app, _| {
                 app.security.apply_unlock_input("fixture password".into());
@@ -723,7 +719,7 @@ mod tests {
             })
         });
         cx.simulate_keystrokes("escape");
-        draw(cx);
+        draw(&mut cx);
         cx.update(|window, cx| {
             assert!(window.has_active_rift_dialog(cx));
             app.update(cx, |app, cx| {
@@ -746,12 +742,12 @@ mod tests {
         cx: &mut TestAppContext,
     ) {
         let root = TestTempDir::new("riftterm-unlock-result-editor");
-        let (app, cx, _) = hosted(cx, root.path(), true);
-        let original = original_form(&app, cx);
+        let (app, mut cx, _) = hosted(cx, root.path(), true);
+        let original = original_form(&app, &mut cx);
         cx.update(|window, cx| {
             app.update(cx, |app, cx| app.open_security_unlock_prompt(window, cx))
         });
-        draw(cx);
+        draw(&mut cx);
         cx.update(|_, cx| {
             app.update(cx, |app, cx| {
                 let field = app.existing_text_input("security.unlock.password").unwrap();
@@ -762,7 +758,7 @@ mod tests {
                 app.security.apply_unlock_input("wrong".into());
             })
         });
-        draw(cx);
+        draw(&mut cx);
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 let field = app.existing_text_input("security.unlock.password").unwrap();
@@ -783,7 +779,7 @@ mod tests {
                 assert!(app.security.unlock_error().is_some());
             })
         });
-        draw(cx);
+        draw(&mut cx);
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 let field = app.existing_text_input("security.unlock.password").unwrap();
@@ -813,16 +809,16 @@ mod tests {
     #[gpui::test]
     fn security_unlock_master_required_and_application_lock_clean_up(cx: &mut TestAppContext) {
         let root = TestTempDir::new("riftterm-unlock-master-required");
-        let (app, cx, _) = hosted(cx, root.path(), false);
+        let (app, mut cx, _) = hosted(cx, root.path(), false);
         cx.update(|window, cx| {
             app.update(cx, |app, cx| app.open_security_unlock_prompt(window, cx))
         });
-        draw(cx);
+        draw(&mut cx);
         cx.update(|window, cx| assert!(window.has_active_rift_dialog(cx)));
-        assert!(app.read_with(cx, |app, _| app.security.master_required_prompt_open()));
+        assert!(app.read_with(&cx, |app, _| app.security.master_required_prompt_open()));
         cx.simulate_keystrokes("escape");
-        draw(cx);
-        assert!(!app.read_with(cx, |app, _| app.security.master_required_prompt_open()));
+        draw(&mut cx);
+        assert!(!app.read_with(&cx, |app, _| app.security.master_required_prompt_open()));
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 let mut summary = app.settings.summary().clone();
@@ -847,14 +843,14 @@ mod tests {
     #[gpui::test]
     fn security_unlock_enter_submits_the_focused_password(cx: &mut TestAppContext) {
         let root = TestTempDir::new("riftterm-unlock-enter");
-        let (app, cx, _) = hosted(cx, root.path(), true);
+        let (app, mut cx, _) = hosted(cx, root.path(), true);
         // A rejected job completes on the test executor; real worker wakeups
         // are deliberately rejected by GPUI's deterministic scheduler.
-        app.update(cx, |app, _| app.blocking_jobs.shutdown());
+        app.update(&mut cx, |app, _| app.blocking_jobs.shutdown());
         cx.update(|window, cx| {
             app.update(cx, |app, cx| app.open_security_unlock_prompt(window, cx));
         });
-        draw(cx);
+        draw(&mut cx);
         let key = gpui::Keystroke::parse("enter").unwrap();
         cx.simulate_event(gpui::KeyDownEvent {
             keystroke: key.clone(),
@@ -863,7 +859,7 @@ mod tests {
         });
         cx.simulate_event(gpui::KeyUpEvent { keystroke: key });
         assert!(
-            app.read_with(cx, |app, _| {
+            app.read_with(&cx, |app, _| {
                 app.security.unlock_busy()
                     || app.security.secrets_unlocked()
                     || app.security.unlock_error().is_some()
@@ -875,11 +871,11 @@ mod tests {
     #[gpui::test]
     fn security_unlock_programmatic_replacement_ignores_the_old_result(cx: &mut TestAppContext) {
         let root = TestTempDir::new("riftterm-unlock-replaced");
-        let (app, cx, _) = hosted(cx, root.path(), true);
+        let (app, mut cx, _) = hosted(cx, root.path(), true);
         cx.update(|window, cx| {
             app.update(cx, |app, cx| app.open_security_unlock_prompt(window, cx));
         });
-        draw(cx);
+        draw(&mut cx);
         cx.update(|window, cx| {
             let (request, generation) = app.update(cx, |app, _| {
                 (
@@ -903,8 +899,8 @@ mod tests {
             });
             assert!(window.has_active_rift_dialog(cx));
         });
-        draw(cx);
-        assert!(!app.read_with(cx, |app, _| app.security.unlock_prompt_open()));
+        draw(&mut cx);
+        assert!(!app.read_with(&cx, |app, _| app.security.unlock_prompt_open()));
     }
 
     #[gpui::test]
@@ -912,12 +908,12 @@ mod tests {
         cx: &mut TestAppContext,
     ) {
         let root = TestTempDir::new("riftterm-unlock-covered");
-        let (app, cx, _) = hosted(cx, root.path(), true);
-        let original = original_form(&app, cx);
+        let (app, mut cx, _) = hosted(cx, root.path(), true);
+        let original = original_form(&app, &mut cx);
         cx.update(|window, cx| {
             app.update(cx, |app, cx| app.open_security_unlock_prompt(window, cx));
         });
-        draw(cx);
+        draw(&mut cx);
         cx.update(|window, cx| {
             window.open_rift_dialog(cx, |dialog, _, _| dialog.title("Background notification"));
             app.update(cx, |app, cx| {
@@ -937,9 +933,8 @@ mod tests {
             window.close_rift_dialog(cx);
         });
         cx.run_until_parked();
-        cx.executor()
-            .advance_clock(std::time::Duration::from_millis(50));
-        draw(cx);
+        cx.advance_clock(std::time::Duration::from_millis(50));
+        draw(&mut cx);
         cx.update(|window, cx| {
             assert!(app.read(cx).security.secrets_unlocked());
             assert!(window.has_active_rift_dialog(cx), "original editor remains");
@@ -949,16 +944,17 @@ mod tests {
                 app.open_security_unlock_prompt(window, cx);
             });
         });
-        draw(cx);
+        draw(&mut cx);
         cx.update(|window, cx| window.close_rift_dialog(cx));
-        draw(cx);
-        assert!(!app.read_with(cx, |app, _| app.security.unlock_prompt_open()));
+        draw(&mut cx);
+        cx.run_until_parked_with_frame();
+        assert!(!app.read_with(&cx, |app, _| app.security.unlock_prompt_open()));
     }
 
     #[gpui::test]
     fn security_unlock_idle_lock_hides_drafts_and_invalidates_requests(cx: &mut TestAppContext) {
         let root = TestTempDir::new("riftterm-unlock-idle-lock");
-        let (app, cx, _) = hosted(cx, root.path(), true);
+        let (app, mut cx, _) = hosted(cx, root.path(), true);
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 let secret = app.text_input(

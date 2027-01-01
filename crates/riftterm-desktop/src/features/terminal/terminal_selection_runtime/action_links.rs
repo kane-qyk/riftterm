@@ -1,7 +1,8 @@
 use std::time::{Duration, Instant};
 
 use gpui::{
-    App, Bounds, ClickEvent, ClipboardItem, Context, MouseMoveEvent, Pixels, Point, Window,
+    App, Bounds, ClickEvent, ClipboardItem, ClipboardKind, Context, MouseMoveEvent, Pixels, Point,
+    Window,
 };
 
 use crate::action_links::{
@@ -610,7 +611,7 @@ impl RiftTermApp {
             }
             ActionLinkTarget::OpenUrl(url) => self.open_external_url_for_ui(&url, cx),
             ActionLinkTarget::CopyText(text) => {
-                cx.write_to_clipboard(ClipboardItem::new_string(text));
+                cx.write_clipboard(ClipboardKind::Standard, ClipboardItem::new_string(text));
                 self.shell
                     .set_status(rust_i18n::t!("terminal.macCopied").to_string());
                 cx.notify();

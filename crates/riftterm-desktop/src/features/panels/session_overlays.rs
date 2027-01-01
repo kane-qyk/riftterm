@@ -538,8 +538,8 @@ mod tests {
     use crate::models::SessionLaunchConfig;
     use crate::test_support::{TestAppCleanup, TestConfigDir};
     use gpui::{
-        AppContext as _, Entity, Modifiers, MouseButton, TestAppContext, VisualTestContext, px,
-        size,
+        AppContext as _, ClipboardKind, Entity, Modifiers, MouseButton, TestAppContext,
+        VisualTestContext, px, size,
     };
 
     fn telnet_session_app(cx: &mut TestAppContext, root: &Path) -> Entity<RiftTermApp> {
@@ -561,7 +561,7 @@ mod tests {
         cx: &mut TestAppContext,
         app: Entity<RiftTermApp>,
         window_height: f32,
-    ) -> &mut VisualTestContext {
+    ) -> &'static mut VisualTestContext {
         host_app_sized(cx, app, 760., window_height)
     }
 
@@ -570,13 +570,18 @@ mod tests {
         app: Entity<RiftTermApp>,
         window_width: f32,
         window_height: f32,
-    ) -> &mut VisualTestContext {
+    ) -> &'static mut VisualTestContext {
         let window = cx.open_window(
             size(px(window_width), px(window_height)),
             move |window, cx| riftterm_ui::rift_root(app, window, cx),
         );
         let _ = window.root(cx).expect("test window root");
-        VisualTestContext::from_window(*std::ops::Deref::deref(&window), cx).into_mut()
+        // VisualTestContext no longer offers `into_mut`. Leaking keeps the
+        // caller-owned `&mut` contract for the duration of each test.
+        Box::leak(Box::new(VisualTestContext::from_window(
+            *std::ops::Deref::deref(&window),
+            cx,
+        )))
     }
 
     fn draw(cx: &mut VisualTestContext) {
@@ -817,7 +822,7 @@ mod tests {
         vcx.simulate_keystrokes(copy_shortcut);
         draw(vcx);
         let copied = vcx
-            .update(|_, cx| cx.read_from_clipboard())
+            .update(|_, cx| cx.read_clipboard(ClipboardKind::Standard))
             .and_then(|item| item.text());
         assert!(
             copied

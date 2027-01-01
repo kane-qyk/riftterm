@@ -108,22 +108,22 @@ fn failure_page_enter_retries_once_and_respects_other_focus_and_pending_state() 
         );
     });
     let fixture_app = app.clone();
-    let (host, cx) = cx.add_window_view(move |_, cx| {
+    let (host, mut cx) = cx.add_window_view(move |_, cx| {
         cx.observe(&fixture_app, |_, _, cx| cx.notify()).detach();
         FailureKeyboardHost {
             app: fixture_app,
             other_focus: cx.focus_handle(),
         }
     });
-    draw(cx);
+    draw(&mut cx);
     let bounds = cx.debug_bounds("failed-session-reconnect-target").unwrap();
     assert_eq!(bounds.size.height, gpui::px(28.));
-    press_enter(cx);
-    draw(cx);
-    let retried = failed_id(&app, cx);
+    press_enter(&mut cx);
+    draw(&mut cx);
+    let retried = failed_id(&app, &cx);
     assert_ne!(retried, "failure");
     assert_eq!(
-        app.read_with(cx, |app, _| app.session.start.failed_entries().count()),
+        app.read_with(&cx, |app, _| app.session.start.failed_entries().count()),
         1
     );
 
@@ -134,9 +134,9 @@ fn failure_page_enter_retries_once_and_respects_other_focus_and_pending_state() 
         prefer_character_input: false,
     });
     cx.simulate_event(KeyUpEvent { keystroke: key });
-    draw(cx);
+    draw(&mut cx);
     assert_eq!(
-        failed_id(&app, cx),
+        failed_id(&app, &cx),
         retried,
         "holding Enter must not retry a fast failure again"
     );
@@ -148,8 +148,8 @@ fn failure_page_enter_retries_once_and_respects_other_focus_and_pending_state() 
         let _ = window.draw(cx);
         assert!(host.read(cx).other_focus.is_focused(window));
     });
-    press_enter(cx);
-    assert_eq!(failed_id(&app, cx), retried);
+    press_enter(&mut cx);
+    assert_eq!(failed_id(&app, &cx), retried);
 
     // Selecting a failed tab deliberately hands focus back from an input.
     cx.update(|window, cx| {
@@ -159,16 +159,16 @@ fn failure_page_enter_retries_once_and_respects_other_focus_and_pending_state() 
         let other_focus = host.read(cx).other_focus.clone();
         window.focus(&other_focus, cx);
     });
-    draw(cx);
+    draw(&mut cx);
     let selector = Box::leak(format!("failed-session-tab-{retried}").into_boxed_str());
     let tab = cx.debug_bounds(selector).unwrap();
     cx.simulate_click(tab.center(), Default::default());
-    draw(cx);
-    press_enter(cx);
-    draw(cx);
-    assert_ne!(failed_id(&app, cx), retried);
+    draw(&mut cx);
+    press_enter(&mut cx);
+    draw(&mut cx);
+    assert_ne!(failed_id(&app, &cx), retried);
 
-    app.update(cx, |app, cx| {
+    app.update(&mut cx, |app, cx| {
         let id = app.session.active_failed_request_id().unwrap().to_string();
         let failed = app.session.start.take_failed_for_retry(&id).unwrap();
         app.session
@@ -176,11 +176,11 @@ fn failure_page_enter_retries_once_and_respects_other_focus_and_pending_state() 
             .begin_preparation("pending".into(), failed.pending);
         cx.notify();
     });
-    draw(cx);
+    draw(&mut cx);
     assert!(cx.debug_bounds("failed-session-reconnect-target").is_none());
-    press_enter(cx);
-    press_enter(cx);
-    assert!(app.read_with(cx, |app, _| app.session.start_has_active_pending()));
+    press_enter(&mut cx);
+    press_enter(&mut cx);
+    assert!(app.read_with(&cx, |app, _| app.session.start_has_active_pending()));
 }
 
 #[test]
@@ -203,14 +203,14 @@ fn terminal_reconnect_failure_keeps_the_surface_and_enter_retries() {
             .set_reconnect_failure("source".into(), "synthetic failure".into(), None);
     });
     let fixture_app = app.clone();
-    let (_, cx) = cx.add_window_view(move |_, cx| {
+    let (_, mut cx) = cx.add_window_view(move |_, cx| {
         cx.observe(&fixture_app, |_, _, cx| cx.notify()).detach();
         FailureKeyboardHost {
             app: fixture_app,
             other_focus: cx.focus_handle(),
         }
     });
-    draw(cx);
+    draw(&mut cx);
     assert!(cx.debug_bounds("notice-bar-source").is_some());
     assert!(cx.debug_bounds("terminal-canvas-source").is_some());
     assert!(cx.debug_bounds("failed-session-reconnect-target").is_none());
@@ -219,9 +219,9 @@ fn terminal_reconnect_failure_keeps_the_surface_and_enter_retries() {
         let focus = app.read(cx).terminal.input_focus().clone();
         window.focus(&focus, cx);
     });
-    press_enter(cx);
-    draw(cx);
-    app.read_with(cx, |app, _| {
+    press_enter(&mut cx);
+    draw(&mut cx);
+    app.read_with(&cx, |app, _| {
         assert_ne!(
             app.session.start_reconnect_failure("source"),
             Some("synthetic failure")
@@ -257,15 +257,15 @@ fn failure_page_does_not_take_enter_from_a_modal_dialog() {
             other_focus: cx.focus_handle(),
         }
     });
-    let (_, cx) = cx.add_window_view(move |window, cx| rift_root(fixture.clone(), window, cx));
+    let (_, mut cx) = cx.add_window_view(move |window, cx| rift_root(fixture.clone(), window, cx));
     cx.update(|window, cx| {
         window.open_rift_dialog(cx, |dialog, _, _| {
             dialog.title("Test modal").content("Keep dialog focus")
         });
     });
-    draw(cx);
-    press_enter(cx);
-    assert_eq!(failed_id(&app, cx), "failure");
+    draw(&mut cx);
+    press_enter(&mut cx);
+    assert_eq!(failed_id(&app, &cx), "failure");
     cx.update(|window, cx| {
         window.close_all_rift_dialogs(cx);
         app.update(cx, |app, cx| {
@@ -273,7 +273,7 @@ fn failure_page_does_not_take_enter_from_a_modal_dialog() {
             cx.notify();
         });
     });
-    draw(cx);
-    press_enter(cx);
-    assert_ne!(failed_id(&app, cx), "failure");
+    draw(&mut cx);
+    press_enter(&mut cx);
+    assert_ne!(failed_id(&app, &cx), "failure");
 }

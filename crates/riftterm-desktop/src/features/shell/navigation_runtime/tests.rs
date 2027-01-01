@@ -168,12 +168,12 @@ fn enable_test_ai_model(app: &mut RiftTermApp, cx: &mut gpui::Context<RiftTermAp
     app.flush_ai_panel_snapshot(cx);
 }
 
-fn open_ai_toggle_window<'a>(
-    cx: &'a mut TestAppContext,
+fn open_ai_toggle_window(
+    cx: &mut TestAppContext,
     app: &Entity<RiftTermApp>,
     viewport: (f32, f32),
-) -> &'a mut VisualTestContext {
-    let (_, vcx) = cx.add_window_view({
+) -> VisualTestContext {
+    let (_, mut vcx) = cx.add_window_view({
         let app = app.clone();
         move |window, cx| {
             let root = riftterm_ui::rift_root(app.clone(), window, cx);
@@ -189,7 +189,7 @@ fn open_ai_toggle_window<'a>(
     });
     vcx.update(|_, cx| rebuild_keymap(&HashMap::new(), cx));
     vcx.simulate_resize(size(px(viewport.0), px(viewport.1)));
-    draw_window(app, vcx, viewport);
+    draw_window(app, &mut vcx, viewport);
     vcx
 }
 
@@ -227,15 +227,15 @@ fn open_chat_hotkey_toggles_docked_ai_panel_and_restores_focus() {
         app.shell.panels.right_collapsed = true;
     });
     let viewport = (1200., 800.);
-    let cx = open_ai_toggle_window(&mut cx, &app, viewport);
+    let mut cx = open_ai_toggle_window(&mut cx, &app, viewport);
     cx.update(|window, cx| {
         let focus = app.read(cx).terminal.input_focus().clone();
         window.focus(&focus, cx);
     });
-    draw_window(&app, cx, viewport);
+    draw_window(&app, &mut cx, viewport);
 
     cx.simulate_keystrokes(open_chat_shortcut_stroke());
-    draw_window(&app, cx, viewport);
+    draw_window(&app, &mut cx, viewport);
     cx.update(|window, cx| {
         let app_ref = app.read(cx);
         assert!(app_ref.panel_is_rendered(NavItem::AiAssistant));
@@ -251,12 +251,12 @@ fn open_chat_hotkey_toggles_docked_ai_panel_and_restores_focus() {
     });
 
     cx.simulate_input("hello ai");
-    draw_window(&app, cx, viewport);
+    draw_window(&app, &mut cx, viewport);
     cx.read(|cx| assert_eq!(app.read(cx).ai.chat_prompt_draft(), "hello ai"));
 
     // Pressing the same hotkey while the prompt box is focused hides AI and returns to terminal.
     cx.simulate_keystrokes(open_chat_shortcut_stroke());
-    draw_window(&app, cx, viewport);
+    draw_window(&app, &mut cx, viewport);
     cx.update(|window, cx| {
         let app_ref = app.read(cx);
         assert!(!app_ref.panel_is_rendered(NavItem::AiAssistant));
@@ -267,7 +267,7 @@ fn open_chat_hotkey_toggles_docked_ai_panel_and_restores_focus() {
 
     // Pressing again reopens AI with the existing draft preserved.
     cx.simulate_keystrokes(open_chat_shortcut_stroke());
-    draw_window(&app, cx, viewport);
+    draw_window(&app, &mut cx, viewport);
     cx.read(|cx| {
         let app_ref = app.read(cx);
         assert!(app_ref.panel_is_rendered(NavItem::AiAssistant));
@@ -290,7 +290,7 @@ fn open_chat_hotkey_restores_multi_open_stack_and_collapses_when_empty() {
         app.shell.panels.right_collapsed = false;
     });
     let viewport = (1200., 800.);
-    let cx = open_ai_toggle_window(&mut cx, &app, viewport);
+    let mut cx = open_ai_toggle_window(&mut cx, &app, viewport);
 
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
@@ -304,7 +304,7 @@ fn open_chat_hotkey_restores_multi_open_stack_and_collapses_when_empty() {
             );
         });
     });
-    draw_window(&app, cx, viewport);
+    draw_window(&app, &mut cx, viewport);
     cx.read(|cx| {
         let app_ref = app.read(cx);
         assert!(app_ref.panel_is_rendered(NavItem::AiAssistant));
@@ -324,7 +324,7 @@ fn open_chat_hotkey_restores_multi_open_stack_and_collapses_when_empty() {
             );
         });
     });
-    draw_window(&app, cx, viewport);
+    draw_window(&app, &mut cx, viewport);
     cx.update(|window, cx| {
         let app_ref = app.read(cx);
         assert!(!app_ref.panel_is_rendered(NavItem::AiAssistant));
@@ -333,12 +333,12 @@ fn open_chat_hotkey_restores_multi_open_stack_and_collapses_when_empty() {
     });
 
     // Without stacked panels, hiding collapses the side; a collapsed active AI still reopens.
-    app.update(cx, |app, _| {
+    app.update(&mut cx, |app, _| {
         app.shell.panels.right_open.clear();
         app.shell.panels.active_right = Some(NavItem::AiAssistant);
         app.shell.panels.right_collapsed = true;
     });
-    app.update(cx, |app, cx| {
+    app.update(&mut cx, |app, cx| {
         app.open_or_toggle_panel(NavItem::AiAssistant, cx);
     });
     cx.read(|cx| assert!(app.read(cx).panel_is_rendered(NavItem::AiAssistant)));
@@ -368,12 +368,12 @@ fn open_chat_hotkey_toggles_floating_and_pinned_workspace_focus_ai_panel() {
             .set_floating_panel(PanelSide::Left, Some(NavItem::Connections));
     });
     let viewport = (1200., 800.);
-    let cx = open_ai_toggle_window(&mut cx, &app, viewport);
+    let mut cx = open_ai_toggle_window(&mut cx, &app, viewport);
 
     cx.update(|window, cx| {
         app.update(cx, |app, cx| app.toggle_ai_panel(window, cx));
     });
-    draw_window(&app, cx, viewport);
+    draw_window(&app, &mut cx, viewport);
     cx.read(|cx| {
         let app_ref = app.read(cx);
         assert!(app_ref.panel_is_rendered(NavItem::AiAssistant));
@@ -386,7 +386,7 @@ fn open_chat_hotkey_toggles_floating_and_pinned_workspace_focus_ai_panel() {
     cx.update(|window, cx| {
         app.update(cx, |app, cx| app.toggle_ai_panel(window, cx));
     });
-    draw_window(&app, cx, viewport);
+    draw_window(&app, &mut cx, viewport);
     cx.update(|window, cx| {
         let app_ref = app.read(cx);
         assert!(!app_ref.panel_is_rendered(NavItem::AiAssistant));
@@ -398,14 +398,14 @@ fn open_chat_hotkey_toggles_floating_and_pinned_workspace_focus_ai_panel() {
     });
 
     // In Workspace Focus Mode, the same hotkey opens and hides AI even when pinned.
-    app.update(cx, |app, cx| app.toggle_workspace_focus(cx));
+    app.update(&mut cx, |app, cx| app.toggle_workspace_focus(cx));
     cx.update(|window, cx| {
         app.update(cx, |app, cx| app.toggle_ai_panel(window, cx));
     });
-    let ai_side = app.read_with(cx, |app, _| {
+    let ai_side = app.read_with(&cx, |app, _| {
         app.panel_side_for_item(NavItem::AiAssistant).unwrap()
     });
-    app.update(cx, |app, cx| {
+    app.update(&mut cx, |app, cx| {
         app.toggle_workspace_focus_panel_pin(ai_side, cx);
     });
     cx.read(|cx| {
@@ -439,14 +439,14 @@ fn open_chat_hotkey_toggles_narrow_viewport_mobile_drawer() {
         app.shell.panels.mobile_right_open = false;
     });
     let viewport = (640., 800.);
-    let cx = open_ai_toggle_window(&mut cx, &app, viewport);
+    let mut cx = open_ai_toggle_window(&mut cx, &app, viewport);
     cx.read(|cx| assert!(!app.read(cx).panel_is_rendered(NavItem::AiAssistant)));
 
     // First toggle opens the mobile drawer instead of silently collapsing a hidden panel.
     cx.update(|window, cx| {
         app.update(cx, |app, cx| app.toggle_ai_panel(window, cx));
     });
-    draw_window(&app, cx, viewport);
+    draw_window(&app, &mut cx, viewport);
     cx.read(|cx| {
         let app_ref = app.read(cx);
         assert!(app_ref.shell.mobile_right_panel_open());
@@ -457,7 +457,7 @@ fn open_chat_hotkey_toggles_narrow_viewport_mobile_drawer() {
     cx.update(|window, cx| {
         app.update(cx, |app, cx| app.toggle_ai_panel(window, cx));
     });
-    draw_window(&app, cx, viewport);
+    draw_window(&app, &mut cx, viewport);
     cx.update(|window, cx| {
         let app_ref = app.read(cx);
         assert!(!app_ref.shell.mobile_right_panel_open());
@@ -477,7 +477,7 @@ fn hiding_ai_via_hotkey_dismisses_open_ai_popovers_before_restoring_terminal_foc
         app.shell.panels.open_mode = PanelOpenMode::Docked;
     });
     let viewport = (1200., 800.);
-    let cx = open_ai_toggle_window(&mut cx, &app, viewport);
+    let mut cx = open_ai_toggle_window(&mut cx, &app, viewport);
 
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
@@ -485,7 +485,7 @@ fn hiding_ai_via_hotkey_dismisses_open_ai_popovers_before_restoring_terminal_foc
             app.toggle_ai_history(window, cx);
         });
     });
-    draw_window(&app, cx, viewport);
+    draw_window(&app, &mut cx, viewport);
     cx.read(|cx| {
         let app_ref = app.read(cx);
         assert!(app_ref.panel_is_rendered(NavItem::AiAssistant));
@@ -496,7 +496,7 @@ fn hiding_ai_via_hotkey_dismisses_open_ai_popovers_before_restoring_terminal_foc
     cx.update(|window, cx| {
         app.update(cx, |app, cx| app.toggle_ai_panel(window, cx));
     });
-    draw_window(&app, cx, viewport);
+    draw_window(&app, &mut cx, viewport);
     cx.update(|window, cx| {
         let app_ref = app.read(cx);
         assert!(!app_ref.panel_is_rendered(NavItem::AiAssistant));

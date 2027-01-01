@@ -33,7 +33,7 @@ fn network_group_dialog_focuses_name_and_closes_after_one_save() {
         let app = app_with_visible_local_session(&mut cx, root.path(), "network-group");
         app.update(&mut cx, |app, cx| app.sync_component_theme(cx));
         let host = cx.new(|_| Host);
-        let (_, cx) = cx.add_window_view(move |window, cx| rift_root(host, window, cx));
+        let (_, mut cx) = cx.add_window_view(move |window, cx| rift_root(host, window, cx));
 
         // Reopening for rename must seed and focus a fresh input too.
         let mut group_id = None;
@@ -43,8 +43,8 @@ fn network_group_dialog_focuses_name_and_closes_after_one_save() {
                     app.open_network_group_editor(tab, group_id.clone(), window, cx);
                 });
             });
-            draw(cx);
-            draw(cx);
+            draw(&mut cx);
+            draw(&mut cx);
             cx.update(|window, cx| {
                 app.read_with(cx, |app, cx| {
                     let field = app
@@ -57,9 +57,9 @@ fn network_group_dialog_focuses_name_and_closes_after_one_save() {
             if group_id.is_none() {
                 let save = cx.debug_bounds("rift-dialog-action-button").unwrap();
                 cx.simulate_click(save.center(), Modifiers::default());
-                draw(cx);
+                draw(&mut cx);
                 cx.update(|window, cx| assert!(window.has_active_rift_dialog(cx)));
-                app.read_with(cx, |app, _| {
+                app.read_with(&cx, |app, _| {
                     assert!(
                         app.connection_state
                             .active_network_group_editor()
@@ -70,16 +70,16 @@ fn network_group_dialog_focuses_name_and_closes_after_one_save() {
                 });
             }
 
-            app.update(cx, |app, cx| {
+            app.update(&mut cx, |app, cx| {
                 app.reset_text_input("network.group-editor.name", name, cx);
                 app.apply_network_group_editor_name(name.into(), cx);
             });
-            draw(cx);
+            draw(&mut cx);
             let save = cx.debug_bounds("rift-dialog-action-button").unwrap();
             cx.simulate_click(save.center(), Modifiers::default());
             let deadline = Instant::now() + Duration::from_secs(10);
             loop {
-                draw(cx);
+                draw(&mut cx);
                 if cx.update(|window, cx| !window.has_active_rift_dialog(cx)) {
                     break;
                 }
@@ -89,7 +89,7 @@ fn network_group_dialog_focuses_name_and_closes_after_one_save() {
                 );
                 std::thread::sleep(Duration::from_millis(5));
             }
-            group_id = app.read_with(cx, |app, _| {
+            group_id = app.read_with(&cx, |app, _| {
                 assert!(app.connection_state.active_network_group_editor().is_none());
                 assert!(
                     app.existing_text_input("network.group-editor.name")

@@ -41,7 +41,7 @@ fn markdown_preview_follows_edits_and_survives_note_view_mode_changes() {
         extra: Default::default(),
     };
     let mut editor = None;
-    let (_, vcx) = cx.add_window_view(|window, cx| {
+    let (_, mut vcx) = cx.add_window_view(|window, cx| {
         let view = cx.new(|cx| {
             NoteEditor::new(
                 app.clone(),
@@ -56,14 +56,14 @@ fn markdown_preview_follows_edits_and_survives_note_view_mode_changes() {
     });
     let editor = editor.unwrap();
     vcx.run_until_parked();
-    let text = editor.read_with(vcx, |editor, _| editor.markdown_preview.clone());
-    let surface = editor.read_with(vcx, |editor, _| editor.editor.clone());
-    surface.update(vcx, |surface, cx| {
+    let text = editor.read_with(&vcx, |editor, _| editor.markdown_preview.clone());
+    let surface = editor.read_with(&vcx, |editor, _| editor.editor.clone());
+    surface.update(&mut vcx, |surface, cx| {
         surface.set_content("# Updated 中文", cx);
         cx.emit(RiftDocumentEditorEvent::Changed("# Updated 中文".into()));
     });
     vcx.run_until_parked();
-    editor.read_with(vcx, |editor, _| {
+    editor.read_with(&vcx, |editor, _| {
         assert_eq!(editor.note.markdown, "# Updated 中文");
         assert!(
             editor
@@ -77,7 +77,7 @@ fn markdown_preview_follows_edits_and_survives_note_view_mode_changes() {
         NoteViewMode::Preview,
         NoteViewMode::Split,
     ] {
-        editor.update(vcx, |editor, cx| {
+        editor.update(&mut vcx, |editor, cx| {
             editor.layout.mode = mode;
             cx.notify();
         });
@@ -93,21 +93,21 @@ fn markdown_preview_follows_edits_and_survives_note_view_mode_changes() {
     }
     assert!(vcx.debug_bounds("note-target-selector").is_none());
     let script = "```bash\necho first\necho second\n```";
-    surface.update(vcx, |surface, cx| {
+    surface.update(&mut vcx, |surface, cx| {
         surface.set_content(script, cx);
         cx.emit(RiftDocumentEditorEvent::Changed(script.into()));
     });
-    editor.update(vcx, |editor, cx| {
+    editor.update(&mut vcx, |editor, cx| {
         editor.layout.mode = NoteViewMode::Preview;
         cx.notify();
     });
     for width in [320., 640., 900., 1400.] {
         vcx.simulate_resize(gpui::size(gpui::px(width), gpui::px(600.)));
-        vcx.run_until_parked();
+        vcx.run_until_parked_with_frame();
         vcx.update(|window, cx| {
             let _ = window.draw(cx);
         });
-        vcx.run_until_parked();
+        vcx.run_until_parked_with_frame();
         let toolbar = vcx.debug_bounds("note-editor-toolbar").unwrap();
         let target = vcx.debug_bounds("note-target-selector").unwrap();
         assert!(target.left() >= toolbar.left());
@@ -119,11 +119,11 @@ fn markdown_preview_follows_edits_and_survives_note_view_mode_changes() {
         assert!(target.bottom() <= toolbar.bottom());
         assert_eq!(toolbar.size.height, gpui::px(42.));
     }
-    surface.update(vcx, |surface, cx| {
+    surface.update(&mut vcx, |surface, cx| {
         surface.set_content("plain note", cx);
         cx.emit(RiftDocumentEditorEvent::Changed("plain note".into()));
     });
-    vcx.run_until_parked();
+    vcx.run_until_parked_with_frame();
     assert!(vcx.debug_bounds("note-target-selector").is_none());
 }
 
@@ -167,7 +167,7 @@ fn note_moves_between_workspace_and_window_without_replacing_editor_state() {
         extra: Default::default(),
     };
     let mut view = None;
-    let (_, vcx) = cx.add_window_view(|window, cx| {
+    let (_, mut vcx) = cx.add_window_view(|window, cx| {
         let editor = cx.new(|cx| {
             NoteEditor::new(
                 app.clone(),
@@ -187,32 +187,32 @@ fn note_moves_between_workspace_and_window_without_replacing_editor_state() {
     });
     let view = view.unwrap();
     let handle = vcx.update(|window, _| window.window_handle().downcast().unwrap());
-    app.update(vcx, |app, _| {
+    app.update(&mut vcx, |app, _| {
         app.shell.remember_main_window(handle);
         app.notes
             .register_editor_view("moving-note".into(), view.clone());
     });
-    let surface = view.read_with(vcx, |view, _| view.editor.clone());
+    let surface = view.read_with(&vcx, |view, _| view.editor.clone());
     vcx.update(|window, cx| {
         surface.update(cx, |surface, cx| {
             surface.apply_edit("draft ".into(), 6..6, window, cx)
         });
     });
     vcx.run_until_parked();
-    let before = surface.read_with(vcx, |surface, cx| surface.value(cx));
+    let before = surface.read_with(&vcx, |surface, cx| surface.value(cx));
     assert_ne!(before, "original");
     for detached in [true, false, true, false] {
         vcx.update(|_, cx| {
             super::super::workspace::mount_editor(app.clone(), view.clone(), detached, cx)
         });
         vcx.run_until_parked();
-        view.read_with(vcx, |view, cx| {
+        view.read_with(&vcx, |view, cx| {
             assert_eq!(view.in_workspace, !detached);
             assert_eq!(view.editor.entity_id(), surface.entity_id());
             assert_eq!(view.editor.read(cx).value(cx), before);
             assert_eq!(view.layout.mode, NoteViewMode::Split);
         });
-        app.read_with(vcx, |app, _| {
+        app.read_with(&vcx, |app, _| {
             assert_eq!(
                 app.notes.workspace_keys().contains(
                     &crate::models::WorkspaceTabId::Note("moving-note".into()).layout_key()
@@ -224,7 +224,7 @@ fn note_moves_between_workspace_and_window_without_replacing_editor_state() {
     vcx.update(|window, cx| surface.update(cx, |surface, cx| surface.undo(window, cx)));
     vcx.run_until_parked();
     assert_eq!(
-        surface.read_with(vcx, |surface, cx| surface.value(cx)),
+        surface.read_with(&vcx, |surface, cx| surface.value(cx)),
         "original"
     );
 }
@@ -261,9 +261,9 @@ fn render_runbook_note_in_full_workspace_and_window() {
         app.shell.complete_terminal_windows_restore();
         app.reconcile_terminal_windows();
     });
-    let (_, vcx) = cx.add_window_view(|window, cx| rift_root(app.clone(), window, cx));
+    let (_, mut vcx) = cx.add_window_view(|window, cx| rift_root(app.clone(), window, cx));
     let handle = vcx.update(|window, _| window.window_handle().downcast().unwrap());
-    app.update(vcx, |app, _| app.shell.remember_main_window(handle));
+    app.update(&mut vcx, |app, _| app.shell.remember_main_window(handle));
     let source = "# test\n\n```bash\npwd\nls -la\ndocker ps\n```";
     let view = vcx.update(|window, cx| {
         cx.new(|cx| {
@@ -286,17 +286,17 @@ fn render_runbook_note_in_full_workspace_and_window() {
             )
         })
     });
-    app.update(vcx, |app, cx| {
+    app.update(&mut vcx, |app, cx| {
         app.notes
             .register_editor_view("stack-note".into(), view.clone());
         app.open_note_editor("stack-note".into(), cx);
     });
     // Use the complete application root: the shallow host used by the state
     // migration test misses the Windows main-window rendering stack depth.
-    draw_runbook_note(vcx);
-    let surface = view.read_with(vcx, |view, _| view.editor.entity_id());
+    draw_runbook_note(&mut vcx);
+    let surface = view.read_with(&vcx, |view, _| view.editor.entity_id());
     for detached in [true, false] {
-        app.update(vcx, |app, cx| {
+        app.update(&mut vcx, |app, cx| {
             if detached {
                 app.open_note_editor_as_window("stack-note".into(), cx);
             } else {
@@ -305,14 +305,15 @@ fn render_runbook_note_in_full_workspace_and_window() {
         });
         vcx.run_until_parked();
         if detached {
-            let handle =
-                app.read_with(vcx, |app, _| app.notes.editor_window("stack-note").unwrap());
-            let mut detached_cx = gpui::VisualTestContext::from_window(handle.into(), vcx);
+            let handle = app.read_with(&vcx, |app, _| {
+                app.notes.editor_window("stack-note").unwrap()
+            });
+            let mut detached_cx = gpui::VisualTestContext::from_window(handle.into(), &vcx);
             draw_runbook_note(&mut detached_cx);
         } else {
-            draw_runbook_note(vcx);
+            draw_runbook_note(&mut vcx);
         }
-        view.read_with(vcx, |view, cx| {
+        view.read_with(&vcx, |view, cx| {
             assert_eq!(view.in_workspace, !detached);
             assert_eq!(view.editor.entity_id(), surface);
             assert_eq!(view.editor.read(cx).value(cx), source);
@@ -389,7 +390,7 @@ fn cancelling_conflicted_note_batch_close_keeps_all_tabs() {
         extra: Default::default(),
     };
     let mut editor = None;
-    let (_, vcx) = cx.add_window_view(|window, cx| {
+    let (_, mut vcx) = cx.add_window_view(|window, cx| {
         let view = cx.new(|cx| {
             NoteEditor::new(
                 app.clone(),
@@ -403,31 +404,34 @@ fn cancelling_conflicted_note_batch_close_keeps_all_tabs() {
         rift_root(view, window, cx)
     });
     let editor = editor.unwrap();
-    app.update(vcx, |app, _| {
+    app.update(&mut vcx, |app, _| {
         app.notes
             .register_editor_view("conflicted-note".into(), editor.clone())
     });
     vcx.update(|_, cx| {
         super::super::workspace::mount_editor(app.clone(), editor.clone(), false, cx)
     });
-    editor.update(vcx, |editor, _| {
+    editor.update(&mut vcx, |editor, _| {
         editor.dirty = true;
         editor.status = SaveStatus::Conflict;
     });
-    let before = app.read_with(vcx, |app, _| app.workspace_tab_ids());
-    app.update(vcx, |app, cx| {
+    let before = app.read_with(&vcx, |app, _| app.workspace_tab_ids());
+    app.update(&mut vcx, |app, cx| {
         app.request_workspace_tabs_close(before.clone(), None, cx)
     });
     vcx.run_until_parked();
-    assert_eq!(app.read_with(vcx, |app, _| app.workspace_tab_ids()), before);
-    editor.update(vcx, |editor, cx| editor.cancel_close(cx));
+    assert_eq!(
+        app.read_with(&vcx, |app, _| app.workspace_tab_ids()),
+        before
+    );
+    editor.update(&mut vcx, |editor, cx| editor.cancel_close(cx));
     vcx.run_until_parked();
-    app.read_with(vcx, |app, cx| {
+    app.read_with(&vcx, |app, cx| {
         assert_eq!(app.workspace_tab_ids(), before);
         assert!(app.has_unconfirmed_editor_changes(cx));
         assert!(app.session.has_session("fixture"));
     });
-    editor.read_with(vcx, |editor, _| assert!(!editor.close_requested));
+    editor.read_with(&vcx, |editor, _| assert!(!editor.close_requested));
 }
 
 #[test]
@@ -454,7 +458,7 @@ fn clean_deleted_note_tab_closes_and_clears_close_transaction() {
         extra: Default::default(),
     };
     let mut editor = None;
-    let (_, vcx) = cx.add_window_view(|window, cx| {
+    let (_, mut vcx) = cx.add_window_view(|window, cx| {
         let view = cx.new(|cx| {
             NoteEditor::new(
                 app.clone(),
@@ -468,25 +472,25 @@ fn clean_deleted_note_tab_closes_and_clears_close_transaction() {
         rift_root(view, window, cx)
     });
     let editor = editor.unwrap();
-    app.update(vcx, |app, _| {
+    app.update(&mut vcx, |app, _| {
         app.notes
             .register_editor_view("deleted-clean-note".into(), editor.clone())
     });
     vcx.update(|_, cx| {
         super::super::workspace::mount_editor(app.clone(), editor.clone(), false, cx)
     });
-    editor.update(vcx, |editor, _| {
+    editor.update(&mut vcx, |editor, _| {
         editor.dirty = false;
         editor.status = SaveStatus::Deleted;
     });
     let note_key = crate::models::WorkspaceTabId::Note("deleted-clean-note".into()).layout_key();
-    let before = app.read_with(vcx, |app, _| app.workspace_tab_ids());
+    let before = app.read_with(&vcx, |app, _| app.workspace_tab_ids());
     assert!(before.contains(&note_key));
-    app.update(vcx, |app, cx| {
+    app.update(&mut vcx, |app, cx| {
         app.request_workspace_tabs_close(before.clone(), None, cx)
     });
     vcx.run_until_parked();
-    app.read_with(vcx, |app, _| {
+    app.read_with(&vcx, |app, _| {
         assert!(!app.workspace_tab_ids().contains(&note_key));
         assert!(app.shell.workspace.editor_close.is_none());
     });
@@ -516,7 +520,7 @@ fn deleted_note_with_unsaved_edits_cancels_without_native_window() {
         extra: Default::default(),
     };
     let mut editor = None;
-    let (_, vcx) = cx.add_window_view(|window, cx| {
+    let (_, mut vcx) = cx.add_window_view(|window, cx| {
         let view = cx.new(|cx| {
             NoteEditor::new(
                 app.clone(),
@@ -530,28 +534,28 @@ fn deleted_note_with_unsaved_edits_cancels_without_native_window() {
         rift_root(view, window, cx)
     });
     let editor = editor.unwrap();
-    app.update(vcx, |app, _| {
+    app.update(&mut vcx, |app, _| {
         app.notes
             .register_editor_view("deleted-dirty-note".into(), editor.clone())
     });
     vcx.update(|_, cx| {
         super::super::workspace::mount_editor(app.clone(), editor.clone(), false, cx)
     });
-    editor.update(vcx, |editor, _| {
+    editor.update(&mut vcx, |editor, _| {
         editor.dirty = true;
         editor.status = SaveStatus::Deleted;
     });
-    let before = app.read_with(vcx, |app, _| app.workspace_tab_ids());
-    app.update(vcx, |app, cx| {
+    let before = app.read_with(&vcx, |app, _| app.workspace_tab_ids());
+    app.update(&mut vcx, |app, cx| {
         app.request_workspace_tabs_close(before.clone(), None, cx)
     });
     vcx.run_until_parked();
-    app.read_with(vcx, |app, cx| {
+    app.read_with(&vcx, |app, cx| {
         assert_eq!(app.workspace_tab_ids(), before);
         assert!(app.shell.workspace.editor_close.is_none());
         assert!(app.has_unconfirmed_editor_changes(cx));
     });
-    editor.read_with(vcx, |editor, _| {
+    editor.read_with(&vcx, |editor, _| {
         assert!(!editor.close_requested);
         assert!(!editor.close_prompt_open);
     });
@@ -581,7 +585,7 @@ fn marking_deleted_document_stops_autosave_and_disables_title() {
         extra: Default::default(),
     };
     let mut editor = None;
-    let (_, vcx) = cx.add_window_view(|window, cx| {
+    let (_, mut vcx) = cx.add_window_view(|window, cx| {
         let view = cx.new(|cx| {
             NoteEditor::new(
                 app.clone(),
@@ -595,7 +599,7 @@ fn marking_deleted_document_stops_autosave_and_disables_title() {
         rift_root(view, window, cx)
     });
     let editor = editor.unwrap();
-    editor.update(vcx, |editor, cx| {
+    editor.update(&mut vcx, |editor, cx| {
         editor.dirty = true;
         editor.status = SaveStatus::Unsaved;
         editor.mark_dirty(cx);
@@ -605,7 +609,7 @@ fn marking_deleted_document_stops_autosave_and_disables_title() {
         assert_eq!(editor.status, SaveStatus::Deleted);
     });
     vcx.run_until_parked();
-    editor.read_with(vcx, |editor, cx| {
+    editor.read_with(&vcx, |editor, cx| {
         assert!(editor.title.read(cx).is_disabled());
     });
 }

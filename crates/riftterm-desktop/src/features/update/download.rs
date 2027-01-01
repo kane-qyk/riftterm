@@ -228,7 +228,7 @@ mod tests {
             })
         });
 
-        let (_, window_cx) = cx.add_window_view(|window, cx| {
+        let (_, mut window_cx) = cx.add_window_view(|window, cx| {
             let content = cx.new(|_| EmptyView);
             riftterm_ui::rift_root(content, window, cx)
         });

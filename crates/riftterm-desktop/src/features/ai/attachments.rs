@@ -1,6 +1,6 @@
 use std::{io::Read, path::PathBuf, sync::Arc};
 
-use gpui::{Context, PathPromptOptions, RenderImage, Window};
+use gpui::{ClipboardKind, Context, PathPromptOptions, RenderImage, Window};
 use riftterm_core::ai::{
     AiAttachment,
     attachments::{self, AttachmentError},
@@ -87,7 +87,7 @@ impl RiftTermApp {
     }
 
     pub(in crate::features) fn paste_ai_attachment(&mut self, cx: &mut Context<Self>) -> bool {
-        let Some(clipboard) = cx.read_from_clipboard() else {
+        let Some(clipboard) = cx.read_clipboard(ClipboardKind::Standard) else {
             return false;
         };
         for entry in clipboard.into_entries() {

@@ -2,8 +2,8 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use gpui::{
-    AppContext as _, Entity, IntoElement, Modifiers, MouseButton, Render, TestAppContext,
-    VisualTestContext, point, px, size,
+    AppContext as _, ClipboardKind, Entity, IntoElement, Modifiers, MouseButton, Render,
+    TestAppContext, VisualTestContext, point, px, size,
 };
 use riftterm_core::{AppRuntime, RuntimeMode, TranslateResult, translation::TranslationSettings};
 use riftterm_store::StoreDomain;
@@ -115,9 +115,7 @@ fn select_and_copy(
     draw_translation_dialog(cx);
     cx.simulate_keystrokes(shortcut);
     draw_translation_dialog(cx);
-    // The fork's gpui pin predates read_clipboard(ClipboardKind); the
-    // zero-argument read_from_clipboard covers the standard clipboard here.
-    cx.update(|_, cx| cx.read_from_clipboard())
+    cx.update(|_, cx| cx.read_clipboard(ClipboardKind::Standard))
         .and_then(|item| item.text())
 }
 

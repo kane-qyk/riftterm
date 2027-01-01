@@ -297,7 +297,7 @@ mod tests {
         let fired = Rc::new(Cell::new(0usize));
         let host_fired = fired.clone();
         let host_app = app.clone();
-        let (_, cx) = cx.add_window_view(move |window, cx| {
+        let (_, mut cx) = cx.add_window_view(move |window, cx| {
             let host = cx.new(|_| RecorderHost {
                 app: host_app,
                 fired: host_fired,
@@ -305,7 +305,7 @@ mod tests {
             riftterm_ui::rift_root(host, window, cx)
         });
         let handle = cx.update(|window, _| window.window_handle().downcast().unwrap());
-        app.update(cx, |app, cx| {
+        app.update(&mut cx, |app, cx| {
             app.shell.remember_main_window(handle);
             app.ensure_shortcut_interceptor(cx);
         });
@@ -330,7 +330,7 @@ mod tests {
             0,
             "the bound action must not run while recording"
         );
-        app.read_with(cx, |app, _| {
+        app.read_with(&cx, |app, _| {
             assert!(app.settings.keybinding_recording().is_some());
             assert_eq!(
                 app.settings
@@ -562,7 +562,7 @@ mod tests {
         let reached_input = Rc::new(Cell::new(0usize));
         let host_reached = reached_input.clone();
         let host_app = app.clone();
-        let (_, cx) = cx.add_window_view(move |window, cx| {
+        let (_, mut cx) = cx.add_window_view(move |window, cx| {
             let host = cx.new(|_| PassthroughHost {
                 app: host_app,
                 reached_input: host_reached,
@@ -584,7 +584,7 @@ mod tests {
             1,
             "ordinary keys must reach the focused input while no shortcut is recording"
         );
-        app.read_with(cx, |app, _| {
+        app.read_with(&cx, |app, _| {
             assert!(app.settings.keybinding_recording().is_none());
         });
     }

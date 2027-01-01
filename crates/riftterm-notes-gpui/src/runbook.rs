@@ -1,5 +1,5 @@
 //! Immutable runbook presentation. Desktop owns targets, authorization and writes.
-use gpui::{App, IntoElement, Window, div, prelude::*, px, rgb};
+use gpui::{App, ClipboardKind, IntoElement, Window, div, prelude::*, px, rgb};
 use riftterm_core::terminal::script::{ScriptEnvironment, ScriptLanguage};
 use riftterm_ui::icons::mono_icon;
 use riftterm_ui::text::{
@@ -577,7 +577,10 @@ fn code_actions(
                 .color(rgb(palette.text_muted))
                 .tooltip(t!("menu.copy"))
                 .on_click(move |_, _, cx| {
-                    cx.write_to_clipboard(gpui::ClipboardItem::new_string(code.clone()))
+                    cx.write_clipboard(
+                        ClipboardKind::Standard,
+                        gpui::ClipboardItem::new_string(code.clone()),
+                    )
                 }),
         )
         .into_any_element()

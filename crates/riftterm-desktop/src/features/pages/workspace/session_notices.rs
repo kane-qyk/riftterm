@@ -299,7 +299,7 @@ mod tests {
             app.publish_session_notice("s1", SessionNoticeKind::Error("fixture detail".into()));
         });
         let host_app = app.clone();
-        let (_, visual) = cx.add_window_view(move |window, cx| {
+        let (_, mut visual) = cx.add_window_view(move |window, cx| {
             let fixture = cx.new(|_| NoticeFixture(host_app));
             riftterm_ui::rift_root(fixture, window, cx)
         });
@@ -346,7 +346,7 @@ mod tests {
             );
             app.session.notices.toggle_expanded("s1");
         });
-        let (_, visual) = cx.add_window_view(move |window, cx| {
+        let (_, mut visual) = cx.add_window_view(move |window, cx| {
             let fixture = cx.new(|_| NoticeFixture(app));
             riftterm_ui::rift_root(fixture, window, cx)
         });

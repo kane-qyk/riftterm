@@ -1413,13 +1413,13 @@ mod tests {
             app.zmodem_state_mut(SESSION_ID).worker = Some(worker);
             seed_progress(app, "file.bin", cx);
         });
-        let (_, vcx) = cx.add_window_view(|window, cx| {
+        let (_, mut vcx) = cx.add_window_view(|window, cx| {
             let focus = app.read(cx).terminal.input_focus().clone();
             window.focus(&focus, cx);
             Host(app.clone())
         });
         vcx.simulate_keystrokes("ctrl-c");
-        app.read_with(vcx, |app, _| {
+        app.read_with(&vcx, |app, _| {
             assert!(
                 app.session
                     .zmodem_state(SESSION_ID)
@@ -1656,9 +1656,9 @@ mod tests {
                     .is_some()
             );
         });
-        assert!(cx.did_prompt_for_paths());
+        assert!(cx.platform().did_prompt_for_paths());
 
-        cx.simulate_path_prompt_response(|options| {
+        cx.platform().simulate_path_prompt_response(|options| {
             assert!(options.files);
             assert!(!options.directories);
             assert!(options.multiple);
@@ -1688,7 +1688,7 @@ mod tests {
             assert!(state.worker.is_some());
         });
 
-        assert!(!cx.did_prompt_for_paths());
+        assert!(!cx.platform().did_prompt_for_paths());
     }
 
     #[test]

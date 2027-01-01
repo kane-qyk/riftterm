@@ -561,8 +561,8 @@ mod tests {
     #[gpui::test]
     fn side_popover_is_adjacent_to_and_top_aligned_with_its_trigger(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
-        let (_, cx) = cx.add_window_view(|_, _| SidePopoverFixture);
-        let cx: &mut VisualTestContext = cx;
+        let (_, mut cx) = cx.add_window_view(|_, _| SidePopoverFixture);
+        let cx: &mut VisualTestContext = &mut cx;
         draw(cx);
         draw(cx);
 
@@ -576,8 +576,8 @@ mod tests {
     #[gpui::test]
     fn right_side_popover_is_adjacent_to_and_top_aligned_with_its_trigger(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
-        let (_, cx) = cx.add_window_view(|_, _| RightSidePopoverFixture);
-        let cx: &mut VisualTestContext = cx;
+        let (_, mut cx) = cx.add_window_view(|_, _| RightSidePopoverFixture);
+        let cx: &mut VisualTestContext = &mut cx;
         draw(cx);
         draw(cx);
 
@@ -591,8 +591,8 @@ mod tests {
     #[gpui::test]
     fn side_popover_in_flow_scroll_area_handles_wheel_input(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
-        let (_, cx) = cx.add_window_view(|_, _| SidePopoverFixture);
-        let cx: &mut VisualTestContext = cx;
+        let (_, mut cx) = cx.add_window_view(|_, _| SidePopoverFixture);
+        let cx: &mut VisualTestContext = &mut cx;
         draw(cx);
         draw(cx);
 
@@ -655,14 +655,14 @@ mod tests {
     fn side_popover_outside_click_closes_and_notifies_its_owner(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
         let outside_clicks = Rc::new(Cell::new(0));
-        let (_, cx) = cx.add_window_view({
+        let (_, mut cx) = cx.add_window_view({
             let outside_clicks = outside_clicks.clone();
             move |_, _| SidePopoverDismissFixture {
                 open: true,
                 outside_clicks,
             }
         });
-        let cx: &mut VisualTestContext = cx;
+        let cx: &mut VisualTestContext = &mut cx;
         draw(cx);
         draw(cx);
         assert!(cx.debug_bounds("dismiss-side-popover-content").is_some());
@@ -678,7 +678,7 @@ mod tests {
         cx.update(gpui_kit::init);
         let popup_clicks = Rc::new(Cell::new(0));
         let lower_clicks = Rc::new(Cell::new(0));
-        let (_, cx) = cx.add_window_view({
+        let (_, mut cx) = cx.add_window_view({
             let popup_clicks = popup_clicks.clone();
             let lower_clicks = lower_clicks.clone();
             move |_, _| PopoverFixture {
@@ -686,7 +686,7 @@ mod tests {
                 lower_clicks,
             }
         });
-        let cx: &mut VisualTestContext = cx;
+        let cx: &mut VisualTestContext = &mut cx;
         draw(cx);
 
         let trigger = cx.debug_bounds("anchored-popover-trigger").unwrap();
@@ -763,42 +763,42 @@ mod tests {
     #[gpui::test]
     fn nested_popovers_share_click_boundary_and_forget_closed_children(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
-        let (fixture, cx) = cx.add_window_view(|_, _| NestedPopoverFixture {
+        let (fixture, mut cx) = cx.add_window_view(|_, _| NestedPopoverFixture {
             group: Default::default(),
             parent_open: true,
             child_open: true,
             clicks: 0,
         });
         for _ in 0..4 {
-            draw(cx);
+            draw(&mut cx);
         }
         let child = cx.debug_bounds("nested-child-body").unwrap();
         cx.simulate_click(child.center(), Modifiers::default());
-        draw(cx);
-        fixture.read_with(cx, |fixture, _| {
+        draw(&mut cx);
+        fixture.read_with(&cx, |fixture, _| {
             assert_eq!(fixture.clicks, 1);
             assert!(fixture.parent_open && fixture.child_open);
         });
         let parent = cx.debug_bounds("nested-parent-body").unwrap();
         cx.simulate_click(parent.origin + point(px(4.), px(90.)), Modifiers::default());
-        draw(cx);
-        fixture.read_with(cx, |fixture, _| {
+        draw(&mut cx);
+        fixture.read_with(&cx, |fixture, _| {
             assert!(fixture.parent_open && fixture.child_open)
         });
         cx.simulate_click(point(px(4.), px(4.)), Modifiers::default());
-        draw(cx);
-        fixture.read_with(cx, |fixture, _| {
+        draw(&mut cx);
+        fixture.read_with(&cx, |fixture, _| {
             assert!(!fixture.parent_open && !fixture.child_open)
         });
-        fixture.update(cx, |fixture, cx| {
+        fixture.update(&mut cx, |fixture, cx| {
             fixture.parent_open = true;
             cx.notify();
         });
         for _ in 0..3 {
-            draw(cx);
+            draw(&mut cx);
         }
         cx.simulate_click(child.center(), Modifiers::default());
-        draw(cx);
-        fixture.read_with(cx, |fixture, _| assert!(!fixture.parent_open));
+        draw(&mut cx);
+        fixture.read_with(&cx, |fixture, _| assert!(!fixture.parent_open));
     }
 }

@@ -339,11 +339,11 @@ mod tests {
             (Hsla::from(rgb(color)), 1.0 - (1.0 - alpha).powi(2))
         });
         let fixture_app = app.clone();
-        let (fixture, vcx) = cx.add_window_view(move |_, _| WorkspaceBackgroundFixture {
+        let (fixture, mut vcx) = cx.add_window_view(move |_, _| WorkspaceBackgroundFixture {
             app: fixture_app,
             stage: Stage::Empty,
         });
-        let vcx: &mut VisualTestContext = vcx;
+        let vcx: &mut VisualTestContext = &mut vcx;
         for stage in [
             Stage::Empty,
             Stage::Pending,

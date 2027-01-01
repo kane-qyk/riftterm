@@ -381,8 +381,8 @@ mod tests {
     #[gpui::test]
     fn max_height_scroll_area_handles_wheel_events(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
-        let (_, cx) = cx.add_window_view(|_, _| MaxHeightScrollAreaFixture);
-        let cx: &mut VisualTestContext = cx;
+        let (_, mut cx) = cx.add_window_view(|_, _| MaxHeightScrollAreaFixture);
+        let cx: &mut VisualTestContext = &mut cx;
         draw(cx);
 
         let footer = cx.debug_bounds("scroll-footer").unwrap();
@@ -403,13 +403,13 @@ mod tests {
     fn horizontal_scrollbar_tracks_only_horizontal_wheel_input(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
         let scroll = ScrollHandle::new();
-        let (_, cx) = cx.add_window_view({
+        let (_, mut cx) = cx.add_window_view({
             let scroll = scroll.clone();
             move |_, _| HorizontalScrollbarFixture {
                 scroll: scroll.clone(),
             }
         });
-        let cx: &mut VisualTestContext = cx;
+        let cx: &mut VisualTestContext = &mut cx;
         draw(cx);
 
         // The overlay spans the scroll viewport rather than a thin bottom strip:

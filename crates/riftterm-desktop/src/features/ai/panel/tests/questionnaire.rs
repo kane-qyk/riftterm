@@ -54,7 +54,7 @@ fn ask(
 
 fn settle_choice(app: &Entity<RiftTermApp>, vcx: &mut VisualTestContext) {
     vcx.run_until_parked();
-    vcx.executor().advance_clock(Duration::from_secs(1));
+    vcx.advance_clock(Duration::from_secs(1));
     compact_draw(app, vcx);
 }
 
@@ -63,11 +63,11 @@ fn narrow_questionnaire_wraps_choices_and_click_submits_the_original_answer() {
     let root = TestConfigDir::new("riftterm-questionnaire-narrow");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = sized_host(&mut cx, root.path(), 300.);
+    let (app, mut vcx) = sized_host(&mut cx, root.path(), 300.);
     let long_answer = "Show available memory, the processes using the most memory, and whether the server is under memory pressure.";
     ask(
         &app,
-        vcx,
+        &mut vcx,
         json!([{
             "id": "memory", "question": "Which memory information should be inspected?",
             "options": [long_answer, "Totals only"]
@@ -83,7 +83,7 @@ fn narrow_questionnaire_wraps_choices_and_click_submits_the_original_answer() {
     );
     assert!(first.size.height > second.size.height, "long options wrap");
     vcx.simulate_click(first.center(), gpui::Modifiers::default());
-    settle_choice(&app, vcx);
+    settle_choice(&app, &mut vcx);
     vcx.update(|window, cx| {
         let app = app.read(cx);
         let context = app.ai.native_request_context().unwrap();
@@ -110,10 +110,10 @@ fn questionnaire_back_navigation_preserves_choices_and_freeform_enter_submits_al
     let root = TestConfigDir::new("riftterm-questionnaire-navigation");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = sized_host(&mut cx, root.path(), 300.);
+    let (app, mut vcx) = sized_host(&mut cx, root.path(), 300.);
     let (_, _, questionnaire) = ask(
         &app,
-        vcx,
+        &mut vcx,
         json!([
             {"id": "metric", "question": "Which metric?", "options": ["Memory", "Disk"]},
             {"id": "target", "question": "Which target?", "options": ["All hosts", "Current host"]}
@@ -121,7 +121,7 @@ fn questionnaire_back_navigation_preserves_choices_and_freeform_enter_submits_al
     );
     let first = vcx.debug_bounds("rift-questionnaire-choice-0-0").unwrap();
     vcx.simulate_click(first.center(), gpui::Modifiers::default());
-    settle_choice(&app, vcx);
+    settle_choice(&app, &mut vcx);
     vcx.update(|_, cx| {
         assert_eq!(questionnaire.read(cx).current_index(cx), Some(1));
         assert_eq!(
@@ -131,7 +131,7 @@ fn questionnaire_back_navigation_preserves_choices_and_freeform_enter_submits_al
     });
     let previous = vcx.debug_bounds("rift-questionnaire-previous").unwrap();
     vcx.simulate_click(previous.center(), gpui::Modifiers::default());
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     vcx.update(|_, cx| {
         assert_eq!(questionnaire.read(cx).current_index(cx), Some(0));
         assert_eq!(
@@ -140,13 +140,13 @@ fn questionnaire_back_navigation_preserves_choices_and_freeform_enter_submits_al
         );
     });
     vcx.simulate_keystrokes("2");
-    settle_choice(&app, vcx);
+    settle_choice(&app, &mut vcx);
     vcx.update(|window, cx| {
         let input = questionnaire.read(cx).input(1).unwrap();
         window.focus(&input.read(cx).component_focus_handle(cx), cx);
     });
     vcx.simulate_keystrokes("enter");
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     vcx.update(|_, cx| {
         assert_eq!(
             app.read(cx).ai.native_run_view().unwrap().status,
@@ -154,7 +154,7 @@ fn questionnaire_back_navigation_preserves_choices_and_freeform_enter_submits_al
         );
     });
     vcx.simulate_input("2 database hosts");
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     vcx.update(|_, cx| {
         assert_eq!(
             questionnaire.read(cx).answer("target", cx).as_deref(),
@@ -163,7 +163,7 @@ fn questionnaire_back_navigation_preserves_choices_and_freeform_enter_submits_al
         assert_eq!(questionnaire.read(cx).current_index(cx), Some(1));
     });
     vcx.simulate_keystrokes("enter");
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     vcx.update(|_, cx| {
         let context = app.read(cx).ai.native_request_context().unwrap();
         assert_eq!(
@@ -178,15 +178,15 @@ fn questionnaire_draft_survives_scope_switch_and_stale_events_cannot_answer_or_r
     let root = TestConfigDir::new("riftterm-questionnaire-scope");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = sized_host(&mut cx, root.path(), 300.);
+    let (app, mut vcx) = sized_host(&mut cx, root.path(), 300.);
     vcx.update(|_, cx| app.update(cx, |app, _| app.ai.switch_scope("terminal:owner")));
     let (_, _, questionnaire) = ask(
         &app,
-        vcx,
+        &mut vcx,
         json!([{"id": "target", "question": "Which target?"}]),
     );
     vcx.simulate_input("database host");
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     vcx.update(|_, cx| {
         assert_eq!(
             questionnaire.read(cx).answer("target", cx).as_deref(),
@@ -203,7 +203,7 @@ fn questionnaire_draft_survives_scope_switch_and_stale_events_cannot_answer_or_r
             )]));
         });
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             assert_eq!(app.ai.active_scope_key(), "terminal:other");
@@ -229,7 +229,7 @@ fn questionnaire_draft_survives_scope_switch_and_stale_events_cannot_answer_or_r
             Some("database host")
         );
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| app.cancel_ai_chat(cx));
         questionnaire.update(cx, |_, cx| {
@@ -239,7 +239,7 @@ fn questionnaire_draft_survives_scope_switch_and_stale_events_cannot_answer_or_r
             )]));
         });
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     vcx.update(|_, cx| {
         let app = app.read(cx);
         assert_eq!(
@@ -259,15 +259,15 @@ fn focus_pending_entry_reopens_background_questionnaire_without_losing_its_draft
     let root = TestConfigDir::new("riftterm-questionnaire-focus-pending");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = sized_host(&mut cx, root.path(), 300.);
+    let (app, mut vcx) = sized_host(&mut cx, root.path(), 300.);
     vcx.update(|_, cx| app.update(cx, |app, _| app.ai.switch_scope("terminal:owner")));
     let (_, _, questionnaire) = ask(
         &app,
-        vcx,
+        &mut vcx,
         json!([{"id": "target", "question": "Which target?"}]),
     );
     vcx.simulate_input("database host");
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     let pending = vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.toggle_workspace_focus(cx);
@@ -333,11 +333,11 @@ fn leaving_a_questionnaire_cancels_delayed_choice_confirmation_but_keeps_its_dra
     let root = TestConfigDir::new("riftterm-questionnaire-pending-choice");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = sized_host(&mut cx, root.path(), 300.);
+    let (app, mut vcx) = sized_host(&mut cx, root.path(), 300.);
     vcx.update(|_, cx| app.update(cx, |app, _| app.ai.switch_scope("terminal:owner")));
     let (_, _, questionnaire) = ask(
         &app,
-        vcx,
+        &mut vcx,
         json!([{"id": "target", "question": "Which target?", "options": ["Database", "Web"]}]),
     );
     let choice = vcx.debug_bounds("rift-questionnaire-choice-0-0").unwrap();
@@ -348,14 +348,14 @@ fn leaving_a_questionnaire_cancels_delayed_choice_confirmation_but_keeps_its_dra
             app.flush_ai_panel_snapshot(cx);
         });
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.ai.switch_scope("terminal:owner");
             app.flush_ai_panel_snapshot(cx);
         });
     });
-    settle_choice(&app, vcx);
+    settle_choice(&app, &mut vcx);
     vcx.update(|_, cx| {
         assert_eq!(
             questionnaire.read(cx).answer("target", cx).as_deref(),

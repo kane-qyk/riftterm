@@ -1,6 +1,6 @@
 use gpui::{
-    AppContext as _, Context, InteractiveElement as _, IntoElement, ParentElement as _, Render,
-    Styled as _, TestAppContext, VisualTestContext, div, px,
+    AppContext as _, ClipboardKind, Context, InteractiveElement as _, IntoElement,
+    ParentElement as _, Render, Styled as _, TestAppContext, VisualTestContext, div, px,
 };
 
 use crate::root::rift_root;
@@ -72,8 +72,8 @@ fn scope_copies_only_its_members_and_keeps_document_order(cx: &mut TestAppContex
             scope,
         }
     });
-    let (_, vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
-    let vcx: &mut VisualTestContext = vcx;
+    let (_, mut vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
+    let vcx: &mut VisualTestContext = &mut vcx;
     draw(vcx);
     vcx.update(|window, cx| {
         let view = fixture.read(cx);
@@ -126,8 +126,8 @@ fn mouse_drag_selects_across_surfaces_and_keyboard_copy_keeps_literal_whitespace
             scope,
         }
     });
-    let (_, vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
-    let vcx: &mut VisualTestContext = vcx;
+    let (_, mut vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
+    let vcx: &mut VisualTestContext = &mut vcx;
     draw(vcx);
     let first = vcx.debug_bounds("first-text").unwrap();
     let second = vcx.debug_bounds("second-text").unwrap();
@@ -145,7 +145,10 @@ fn mouse_drag_selects_across_surfaces_and_keyboard_copy_keeps_literal_whitespace
     vcx.simulate_keystrokes("secondary-c");
     vcx.update(|_, cx| {
         assert_eq!(
-            cx.read_from_clipboard().unwrap().text().unwrap(),
+            cx.read_clipboard(ClipboardKind::Standard)
+                .unwrap()
+                .text()
+                .unwrap(),
             "first\n  second  "
         )
     });
@@ -201,8 +204,8 @@ fn dragging_across_virtual_rows_preserves_endpoints_and_copies_unmounted_middle_
             scroll,
         }
     });
-    let (_, vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
-    let vcx: &mut VisualTestContext = vcx;
+    let (_, mut vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
+    let vcx: &mut VisualTestContext = &mut vcx;
     draw(vcx);
     let first = vcx.debug_bounds("virtual-text-0").unwrap();
     let next = vcx.debug_bounds("virtual-text-1").unwrap();
@@ -248,7 +251,15 @@ fn dragging_across_virtual_rows_preserves_endpoints_and_copies_unmounted_middle_
         )
     });
     vcx.simulate_keystrokes("secondary-c");
-    vcx.update(|_, cx| assert_eq!(cx.read_from_clipboard().unwrap().text().unwrap(), expected));
+    vcx.update(|_, cx| {
+        assert_eq!(
+            cx.read_clipboard(ClipboardKind::Standard)
+                .unwrap()
+                .text()
+                .unwrap(),
+            expected
+        )
+    });
 }
 
 #[gpui::test]
@@ -313,8 +324,8 @@ fn prehighlighted_commands_remain_selectable_across_repeated_draws(cx: &mut Test
         scope.replace_members(states.to_vec());
         CodeFixture { states, scope }
     });
-    let (_, vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
-    let vcx: &mut VisualTestContext = vcx;
+    let (_, mut vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
+    let vcx: &mut VisualTestContext = &mut vcx;
     draw(vcx);
     let first = vcx.debug_bounds("selectable-code-0").unwrap();
     let last = vcx.debug_bounds("selectable-code-1").unwrap();
@@ -376,14 +387,17 @@ fn transcript_copy_delegates_to_focused_inputs_and_select_all_reaches_text(
         let input = cx.new(|cx| crate::RiftInputState::new(cx, "question input"));
         InputTextFixture { text, scope, input }
     });
-    let (_, vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
-    let vcx: &mut VisualTestContext = vcx;
+    let (_, mut vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
+    let vcx: &mut VisualTestContext = &mut vcx;
     draw(vcx);
     vcx.update(|window, cx| fixture.read(cx).text.clone().focus(window, cx));
     vcx.simulate_keystrokes("secondary-a secondary-c");
     vcx.update(|_, cx| {
         assert_eq!(
-            cx.read_from_clipboard().unwrap().text().unwrap(),
+            cx.read_clipboard(ClipboardKind::Standard)
+                .unwrap()
+                .text()
+                .unwrap(),
             "transcript"
         )
     });
@@ -397,7 +411,10 @@ fn transcript_copy_delegates_to_focused_inputs_and_select_all_reaches_text(
     vcx.simulate_keystrokes("secondary-c");
     vcx.update(|_, cx| {
         assert_eq!(
-            cx.read_from_clipboard().unwrap().text().unwrap(),
+            cx.read_clipboard(ClipboardKind::Standard)
+                .unwrap()
+                .text()
+                .unwrap(),
             "question input"
         )
     });
@@ -419,8 +436,8 @@ fn streaming_tail_selection_copies_original_range_and_outside_click_clears_highl
             scope,
         }
     });
-    let (_, vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
-    let vcx: &mut VisualTestContext = vcx;
+    let (_, mut vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
+    let vcx: &mut VisualTestContext = &mut vcx;
     draw(vcx);
     let bounds = vcx.debug_bounds("first-text").unwrap();
     let start = gpui::point(bounds.left(), bounds.top() + px(6.));
@@ -437,7 +454,15 @@ fn streaming_tail_selection_copies_original_range_and_outside_click_clears_highl
         assert!(fixture.read(cx).first.applied_selection.borrow().is_some());
     });
     vcx.simulate_keystrokes("secondary-c");
-    vcx.update(|_, cx| assert_eq!(cx.read_from_clipboard().unwrap().text().unwrap(), "first"));
+    vcx.update(|_, cx| {
+        assert_eq!(
+            cx.read_clipboard(ClipboardKind::Standard)
+                .unwrap()
+                .text()
+                .unwrap(),
+            "first"
+        )
+    });
     vcx.simulate_click(gpui::point(px(350.), px(180.)), Default::default());
     draw(vcx);
     vcx.update(|window, cx| {
@@ -461,8 +486,8 @@ fn streamed_literal_fence_growth_preserves_the_selected_payload(cx: &mut TestApp
             scope,
         }
     });
-    let (_, vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
-    let vcx: &mut VisualTestContext = vcx;
+    let (_, mut vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
+    let vcx: &mut VisualTestContext = &mut vcx;
     draw(vcx);
     let bounds = vcx.debug_bounds("second-text").unwrap();
     let start = gpui::point(bounds.left(), bounds.top() + px(6.));
@@ -492,7 +517,10 @@ fn streamed_literal_fence_growth_preserves_the_selected_payload(cx: &mut TestApp
     vcx.simulate_keystrokes("secondary-c");
     vcx.update(|_, cx| {
         assert_eq!(
-            cx.read_from_clipboard().unwrap().text().unwrap(),
+            cx.read_clipboard(ClipboardKind::Standard)
+                .unwrap()
+                .text()
+                .unwrap(),
             "  output  "
         )
     });
@@ -522,9 +550,10 @@ impl Render for MenuTextFixture {
                         let text = scope.selected_text(window, cx);
                         vec![
                             crate::RiftMenuItem::action("Copy").on_click(move |_, _, cx| {
-                                cx.write_to_clipboard(gpui::ClipboardItem::new_string(
-                                    text.clone(),
-                                ));
+                                cx.write_clipboard(
+                                    ClipboardKind::Standard,
+                                    gpui::ClipboardItem::new_string(text.clone()),
+                                );
                             }),
                         ]
                     },
@@ -543,8 +572,8 @@ fn clicking_context_copy_preserves_streamed_selection(cx: &mut TestAppContext) {
         scope.replace_members(vec![state.clone()]);
         MenuTextFixture { state, scope }
     });
-    let (_, vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
-    let vcx: &mut VisualTestContext = vcx;
+    let (_, mut vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
+    let vcx: &mut VisualTestContext = &mut vcx;
     draw(vcx);
     vcx.update(|window, cx| {
         let state = fixture.read(cx).state.clone();
@@ -564,7 +593,10 @@ fn clicking_context_copy_preserves_streamed_selection(cx: &mut TestAppContext) {
     vcx.update(|window, cx| {
         assert!(!crate::rift_popup_is_active(window, cx));
         assert_eq!(
-            cx.read_from_clipboard().unwrap().text().unwrap(),
+            cx.read_clipboard(ClipboardKind::Standard)
+                .unwrap()
+                .text()
+                .unwrap(),
             "  selected  "
         );
         assert_eq!(
@@ -680,8 +712,8 @@ fn selectable_code_clamps_wrapped_lines_and_preserves_the_complete_source(cx: &m
     cx.update(gpui_kit::init);
     let source = "printf '%s' 中文😀 ".repeat(40);
     let fixture = cx.new(|cx| ClampedCodeFixture::new(&source, cx));
-    let (_, vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
-    let vcx: &mut VisualTestContext = vcx;
+    let (_, mut vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
+    let vcx: &mut VisualTestContext = &mut vcx;
     draw(vcx);
     let collapsed = vcx.debug_bounds("clamped-code").unwrap();
     assert!(collapsed.size.height <= px(6. * 18. + 1.));
@@ -714,8 +746,8 @@ fn code_clamp_changes_invalidate_layout_without_reparsing_or_selection_notificat
     cx.update(gpui_kit::init);
     let source = "word ".repeat(40);
     let fixture = cx.new(|cx| ClampedCodeFixture::new(&source, cx));
-    let (_, vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
-    let vcx: &mut VisualTestContext = vcx;
+    let (_, mut vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
+    let vcx: &mut VisualTestContext = &mut vcx;
     draw(vcx);
     let before = vcx.update(|_, cx| {
         let view = fixture.read(cx);

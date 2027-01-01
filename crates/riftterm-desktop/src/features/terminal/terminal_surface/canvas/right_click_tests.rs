@@ -3,9 +3,9 @@ use std::net::TcpListener;
 use std::time::Duration;
 
 use gpui::{
-    AppContext as _, Bounds, ClipboardItem, Entity, InteractiveElement as _, IntoElement as _,
-    Modifiers, MouseButton, ParentElement as _, Point, Render, Size, Styled as _, TestAppContext,
-    Window, px,
+    AppContext as _, Bounds, ClipboardItem, ClipboardKind, Entity, InteractiveElement as _,
+    IntoElement as _, Modifiers, MouseButton, ParentElement as _, Point, Render, Size, Styled as _,
+    TestAppContext, Window, px,
 };
 use riftterm_core::TerminalRightClickAction;
 use riftterm_transport::TelnetSessionConfig;
@@ -144,7 +144,7 @@ fn right_click(
         settings.terminal_show_multi_line_paste_dialog = true;
         app.settings.replace_summary(settings);
     });
-    let (_, vcx) = cx.add_window_view({
+    let (_, mut vcx) = cx.add_window_view({
         let app = app.clone();
         let session_id = info.id.clone();
         move |window, cx| {
@@ -154,7 +154,10 @@ fn right_click(
     });
     let position = vcx.update(|window, cx| {
         window.draw(cx).clear(cx);
-        cx.write_to_clipboard(ClipboardItem::new_string(clipboard.into()));
+        cx.write_clipboard(
+            ClipboardKind::Standard,
+            ClipboardItem::new_string(clipboard.into()),
+        );
         let geometry = app
             .read(cx)
             .terminal_hit_test_geometry_for_session(Some(&info.id), cx)

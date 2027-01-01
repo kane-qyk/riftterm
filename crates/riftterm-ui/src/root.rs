@@ -155,7 +155,7 @@ mod tests {
     #[gpui::test]
     fn dialog_secret_toggle_does_not_submit_and_tracks_its_stack_identity(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, mut cx) = cx.add_window_view(|window, cx| {
             let content = cx.new(|_| RootContentFixture);
             rift_root(content, window, cx)
         });
@@ -200,7 +200,7 @@ mod tests {
         cx.simulate_event(gpui::KeyUpEvent { keystroke: key });
         cx.run_until_parked();
         assert_eq!(submitted.get(), 0);
-        assert!(!field.read_with(cx, |field, _| field.is_masked()));
+        assert!(!field.read_with(&cx, |field, _| field.is_masked()));
         cx.update(|window, cx| {
             let above = window.open_tracked_rift_dialog(cx, |dialog, _, _| dialog.title("Above"));
             assert!(dialog.is_active());
@@ -220,7 +220,7 @@ mod tests {
     fn dialog_body_preserves_focus_rings_at_both_vertical_edges(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
         cx.update(|cx| cx.set_reduce_motion(true));
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, mut cx) = cx.add_window_view(|window, cx| {
             let content = cx.new(|_| RootContentFixture);
             rift_root(content, window, cx)
         });
@@ -257,12 +257,12 @@ mod tests {
                 });
                 (first, last)
             });
-            draw(cx);
+            draw(&mut cx);
             for field in [first, last] {
                 cx.update(|window, cx| {
                     window.focus(&field.read(cx).component_focus_handle(cx), cx);
                 });
-                draw(cx);
+                draw(&mut cx);
                 cx.update(|window, cx| {
                     let color = gpui_kit::component::Theme::global(cx).ring.alpha(0.5);
                     let quads = window.painted_quads();
@@ -479,7 +479,7 @@ mod tests {
             crossing: point(px(0.), px(0.)),
             divider_downs: divider_downs.clone(),
         });
-        let (_, cx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
+        let (_, mut cx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
         let toast_clicks = Rc::new(RefCell::new(0));
         cx.update(|window, cx| {
             let toast_clicks = toast_clicks.clone();
@@ -492,7 +492,7 @@ mod tests {
                 cx,
             );
         });
-        draw(cx);
+        draw(&mut cx);
         let toast_bounds = cx.update(|window, _| {
             let scale = window.scale_factor();
             window
@@ -504,11 +504,11 @@ mod tests {
                 .map(|value| px(value.0 / scale))
         });
         let crossing = toast_bounds.center();
-        fixture.update(cx, |fixture, cx| {
+        fixture.update(&mut cx, |fixture, cx| {
             fixture.crossing = crossing;
             cx.notify();
         });
-        draw(cx);
+        draw(&mut cx);
         cx.update(|window, _| {
             let quads = window.painted_quads();
             let order = |color| {
@@ -556,11 +556,11 @@ mod tests {
     fn rift_root_renders_component_dialog_layer(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
 
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, mut cx) = cx.add_window_view(|window, cx| {
             let view = cx.new(|_| RootContentFixture);
             rift_root(view, window, cx)
         });
-        let cx: &mut VisualTestContext = cx;
+        let cx: &mut VisualTestContext = &mut cx;
 
         draw(cx);
         assert!(cx.debug_bounds("rift-root-content").is_some());
@@ -597,7 +597,7 @@ mod tests {
 
         let captured = Rc::new(RefCell::new(None));
         let view = cx.new(|_| RootContentFixture);
-        let (_, cx) = cx.add_window_view(move |window, cx| rift_root(view, window, cx));
+        let (_, mut cx) = cx.add_window_view(move |window, cx| rift_root(view, window, cx));
         cx.update(|window, cx| {
             let captured = captured.clone();
             window.open_rift_dialog(cx, move |dialog, _, _| {
@@ -633,8 +633,8 @@ mod tests {
         });
 
         let view = cx.new(|_| RootContentFixture);
-        let (root, cx) = cx.add_window_view(move |window, cx| rift_root(view, window, cx));
-        root.update(cx, |root, _| {
+        let (root, mut cx) = cx.add_window_view(move |window, cx| rift_root(view, window, cx));
+        root.update(&mut cx, |root, _| {
             let style = &root.style().text;
             assert_eq!(style.font_family.as_deref(), Some("JetBrains Mono NL"));
             assert_eq!(style.font_fallbacks, initial_font.fallbacks);
@@ -654,7 +654,7 @@ mod tests {
         });
         cx.run_until_parked();
 
-        root.update(cx, |root, _| {
+        root.update(&mut cx, |root, _| {
             let style = &root.style().text;
             assert_eq!(style.font_family.as_deref(), Some("Noto Sans SC"));
             assert_eq!(style.font_fallbacks, changed_font.fallbacks);
@@ -673,7 +673,7 @@ mod tests {
         let fixture_down = lower_down.clone();
         let fixture_movement = lower_movement.clone();
         let fixture_up = lower_up.clone();
-        let (_, cx) = cx.add_window_view(move |window, cx| {
+        let (_, mut cx) = cx.add_window_view(move |window, cx| {
             let view = cx.new(|_| PointerContentFixture {
                 down: fixture_down,
                 movement: fixture_movement,
@@ -681,7 +681,7 @@ mod tests {
             });
             rift_root(view, window, cx)
         });
-        let cx: &mut VisualTestContext = cx;
+        let cx: &mut VisualTestContext = &mut cx;
 
         let clicks = dialog_clicks.clone();
         cx.update(|window, cx| {
@@ -734,13 +734,13 @@ mod tests {
         cx.update(gpui_kit::init);
         let fixture_slot = Rc::new(RefCell::new(None));
         let fixture_slot_for_window = fixture_slot.clone();
-        let (_, cx) = cx.add_window_view(move |window, cx| {
+        let (_, mut cx) = cx.add_window_view(move |window, cx| {
             let fixture = cx.new(InputFocusFixture::new);
             fixture.update(cx, |fixture, cx| fixture.subscribe_to_input_events(cx));
             *fixture_slot_for_window.borrow_mut() = Some(fixture.clone());
             rift_root(fixture, window, cx)
         });
-        let cx: &mut VisualTestContext = cx;
+        let cx: &mut VisualTestContext = &mut cx;
         draw(cx);
         let fixture = fixture_slot
             .borrow()
@@ -847,13 +847,13 @@ mod tests {
         cx.update(gpui_kit::init);
         let fixture_slot = Rc::new(RefCell::new(None));
         let fixture_slot_for_window = fixture_slot.clone();
-        let (_, cx) = cx.add_window_view(move |window, cx| {
+        let (_, mut cx) = cx.add_window_view(move |window, cx| {
             let fixture = cx.new(InputFocusFixture::new);
             fixture.update(cx, |fixture, cx| fixture.subscribe_to_input_events(cx));
             *fixture_slot_for_window.borrow_mut() = Some(fixture.clone());
             rift_root(fixture, window, cx)
         });
-        let cx: &mut VisualTestContext = cx;
+        let cx: &mut VisualTestContext = &mut cx;
         draw(cx);
         let fixture = fixture_slot
             .borrow()
@@ -882,11 +882,11 @@ mod tests {
     fn rift_confirm_dialog_renders_footer_actions(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
 
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, mut cx) = cx.add_window_view(|window, cx| {
             let view = cx.new(|_| RootContentFixture);
             rift_root(view, window, cx)
         });
-        let cx: &mut VisualTestContext = cx;
+        let cx: &mut VisualTestContext = &mut cx;
 
         cx.update(|window, cx| {
             window.open_rift_dialog(cx, |dialog, _, _| {
@@ -911,11 +911,11 @@ mod tests {
     fn rift_danger_confirm_dialog_renders_footer_actions(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
 
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, mut cx) = cx.add_window_view(|window, cx| {
             let view = cx.new(|_| RootContentFixture);
             rift_root(view, window, cx)
         });
-        let cx: &mut VisualTestContext = cx;
+        let cx: &mut VisualTestContext = &mut cx;
 
         cx.update(|window, cx| {
             window.open_rift_dialog(cx, |dialog, _, _| {
@@ -940,11 +940,11 @@ mod tests {
     fn rift_alert_dialog_renders_action_footer(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
 
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, mut cx) = cx.add_window_view(|window, cx| {
             let view = cx.new(|_| RootContentFixture);
             rift_root(view, window, cx)
         });
-        let cx: &mut VisualTestContext = cx;
+        let cx: &mut VisualTestContext = &mut cx;
 
         cx.update(|window, cx| {
             window.open_rift_dialog(cx, |dialog, _, _| {
@@ -1015,11 +1015,11 @@ mod tests {
     fn rift_dialog_close_button_dismisses_the_dialog(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
 
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, mut cx) = cx.add_window_view(|window, cx| {
             let view = cx.new(|_| RootContentFixture);
             rift_root(view, window, cx)
         });
-        let cx: &mut VisualTestContext = cx;
+        let cx: &mut VisualTestContext = &mut cx;
         draw(cx);
 
         open_focus_dialog(cx);
@@ -1140,13 +1140,13 @@ mod tests {
 
         let target = Rc::new(RefCell::new("none"));
         let fixture_target = target.clone();
-        let (_, cx) = cx.add_window_view(move |window, cx| {
+        let (_, mut cx) = cx.add_window_view(move |window, cx| {
             let view = cx.new(|_| ListContextMenuFixture {
                 target: fixture_target,
             });
             rift_root(view, window, cx)
         });
-        let cx: &mut VisualTestContext = cx;
+        let cx: &mut VisualTestContext = &mut cx;
         draw(cx);
 
         let row = cx.debug_bounds("list-row").expect("row should render");
@@ -1183,7 +1183,7 @@ mod tests {
             cx.simulate_click(close, Modifiers::default());
             cx.run_until_parked();
             draw(cx);
-            cx.executor().advance_clock(Duration::from_millis(400));
+            cx.advance_clock(Duration::from_millis(400));
             cx.run_until_parked();
             draw(cx);
 

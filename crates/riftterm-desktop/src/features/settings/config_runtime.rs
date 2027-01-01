@@ -961,7 +961,7 @@ mod tests {
         let app = app_with_visible_local_session(&mut cx, dir.path(), "local");
         cx.update(riftterm_ui::init_components);
         let fixture = cx.new(|_| Host);
-        let (_, cx) = cx
+        let (_, mut cx) = cx
             .add_window_view(move |window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
 
         cx.update(|window, cx| {
@@ -974,7 +974,7 @@ mod tests {
         });
 
         let path = PathBuf::from("C:/backups/config.rift");
-        cx.simulate_path_prompt_response(|options| {
+        cx.platform().simulate_path_prompt_response(|options| {
             assert!(options.files);
             assert!(!options.directories);
             assert!(!options.multiple);
@@ -1006,7 +1006,7 @@ mod tests {
         let app = app_with_visible_local_session(&mut cx, dir.path(), "local");
         cx.update(riftterm_ui::init_components);
         let fixture = cx.new(|_| Host);
-        let (_, cx) = cx
+        let (_, mut cx) = cx
             .add_window_view(move |window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
@@ -1017,7 +1017,8 @@ mod tests {
                 }
             });
         });
-        cx.simulate_path_prompt_response(|_| Some(vec![PathBuf::from("backup.rift")]));
+        cx.platform()
+            .simulate_path_prompt_response(|_| Some(vec![PathBuf::from("backup.rift")]));
         cx.run_until_parked();
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
@@ -1061,7 +1062,7 @@ mod tests {
         let app = app_with_visible_local_session(&mut cx, dir.path(), "local");
         cx.update(riftterm_ui::init_components);
         let fixture = cx.new(|_| Host);
-        let (_, cx) =
+        let (_, mut cx) =
             cx.add_window_view(move |window, cx| riftterm_ui::rift_root(fixture, window, cx));
         let path =
             (kind == SnapshotPasswordPromptKind::Import).then(|| dir.path().join("backup.rift"));
@@ -1076,15 +1077,16 @@ mod tests {
             });
         });
         if let Some(path) = &path {
-            cx.simulate_path_prompt_response(|_| Some(vec![path.clone()]));
+            cx.platform()
+                .simulate_path_prompt_response(|_| Some(vec![path.clone()]));
         }
-        cx.run_until_parked();
-        let prompt = app.read_with(cx, |app, _| app.shell.status().into_owned());
-        let field = app.read_with(cx, |app, _| {
+        cx.run_until_parked_with_frame();
+        let prompt = app.read_with(&cx, |app, _| app.shell.status().into_owned());
+        let field = app.read_with(&cx, |app, _| {
             app.existing_text_input("snapshot-password.value").unwrap()
         });
         let check_error = |cx: &mut gpui::VisualTestContext| {
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
             cx.update(|window, cx| {
                 assert!(window.has_active_rift_dialog(cx));
                 let app = app.read(cx);
@@ -1103,21 +1105,21 @@ mod tests {
         };
 
         cx.simulate_keystrokes("enter");
-        check_error(cx);
+        check_error(&mut cx);
         cx.simulate_input("   ");
         cx.run_until_parked();
-        app.read_with(cx, |app, _| {
+        app.read_with(&cx, |app, _| {
             assert_eq!(app.settings.snapshot_validation_error(), None);
             assert_eq!(app.shell.status(), prompt);
         });
 
         let submit = cx.debug_bounds("rift-dialog-action-button").unwrap();
         cx.simulate_click(submit.center(), gpui::Modifiers::default());
-        check_error(cx);
-        app.update(cx, |app, _| app.shell.set_status("newer status"));
+        check_error(&mut cx);
+        app.update(&mut cx, |app, _| app.shell.set_status("newer status"));
         cx.simulate_input("fixture");
         cx.run_until_parked();
-        app.read_with(cx, |app, _| {
+        app.read_with(&cx, |app, _| {
             assert_eq!(app.settings.snapshot_validation_error(), None);
             assert_eq!(app.settings.pending_portable_import_path(), path);
             assert_eq!(app.shell.status(), "newer status");
@@ -1136,7 +1138,7 @@ mod tests {
         let app = app_with_visible_local_session(&mut cx, dir.path(), "local");
         cx.update(riftterm_ui::init_components);
         let fixture = cx.new(|_| Host);
-        let (_, cx) = cx
+        let (_, mut cx) = cx
             .add_window_view(move |window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
         let path = dir.path().join("backup.rift");
         let mut snapshot = riftterm_core::RawPortableSnapshot::backup("test", "1");
@@ -1149,7 +1151,8 @@ mod tests {
                 app.prompt_encrypted_portable_snapshot_import(window, cx)
             });
         });
-        cx.simulate_path_prompt_response(|_| Some(vec![path.clone()]));
+        cx.platform()
+            .simulate_path_prompt_response(|_| Some(vec![path.clone()]));
         cx.run_until_parked();
         for password in ["wrong", "fixture"] {
             cx.update(|window, cx| {

@@ -1,8 +1,8 @@
 use crate::features::RiftTermApp;
 use crate::features::test_support::app_with_visible_local_session;
 use gpui::{
-    AppContext as _, Context, Entity, IntoElement, Render, TestAppContext, VisualTestContext,
-    Window, div, prelude::*,
+    AppContext as _, ClipboardKind, Context, Entity, IntoElement, Render, TestAppContext,
+    VisualTestContext, Window, div, prelude::*,
 };
 use riftterm_core::test_support::TestTempDir;
 
@@ -60,7 +60,7 @@ fn terminal_reconnect_preserves_painted_history_through_retries_and_success() {
             assert!(app.session.is_disconnected("s1"));
         });
         let host_app = app.clone();
-        let (_, visual) = cx.add_window_view(move |window, cx| {
+        let (_, mut visual) = cx.add_window_view(move |window, cx| {
             let fixture = cx.new(|cx| {
                 cx.observe(&host_app, |_, _, cx| cx.notify()).detach();
                 ReconnectFixture(host_app)
@@ -72,7 +72,7 @@ fn terminal_reconnect_preserves_painted_history_through_retries_and_success() {
             let focus = app.read(cx).terminal.input_focus().clone();
             window.focus(&focus, cx);
         });
-        assert_painted_history(&app, visual, "s1");
+        assert_painted_history(&app, &mut visual, "s1");
         // Exercise the actual mounted key handler, including a second
         // retry after failure. Neither phase may replace the terminal.
         for attempt in 0..2 {
@@ -83,7 +83,7 @@ fn terminal_reconnect_preserves_painted_history_through_retries_and_success() {
                 );
             });
             visual.simulate_keystrokes("enter");
-            let request_id = app.update(visual, |app, _| {
+            let request_id = app.update(&mut visual, |app, _| {
                 assert!(app.session.start_reconnect_is_pending("s1"), "{kind:?} attempt {attempt}: active={:?}, disconnected={}, failure={:?}, status={}", app.session.active_id(), app.session.is_disconnected("s1"), app.session.start_reconnect_failure("s1"), app.shell.status());
                 assert!(app.session.start_reconnect_failure("s1").is_none());
                 app.session
@@ -98,11 +98,11 @@ fn terminal_reconnect_preserves_painted_history_through_retries_and_success() {
                 let _ = window.draw(cx);
             });
             assert!(visual.debug_bounds("terminal-canvas-s1").is_some());
-            assert_painted_history(&app, visual, "s1");
+            assert_painted_history(&app, &mut visual, "s1");
             assert!(visual.debug_bounds("notice-bar-s1").is_some());
             // Repeated Enter during a pending attempt must not start another job.
             visual.simulate_keystrokes("enter");
-            app.update(visual, |app, cx| {
+            app.update(&mut visual, |app, cx| {
                 assert_eq!(app.session.start.pending_count(), 1);
                 let now = Instant::now();
                 app.apply_session_start_event(
@@ -131,23 +131,23 @@ fn terminal_reconnect_preserves_painted_history_through_retries_and_success() {
             });
             assert!(visual.debug_bounds("terminal-canvas-s1").is_some());
             assert!(visual.debug_bounds("notice-bar-s1").is_some());
-            assert_painted_history(&app, visual, "s1");
+            assert_painted_history(&app, &mut visual, "s1");
             let toggle = visual.debug_bounds("notice-details-toggle-s1").unwrap();
             visual.simulate_click(toggle.center(), Default::default());
-            assert_painted_history(&app, visual, "s1");
-            assert!(app.read_with(visual, |app, _| {
+            assert_painted_history(&app, &mut visual, "s1");
+            assert!(app.read_with(&visual, |app, _| {
                 app.session.notices.get("s1").unwrap().expanded
             }));
             let close = visual.debug_bounds("notice-dismiss-s1").unwrap();
             visual.simulate_click(close.center(), Default::default());
-            assert_painted_history(&app, visual, "s1");
+            assert_painted_history(&app, &mut visual, "s1");
             assert!(visual.debug_bounds("notice-bar-s1").is_none());
-            assert!(app.read_with(visual, |app, _| {
+            assert!(app.read_with(&visual, |app, _| {
                 app.session.start_reconnect_failure("s1").is_some()
             }));
         }
         visual.simulate_keystrokes("enter");
-        app.update(visual, |app, cx| {
+        app.update(&mut visual, |app, cx| {
             let request_id = app
                 .session
                 .start
@@ -186,12 +186,14 @@ fn terminal_reconnect_preserves_painted_history_through_retries_and_success() {
             assert!(!app.session.is_disconnected("s2"));
             assert_eq!(app.session.active_id(), Some("s2"));
         });
-        assert_painted_history(&app, visual, "s2");
+        assert_painted_history(&app, &mut visual, "s2");
         assert!(visual.debug_bounds("notice-bar-s2").is_none());
     }
 }
 
 fn assert_painted_history(app: &Entity<RiftTermApp>, visual: &mut VisualTestContext, id: &str) {
+    // Apply the current layout and any grid resize before scrolling its history.
+    visual.run_until_parked_with_frame();
     app.update(visual, |app, cx| {
         app.flush_terminal_frames_for_test(cx);
         app.scroll_terminal_to_top(cx);
@@ -200,6 +202,7 @@ fn assert_painted_history(app: &Entity<RiftTermApp>, visual: &mut VisualTestCont
         cx.notify();
     });
     let surface = app.update(visual, |app, cx| app.ensure_terminal_surface(id, cx));
+    visual.run_until_parked_with_frame();
     visual.update(|window, cx| {
         let _ = window.draw(cx);
         let app = app.read(cx);
@@ -278,14 +281,14 @@ fn reconnect_details_leave_painted_history_in_small_split_panes() {
             app.session.notices.toggle_expanded("s1");
         });
         let host_app = app.clone();
-        let (_, visual) = cx.add_window_view(move |window, cx| {
+        let (_, mut visual) = cx.add_window_view(move |window, cx| {
             let fixture = cx.new(|cx| {
                 cx.observe(&host_app, |_, _, cx| cx.notify()).detach();
                 SmallPaneFixture(host_app)
             });
             riftterm_ui::rift_root(fixture, window, cx)
         });
-        let surface = app.update(visual, |app, cx| app.ensure_terminal_surface("s1", cx));
+        let surface = app.update(&mut visual, |app, cx| app.ensure_terminal_surface("s1", cx));
         visual.update(|window, cx| {
             let _ = window.draw(cx);
         });
@@ -314,7 +317,7 @@ fn reconnect_details_leave_painted_history_in_small_split_panes() {
         assert!(bar.size.height <= gpui::px(128.));
         assert!(visual.debug_bounds("notice-reconnect-s1").is_some());
         assert!(visual.debug_bounds("notice-bar-sibling").is_none());
-        app.update(visual, |app, cx| {
+        app.update(&mut visual, |app, cx| {
             app.select_all_terminal(cx);
             app.copy_terminal_selection_or_visible(cx);
             app.flush_terminal_frames_for_test(cx);
@@ -322,7 +325,7 @@ fn reconnect_details_leave_painted_history_in_small_split_panes() {
         visual.run_until_parked();
         visual.update(|_, cx| {
             assert!(
-                cx.read_from_clipboard()
+                cx.read_clipboard(ClipboardKind::Standard)
                     .and_then(|item| item.text())
                     .unwrap()
                     .contains("retained split history")

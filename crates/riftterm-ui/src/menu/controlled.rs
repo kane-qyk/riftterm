@@ -134,7 +134,7 @@ mod tests {
     fn keyboard_opened_menu_restores_focus_and_closes_after_selection(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
         let selected = Rc::new(Cell::new(false));
-        let (root, cx) = cx.add_window_view({
+        let (root, mut cx) = cx.add_window_view({
             let selected = selected.clone();
             move |window, cx| {
                 let focus = cx.focus_handle();
@@ -151,7 +151,7 @@ mod tests {
         cx.update(|window, cx| {
             _ = window.draw(cx);
         });
-        root.update(cx, |this, cx| {
+        root.update(&mut cx, |this, cx| {
             this.open = true;
             cx.notify();
         });
@@ -162,13 +162,13 @@ mod tests {
         });
         cx.simulate_keystrokes("escape");
         cx.run_until_parked();
-        assert!(!root.read_with(cx, |this, _| this.open));
+        assert!(!root.read_with(&cx, |this, _| this.open));
         cx.update(|window, cx| {
             _ = window.draw(cx);
             assert!(!rift_popup_menu_is_active(window, cx));
             assert!(root.read(cx).focus.is_focused(window));
         });
-        root.update(cx, |this, cx| {
+        root.update(&mut cx, |this, cx| {
             this.open = true;
             cx.notify();
         });
@@ -179,7 +179,7 @@ mod tests {
         cx.simulate_keystrokes("down enter");
         cx.run_until_parked();
         assert!(selected.get());
-        assert!(!root.read_with(cx, |this, _| this.open));
+        assert!(!root.read_with(&cx, |this, _| this.open));
         cx.update(|window, cx| {
             _ = window.draw(cx);
             assert!(!rift_popup_menu_is_active(window, cx));
@@ -188,6 +188,6 @@ mod tests {
         // The same controlled trigger remains usable with the mouse after dismissal.
         cx.simulate_click(gpui::point(px(18.), px(12.)), Default::default());
         cx.run_until_parked();
-        assert!(root.read_with(cx, |this, _| this.open));
+        assert!(root.read_with(&cx, |this, _| this.open));
     }
 }

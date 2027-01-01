@@ -313,10 +313,11 @@ mod tests {
     use crate::features::RiftTermApp;
     use crate::models::NavItem;
     use crate::test_support::TestConfigDir;
+    use gpui::TestBackgroundExecutorExt as _;
     use gpui::{
-        AppContext as _, ClickEvent, Entity, IntoElement, Modifiers, MouseButton, MouseClickEvent,
-        MouseDownEvent, MouseUpEvent, ParentElement as _, Render, Styled as _, TestAppContext,
-        VisualTestContext, div, px,
+        AppContext as _, ClickEvent, ClipboardKind, Entity, IntoElement, Modifiers, MouseButton,
+        MouseClickEvent, MouseDownEvent, MouseUpEvent, ParentElement as _, Render, Styled as _,
+        TestAppContext, VisualTestContext, div, px,
     };
     use riftterm_core::{AppRuntime, RuntimeMode};
     use std::path::Path;
@@ -439,10 +440,7 @@ mod tests {
         }
     }
 
-    fn hosted<'a>(
-        cx: &'a mut TestAppContext,
-        root: &Path,
-    ) -> (Entity<RiftTermApp>, &'a mut VisualTestContext) {
+    fn hosted(cx: &mut TestAppContext, root: &Path) -> (Entity<RiftTermApp>, VisualTestContext) {
         let app = app(cx, root);
         host_app(cx, app)
     }
@@ -450,18 +448,17 @@ mod tests {
     fn host_app(
         cx: &mut TestAppContext,
         app: Entity<RiftTermApp>,
-    ) -> (Entity<RiftTermApp>, &mut VisualTestContext) {
+    ) -> (Entity<RiftTermApp>, VisualTestContext) {
         cx.update_entity(&app, |app, cx| {
             app.sync_component_theme(cx);
             app.open_or_toggle_panel(NavItem::Transfers, cx);
             app.flush_transfer_panel_snapshot(cx);
         });
         let host_app = app.clone();
-        let (_, vcx) = cx.add_window_view(move |window, cx| {
+        let (_, mut vcx) = cx.add_window_view(move |window, cx| {
             let host = cx.new(|_| AppHost { app: host_app });
             riftterm_ui::rift_root(host, window, cx)
         });
-        let vcx: &mut VisualTestContext = vcx;
         vcx.update(|window, _| window.activate_window());
         vcx.run_until_parked();
         for _ in 0..3 {
@@ -474,11 +471,11 @@ mod tests {
         (app, vcx)
     }
 
-    fn hosted_file_browser<'a>(
-        cx: &'a mut TestAppContext,
+    fn hosted_file_browser(
+        cx: &mut TestAppContext,
         root: &Path,
-    ) -> (Entity<RiftTermApp>, &'a mut VisualTestContext) {
-        let (app, vcx) = hosted(cx, root);
+    ) -> (Entity<RiftTermApp>, VisualTestContext) {
+        let (app, mut vcx) = hosted(cx, root);
         vcx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.session.register_session_metadata(
@@ -659,7 +656,7 @@ mod tests {
                 let test_dir = TestConfigDir::new("riftterm-file-selection");
                 let mut cx = TestAppContext::single();
                 let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-                let (app, vcx) = hosted_file_browser(&mut cx, test_dir.path());
+                let (app, mut vcx) = hosted_file_browser(&mut cx, test_dir.path());
                 let entries: Vec<_> = (0..4)
                     .map(super::super::tests_support::browser_entry)
                     .collect();
@@ -697,7 +694,7 @@ mod tests {
                         app.flush_transfer_panel_snapshot(cx);
                     });
                 });
-                draw_path_fixture(vcx);
+                draw_path_fixture(&mut vcx);
                 let row = vcx
                     .debug_bounds("transfer-browser-entry-/remote/entry-0000")
                     .unwrap();
@@ -711,7 +708,7 @@ mod tests {
                 };
                 vcx.simulate_mouse_move(pointer, None, ctrl);
                 vcx.simulate_mouse_down(pointer, MouseButton::Left, ctrl);
-                draw_path_fixture(vcx);
+                draw_path_fixture(&mut vcx);
                 // Even a small move with the button down must not reselect A.
                 vcx.simulate_mouse_move(
                     pointer + gpui::point(px(1.), px(0.)),
@@ -719,7 +716,7 @@ mod tests {
                     ctrl,
                 );
                 vcx.simulate_mouse_up(pointer, MouseButton::Left, ctrl);
-                draw_path_fixture(vcx);
+                draw_path_fixture(&mut vcx);
                 vcx.update(|_, cx| {
                     let app = app.read(cx);
                     let browser = app.transfer.browser_view();
@@ -737,7 +734,7 @@ mod tests {
                     assert!(!app.transfer.rename_dialog_is_open());
                 });
                 vcx.simulate_click(pointer, ctrl);
-                draw_path_fixture(vcx);
+                draw_path_fixture(&mut vcx);
                 vcx.simulate_mouse_down(pointer, MouseButton::Left, Modifiers::none());
                 vcx.update(|_, cx| {
                     assert_eq!(
@@ -750,7 +747,7 @@ mod tests {
                     )
                 });
                 vcx.simulate_mouse_up(pointer, MouseButton::Left, Modifiers::none());
-                draw_path_fixture(vcx);
+                draw_path_fixture(&mut vcx);
                 vcx.update(|_, cx| {
                     let app = app.read(cx);
                     assert_eq!(
@@ -773,7 +770,7 @@ mod tests {
                         ..Modifiers::none()
                     },
                 );
-                draw_path_fixture(vcx);
+                draw_path_fixture(&mut vcx);
                 vcx.update(|_, cx| {
                     assert_eq!(
                         app.read(cx)
@@ -796,7 +793,7 @@ mod tests {
                         ..Modifiers::none()
                     },
                 );
-                draw_path_fixture(vcx);
+                draw_path_fixture(&mut vcx);
                 vcx.update(|_, cx| {
                     assert_eq!(
                         app.read(cx)
@@ -813,7 +810,7 @@ mod tests {
                 vcx.simulate_mouse_move(last, MouseButton::Left, ctrl);
                 vcx.simulate_mouse_move(pointer, MouseButton::Left, ctrl);
                 vcx.simulate_mouse_up(pointer, MouseButton::Left, ctrl);
-                draw_path_fixture(vcx);
+                draw_path_fixture(&mut vcx);
                 vcx.update(|_, cx| {
                     assert_eq!(
                         app.read(cx)
@@ -828,7 +825,7 @@ mod tests {
                 // click rather than collapse the selection on a later event.
                 vcx.simulate_mouse_down(pointer, MouseButton::Left, Modifiers::none());
                 vcx.simulate_mouse_up(last, MouseButton::Left, Modifiers::none());
-                draw_path_fixture(vcx);
+                draw_path_fixture(&mut vcx);
                 vcx.update(|_, cx| {
                     app.update(cx, |app, _| {
                         assert_eq!(app.transfer.browser_view().selected_remote_paths.len(), 4);
@@ -848,7 +845,7 @@ mod tests {
             let test_dir = TestConfigDir::new("riftterm-file-drag");
             let mut cx = TestAppContext::single();
             let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-            let (app, vcx) = hosted_file_browser(&mut cx, test_dir.path());
+            let (app, mut vcx) = hosted_file_browser(&mut cx, test_dir.path());
             let entries: Vec<_> = (0..3)
                 .map(super::super::tests_support::browser_entry)
                 .collect();
@@ -886,20 +883,20 @@ mod tests {
                     app.flush_transfer_panel_snapshot(cx);
                 });
             });
-            draw_path_fixture(vcx);
+            draw_path_fixture(&mut vcx);
             let row = vcx
                 .debug_bounds("transfer-browser-entry-/remote/entry-0000")
                 .expect("file row");
             let start = gpui::point(row.left() + px(80.), row.top() + px(15.));
             vcx.simulate_mouse_move(start, None, Modifiers::none());
             vcx.simulate_mouse_down(start, MouseButton::Left, Modifiers::none());
-            draw_path_fixture(vcx);
+            draw_path_fixture(&mut vcx);
             vcx.simulate_mouse_move(
                 start + gpui::point(px(20.), px(5.)),
                 MouseButton::Left,
                 Modifiers::none(),
             );
-            draw_path_fixture(vcx);
+            draw_path_fixture(&mut vcx);
             if remote && cfg!(target_os = "linux") {
                 // The gesture is recognized so unsupported native export is visible.
                 // No native selection or content provider is created on Linux.
@@ -942,14 +939,14 @@ mod tests {
                     app.flush_transfer_panel_snapshot(cx);
                 });
             });
-            draw_path_fixture(vcx);
+            draw_path_fixture(&mut vcx);
             vcx.simulate_mouse_down(start, MouseButton::Left, Modifiers::none());
             vcx.simulate_mouse_move(
                 start + gpui::point(px(20.), px(5.)),
                 MouseButton::Left,
                 Modifiers::none(),
             );
-            draw_path_fixture(vcx);
+            draw_path_fixture(&mut vcx);
             vcx.update(|_, cx| {
                 assert!(cx.has_active_drag());
                 assert_eq!(
@@ -962,7 +959,7 @@ mod tests {
                 );
             });
             vcx.simulate_mouse_up(start, MouseButton::Left, Modifiers::none());
-            draw_path_fixture(vcx);
+            draw_path_fixture(&mut vcx);
             vcx.update(|_, cx| {
                 assert_eq!(
                     app.read(cx)
@@ -982,7 +979,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-tree-file-drag");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_file_browser(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_file_browser(&mut cx, test_dir.path());
         let mut entries: Vec<_> = (0..2)
             .map(super::super::tests_support::browser_entry)
             .collect();
@@ -1039,7 +1036,7 @@ mod tests {
                 selected[0].clone()
             })
         });
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         let selector = Box::leak(format!("transfer-tree-row:{row_key}").into_boxed_str());
         let row = vcx.debug_bounds(selector).expect("tree file row");
         let start = gpui::point(row.left() + px(80.), row.top() + px(14.));
@@ -1050,7 +1047,7 @@ mod tests {
             MouseButton::Left,
             Modifiers::none(),
         );
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         vcx.update(|_, cx| {
             assert!(cx.has_active_drag());
             assert_eq!(
@@ -1072,7 +1069,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-tree-position");
         let mut cx = TestAppContext::single();
         let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_file_browser(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_file_browser(&mut cx, test_dir.path());
         let root = file_browser_root(
             FileBrowserBackendKind::Local,
             &test_dir.path().display().to_string(),
@@ -1112,7 +1109,7 @@ mod tests {
                 (tree.scroll, current_key)
             })
         });
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         let marker = Box::leak(format!("tree-terminal-cwd:{current_key}").into_boxed_str());
         assert!(vcx.debug_bounds(marker).is_some());
         assert!(vcx.debug_bounds("transfer-tree-position").is_none());
@@ -1139,32 +1136,32 @@ mod tests {
             px(28.)
         );
         vcx.simulate_mouse_move(row_bounds.center(), None, Modifiers::none());
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         assert_eq!(
             vcx.debug_bounds(row_selector),
             Some(row_bounds),
             "hover must not move or resize a row"
         );
-        vcx.executor().advance_clock(Duration::from_secs(1));
+        vcx.advance_clock(Duration::from_secs(1));
         vcx.run_until_parked();
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         let details = vcx
             .debug_bounds("transfer-tree-details")
             .expect("structured file details");
         assert_eq!(details.size.width, px(208.));
         let cwd_marker = vcx.debug_bounds(marker).unwrap();
         vcx.simulate_mouse_move(cwd_marker.center(), None, Modifiers::none());
-        vcx.executor().advance_clock(Duration::from_secs(1));
+        vcx.advance_clock(Duration::from_secs(1));
         vcx.run_until_parked();
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         assert!(
             vcx.debug_bounds("transfer-tree-details").is_none(),
             "status tooltips must not also open file details"
         );
         vcx.simulate_mouse_move(row_bounds.center(), None, Modifiers::none());
-        vcx.executor().advance_clock(Duration::from_millis(800));
+        vcx.advance_clock(Duration::from_millis(800));
         vcx.run_until_parked();
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         assert!(vcx.debug_bounds("transfer-tree-details").is_some());
         vcx.simulate_click(row_bounds.center(), Modifiers::none());
         vcx.simulate_mouse_move(
@@ -1173,7 +1170,7 @@ mod tests {
             Modifiers::none(),
         );
         vcx.simulate_mouse_move(row_bounds.center(), None, Modifiers::none());
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         assert_eq!(vcx.debug_bounds(row_selector), Some(row_bounds));
         assert!(vcx.debug_bounds(marker).is_some());
         assert!(vcx.debug_bounds("transfer-tree-details").is_none());
@@ -1196,7 +1193,7 @@ mod tests {
                 scroll.scroll_to_item(index, gpui::ScrollStrategy::Top);
                 app.update(cx, |app, cx| app.flush_transfer_panel_snapshot(cx));
             });
-            draw_path_fixture(vcx);
+            draw_path_fixture(&mut vcx);
             let viewport = vcx.debug_bounds("transfer-tree-viewport").unwrap();
             let hint = vcx
                 .debug_bounds("transfer-tree-position")
@@ -1237,7 +1234,7 @@ mod tests {
             let test_dir = TestConfigDir::new("riftterm-tree-translated-cwd");
             let mut cx = TestAppContext::single();
             let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-            let (app, vcx) = hosted_file_browser(&mut cx, test_dir.path());
+            let (app, mut vcx) = hosted_file_browser(&mut cx, test_dir.path());
             let current_key = vcx.update(|_, cx| {
                 app.update(cx, |app, cx| {
                     let mut settings = app.settings.summary().clone();
@@ -1299,7 +1296,7 @@ mod tests {
                     key
                 })
             });
-            draw_path_fixture(vcx);
+            draw_path_fixture(&mut vcx);
             let marker = Box::leak(format!("tree-terminal-cwd:{current_key}").into_boxed_str());
             assert!(
                 vcx.debug_bounds(marker).is_some(),
@@ -1316,16 +1313,16 @@ mod tests {
         let mut cx = TestAppContext::single();
         cx.executor().allow_parking();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_file_browser(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_file_browser(&mut cx, test_dir.path());
         let button = vcx.debug_bounds("transfer-browser-path-edit").unwrap();
         vcx.simulate_click(button.center(), Modifiers::none());
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         vcx.simulate_input(&test_dir.path().join("al").display().to_string());
         let wait_for_candidate = |vcx: &mut VisualTestContext, name: &str| {
             let deadline = Instant::now() + Duration::from_secs(10);
             loop {
                 draw_path_fixture(vcx);
-                vcx.executor().advance_clock(Duration::from_millis(20));
+                vcx.advance_clock(Duration::from_millis(20));
                 if vcx.update(|_, cx| {
                     let completion = &app.read(cx).transfer.browser_view().completion.presentation;
                     completion.status == CompletionStatus::Ready
@@ -1340,7 +1337,7 @@ mod tests {
                 std::thread::sleep(Duration::from_millis(10));
             }
         };
-        wait_for_candidate(vcx, "alpha");
+        wait_for_candidate(&mut vcx, "alpha");
         vcx.update(|_, cx| {
             assert!(
                 app.read(cx)
@@ -1353,7 +1350,7 @@ mod tests {
             );
         });
         vcx.simulate_keystrokes("tab");
-        wait_for_candidate(vcx, "child");
+        wait_for_candidate(&mut vcx, "child");
         vcx.update(|_, cx| {
             let browser = app.read(cx).transfer.browser_view();
             assert!(browser.path_editing);
@@ -1365,7 +1362,7 @@ mod tests {
             );
         });
         vcx.simulate_keystrokes("down enter");
-        wait_for_browser(vcx, &app);
+        wait_for_browser(&mut vcx, &app);
         vcx.update(|_, cx| {
             let browser = app.read(cx).transfer.browser_view();
             assert!(!browser.path_editing);
@@ -1386,12 +1383,12 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-path-edit");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_file_browser(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_file_browser(&mut cx, test_dir.path());
         let button = vcx
             .debug_bounds("transfer-browser-path-edit")
             .expect("edit button");
         vcx.simulate_click(button.center(), Modifiers::none());
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         vcx.update(|window, cx| {
             let app = app.read(cx);
             let snapshot = app.transfer_panel.read(cx).snapshot().unwrap();
@@ -1418,7 +1415,10 @@ mod tests {
                 "/中文 folder"
             );
             assert!(app.read(cx).transfer.browser_view().search.is_empty());
-            cx.write_to_clipboard(gpui::ClipboardItem::new_string("/pasted path".to_string()));
+            cx.write_clipboard(
+                ClipboardKind::Standard,
+                gpui::ClipboardItem::new_string("/pasted path".to_string()),
+            );
         });
         vcx.dispatch_action(riftterm_ui::RiftSelectAll);
         vcx.dispatch_action(riftterm_ui::RiftPaste);
@@ -1442,7 +1442,7 @@ mod tests {
                     .visible()
             );
         });
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         vcx.simulate_keystrokes("escape");
         vcx.update(|window, cx| {
             let app = app.read(cx);
@@ -1458,7 +1458,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-path-shortcut");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_file_browser(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_file_browser(&mut cx, test_dir.path());
         for mode in [
             riftterm_core::TransferBrowserViewMode::List,
             riftterm_core::TransferBrowserViewMode::Tree,
@@ -1480,7 +1480,7 @@ mod tests {
             });
             vcx.run_until_parked();
             vcx.simulate_keystrokes("ctrl-l");
-            draw_path_fixture(vcx);
+            draw_path_fixture(&mut vcx);
             vcx.update(|_, cx| assert!(app.read(cx).transfer.browser_view().path_editing));
             assert!(
                 vcx.debug_bounds("transfer-path-bar-input-shell").is_some(),
@@ -1518,7 +1518,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-path-empty");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_file_browser(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_file_browser(&mut cx, test_dir.path());
         let display = vcx
             .debug_bounds("transfer-browser-path-display")
             .expect("path display");
@@ -1526,7 +1526,7 @@ mod tests {
             gpui::point(display.right() - px(2.), display.center().y),
             Modifiers::none(),
         );
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         vcx.simulate_input("   ");
         vcx.simulate_keystrokes("enter");
         vcx.update(|_, cx| {
@@ -1544,7 +1544,7 @@ mod tests {
         std::fs::create_dir_all(test_dir.path()).unwrap();
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_file_browser(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_file_browser(&mut cx, test_dir.path());
         let open_editor = |vcx: &mut VisualTestContext| {
             let button = vcx
                 .debug_bounds("transfer-browser-path-edit")
@@ -1552,7 +1552,7 @@ mod tests {
             vcx.simulate_click(button.center(), Modifiers::none());
             draw_path_fixture(vcx);
         };
-        open_editor(vcx);
+        open_editor(&mut vcx);
         let history = vcx
             .debug_bounds("transfer-browser-path-history-list")
             .expect("history");
@@ -1573,22 +1573,22 @@ mod tests {
                     .any(|path| path == "/history")
             );
         });
-        wait_for_browser(vcx, &app);
-        open_editor(vcx);
+        wait_for_browser(&mut vcx, &app);
+        open_editor(&mut vcx);
         let target = test_dir.path().display().to_string();
         vcx.simulate_input(&target);
         vcx.simulate_keystrokes("enter");
-        wait_for_browser(vcx, &app);
+        wait_for_browser(&mut vcx, &app);
         vcx.update(|window, cx| {
             let app = app.read(cx);
             assert!(!app.transfer.browser_view().path_editing);
             assert_eq!(app.transfer.browser_view().path, &target);
             assert!(app.transfer.browser_view().focus.is_focused(window));
         });
-        open_editor(vcx);
+        open_editor(&mut vcx);
         vcx.simulate_input(&test_dir.path().join("does-not-exist").display().to_string());
         vcx.simulate_keystrokes("enter");
-        wait_for_browser(vcx, &app);
+        wait_for_browser(&mut vcx, &app);
         vcx.update(|_, cx| assert_eq!(app.read(cx).transfer.browser_view().path, &target));
     }
 
@@ -1664,7 +1664,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-favorites-width");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_file_browser(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_file_browser(&mut cx, test_dir.path());
         for (path, viewport_width) in [
             (None, 1000.),
             (Some("/short".to_string()), 1000.),
@@ -1682,7 +1682,7 @@ mod tests {
                         .replace_browser_favorites(path.iter().cloned().collect());
                 });
             });
-            show_favorites_menu(vcx, &app, viewport_width - 4., 100.);
+            show_favorites_menu(&mut vcx, &app, viewport_width - 4., 100.);
             let menu = vcx.debug_bounds("transfer-browser-favorites-menu").unwrap();
             let expected = vcx.update(|window, cx| {
                 let label = path.as_deref().unwrap_or("");
@@ -1710,7 +1710,7 @@ mod tests {
                 assert!(action.right() < menu.right());
             }
             vcx.simulate_keystrokes("escape");
-            draw_path_fixture(vcx);
+            draw_path_fixture(&mut vcx);
         }
     }
 
@@ -1719,7 +1719,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-file-hover-position");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_file_browser(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_file_browser(&mut cx, test_dir.path());
         vcx.update(|_, cx| {
             app.update(cx, |app, cx| {
                 app.transfer.replace_browser_entries_for_test(vec![
@@ -1728,15 +1728,15 @@ mod tests {
                 app.flush_transfer_panel_snapshot(cx);
             });
         });
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         let row = vcx
             .debug_bounds("transfer-browser-entry-/remote/entry-0000")
             .unwrap();
         let pointer = gpui::point(row.left() + px(80.), row.center().y);
         vcx.simulate_mouse_move(pointer, None, Modifiers::none());
-        vcx.executor().advance_clock(Duration::from_millis(800));
+        vcx.advance_clock(Duration::from_millis(800));
         vcx.run_until_parked();
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         let details = vcx
             .debug_bounds("transfer-browser-entry-details")
             .expect("file details card");
@@ -1751,13 +1751,13 @@ mod tests {
             None,
             Modifiers::none(),
         );
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         assert_eq!(
             vcx.debug_bounds("transfer-browser-entry-details"),
             Some(details)
         );
         vcx.simulate_click(pointer, Modifiers::none());
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         assert!(vcx.debug_bounds("transfer-browser-entry-details").is_none());
     }
 
@@ -1766,8 +1766,8 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-favorites-actions");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_file_browser(&mut cx, test_dir.path());
-        show_favorites_menu(vcx, &app, 20., 100.);
+        let (app, mut vcx) = hosted_file_browser(&mut cx, test_dir.path());
+        show_favorites_menu(&mut vcx, &app, 20., 100.);
         assert_eq!(
             vcx.debug_bounds("transfer-browser-favorites-menu")
                 .unwrap()
@@ -1781,7 +1781,7 @@ mod tests {
         assert_eq!(add.size.height, px(32.));
         for _ in 0..2 {
             vcx.simulate_click(add.center(), Modifiers::none());
-            draw_path_fixture(vcx);
+            draw_path_fixture(&mut vcx);
             vcx.update(|_, cx| {
                 let browser = app.read(cx).transfer.browser_view();
                 assert!(browser.favorites_menu.is_some());
@@ -1796,7 +1796,7 @@ mod tests {
             .unwrap();
         vcx.simulate_mouse_move(remove.center(), None, Modifiers::none());
         vcx.simulate_click(remove.center(), Modifiers::none());
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         vcx.update(|_, cx| {
             let browser = app.read(cx).transfer.browser_view();
             assert!(browser.favorites.is_empty());
@@ -1805,10 +1805,10 @@ mod tests {
         });
         // Starting from the menu container, Tab reaches add, then the path, then remove.
         vcx.simulate_keystrokes("tab");
-        activate_favorites_button(vcx);
+        activate_favorites_button(&mut vcx);
         vcx.update(|_, cx| assert_eq!(app.read(cx).transfer.browser_view().favorites.len(), 1));
         vcx.simulate_keystrokes("tab tab");
-        activate_favorites_button(vcx);
+        activate_favorites_button(&mut vcx);
         vcx.update(|_, cx| {
             assert!(app.read(cx).transfer.browser_view().favorites.is_empty());
             assert!(
@@ -1822,7 +1822,7 @@ mod tests {
         for key in ["tab", "shift-tab", "down", "up"] {
             for _ in 0..4 {
                 vcx.simulate_keystrokes(key);
-                draw_path_fixture(vcx);
+                draw_path_fixture(&mut vcx);
                 vcx.update(|window, cx| {
                     assert!(
                         app.read(cx)
@@ -1839,7 +1839,7 @@ mod tests {
             }
         }
         vcx.simulate_keystrokes("escape");
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         vcx.update(|window, cx| {
             let browser = app.read(cx).transfer.browser_view();
             assert!(browser.favorites_menu.is_none());
@@ -1852,7 +1852,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-favorites-tree-focus");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_file_browser(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_file_browser(&mut cx, test_dir.path());
         vcx.update(|_, cx| {
             app.update(cx, |app, cx| {
                 let mut settings = app.settings.summary().clone();
@@ -1861,9 +1861,9 @@ mod tests {
                 app.flush_transfer_panel_snapshot(cx);
             })
         });
-        show_favorites_menu(vcx, &app, 20., 100.);
+        show_favorites_menu(&mut vcx, &app, 20., 100.);
         vcx.simulate_keystrokes("escape");
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         vcx.update(|window, cx| {
             assert!(
                 app.read(cx)
@@ -1884,18 +1884,18 @@ mod tests {
         let target = target.display().to_string();
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_file_browser(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_file_browser(&mut cx, test_dir.path());
         vcx.update(|_, cx| {
             app.update(cx, |app, _| {
                 app.transfer.add_browser_favorite(target.clone());
             })
         });
-        show_favorites_menu(vcx, &app, 20., 100.);
+        show_favorites_menu(&mut vcx, &app, 20., 100.);
         let selector =
             Box::leak(format!("transfer-browser-favorite-menu-item-{target}").into_boxed_str());
         let row = vcx.debug_bounds(selector).unwrap();
         vcx.simulate_click(row.center(), Modifiers::none());
-        wait_for_browser(vcx, &app);
+        wait_for_browser(&mut vcx, &app);
         vcx.update(|window, cx| {
             let browser = app.read(cx).transfer.browser_view();
             assert_eq!(browser.path, &target);
@@ -1909,7 +1909,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-favorites-scroll");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_file_browser(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_file_browser(&mut cx, test_dir.path());
         vcx.update(|_, cx| {
             app.update(cx, |app, cx| {
                 app.shell.set_viewport_size_for_test((320., 240.));
@@ -1923,7 +1923,7 @@ mod tests {
                 app.flush_transfer_panel_snapshot(cx);
             })
         });
-        show_favorites_menu(vcx, &app, 300., 200.);
+        show_favorites_menu(&mut vcx, &app, 300., 200.);
         let menu = vcx.debug_bounds("transfer-browser-favorites-menu").unwrap();
         assert!(menu.right() <= px(312.));
         assert!(menu.bottom() <= px(232.));
@@ -1951,7 +1951,7 @@ mod tests {
                 touch_phase: gpui::TouchPhase::Moved,
                 ..Default::default()
             });
-            draw_path_fixture(vcx);
+            draw_path_fixture(&mut vcx);
         }
         assert_eq!(list_scroll.offset(), before);
         assert_eq!(
@@ -1966,7 +1966,7 @@ mod tests {
         // Keyboard focus must reveal off-screen rows without moving the pinned action.
         for _ in 0..2 {
             vcx.simulate_keystrokes("tab");
-            draw_path_fixture(vcx);
+            draw_path_fixture(&mut vcx);
         }
         let first = vcx
             .debug_bounds("transfer-browser-favorite-menu-item-/favorite-0")
@@ -1974,7 +1974,7 @@ mod tests {
         assert!(first.top() >= viewport.top());
         for _ in 0..22 {
             vcx.simulate_keystrokes("tab");
-            draw_path_fixture(vcx);
+            draw_path_fixture(&mut vcx);
         }
         let last = vcx
             .debug_bounds("transfer-browser-favorite-menu-item-/favorite-11")
@@ -1994,7 +1994,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-favorites-pointer");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_file_browser(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_file_browser(&mut cx, test_dir.path());
         let entries = (0..8)
             .map(super::super::tests_support::browser_entry)
             .collect::<Vec<_>>();
@@ -2007,12 +2007,12 @@ mod tests {
                 app.flush_transfer_panel_snapshot(cx);
             });
         });
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         let row = vcx
             .debug_bounds("transfer-browser-entry-/remote/entry-0001")
             .unwrap();
         let pointer = gpui::point(row.left() + px(80.), row.center().y);
-        show_favorites_menu(vcx, &app, 20., f32::from(row.top()) - 40.);
+        show_favorites_menu(&mut vcx, &app, 20., f32::from(row.top()) - 40.);
         assert!(
             vcx.debug_bounds("transfer-browser-favorites-menu")
                 .unwrap()
@@ -2042,7 +2042,7 @@ mod tests {
                 click_count,
                 ..Default::default()
             });
-            draw_path_fixture(vcx);
+            draw_path_fixture(&mut vcx);
             vcx.update(|_, cx| {
                 let app = app.read(cx);
                 let browser = app.transfer.browser_view();
@@ -2082,7 +2082,7 @@ mod tests {
             )
         });
         vcx.simulate_mouse_up(outside, MouseButton::Left, Modifiers::none());
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         vcx.update(|_, cx| {
             let app = app.read(cx);
             assert!(app.transfer.browser_view().favorites_menu.is_none());
@@ -2110,7 +2110,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-upload-menu-actions");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_file_browser(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_file_browser(&mut cx, test_dir.path());
         vcx.update(|_, cx| {
             app.update(cx, |app, cx| {
                 // Uploads need a transfer-capable backend, and the local file
@@ -2162,14 +2162,14 @@ mod tests {
                     app.flush_transfer_panel_snapshot(cx);
                 })
             });
-            draw_path_fixture(vcx);
+            draw_path_fixture(&mut vcx);
             let item = vcx
                 .debug_bounds(selector)
                 .expect("upload menu item is visible");
             vcx.simulate_mouse_move(item.center(), None, Modifiers::none());
-            draw_path_fixture(vcx);
-            vcx.executor().advance_clock(Duration::from_millis(600));
-            draw_path_fixture(vcx);
+            draw_path_fixture(&mut vcx);
+            vcx.advance_clock(Duration::from_millis(600));
+            draw_path_fixture(&mut vcx);
             vcx.update(|window, _| {
                 let tree = window
                     .debug_a11y_tree_json()
@@ -2199,8 +2199,8 @@ mod tests {
                 assert!(app.transfer.path_prompt_is_open());
                 assert_eq!(app.shell.status(), expected_status.as_ref());
             });
-            assert!(vcx.did_prompt_for_paths());
-            vcx.simulate_path_prompt_response(|options| {
+            assert!(vcx.platform().did_prompt_for_paths());
+            vcx.platform().simulate_path_prompt_response(|options| {
                 assert_eq!(options.files, kind == TransferPathPromptKind::UploadFile);
                 assert_eq!(
                     options.directories,
@@ -2245,7 +2245,7 @@ mod tests {
             let test_dir = TestConfigDir::new("riftterm-transfer-menu-pointer");
             let mut cx = TestAppContext::single();
             let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-            let (app, vcx) = hosted_file_browser(&mut cx, test_dir.path());
+            let (app, mut vcx) = hosted_file_browser(&mut cx, test_dir.path());
             let entries = (0..8)
                 .map(super::super::tests_support::browser_entry)
                 .collect::<Vec<_>>();
@@ -2257,7 +2257,7 @@ mod tests {
                     app.flush_transfer_panel_snapshot(cx);
                 })
             });
-            draw_path_fixture(vcx);
+            draw_path_fixture(&mut vcx);
             let row = vcx
                 .debug_bounds("transfer-browser-entry-/remote/entry-0001")
                 .unwrap();
@@ -2298,7 +2298,7 @@ mod tests {
                     app.flush_transfer_panel_snapshot(cx);
                 })
             });
-            draw_path_fixture(vcx);
+            draw_path_fixture(&mut vcx);
             let selector = if job_menu {
                 "transfer-job-menu"
             } else {
@@ -2316,7 +2316,7 @@ mod tests {
                 vcx.simulate_mouse_down(inside, button, Modifiers::none());
                 vcx.simulate_mouse_up(inside, button, Modifiers::none());
             }
-            draw_path_fixture(vcx);
+            draw_path_fixture(&mut vcx);
             assert!(vcx.debug_bounds(selector).is_some());
             vcx.update(|_, cx| {
                 let browser = app.read(cx).transfer.browser_view();
@@ -2330,7 +2330,7 @@ mod tests {
             let outside = gpui::point(row.left() + px(280.), row.center().y);
             assert!(!menu.contains(&outside));
             vcx.simulate_click(outside, Modifiers::none());
-            draw_path_fixture(vcx);
+            draw_path_fixture(&mut vcx);
             assert!(vcx.debug_bounds(selector).is_none());
             vcx.update(|_, cx| {
                 let transfer = &app.read(cx).transfer;
@@ -2364,7 +2364,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-path-pointer");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_file_browser(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_file_browser(&mut cx, test_dir.path());
         let entries = (0..8)
             .map(super::super::tests_support::browser_entry)
             .collect::<Vec<_>>();
@@ -2377,13 +2377,13 @@ mod tests {
                 app.flush_transfer_panel_snapshot(cx);
             });
         });
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         let row = vcx
             .debug_bounds("transfer-browser-entry-/remote/entry-0001")
             .unwrap();
         let pointer = gpui::point(row.left() + px(80.), row.center().y);
         show_path_menu(
-            vcx,
+            &mut vcx,
             &app,
             TransferBrowserPathMenuState {
                 session_id: Some("path-test".into()),
@@ -2426,7 +2426,7 @@ mod tests {
                 click_count,
                 ..Default::default()
             });
-            draw_path_fixture(vcx);
+            draw_path_fixture(&mut vcx);
             vcx.update(|_, cx| {
                 let app = app.read(cx);
                 let browser = app.transfer.browser_view();
@@ -2458,7 +2458,7 @@ mod tests {
         vcx.simulate_mouse_down(outside, MouseButton::Left, Modifiers::none());
         vcx.update(|_, cx| assert!(app.read(cx).transfer.browser_view().path_menu.is_some()));
         vcx.simulate_mouse_up(outside, MouseButton::Left, Modifiers::none());
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         vcx.update(|_, cx| {
             let app = app.read(cx);
             assert!(app.transfer.browser_view().path_menu.is_none());
@@ -2489,7 +2489,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-path-width");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_file_browser(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_file_browser(&mut cx, test_dir.path());
         let menu = |kind| TransferBrowserPathMenuState {
             session_id: Some("path-test".into()),
             x: px(10_000.),
@@ -2498,7 +2498,7 @@ mod tests {
         };
         for (label, expected_width) in [("a".to_string(), 160.), ("long-name".repeat(50), 360.)] {
             show_path_menu(
-                vcx,
+                &mut vcx,
                 &app,
                 menu(TransferBrowserPathMenuKind::Overflow {
                     segments: vec![TransferBrowserBreadcrumbSegment {
@@ -2528,7 +2528,7 @@ mod tests {
             TransferBrowserChildrenMenuStatus::Error("failure\n".repeat(30)),
             TransferBrowserChildrenMenuStatus::Ready(vec![entry.clone()]),
         ] {
-            show_path_menu(vcx, &app, menu(children(status)));
+            show_path_menu(&mut vcx, &app, menu(children(status)));
             let bounds = vcx.debug_bounds("transfer-browser-path-menu").unwrap();
             assert!((px(160.)..=px(360.)).contains(&bounds.size.width));
         }
@@ -2548,7 +2548,7 @@ mod tests {
         if let TransferBrowserPathMenuKind::Children { path, .. } = &mut loading.kind {
             *path = parent.clone();
         }
-        show_path_menu(vcx, &app, loading);
+        show_path_menu(&mut vcx, &app, loading);
         let loading_width = vcx
             .debug_bounds("transfer-browser-path-menu")
             .unwrap()
@@ -2585,7 +2585,7 @@ mod tests {
             );
             std::thread::sleep(Duration::from_millis(10));
         }
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         assert!(loading_width < px(360.));
         assert_eq!(
             vcx.debug_bounds("transfer-browser-path-menu")
@@ -2595,7 +2595,7 @@ mod tests {
             px(360.)
         );
         vcx.simulate_resize(gpui::size(px(150.), px(720.)));
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         let bounds = vcx.debug_bounds("transfer-browser-path-menu").unwrap();
         assert_eq!(bounds.size.width, px(134.));
         assert_eq!(bounds.left(), px(8.));
@@ -2613,7 +2613,7 @@ mod tests {
         std::fs::create_dir_all(&target).unwrap();
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_file_browser(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_file_browser(&mut cx, test_dir.path());
         let target = target.display().to_string();
         let menu = TransferBrowserPathMenuState {
             session_id: Some("path-test".into()),
@@ -2626,7 +2626,7 @@ mod tests {
                 }],
             },
         };
-        show_path_menu(vcx, &app, menu.clone());
+        show_path_menu(&mut vcx, &app, menu.clone());
         let row = vcx
             .debug_bounds(Box::leak(
                 format!("transfer-browser-path-menu-entry-{target}").into_boxed_str(),
@@ -2634,7 +2634,7 @@ mod tests {
             .unwrap();
         assert_eq!(row.size.height, px(28.));
         vcx.simulate_click(row.center(), Modifiers::none());
-        wait_for_browser(vcx, &app);
+        wait_for_browser(&mut vcx, &app);
         vcx.update(|window, cx| {
             let app = app.read(cx);
             assert!(app.transfer.browser_view().path_menu.is_none());
@@ -2650,7 +2650,7 @@ mod tests {
             ))
             .unwrap();
         vcx.simulate_click(trigger.center(), Modifiers::none());
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         vcx.update(|window, cx| {
             assert!(app.read(cx).transfer.browser_view().path_menu.is_some());
             assert!(
@@ -2662,7 +2662,7 @@ mod tests {
             );
         });
         vcx.simulate_keystrokes("escape");
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         vcx.update(|_, cx| assert!(app.read(cx).transfer.browser_view().path_menu.is_none()));
     }
 
@@ -2675,7 +2675,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-path-scroll");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_file_browser(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_file_browser(&mut cx, test_dir.path());
         let entries = (0..80)
             .map(|index| {
                 let mut entry = super::super::tests_support::browser_entry(index);
@@ -2760,7 +2760,7 @@ mod tests {
             delta: gpui::ScrollDelta::Pixels(gpui::point(px(0.), px(-10_000.))),
             ..Default::default()
         });
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         assert_eq!(list_scroll.offset(), list_offset);
         vcx.update(|window, cx| {
             app.update(cx, |app, cx| {
@@ -2778,13 +2778,13 @@ mod tests {
         vcx.run_until_parked();
         // Exercise the scrollbar overlay independently of wheel scrolling.
         vcx.simulate_mouse_move(viewport.center(), None, Modifiers::none());
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         let thumb_start = gpui::point(viewport.right() - px(5.), viewport.top() + px(16.));
         let thumb_end = gpui::point(thumb_start.x, viewport.bottom() - px(4.));
         vcx.simulate_mouse_down(thumb_start, MouseButton::Left, Modifiers::none());
         vcx.simulate_mouse_move(thumb_end, MouseButton::Left, Modifiers::none());
         vcx.simulate_mouse_up(thumb_end, MouseButton::Left, Modifiers::none());
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         vcx.update(|_, cx| {
             assert!(
                 app.read(cx)
@@ -2948,7 +2948,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-transfer-font-size");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted(&mut cx, test_dir.path());
 
         for font_size in [12, 24, 18] {
             vcx.update(|_, cx| {
@@ -3019,7 +3019,7 @@ mod tests {
         let dir = TestConfigDir::new("riftterm-clipboard-progress");
         let mut cx = TestAppContext::single();
         let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_file_browser(&mut cx, dir.path());
+        let (app, mut vcx) = hosted_file_browser(&mut cx, dir.path());
         let local = dir.path().join("archive.bin");
         let remote = "/remote/archive.bin";
         let (id, sender) = vcx.update(|_, cx| {
@@ -3058,8 +3058,7 @@ mod tests {
             })
             .unwrap();
         vcx.run_until_parked();
-        vcx.executor()
-            .advance_clock(std::time::Duration::from_millis(50));
+        vcx.advance_clock(std::time::Duration::from_millis(50));
         vcx.run_until_parked();
         vcx.update(|_, cx| {
             let panel = app.read(cx).transfer_panel.read(cx);
@@ -3108,17 +3107,17 @@ mod tests {
             panel.set_snapshot(snapshot, cx);
         });
         let host_panel = panel.clone();
-        let (_, vcx) = cx.add_window_view(move |_, _| QueueHost {
+        let (_, mut vcx) = cx.add_window_view(move |_, _| QueueHost {
             panel: host_panel,
             width: 400.,
         });
         vcx.update(|window, cx| {
             window.draw(cx).clear(cx);
         });
-        panel.read_with(vcx, |panel, _| {
+        panel.read_with(&vcx, |panel, _| {
             assert!(panel.rows_built() > 0 && panel.rows_built() < 100)
         });
-        panel.update(vcx, |panel, cx| {
+        panel.update(&mut vcx, |panel, cx| {
             let original = panel.snapshot.as_ref().unwrap().queue.rows.clone();
             let mut changed = original[0].clone();
             changed.speed_bytes_per_sec = 42.;
@@ -3151,11 +3150,11 @@ mod tests {
             app.transfer_panel.clone()
         });
         let host_panel = panel.clone();
-        let (host, vcx) = cx.add_window_view(move |_, _| QueueHost {
+        let (host, mut vcx) = cx.add_window_view(move |_, _| QueueHost {
             panel: host_panel,
             width: 240.,
         });
-        let vcx: &mut VisualTestContext = vcx;
+        let vcx: &mut VisualTestContext = &mut vcx;
 
         for status in [
             TransferJobStatus::Running,
@@ -3250,11 +3249,11 @@ mod tests {
             app.flush_transfer_panel_snapshot(cx);
         });
         let host_app = app.clone();
-        let (_, vcx) = cx.add_window_view(move |window, cx| {
+        let (_, mut vcx) = cx.add_window_view(move |window, cx| {
             let host = cx.new(|_| AppHost { app: host_app });
             rift_root(host, window, cx)
         });
-        let vcx: &mut VisualTestContext = vcx;
+        let vcx: &mut VisualTestContext = &mut vcx;
         vcx.update(|window, cx| {
             app.update(cx, |app, cx| app.start_prompt_activation_drain(window, cx));
         });
@@ -3378,7 +3377,7 @@ mod tests {
         vcx.update(|window, cx| {
             _ = window.draw(cx);
         });
-        vcx.run_until_parked();
+        vcx.run_until_parked_with_frame();
         assert_eq!(
             response_receivers
                 .remove(0)
@@ -3406,11 +3405,11 @@ mod tests {
         let app = app(&mut cx, test_dir.path());
         app.update(&mut cx, |app, cx| app.sync_component_theme(cx));
         let host_app = app.clone();
-        let (_, vcx) = cx.add_window_view(move |window, cx| {
+        let (_, mut vcx) = cx.add_window_view(move |window, cx| {
             let host = cx.new(|_| AppHost { app: host_app });
             rift_root(host, window, cx)
         });
-        let vcx: &mut VisualTestContext = vcx;
+        let vcx: &mut VisualTestContext = &mut vcx;
         vcx.update(|window, cx| {
             app.update(cx, |app, cx| app.start_prompt_activation_drain(window, cx))
         });
@@ -3496,7 +3495,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-transfer-panel");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted(&mut cx, test_dir.path());
 
         let before = vcx.update(|_, cx| paints(&app, cx));
         assert!(
@@ -3523,7 +3522,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-transfer-panel");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted(&mut cx, test_dir.path());
 
         vcx.update(|_, cx| {
             app.update(cx, |app, cx| {
@@ -3546,7 +3545,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-transfer-panel");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted(&mut cx, test_dir.path());
         vcx.update(|_, cx| {
             app.update(cx, |app, cx| {
                 let entries = (0..500)
@@ -3613,7 +3612,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-transfer-panel");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_file_browser(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_file_browser(&mut cx, test_dir.path());
         let mut entry = super::super::tests_support::browser_entry(7);
         let stem_len = entry.name.len();
         entry.name.push_str(".py");
@@ -3629,12 +3628,12 @@ mod tests {
                 app.flush_transfer_panel_snapshot(cx);
             });
         });
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
         let row = vcx
             .debug_bounds("transfer-browser-entry-/remote/entry-0007.py")
             .expect("selected file row");
         vcx.simulate_mouse_move(row.center(), None, Modifiers::none());
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
 
         vcx.update(|window, cx| {
             app.update(cx, |app, cx| {
@@ -3651,7 +3650,7 @@ mod tests {
                 assert!(app.shell.pending_focus_clock_is_armed());
             });
         });
-        draw_path_fixture(vcx);
+        draw_path_fixture(&mut vcx);
 
         vcx.update(|window, cx| {
             assert!(!app.read(cx).transfer.rename_focus_is_pending());
@@ -3700,7 +3699,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-transfer-panel");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted(&mut cx, test_dir.path());
         let entry = super::super::tests_support::browser_entry(7);
         let identity = entry.identity_key();
         let click = ClickEvent::Mouse(MouseClickEvent {
@@ -3797,8 +3796,8 @@ mod tests {
         });
         let panel = cx.update_entity(&app, |app, _| app.transfer_panel.clone());
         let host_panel = panel.clone();
-        let (_, vcx) = cx.add_window_view(move |_, _| Host { panel: host_panel });
-        let vcx: &mut gpui::VisualTestContext = vcx;
+        let (_, mut vcx) = cx.add_window_view(move |_, _| Host { panel: host_panel });
+        let vcx: &mut gpui::VisualTestContext = &mut vcx;
         vcx.run_until_parked();
 
         // Enter through the panel entity, holding its lease, the way a listener does.

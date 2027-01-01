@@ -734,7 +734,9 @@ impl RiftTermApp {
 mod regression_tests {
     use crate::features::test_support::app_with_visible_local_session;
     use crate::test_support::{TestAppCleanup, TestConfigDir};
-    use gpui::{AppContext as _, KeyDownEvent, Keystroke, Modifiers, TestAppContext};
+    use gpui::{
+        AppContext as _, ClipboardKind, KeyDownEvent, Keystroke, Modifiers, TestAppContext,
+    };
 
     fn pointer(
         app: &crate::features::RiftTermApp,
@@ -834,7 +836,10 @@ mod regression_tests {
             settings.interaction_copy_on_select = true;
             app.settings.replace_summary(settings);
             for cancel in [true, false] {
-                cx.write_to_clipboard(gpui::ClipboardItem::new_string("unchanged".into()));
+                cx.write_clipboard(
+                    ClipboardKind::Standard,
+                    gpui::ClipboardItem::new_string("unchanged".into()),
+                );
                 let origin = pointer(app, 0.25, 0.5, cx);
                 app.handle_terminal_local_mode_mouse_down(
                     Some("a"),
@@ -864,7 +869,7 @@ mod regression_tests {
                 assert!(!app.terminal.selection.dragging);
                 assert!(app.terminal.selection.autoscroll.is_none());
                 assert_eq!(
-                    cx.read_from_clipboard()
+                    cx.read_clipboard(ClipboardKind::Standard)
                         .and_then(|item| item.text())
                         .as_deref(),
                     Some(if cancel { "unchanged" } else { "中😀" })
@@ -959,7 +964,8 @@ mod regression_tests {
                     assert!(text.starts_with("first word"));
                 }
                 assert_eq!(
-                    cx.read_from_clipboard().and_then(|item| item.text()),
+                    cx.read_clipboard(ClipboardKind::Standard)
+                        .and_then(|item| item.text()),
                     Some(text)
                 );
             }
@@ -1043,7 +1049,7 @@ mod regression_tests {
         app.update(&mut cx, |app, cx| {
             app.enter_terminal_local_mode("a".into(), cx)
         });
-        let vcx = session_focus_test_window(&mut cx, &app);
+        let mut vcx = session_focus_test_window(&mut cx, &app);
         vcx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.replace_and_mark_text_in_range(None, "中文", None, window, cx);

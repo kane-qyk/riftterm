@@ -40,7 +40,7 @@ fn host_key_prompt_accept_and_reject_restore_terminal_input_focus() {
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
     let app = app_with_visible_local_session(&mut cx, root.path(), "terminal");
-    let cx = session_focus_test_window(&mut cx, &app);
+    let mut cx = session_focus_test_window(&mut cx, &app);
 
     for choice in [HostKeyPromptChoice::Accept, HostKeyPromptChoice::Reject] {
         let (response_tx, response_rx) = mpsc::channel();
@@ -118,8 +118,8 @@ fn host_key_prompt_overlay_keeps_its_content_height() {
             response_tx,
         });
     });
-    let (_, cx) = cx.add_window_view(|_, _| HostKeyHost(app));
-    let cx: &mut VisualTestContext = cx;
+    let (_, mut cx) = cx.add_window_view(|_, _| HostKeyHost(app));
+    let cx: &mut VisualTestContext = &mut cx;
     cx.run_until_parked();
     cx.update(|window, cx| {
         _ = window.draw(cx);
@@ -252,7 +252,7 @@ fn failed_ftp_retry_uses_edited_parameters_without_a_protocol_change() {
     let mut cx = TestAppContext::single();
     let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
     let app = app_with_visible_local_session(&mut cx, root.path(), "source");
-    let cx = session_focus_test_window(&mut cx, &app);
+    let mut cx = session_focus_test_window(&mut cx, &app);
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             record_ftp_failure(
@@ -303,7 +303,7 @@ fn failed_ftp_retry_still_rejects_a_real_protocol_change() {
     let mut cx = TestAppContext::single();
     let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
     let app = app_with_visible_local_session(&mut cx, root.path(), "source");
-    let cx = session_focus_test_window(&mut cx, &app);
+    let mut cx = session_focus_test_window(&mut cx, &app);
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             record_ftp_failure(
@@ -342,7 +342,7 @@ fn saved_failed_retry_rejects_deleted_and_changed_sources_without_a_built_config
         let mut cx = TestAppContext::single();
         let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
         let app = app_with_visible_local_session(&mut cx, root.path(), "source");
-        let cx = session_focus_test_window(&mut cx, &app);
+        let mut cx = session_focus_test_window(&mut cx, &app);
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 let mut request = pending("failed");
@@ -374,7 +374,7 @@ fn failed_retry_keeps_one_tab_and_preserves_presentation_on_preparation_failure(
     let mut cx = TestAppContext::single();
     let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
     let app = app_with_visible_local_session(&mut cx, root.path(), "source");
-    let cx = session_focus_test_window(&mut cx, &app);
+    let mut cx = session_focus_test_window(&mut cx, &app);
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             let placement = failed_start(
@@ -422,7 +422,7 @@ fn failed_retry_replaces_the_moved_tab_on_success_with_a_fresh_attempt() {
     let mut cx = TestAppContext::single();
     let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
     let app = app_with_visible_local_session(&mut cx, root.path(), "source");
-    let cx = session_focus_test_window(&mut cx, &app);
+    let mut cx = session_focus_test_window(&mut cx, &app);
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             let config = SessionLaunchConfig::Local(LocalSessionConfig {
@@ -495,7 +495,7 @@ fn failed_retry_uses_current_saved_configuration_and_retains_deleted_sources() {
     let mut cx = TestAppContext::single();
     let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
     let app = app_with_visible_local_session(&mut cx, root.path(), "source");
-    let cx = session_focus_test_window(&mut cx, &app);
+    let mut cx = session_focus_test_window(&mut cx, &app);
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             failed_start(app, "deleted", 1, None);
@@ -599,7 +599,7 @@ fn grouped_connection_failure_and_retry_fill_and_center_in_the_content_area() {
             .reserve_terminal_start_group(placement.request_sequence, group);
     });
     let fixture_app = app.clone();
-    let (_, cx) = cx.add_window_view(move |_, cx| {
+    let (_, mut cx) = cx.add_window_view(move |_, cx| {
         cx.observe(&fixture_app, |_, _, cx| cx.notify()).detach();
         StartupWorkspaceHost { app: fixture_app }
     });
@@ -611,7 +611,7 @@ fn grouped_connection_failure_and_retry_fill_and_center_in_the_content_area() {
             let _ = window.draw(cx);
         });
         cx.run_until_parked();
-        let content = app.read_with(cx, |app, _| {
+        let content = app.read_with(&cx, |app, _| {
             let group = app.current_terminal_group().unwrap();
             let mut bounds = app.shell.terminal_split_bounds(&group).unwrap();
             bounds.origin.y += px(36.);
@@ -625,7 +625,7 @@ fn grouped_connection_failure_and_retry_fill_and_center_in_the_content_area() {
             (message.center().y - panel.center().y).abs() < panel.size.height / 6.,
             "the connection status must stay near the content area's vertical center"
         );
-        app.update(cx, |app, cx| {
+        app.update(&mut cx, |app, cx| {
             if let Some(failed) = app.session.start.take_failed_for_retry("failure") {
                 app.session
                     .start
@@ -715,12 +715,16 @@ fn switching_tabs_moves_the_highlight_without_shifting_tab_bounds() {
             (tab, highlight)
         });
         let fixture_app = app.clone();
-        let (_, cx) = cx.add_window_view(move |_, cx| {
+        let (_, mut cx) = cx.add_window_view(move |_, cx| {
             cx.observe(&fixture_app, |_, _, cx| cx.notify()).detach();
             StartupWorkspaceHost { app: fixture_app }
         });
-        draw_and_assert(cx, "failed-session-tab-active-failure", &[formal_highlight]);
-        app.read_with(cx, |app, _| {
+        draw_and_assert(
+            &mut cx,
+            "failed-session-tab-active-failure",
+            &[formal_highlight],
+        );
+        app.read_with(&cx, |app, _| {
             let selected = app
                 .quick_switch_items()
                 .into_iter()
@@ -741,32 +745,52 @@ fn switching_tabs_moves_the_highlight_without_shifting_tab_bounds() {
         let bounds = cx.debug_bounds(formal_tab).unwrap();
         let failed_bounds = cx.debug_bounds("failed-session-tab-failure").unwrap();
         cx.simulate_click(bounds.center(), Default::default());
-        draw_and_assert(cx, formal_highlight, &["failed-session-tab-active-failure"]);
+        draw_and_assert(
+            &mut cx,
+            formal_highlight,
+            &["failed-session-tab-active-failure"],
+        );
         assert_eq!(cx.debug_bounds(formal_tab), Some(bounds));
         assert_eq!(
             cx.debug_bounds("failed-session-tab-failure"),
             Some(failed_bounds)
         );
         cx.simulate_click(failed_bounds.center(), Default::default());
-        draw_and_assert(cx, "failed-session-tab-active-failure", &[formal_highlight]);
-        app.update(cx, |app, cx| {
+        draw_and_assert(
+            &mut cx,
+            "failed-session-tab-active-failure",
+            &[formal_highlight],
+        );
+        app.update(&mut cx, |app, cx| {
             let failed = app.session.start.take_failed_for_retry("failure").unwrap();
             app.session
                 .start
                 .begin_preparation("retry".into(), failed.pending);
             cx.notify();
         });
-        draw_and_assert(cx, "pending-session-tab-active-retry", &[formal_highlight]);
-        app.update(cx, |app, cx| {
+        draw_and_assert(
+            &mut cx,
+            "pending-session-tab-active-retry",
+            &[formal_highlight],
+        );
+        app.update(&mut cx, |app, cx| {
             app.session.simulate_start_failure("retry");
             cx.notify();
         });
-        draw_and_assert(cx, "failed-session-tab-active-retry", &[formal_highlight]);
-        app.update(cx, |app, cx| {
+        draw_and_assert(
+            &mut cx,
+            "failed-session-tab-active-retry",
+            &[formal_highlight],
+        );
+        app.update(&mut cx, |app, cx| {
             app.close_failed_session_start("retry".into(), cx)
         });
-        draw_and_assert(cx, formal_highlight, &["failed-session-tab-active-retry"]);
-        app.read_with(cx, |app, _| {
+        draw_and_assert(
+            &mut cx,
+            formal_highlight,
+            &["failed-session-tab-active-retry"],
+        );
+        app.read_with(&cx, |app, _| {
             assert!(matches!(
                 app.selected_session_strip_tab(&app.current_terminal_group()),
                 Some(
@@ -800,7 +824,7 @@ fn failure_view_reconnect_button_retries_the_selected_request() {
         app.sync_component_theme(cx);
     });
     let fixture_app = app.clone();
-    let (_, cx) = cx.add_window_view(move |_, cx| {
+    let (_, mut cx) = cx.add_window_view(move |_, cx| {
         cx.observe(&fixture_app, |_, _, cx| cx.notify()).detach();
         FailureViewHost {
             app: fixture_app,
@@ -813,7 +837,7 @@ fn failure_view_reconnect_button_retries_the_selected_request() {
     let button = cx.debug_bounds("failed-session-reconnect-target").unwrap();
     assert!(button.size.width > gpui::px(0.) && button.size.height > gpui::px(0.));
     cx.simulate_click(button.center(), Default::default());
-    app.update(cx, |app, _| {
+    app.update(&mut cx, |app, _| {
         assert!(app.session.start.failed("button").is_none());
         assert_eq!(app.session.start.failed_entries().count(), 1);
         assert!(!app.session.start.has_pending());
@@ -859,7 +883,7 @@ fn real_failed_tabs_drag_both_directions_cancel_and_never_detach() {
             .layout_key()
         });
         let fixture_app = app.clone();
-        let (_, cx) = cx.add_window_view(move |_, cx| {
+        let (_, mut cx) = cx.add_window_view(move |_, cx| {
             cx.observe(&fixture_app, |_, _, cx| cx.notify()).detach();
             FailureViewHost {
                 app: fixture_app,
@@ -899,7 +923,7 @@ fn real_failed_tabs_drag_both_directions_cancel_and_never_detach() {
             cx.simulate_keystrokes("escape");
         }
         if action == "close" {
-            app.update(cx, |app, cx| {
+            app.update(&mut cx, |app, cx| {
                 app.session.remove_session_catalog("b");
                 cx.notify();
             });
@@ -910,10 +934,9 @@ fn real_failed_tabs_drag_both_directions_cancel_and_never_detach() {
         cx.simulate_mouse_up(end, MouseButton::Left, Default::default());
         cx.run_until_parked();
         // Releases outside a drop target are cleaned by the existing hover clock.
-        cx.executor()
-            .advance_clock(std::time::Duration::from_millis(20));
+        cx.advance_clock(std::time::Duration::from_millis(20));
         cx.run_until_parked();
-        app.update(cx, |app, _| {
+        app.update(&mut cx, |app, _| {
             let expected: Vec<String> = match (failed_source, action) {
                 (true, "commit") => vec!["a".into(), "b".into(), key.clone()],
                 (false, "commit") => vec![key.clone(), "b".into(), "a".into()],

@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
 use gpui::{
-    AppContext as _, Context, Entity, Focusable as _, IntoElement, Modifiers, Render,
-    TestAppContext, VisualTestContext, Window, div, prelude::*, px,
+    AppContext as _, ClipboardKind, Context, Entity, Focusable as _, IntoElement, Modifiers,
+    Render, TestAppContext, VisualTestContext, Window, div, prelude::*, px,
 };
 use riftterm_core::{AppRuntime, RuntimeMode, StartWorkspaceMode, test_support::TestTempDir};
 use riftterm_ui::rift_root;
@@ -53,20 +53,20 @@ impl Render for QuickCommandsHost {
     }
 }
 
-fn window<'a>(
-    cx: &'a mut TestAppContext,
+fn window(
+    cx: &mut TestAppContext,
     app: &Entity<RiftTermApp>,
     welcome: bool,
     intercept: bool,
     overrides: HashMap<String, String>,
-) -> &'a mut VisualTestContext {
+) -> VisualTestContext {
     app.update(cx, |app, cx| {
         app.sync_component_theme(cx);
         app.settings.set_keybindings(overrides.clone());
         rebuild_keymap(&overrides, cx);
     });
     let fixture_app = app.clone();
-    let (_, cx) = cx.add_window_view(move |window, cx| {
+    let (_, mut cx) = cx.add_window_view(move |window, cx| {
         cx.observe(&fixture_app, |_, _, cx| cx.notify()).detach();
         let host = cx.new(|_| QuickCommandsHost {
             app: fixture_app,
@@ -75,7 +75,7 @@ fn window<'a>(
         rift_root(host, window, cx)
     });
     let handle = cx.update(|window, _| window.window_handle().downcast().unwrap());
-    app.update(cx, |app, cx| {
+    app.update(&mut cx, |app, cx| {
         app.shell.remember_main_window(handle);
         if intercept {
             app.ensure_shortcut_interceptor(cx);
@@ -84,7 +84,7 @@ fn window<'a>(
     cx.update(|window, cx| {
         app.update(cx, |app, cx| app.focus_active_workspace_surface(window, cx));
     });
-    draw(cx);
+    draw(&mut cx);
     cx
 }
 
@@ -125,11 +125,11 @@ fn quick_commands_shortcut_toggles_once_from_search_and_preserves_filters_and_fo
             } else {
                 HashMap::new()
             };
-            let cx = window(&mut cx, &app, false, intercept, overrides);
+            let mut cx = window(&mut cx, &app, false, intercept, overrides);
 
             cx.simulate_keystrokes(shortcut);
-            draw(cx);
-            let search = app.read_with(cx, |app, _| {
+            draw(&mut cx);
+            let search = app.read_with(&cx, |app, _| {
                 assert_eq!(
                     app.shell.bottom_panel_mode(),
                     BottomPanelMode::QuickCommands
@@ -145,15 +145,15 @@ fn quick_commands_shortcut_toggles_once_from_search_and_preserves_filters_and_fo
                         .is_focused(window)
                 );
             });
-            assert_eq!(search.read_with(cx, |input, cx| input.value(cx)), "ps");
+            assert_eq!(search.read_with(&cx, |input, cx| input.value(cx)), "ps");
 
             cx.simulate_input(" -ef");
-            draw(cx);
-            let query = app.read_with(cx, |app, _| app.commands.quick_search_draft().to_string());
+            draw(&mut cx);
+            let query = app.read_with(&cx, |app, _| app.commands.quick_search_draft().to_string());
             assert!(query.contains(" -ef"));
             cx.simulate_keystrokes(shortcut);
-            draw(cx);
-            app.read_with(cx, |app, _| {
+            draw(&mut cx);
+            app.read_with(&cx, |app, _| {
                 assert_eq!(app.shell.bottom_panel_mode(), BottomPanelMode::Hidden);
                 assert!(!app.settings.summary().ui_quick_cmd_visible);
                 assert_eq!(app.commands.quick_search_draft(), query);
@@ -168,8 +168,8 @@ fn quick_commands_shortcut_toggles_once_from_search_and_preserves_filters_and_fo
             });
 
             cx.simulate_keystrokes(shortcut);
-            draw(cx);
-            app.read_with(cx, |app, _| {
+            draw(&mut cx);
+            app.read_with(&cx, |app, _| {
                 assert_eq!(
                     app.shell.bottom_panel_mode(),
                     BottomPanelMode::QuickCommands
@@ -183,11 +183,11 @@ fn quick_commands_shortcut_toggles_once_from_search_and_preserves_filters_and_fo
                     search
                 );
             });
-            assert_eq!(search.read_with(cx, |input, cx| input.value(cx)), query);
+            assert_eq!(search.read_with(&cx, |input, cx| input.value(cx)), query);
 
             cx.simulate_keystrokes("escape");
-            draw(cx);
-            app.read_with(cx, |app, _| {
+            draw(&mut cx);
+            app.read_with(&cx, |app, _| {
                 assert_eq!(
                     app.shell.bottom_panel_mode(),
                     BottomPanelMode::QuickCommands
@@ -221,12 +221,12 @@ fn welcome_quick_commands_action_keeps_the_panel_open_on_repeated_clicks() {
         app.start_workspace.set_mode(StartWorkspaceMode::Workbench);
         app.set_bottom_panel_mode(BottomPanelMode::Hidden);
     });
-    let cx = window(&mut cx, &app, true, true, HashMap::new());
+    let mut cx = window(&mut cx, &app, true, true, HashMap::new());
     for _ in 0..2 {
         let action = cx.debug_bounds("empty-workspace-quick-commands").unwrap();
         cx.simulate_click(action.center(), Modifiers::default());
-        draw(cx);
-        app.read_with(cx, |app, _| {
+        draw(&mut cx);
+        app.read_with(&cx, |app, _| {
             assert_eq!(
                 app.shell.bottom_panel_mode(),
                 BottomPanelMode::QuickCommands
@@ -251,15 +251,15 @@ fn welcome_quick_commands_action_keeps_the_panel_open_on_repeated_clicks() {
         "ctrl-shift-p"
     };
     cx.simulate_keystrokes(shortcut);
-    draw(cx);
+    draw(&mut cx);
     cx.update(|window, cx| {
         let app = app.read(cx);
         assert_eq!(app.shell.bottom_panel_mode(), BottomPanelMode::Hidden);
         assert!(app.terminal.input_focus().is_focused(window));
     });
     cx.simulate_keystrokes(shortcut);
-    draw(cx);
-    app.read_with(cx, |app, _| {
+    draw(&mut cx);
+    app.read_with(&cx, |app, _| {
         assert_eq!(
             app.shell.bottom_panel_mode(),
             BottomPanelMode::QuickCommands
@@ -276,15 +276,15 @@ fn activity_bar_quick_commands_toggle_replaces_command_send_then_hides() {
     app.update(&mut cx, |app, _| {
         app.set_bottom_panel_mode(BottomPanelMode::CommandSend)
     });
-    let cx = window(&mut cx, &app, false, true, HashMap::new());
+    let mut cx = window(&mut cx, &app, false, true, HashMap::new());
     for expected in [BottomPanelMode::QuickCommands, BottomPanelMode::Hidden] {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.activate_activity_entry(ActivityBarEntry::QuickCommands, window, cx);
             });
         });
-        draw(cx);
-        app.read_with(cx, |app, _| {
+        draw(&mut cx);
+        app.read_with(&cx, |app, _| {
             assert_eq!(app.shell.bottom_panel_mode(), expected);
             assert!(!app.settings.summary().ui_serial_send_visible);
         });
@@ -304,22 +304,22 @@ fn quick_commands_hide_restores_settings_workspace_focus_and_allows_reopening() 
         app.open_page(NavItem::Settings, cx);
         app.set_bottom_panel_mode(BottomPanelMode::Hidden);
     });
-    let cx = window(&mut cx, &app, false, true, HashMap::new());
+    let mut cx = window(&mut cx, &app, false, true, HashMap::new());
     let shortcut = if cfg!(target_os = "macos") {
         "cmd-shift-p"
     } else {
         "ctrl-shift-p"
     };
     cx.simulate_keystrokes(shortcut);
-    draw(cx);
-    app.read_with(cx, |app, _| {
+    draw(&mut cx);
+    app.read_with(&cx, |app, _| {
         assert_eq!(
             app.shell.bottom_panel_mode(),
             BottomPanelMode::QuickCommands
         );
     });
     cx.simulate_keystrokes(shortcut);
-    draw(cx);
+    draw(&mut cx);
     cx.update(|window, cx| {
         let app = app.read(cx);
         assert_eq!(app.shell.bottom_panel_mode(), BottomPanelMode::Hidden);
@@ -331,8 +331,8 @@ fn quick_commands_hide_restores_settings_workspace_focus_and_allows_reopening() 
         );
     });
     cx.simulate_keystrokes(shortcut);
-    draw(cx);
-    app.read_with(cx, |app, _| {
+    draw(&mut cx);
+    app.read_with(&cx, |app, _| {
         assert_eq!(
             app.shell.bottom_panel_mode(),
             BottomPanelMode::QuickCommands
@@ -401,14 +401,14 @@ fn command_bar_coexists_below_command_send_and_keeps_terminal_focus() {
         app.set_quick_command_view_mode(QuickCommandViewMode::CommandBar, cx);
         app.shell.set_command_bar_visible(false);
     });
-    let cx = window(&mut cx, &app, false, true, HashMap::new());
+    let mut cx = window(&mut cx, &app, false, true, HashMap::new());
 
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.toggle_quick_commands_panel(window, cx);
         });
     });
-    draw(cx);
+    draw(&mut cx);
 
     cx.update(|window, cx| {
         let app_ref = app.read(cx);
@@ -435,9 +435,9 @@ fn command_bar_coexists_below_command_send_and_keeps_terminal_focus() {
         .debug_bounds("quick-command-bar-close")
         .expect("command bar close button");
     cx.simulate_click(close_bounds.center(), Modifiers::default());
-    draw(cx);
+    draw(&mut cx);
 
-    app.read_with(cx, |app, _| {
+    app.read_with(&cx, |app, _| {
         assert!(!app.shell.command_bar_visible());
         assert!(!app.quick_commands_is_visible());
         assert_eq!(app.shell.bottom_panel_mode(), BottomPanelMode::CommandSend);
@@ -459,7 +459,7 @@ fn switching_across_all_five_modes_preserves_state_and_prevents_duplicate_mounts
         app.commands.set_quick_sort_mode(QuickCommandSortMode::Name);
         app.set_bottom_panel_mode(BottomPanelMode::QuickCommands);
     });
-    let cx = window(&mut cx, &app, false, true, HashMap::new());
+    let mut cx = window(&mut cx, &app, false, true, HashMap::new());
 
     // Switch List/Tile -> CommandBar -> Sidebar -> Compact while visible.
     for mode in [
@@ -472,8 +472,8 @@ fn switching_across_all_five_modes_preserves_state_and_prevents_duplicate_mounts
                 app.set_quick_command_view_mode_in_window(mode, window, cx);
             });
         });
-        draw(cx);
-        app.read_with(cx, |app, _| {
+        draw(&mut cx);
+        app.read_with(&cx, |app, _| {
             assert_eq!(app.commands.quick_view_mode(), mode);
             assert!(app.quick_commands_is_visible());
             assert_eq!(app.commands.quick_search_draft(), "docker");
@@ -550,16 +550,16 @@ fn overflow_popup_hover_card_copy_button_copies_script_without_closing_popup() {
         app.shell.set_command_bar_visible(true);
     });
 
-    let cx = window(&mut test_cx, &app, false, true, HashMap::new());
+    let mut cx = window(&mut test_cx, &app, false, true, HashMap::new());
     cx.update(|window, _| window.activate_window());
-    draw(cx);
+    draw(&mut cx);
 
     let overflow_bounds = cx
         .debug_bounds("quick-command-bar-overflow")
         .expect("overflow trigger visible");
     cx.simulate_click(overflow_bounds.center(), Modifiers::default());
-    draw(cx);
-    assert!(app.read_with(cx, |app, _| app.commands.quick_command_bar_popup_is_open()));
+    draw(&mut cx);
+    assert!(app.read_with(&cx, |app, _| app.commands.quick_command_bar_popup_is_open()));
 
     let popup_bounds = cx
         .debug_bounds("quick-command-bar-popup")
@@ -588,11 +588,10 @@ fn overflow_popup_hover_card_copy_button_copies_script_without_closing_popup() {
         .expect("at least one overflow row rendered");
 
     cx.simulate_mouse_move(row_bounds.center(), None, Modifiers::default());
-    cx.executor()
-        .advance_clock(std::time::Duration::from_millis(360));
+    cx.advance_clock(std::time::Duration::from_millis(360));
     cx.run_until_parked();
-    draw(cx);
-    draw(cx);
+    draw(&mut cx);
+    draw(&mut cx);
 
     let hover_bounds = cx
         .debug_bounds("quick-command-hover-surface")
@@ -607,21 +606,22 @@ fn overflow_popup_hover_card_copy_button_copies_script_without_closing_popup() {
         .expect("copy button inside hover card");
     cx.simulate_mouse_move(copy_bounds.center(), None, Modifiers::default());
     cx.simulate_click(copy_bounds.center(), Modifiers::default());
-    draw(cx);
+    draw(&mut cx);
 
     assert_eq!(
-        cx.read_from_clipboard().and_then(|item| item.text()),
+        gpui::Platform::read_clipboard(cx.platform(), ClipboardKind::Standard)
+            .and_then(|item| item.text()),
         Some(expected_script)
     );
     assert!(
-        app.read_with(cx, |app, _| app.commands.quick_command_bar_popup_is_open()),
+        app.read_with(&cx, |app, _| app.commands.quick_command_bar_popup_is_open()),
         "clicking copy inside the hover card must not close the overflow popup"
     );
 
     // Clicking genuinely outside both surfaces dismisses the popup.
     cx.simulate_click(gpui::point(px(24.), px(24.)), Modifiers::default());
-    draw(cx);
-    assert!(!app.read_with(cx, |app, _| app.commands.quick_command_bar_popup_is_open()));
+    draw(&mut cx);
+    assert!(!app.read_with(&cx, |app, _| app.commands.quick_command_bar_popup_is_open()));
 }
 
 #[test]
@@ -802,10 +802,10 @@ fn workspace_layout_shortcuts_move_focus_out_of_the_hidden_panel_search() {
                 ),
                 (action.as_str().into(), "ctrl+alt+f8".into()),
             ]);
-            let cx = window(&mut cx, &app, false, intercept, overrides);
+            let mut cx = window(&mut cx, &app, false, intercept, overrides);
             cx.simulate_keystrokes("ctrl-alt-f7");
-            draw(cx);
-            let search = app.read_with(cx, |app, _| {
+            draw(&mut cx);
+            let search = app.read_with(&cx, |app, _| {
                 app.existing_text_input("quick-command.search").unwrap()
             });
             cx.update(|window, cx| {
@@ -817,8 +817,8 @@ fn workspace_layout_shortcuts_move_focus_out_of_the_hidden_panel_search() {
                 );
             });
             cx.simulate_keystrokes("ctrl-alt-f8");
-            draw(cx);
-            app.read_with(cx, |app, _| {
+            draw(&mut cx);
+            app.read_with(&cx, |app, _| {
                 assert_eq!(app.shell.bottom_panel_mode(), BottomPanelMode::Hidden)
             });
             cx.update(|window, cx| {

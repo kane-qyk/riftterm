@@ -21,7 +21,7 @@ fn field_help_is_accessible_without_hovering_or_expanding_the_caption(cx: &mut T
                 )
         }
     }
-    let (_, cx) = cx.add_window_view(|_, _| HelpFixture);
+    let (_, mut cx) = cx.add_window_view(|_, _| HelpFixture);
     assert!(cx.activate_accessibility());
     cx.update(|window, cx| {
         window.draw(cx).clear(cx);
@@ -65,7 +65,7 @@ impl Render for FormFixture {
 
 #[gpui::test]
 fn settings_rows_align_controls_and_wrap_without_clipping_text(cx: &mut TestAppContext) {
-    let (fixture, cx) = cx.add_window_view(|_, _| FormFixture {
+    let (fixture, mut cx) = cx.add_window_view(|_, _| FormFixture {
         width: 900.,
         switch: false,
         description: false,
@@ -74,7 +74,7 @@ fn settings_rows_align_controls_and_wrap_without_clipping_text(cx: &mut TestAppC
     for width in [760., 556., 555., 300., 220.] {
         for switch in [false, true] {
             for description in [false, true] {
-                fixture.update(cx, |fixture, cx| {
+                fixture.update(&mut cx, |fixture, cx| {
                     fixture.width = width;
                     fixture.switch = switch;
                     fixture.description = description;
@@ -148,14 +148,14 @@ impl Render for PreferenceFixture {
 
 #[gpui::test]
 fn preference_controls_align_right_and_stack_without_clipping(cx: &mut TestAppContext) {
-    let (fixture, cx) = cx.add_window_view(|_, _| PreferenceFixture {
+    let (fixture, mut cx) = cx.add_window_view(|_, _| PreferenceFixture {
         width: 760.,
         switch: false,
     });
     cx.simulate_resize(size(px(1200.), px(1000.)));
     for width in [760., 498., 497., 300., 270., 269., 220.] {
         for switch in [false, true] {
-            fixture.update(cx, |fixture, cx| {
+            fixture.update(&mut cx, |fixture, cx| {
                 fixture.width = width;
                 fixture.switch = switch;
                 cx.notify();

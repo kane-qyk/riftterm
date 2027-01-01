@@ -223,7 +223,7 @@ fn docker_rows_keep_two_lines_and_actions_inside_narrow_panels() {
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let fixture = fixture(&mut cx, 2, Rc::default());
-    let (_, cx) =
+    let (_, mut cx) =
         cx.add_window_view(|window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
     for (theme, density) in ["github-dark", "github-light"]
         .into_iter()
@@ -233,7 +233,7 @@ fn docker_rows_keep_two_lines_and_actions_inside_narrow_panels() {
         for width in [200., 320., 480.] {
             cx.simulate_resize(size(px(width), px(320.)));
             for tab in TABS {
-                fixture.update(cx, |fixture, cx| {
+                fixture.update(&mut cx, |fixture, cx| {
                     fixture.tab = tab;
                     fixture.metrics = metrics;
                     fixture.palette = riftterm_ui::theme_palette(theme);
@@ -245,12 +245,12 @@ fn docker_rows_keep_two_lines_and_actions_inside_narrow_panels() {
                     );
                     cx.notify();
                 });
-                draw(cx);
+                draw(&mut cx);
                 let id = cx.read(|cx| fixture.read(cx).row_id(0));
-                let row = bounds(cx, id.clone()).expect("first row");
-                let next = row_bounds(cx, &fixture, 1).expect("second row");
-                let title = bounds(cx, format!("{id}-title")).unwrap();
-                let detail = bounds(cx, format!("{id}-detail")).unwrap();
+                let row = bounds(&mut cx, id.clone()).expect("first row");
+                let next = row_bounds(&mut cx, &fixture, 1).expect("second row");
+                let title = bounds(&mut cx, format!("{id}-title")).unwrap();
+                let detail = bounds(&mut cx, format!("{id}-detail")).unwrap();
                 assert_eq!(
                     row.size.height,
                     px(metrics.docker_row_height()),
@@ -283,7 +283,7 @@ fn docker_virtual_lists_reach_the_last_row_at_the_same_height() {
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let fixture = fixture(&mut cx, 100, Rc::default());
-    let (_, cx) =
+    let (_, mut cx) =
         cx.add_window_view(|window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
     cx.simulate_resize(size(px(320.), px(320.)));
     for (tab, density) in TABS
@@ -292,25 +292,25 @@ fn docker_virtual_lists_reach_the_last_row_at_the_same_height() {
         .flat_map(|tab| [UiDensity::Standard, UiDensity::Compact].map(|density| (tab, density)))
     {
         let metrics = UiMetrics::new(density);
-        fixture.update(cx, |fixture, cx| {
+        fixture.update(&mut cx, |fixture, cx| {
             fixture.tab = tab;
             fixture.metrics = metrics;
             fixture.scroll = UniformListScrollHandle::new();
             cx.notify();
         });
-        draw(cx);
-        fixture.update(cx, |fixture, cx| {
+        draw(&mut cx);
+        fixture.update(&mut cx, |fixture, cx| {
             assert!(fixture.scroll.is_scrollable());
             fixture
                 .scroll
                 .scroll_to_item_strict(99, ScrollStrategy::Top);
             cx.notify();
         });
-        draw(cx);
-        let last = row_bounds(cx, &fixture, 99).expect("last row reachable");
+        draw(&mut cx);
+        let last = row_bounds(&mut cx, &fixture, 99).expect("last row reachable");
         assert_eq!(last.size.height, px(metrics.docker_row_height()));
         assert!(last.bottom() <= px(312.));
-        assert!(row_bounds(cx, &fixture, 0).is_none());
+        assert!(row_bounds(&mut cx, &fixture, 0).is_none());
     }
 }
 
@@ -320,16 +320,16 @@ fn docker_row_actions_keep_details_confirmations_and_compose_expansion_separate(
     let _cleanup = TestAppCleanup::new(&cx);
     let events = Rc::default();
     let fixture = fixture(&mut cx, 2, Rc::clone(&events));
-    let (_, cx) =
+    let (_, mut cx) =
         cx.add_window_view(|window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
     cx.simulate_resize(size(px(320.), px(320.)));
     for tab in TABS {
-        fixture.update(cx, |fixture, cx| {
+        fixture.update(&mut cx, |fixture, cx| {
             fixture.tab = tab;
             cx.notify();
         });
-        draw(cx);
-        let row = row_bounds(cx, &fixture, 0).unwrap();
+        draw(&mut cx);
+        let row = row_bounds(&mut cx, &fixture, 0).unwrap();
         events.borrow_mut().clear();
         cx.simulate_click(
             point(row.right() - px(24.), row.center().y),
@@ -354,12 +354,12 @@ fn docker_row_actions_keep_details_confirmations_and_compose_expansion_separate(
         });
     }
     for tab in [DockerTab::Containers, DockerTab::Compose] {
-        fixture.update(cx, |fixture, cx| {
+        fixture.update(&mut cx, |fixture, cx| {
             fixture.tab = tab;
             cx.notify();
         });
-        draw(cx);
-        let row = row_bounds(cx, &fixture, 0).unwrap();
+        draw(&mut cx);
+        let row = row_bounds(&mut cx, &fixture, 0).unwrap();
         events.borrow_mut().clear();
         cx.simulate_click(row.center(), Modifiers::none());
         assert!(events.borrow().iter().any(|event| match (event, tab) {
@@ -368,7 +368,7 @@ fn docker_row_actions_keep_details_confirmations_and_compose_expansion_separate(
             _ => false,
         }));
     }
-    let project_name = fixture.update(cx, |fixture, cx| {
+    let project_name = fixture.update(&mut cx, |fixture, cx| {
         let project = &fixture.state.overview.as_ref().unwrap().compose_projects[0];
         let key = docker_compose_project_key(&project.name, None);
         fixture.state.compose_expanded = Arc::new([key.clone()].into_iter().collect());
@@ -383,9 +383,13 @@ fn docker_row_actions_keep_details_confirmations_and_compose_expansion_separate(
         cx.notify();
         project.name.clone()
     });
-    draw(cx);
-    let project = row_bounds(cx, &fixture, 0).unwrap();
-    let service = bounds(cx, format!("docker-compose-service-{project_name}-web")).unwrap();
+    draw(&mut cx);
+    let project = row_bounds(&mut cx, &fixture, 0).unwrap();
+    let service = bounds(
+        &mut cx,
+        format!("docker-compose-service-{project_name}-web"),
+    )
+    .unwrap();
     assert_eq!(service.top(), project.bottom());
     assert_eq!(service.left(), project.left() + px(16.));
     assert_eq!(service.size.height, px(56.));
@@ -406,14 +410,14 @@ fn docker_floating_menus_receive_clicks_over_following_rows() {
     let _cleanup = TestAppCleanup::new(&cx);
     let events = Rc::default();
     let fixture = fixture(&mut cx, 3, Rc::clone(&events));
-    let (_, cx) =
+    let (_, mut cx) =
         cx.add_window_view(|window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
     cx.simulate_resize(size(px(320.), px(480.)));
     for (tab, selector) in [
         (DockerTab::Containers, "docker-container-action-menu"),
         (DockerTab::Compose, "docker-compose-project-action-menu"),
     ] {
-        fixture.update(cx, |fixture, cx| {
+        fixture.update(&mut cx, |fixture, cx| {
             fixture.tab = tab;
             fixture.state.container_menu_id = Some("c000".into());
             let project = &fixture.state.overview.as_ref().unwrap().compose_projects[0];
@@ -423,11 +427,11 @@ fn docker_floating_menus_receive_clicks_over_following_rows() {
             ));
             cx.notify();
         });
-        draw(cx);
+        draw(&mut cx);
         let menu = cx
             .debug_bounds(selector)
             .expect("menu floats over the list");
-        let next = row_bounds(cx, &fixture, 1).unwrap();
+        let next = row_bounds(&mut cx, &fixture, 1).unwrap();
         let position = point(menu.center().x, menu.top() + px(18.));
         assert!(
             next.contains(&position),

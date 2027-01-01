@@ -469,7 +469,7 @@ mod tests {
         cx: &mut TestAppContext,
     ) {
         cx.update(gpui_kit::init);
-        let (fixture, cx) = cx.add_window_view(|_, _| PreferenceTabsFixture {
+        let (fixture, mut cx) = cx.add_window_view(|_, _| PreferenceTabsFixture {
             width: 260.,
             long_labels: false,
             selected: 0,
@@ -481,18 +481,18 @@ mod tests {
         let bounds = cx.debug_bounds("choice").unwrap();
         cx.simulate_click(bounds.center(), gpui::Modifiers::default());
         cx.run_until_parked();
-        assert_eq!(fixture.read_with(cx, |fixture, _| fixture.selected), 1);
+        assert_eq!(fixture.read_with(&cx, |fixture, _| fixture.selected), 1);
         let mut disabled = bounds.center();
         disabled.x += bounds.size.width / 3.;
         cx.simulate_click(disabled, gpui::Modifiers::default());
         cx.run_until_parked();
-        assert_eq!(fixture.read_with(cx, |fixture, _| fixture.selected), 1);
+        assert_eq!(fixture.read_with(&cx, |fixture, _| fixture.selected), 1);
         for (width, long_labels, fallback) in [
             (260., true, true),
             (120., false, true),
             (260., false, false),
         ] {
-            fixture.update(cx, |fixture, cx| {
+            fixture.update(&mut cx, |fixture, cx| {
                 fixture.width = width;
                 fixture.long_labels = long_labels;
                 cx.notify();
@@ -501,7 +501,7 @@ mod tests {
                 _ = window.draw(cx);
             });
             assert_eq!(cx.debug_bounds("select-fallback").is_some(), fallback);
-            assert_eq!(fixture.read_with(cx, |fixture, _| fixture.selected), 1);
+            assert_eq!(fixture.read_with(&cx, |fixture, _| fixture.selected), 1);
         }
     }
 
@@ -528,18 +528,18 @@ mod tests {
     #[gpui::test]
     fn natural_width_tabs_remain_scrollable_in_a_narrow_panel(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
-        let (fixture, cx) = cx.add_window_view(|_, _| ScrollTabsFixture {
+        let (fixture, mut cx) = cx.add_window_view(|_, _| ScrollTabsFixture {
             scroll: ScrollHandle::new(),
         });
         cx.update(|window, cx| {
             _ = window.draw(cx);
         });
-        let scroll = fixture.read_with(cx, |fixture, _| fixture.scroll.clone());
+        let scroll = fixture.read_with(&cx, |fixture, _| fixture.scroll.clone());
         assert!(
             scroll.max_offset().x > px(0.),
             "labels must not shrink to fit"
         );
-        fixture.update(cx, |_, cx| {
+        fixture.update(&mut cx, |_, cx| {
             scroll.set_offset(point(px(-60.), px(0.)));
             cx.notify();
         });
@@ -634,7 +634,7 @@ mod tests {
     #[gpui::test]
     fn fitted_label_tab_matches_mirrored_padding(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
-        let (_, cx) = cx.add_window_view(|_, _| LabelTabFixture);
+        let (_, mut cx) = cx.add_window_view(|_, _| LabelTabFixture);
         cx.run_until_parked();
         let bounds = cx
             .debug_bounds("label-tab")

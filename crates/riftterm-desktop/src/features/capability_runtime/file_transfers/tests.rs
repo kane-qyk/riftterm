@@ -1,5 +1,7 @@
 use super::state::{FileTransferState, Progress, TransferDirection, TransferJob};
 use gpui::AppContext;
+use gpui::TestBackgroundExecutorExt as _;
+use gpui::TestForegroundExecutorExt as _;
 use riftterm_core::capabilities::{CapabilityScope, CapabilitySession};
 use riftterm_executor::blocking::BlockingJobScheduler;
 use riftterm_mcp_protocol::ExecutionTarget;

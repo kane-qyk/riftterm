@@ -488,14 +488,14 @@ mod tests {
         let workspace_mouse_downs = Rc::new(Cell::new(0));
         let fixture_mouse_downs = workspace_mouse_downs.clone();
         let fixture_app = app.clone();
-        let (_, cx) = cx.add_window_view(move |window, cx| {
+        let (_, mut cx) = cx.add_window_view(move |window, cx| {
             let fixture = cx.new(|_| LockScreenFixture {
                 app: fixture_app,
                 workspace_mouse_downs: fixture_mouse_downs,
             });
             rift_root(fixture, window, cx)
         });
-        let cx: &mut VisualTestContext = cx;
+        let cx: &mut VisualTestContext = &mut cx;
         draw(cx);
         let drag_bounds = cx.debug_bounds("lock-title-drag").unwrap();
         assert_eq!(drag_bounds.size.height, px(40.));
@@ -526,7 +526,7 @@ mod tests {
         let root = TestTempDir::new("riftterm-lock-form");
         let app = locked_app(cx, &root, true);
         let fixture_app = app.clone();
-        let (_, cx) = cx.add_window_view(move |window, cx| {
+        let (_, mut cx) = cx.add_window_view(move |window, cx| {
             cx.observe(&fixture_app, |_, _, cx| cx.notify()).detach();
             let fixture = cx.new(|_| LockScreenFixture {
                 app: fixture_app,
@@ -534,7 +534,7 @@ mod tests {
             });
             rift_root(fixture, window, cx)
         });
-        let cx: &mut VisualTestContext = cx;
+        let cx: &mut VisualTestContext = &mut cx;
         draw(cx);
         let header_bounds = cx.debug_bounds("lock-screen-header").unwrap();
         let input_bounds = cx.debug_bounds("lock-password-input").unwrap();

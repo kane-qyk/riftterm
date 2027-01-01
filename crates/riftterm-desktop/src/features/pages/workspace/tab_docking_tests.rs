@@ -124,16 +124,16 @@ fn tab_drag_back_to_first_group_previews_and_splits_in_horizontal_vertical_and_n
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
         let app = setup(&mut cx, &root, initial_edge);
         let fixture_app = app.clone();
-        let (_, cx) = cx.add_window_view(move |_, cx| {
+        let (_, mut cx) = cx.add_window_view(move |_, cx| {
             cx.observe(&fixture_app, |_, _, cx| cx.notify()).detach();
             DockingFixture { app: fixture_app }
         });
-        draw(cx);
+        draw(&mut cx);
 
         // First exercise siblings, then repeat with c starting in a nested group.
         for nested in [false, true] {
             if nested {
-                app.update(cx, |app, cx| {
+                app.update(&mut cx, |app, cx| {
                     let group = app.shell.terminal_group_for_tab("b").unwrap();
                     app.dock_tab_on_terminal_window_leaf(
                         "c".into(),
@@ -142,17 +142,23 @@ fn tab_drag_back_to_first_group_previews_and_splits_in_horizontal_vertical_and_n
                         cx,
                     );
                 });
-                draw(cx);
+                draw(&mut cx);
             }
-            start_drag(cx);
-            let source = content_bounds(&app, "c", cx);
-            hover(&app, "c", source.center(), TabDockZone::Center, cx);
-            let target = content_bounds(&app, "a", cx);
+            start_drag(&mut cx);
+            let source = content_bounds(&app, "c", &cx);
+            hover(&app, "c", source.center(), TabDockZone::Center, &mut cx);
+            let target = content_bounds(&app, "a", &cx);
             let position = point(target.center().x, target.origin.y + px(8.));
-            hover(&app, "a", position, TabDockZone::Edge(TabDockEdge::Top), cx);
+            hover(
+                &app,
+                "a",
+                position,
+                TabDockZone::Edge(TabDockEdge::Top),
+                &mut cx,
+            );
             cx.simulate_mouse_up(position, MouseButton::Left, Modifiers::default());
-            draw(cx);
-            app.read_with(cx, |app, _| {
+            draw(&mut cx);
+            app.read_with(&cx, |app, _| {
                 let tree = app.shell.terminal_window_tree().unwrap();
                 assert_eq!(tree.leaf_ids().len(), 3);
                 assert_ne!(tree.leaf_for_tab("a"), tree.leaf_for_tab("c"));
@@ -162,12 +168,12 @@ fn tab_drag_back_to_first_group_previews_and_splits_in_horizontal_vertical_and_n
             });
 
             // Returning to b's center must still merge and remove c's empty group.
-            start_drag(cx);
-            let position = content_bounds(&app, "b", cx).center();
-            hover(&app, "b", position, TabDockZone::Center, cx);
+            start_drag(&mut cx);
+            let position = content_bounds(&app, "b", &cx).center();
+            hover(&app, "b", position, TabDockZone::Center, &mut cx);
             cx.simulate_mouse_up(position, MouseButton::Left, Modifiers::default());
-            draw(cx);
-            app.read_with(cx, |app, _| {
+            draw(&mut cx);
+            app.read_with(&cx, |app, _| {
                 let tree = app.shell.terminal_window_tree().unwrap();
                 assert_eq!(tree.leaf_ids().len(), 2);
                 assert_eq!(tree.leaf_for_tab("b"), tree.leaf_for_tab("c"));
@@ -183,30 +189,30 @@ fn tab_drag_clears_preview_outside_content_and_on_cancellation_then_can_merge_in
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
     let app = setup(&mut cx, &root, TabDockEdge::Right);
     let fixture_app = app.clone();
-    let (_, cx) = cx.add_window_view(move |_, cx| {
+    let (_, mut cx) = cx.add_window_view(move |_, cx| {
         cx.observe(&fixture_app, |_, _, cx| cx.notify()).detach();
         DockingFixture { app: fixture_app }
     });
-    draw(cx);
-    start_drag(cx);
-    let position = content_bounds(&app, "a", cx).center();
-    hover(&app, "a", position, TabDockZone::Center, cx);
+    draw(&mut cx);
+    start_drag(&mut cx);
+    let position = content_bounds(&app, "a", &cx).center();
+    hover(&app, "a", position, TabDockZone::Center, &mut cx);
     let tab = cx.debug_bounds("session-tab-c").unwrap().center();
     cx.simulate_mouse_move(tab, Some(MouseButton::Left), Modifiers::default());
-    draw(cx);
-    app.read_with(cx, |app, _| {
+    draw(&mut cx);
+    app.read_with(&cx, |app, _| {
         for leaf in app.shell.terminal_window_tree().unwrap().leaf_ids() {
             assert!(app.shell.terminal_window_drop_for_leaf(&leaf).is_none());
         }
     });
     assert!(cx.debug_bounds("tab-dock-drop-overlay").is_none());
-    hover(&app, "a", position, TabDockZone::Center, cx);
+    hover(&app, "a", position, TabDockZone::Center, &mut cx);
     cx.update(|window, cx| {
         cx.stop_active_drag(window);
         app.update(cx, |app, cx| app.clear_drop_hover(cx));
     });
-    draw(cx);
-    app.read_with(cx, |app, _| {
+    draw(&mut cx);
+    app.read_with(&cx, |app, _| {
         let tree = app.shell.terminal_window_tree().unwrap();
         assert_eq!(tree.leaf_ids().len(), 2);
         for leaf in tree.leaf_ids() {
@@ -215,11 +221,11 @@ fn tab_drag_clears_preview_outside_content_and_on_cancellation_then_can_merge_in
     });
     assert!(cx.debug_bounds("tab-dock-drop-overlay").is_none());
     cx.simulate_mouse_up(position, MouseButton::Left, Modifiers::default());
-    start_drag(cx);
-    hover(&app, "a", position, TabDockZone::Center, cx);
+    start_drag(&mut cx);
+    hover(&app, "a", position, TabDockZone::Center, &mut cx);
     cx.simulate_mouse_up(position, MouseButton::Left, Modifiers::default());
-    draw(cx);
-    app.read_with(cx, |app, _| {
+    draw(&mut cx);
+    app.read_with(&cx, |app, _| {
         let tree = app.shell.terminal_window_tree().unwrap();
         assert_eq!(tree.leaf_ids().len(), 2);
         assert_eq!(tree.leaf_for_tab("a"), tree.leaf_for_tab("c"));

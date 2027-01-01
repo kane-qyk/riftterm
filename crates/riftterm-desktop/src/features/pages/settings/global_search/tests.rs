@@ -96,7 +96,7 @@ fn draw(cx: &mut VisualTestContext) {
     for _ in 0..6 {
         cx.run_until_parked();
         cx.update(|window, cx| {
-            window.simulate_next_frame(cx);
+            window.run_next_frame_callbacks(cx);
             window.refresh();
             let _ = window.draw(cx);
         });
@@ -104,14 +104,10 @@ fn draw(cx: &mut VisualTestContext) {
     cx.run_until_parked();
 }
 
-fn setup<'a>(
-    cx: &'a mut TestAppContext,
+fn setup(
+    cx: &mut TestAppContext,
     dir: &TestConfigDir,
-) -> (
-    Entity<RiftTermApp>,
-    Entity<SearchHost>,
-    &'a mut VisualTestContext,
-) {
+) -> (Entity<RiftTermApp>, Entity<SearchHost>, VisualTestContext) {
     let app = crate::features::test_support::app_with_visible_local_session(
         cx,
         dir.path(),
@@ -123,12 +119,12 @@ fn setup<'a>(
         app.flush_settings_panel_snapshots(cx);
     });
     let panel = app.read_with(cx, |app, _| app.settings_panel.clone());
-    let (host, cx) = cx.add_window_view(|_, _| SearchHost {
+    let (host, mut cx) = cx.add_window_view(|_, _| SearchHost {
         panel,
         width: 1280.,
     });
     cx.simulate_resize(gpui::size(px(1280.), px(900.)));
-    draw(cx);
+    draw(&mut cx);
     (app, host, cx)
 }
 
@@ -162,19 +158,19 @@ fn global_search_reveals_deep_font_setting_without_modifying_the_draft() {
     let dir = TestConfigDir::new("riftterm-settings-global-search-jump");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, host, cx) = setup(&mut cx, &dir);
-    let panel = host.read_with(cx, |host, _| host.panel.clone());
-    let before = app.read_with(cx, |app, _| app.settings_draft_dirty());
-    enter_query(&panel, "font", cx);
+    let (app, host, mut cx) = setup(&mut cx, &dir);
+    let panel = host.read_with(&cx, |host, _| host.panel.clone());
+    let before = app.read_with(&cx, |app, _| app.settings_draft_dirty());
+    enter_query(&panel, "font", &mut cx);
     cx.simulate_keystrokes("down");
-    draw(cx);
-    panel.read_with(cx, |panel, _| assert_eq!(panel.search.selected, 1));
+    draw(&mut cx);
+    panel.read_with(&cx, |panel, _| assert_eq!(panel.search.selected, 1));
     cx.simulate_keystrokes("up");
-    draw(cx);
-    panel.read_with(cx, |panel, _| assert_eq!(panel.search.selected, 0));
+    draw(&mut cx);
+    panel.read_with(&cx, |panel, _| assert_eq!(panel.search.selected, 0));
     let id = SettingsItemId::new(SettingsTab::Appearance, "settings.terminalFontFamily");
-    choose(&panel, id, cx);
-    panel.read_with(cx, |panel, cx| {
+    choose(&panel, id, &mut cx);
+    panel.read_with(&cx, |panel, cx| {
         assert!(!panel.search.active());
         assert_eq!(panel.search.input.read(cx).value(cx), "");
         assert_eq!(panel.search.highlighted, Some(id));
@@ -184,12 +180,12 @@ fn global_search_reveals_deep_font_setting_without_modifying_the_draft() {
     let bounds = cx
         .debug_bounds("settings-anchor-Appearance-settings.terminalFontFamily")
         .expect("font setting is rendered");
-    panel.read_with(cx, |panel, _| {
+    panel.read_with(&cx, |panel, _| {
         let viewport = panel.search.page_scroll.bounds();
         assert!(bounds.top() >= viewport.top());
         assert!(bounds.top() < viewport.bottom());
     });
-    app.read_with(cx, |app, _| {
+    app.read_with(&cx, |app, _| {
         assert_eq!(app.shell.settings_active_tab(), SettingsTab::Appearance);
         assert_eq!(app.settings_draft_dirty(), before);
     });
@@ -200,16 +196,16 @@ fn global_search_hidden_field_reveals_its_switch_and_preserves_the_preference() 
     let dir = TestConfigDir::new("riftterm-settings-global-search-hidden");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, host, cx) = setup(&mut cx, &dir);
-    let panel = host.read_with(cx, |host, _| host.panel.clone());
-    assert!(!app.read_with(cx, |app, _| app.settings.summary().enable_idle_lock));
-    enter_query(&panel, "idle", cx);
+    let (app, host, mut cx) = setup(&mut cx, &dir);
+    let panel = host.read_with(&cx, |host, _| host.panel.clone());
+    assert!(!app.read_with(&cx, |app, _| app.settings.summary().enable_idle_lock));
+    enter_query(&panel, "idle", &mut cx);
     choose(
         &panel,
         SettingsItemId::new(SettingsTab::Security, "settings.idleLockMinutes"),
-        cx,
+        &mut cx,
     );
-    panel.read_with(cx, |panel, _| {
+    panel.read_with(&cx, |panel, _| {
         assert_eq!(
             panel.search.highlighted,
             Some(SettingsItemId::new(
@@ -219,16 +215,16 @@ fn global_search_hidden_field_reveals_its_switch_and_preserves_the_preference() 
         );
         assert!(panel.search.notice.is_some());
     });
-    assert!(!app.read_with(cx, |app, _| app.settings.summary().enable_idle_lock));
-    enter_query(&panel, "font", cx);
-    panel.read_with(cx, |panel, _| {
+    assert!(!app.read_with(&cx, |app, _| app.settings.summary().enable_idle_lock));
+    enter_query(&panel, "font", &mut cx);
+    panel.read_with(&cx, |panel, _| {
         assert!(panel.search.pending.is_none());
         assert!(panel.search.highlighted.is_none());
     });
     cx.simulate_keystrokes("escape");
-    draw(cx);
-    assert!(!panel.read_with(cx, |panel, _| panel.search.active()));
-    assert!(app.read_with(cx, |app, _| app.settings_tab_is_open()));
+    draw(&mut cx);
+    assert!(!panel.read_with(&cx, |panel, _| panel.search.active()));
+    assert!(app.read_with(&cx, |app, _| app.settings_tab_is_open()));
 }
 
 #[test]
@@ -236,8 +232,8 @@ fn global_search_keeps_query_and_focus_when_the_settings_pane_resizes() {
     let dir = TestConfigDir::new("riftterm-settings-global-search-responsive");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, host, cx) = setup(&mut cx, &dir);
-    let panel = host.read_with(cx, |host, _| host.panel.clone());
+    let (app, host, mut cx) = setup(&mut cx, &dir);
+    let panel = host.read_with(&cx, |host, _| host.panel.clone());
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             let key = if cfg!(target_os = "macos") {
@@ -253,7 +249,7 @@ fn global_search_keeps_query_and_focus_when_the_settings_pane_resizes() {
             assert!(app.try_focus_settings_search(&event, window, cx));
         })
     });
-    enter_query(&panel, "font", cx);
+    enter_query(&panel, "font", &mut cx);
     cx.update(|window, cx| {
         panel.update(cx, |panel, cx| {
             panel
@@ -263,23 +259,23 @@ fn global_search_keeps_query_and_focus_when_the_settings_pane_resizes() {
         })
     });
     let before = cx.debug_bounds("settings-global-search-control").unwrap();
-    host.update(cx, |host, cx| {
+    host.update(&mut cx, |host, cx| {
         host.width = 395.;
         cx.notify();
     });
-    draw(cx);
+    draw(&mut cx);
     let after = cx.debug_bounds("settings-global-search-control").unwrap();
     assert!(after.left() > before.left());
     assert!(after.right() <= px(395.));
-    panel.read_with(cx, |panel, _| assert!(panel.search.active()));
+    panel.read_with(&cx, |panel, _| assert!(panel.search.active()));
     cx.simulate_input(" size");
-    draw(cx);
-    panel.read_with(cx, |panel, cx| {
+    draw(&mut cx);
+    panel.read_with(&cx, |panel, cx| {
         assert_eq!(panel.search.input.read(cx).value(cx), "font size")
     });
     cx.simulate_keystrokes("escape");
-    draw(cx);
-    app.read_with(cx, |app, _| assert!(!app.settings_draft_dirty()));
+    draw(&mut cx);
+    app.read_with(&cx, |app, _| assert!(!app.settings_draft_dirty()));
 }
 
 #[test]
@@ -321,31 +317,33 @@ fn global_search_does_not_prevent_cancel_from_restoring_the_draft_and_clears_on_
     let dir = TestConfigDir::new("riftterm-settings-global-search-cancel");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, host, cx) = setup(&mut cx, &dir);
-    let panel = host.read_with(cx, |host, _| host.panel.clone());
-    let before = app.read_with(cx, |app, _| app.settings.summary().confirm_on_close);
-    app.update(cx, |app, cx| app.toggle_confirm_on_close(cx));
-    enter_query(&panel, "font", cx);
-    assert!(app.read_with(cx, |app, _| app.settings_draft_dirty()));
-    app.update(cx, |app, cx| app.activate_workspace_tab("search-test", cx));
-    draw(cx);
-    app.update(cx, |app, cx| {
+    let (app, host, mut cx) = setup(&mut cx, &dir);
+    let panel = host.read_with(&cx, |host, _| host.panel.clone());
+    let before = app.read_with(&cx, |app, _| app.settings.summary().confirm_on_close);
+    app.update(&mut cx, |app, cx| app.toggle_confirm_on_close(cx));
+    enter_query(&panel, "font", &mut cx);
+    assert!(app.read_with(&cx, |app, _| app.settings_draft_dirty()));
+    app.update(&mut cx, |app, cx| {
+        app.activate_workspace_tab("search-test", cx)
+    });
+    draw(&mut cx);
+    app.update(&mut cx, |app, cx| {
         app.activate_workspace_tab(&crate::models::WorkspaceTabId::settings_key(), cx)
     });
-    draw(cx);
-    panel.read_with(cx, |panel, _| assert_eq!(panel.search.query, "font"));
-    app.update(cx, |app, cx| app.cancel_settings(cx));
-    draw(cx);
+    draw(&mut cx);
+    panel.read_with(&cx, |panel, _| assert_eq!(panel.search.query, "font"));
+    app.update(&mut cx, |app, cx| app.cancel_settings(cx));
+    draw(&mut cx);
     assert_eq!(
-        app.read_with(cx, |app, _| app.settings.summary().confirm_on_close),
+        app.read_with(&cx, |app, _| app.settings.summary().confirm_on_close),
         before
     );
-    app.update(cx, |app, cx| {
+    app.update(&mut cx, |app, cx| {
         app.open_page(NavItem::Settings, cx);
         app.flush_settings_panel_snapshots(cx);
     });
-    draw(cx);
-    panel.read_with(cx, |panel, cx| {
+    draw(&mut cx);
+    panel.read_with(&cx, |panel, cx| {
         assert!(!panel.search.active());
         assert!(panel.search.input.read(cx).value(cx).is_empty());
         assert!(panel.search.pending.is_none());
@@ -357,11 +355,13 @@ fn action_layout_deep_links_expand_and_reveal_the_requested_editor(cx: &mut Test
     use riftterm_core::models::settings::action_layout::ActionSurface;
     let dir = TestConfigDir::new("riftterm-action-layout-settings-navigation");
     let _cleanup = TestAppCleanup::new(cx);
-    let (app, host, cx) = setup(cx, &dir);
+    let (app, host, mut cx) = setup(cx, &dir);
     for surface in ActionSurface::ALL {
-        app.update(cx, |app, cx| app.open_action_layout_settings(surface, cx));
-        draw(cx);
-        host.read_with(cx, |host, cx| {
+        app.update(&mut cx, |app, cx| {
+            app.open_action_layout_settings(surface, cx)
+        });
+        draw(&mut cx);
+        host.read_with(&cx, |host, cx| {
             let panel = host.panel.read(cx);
             assert_eq!(panel.action_layout_expanded, Some(surface));
         });
@@ -381,12 +381,12 @@ fn action_layout_rows_toggle_from_the_description_and_show_only_one_editor(
 ) {
     let dir = TestConfigDir::new("riftterm-action-layout-disclosures");
     let _cleanup = TestAppCleanup::new(cx);
-    let (app, _, cx) = setup(cx, &dir);
-    app.update(cx, |app, cx| {
+    let (app, _, mut cx) = setup(cx, &dir);
+    app.update(&mut cx, |app, cx| {
         app.focus_settings_tab(SettingsTab::Interaction, cx);
         app.flush_settings_panel_snapshots(cx);
     });
-    draw(cx);
+    draw(&mut cx);
 
     let click_description = |cx: &mut VisualTestContext, selector| {
         let bounds = cx.debug_bounds(selector).unwrap();
@@ -395,12 +395,12 @@ fn action_layout_rows_toggle_from_the_description_and_show_only_one_editor(
         draw(cx);
     };
     assert!(cx.debug_bounds("connections_toolbar-reset").is_none());
-    click_description(cx, "connections_toolbar-disclosure");
+    click_description(&mut cx, "connections_toolbar-disclosure");
     assert!(cx.debug_bounds("connections_toolbar-reset").is_some());
-    click_description(cx, "file_browser_toolbar-disclosure");
+    click_description(&mut cx, "file_browser_toolbar-disclosure");
     assert!(cx.debug_bounds("connections_toolbar-reset").is_none());
     assert!(cx.debug_bounds("file_browser_toolbar-reset").is_some());
-    click_description(cx, "file_browser_toolbar-disclosure");
+    click_description(&mut cx, "file_browser_toolbar-disclosure");
     assert!(cx.debug_bounds("file_browser_toolbar-reset").is_none());
-    assert!(!app.read_with(cx, |app, _| app.settings_draft_dirty()));
+    assert!(!app.read_with(&cx, |app, _| app.settings_draft_dirty()));
 }

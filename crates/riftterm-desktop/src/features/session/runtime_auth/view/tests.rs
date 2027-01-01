@@ -101,12 +101,12 @@ fn authentication(root: &Path) -> CredentialPromptState {
     }
 }
 
-fn hosted<'a>(
-    cx: &'a mut TestAppContext,
+fn hosted(
+    cx: &mut TestAppContext,
     root: &Path,
     state: CredentialPromptState,
     dimensions: (f32, f32),
-) -> (Entity<RiftTermApp>, &'a mut VisualTestContext) {
+) -> (Entity<RiftTermApp>, VisualTestContext) {
     cx.update(|cx| cx.set_reduce_motion(true));
     let app = app_with_visible_local_session(cx, root, "terminal");
     app.update(cx, |app, cx| {
@@ -114,7 +114,7 @@ fn hosted<'a>(
         app.session.prompts.activate_credential(state);
     });
     let host_app = app.clone();
-    let (_, cx) = cx.add_window_view(move |window, cx| {
+    let (_, mut cx) = cx.add_window_view(move |window, cx| {
         let host = cx.new(|cx| PromptHost {
             _app_subscription: cx.observe(&host_app, |_, _, cx| cx.notify()),
             app: host_app,
@@ -122,7 +122,7 @@ fn hosted<'a>(
         rift_root(host, window, cx)
     });
     cx.simulate_resize(size(px(dimensions.0), px(dimensions.1)));
-    draw(&app, cx);
+    draw(&app, &mut cx);
     (app, cx)
 }
 
@@ -171,20 +171,20 @@ fn password_prompt_grows_with_its_fields_at_each_windows_scale() {
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let state = authentication(root.path());
-    let (app, cx) = hosted(&mut cx, root.path(), state, (900., 900.));
+    let (app, mut cx) = hosted(&mut cx, root.path(), state, (900., 900.));
     for scale in [1., 1.25, 1.5] {
         cx.simulate_scale_factor_change(scale);
-        draw(&app, cx);
-        assert_card_fits(cx);
-        let card = bounds(cx, "ssh-auth-card");
-        let body = bounds(cx, "ssh-auth-body-layout/scrollbar-layer");
+        draw(&app, &mut cx);
+        assert_card_fits(&mut cx);
+        let card = bounds(&mut cx, "ssh-auth-card");
+        let body = bounds(&mut cx, "ssh-auth-body-layout/scrollbar-layer");
         assert!(
             body.size.height < px(550.),
             "short forms should not be stretched"
         );
-        assert_contains(body, bounds(cx, "ssh-auth-title"));
-        assert_contains(body, bounds(cx, "ssh-auth-secret-field"));
-        assert_contains(body, bounds(cx, "ssh-auth-remember-section"));
+        assert_contains(body, bounds(&mut cx, "ssh-auth-title"));
+        assert_contains(body, bounds(&mut cx, "ssh-auth-secret-field"));
+        assert_contains(body, bounds(&mut cx, "ssh-auth-remember-section"));
         assert_contains(card, body);
     }
 }
@@ -202,11 +202,12 @@ fn server_explanation_is_above_the_password_and_keeps_the_footer_accessible() {
     form.request.server.instructions = "Password expired".into();
     let text = super::server_message_text(&form.request.server);
     assert!(text.find("Password expired").unwrap() < text.find("Authorized users only").unwrap());
-    let (app, cx) = hosted(&mut cx, root.path(), state, (600., 580.));
-    draw(&app, cx);
-    assert_card_fits(cx);
+    let (app, mut cx) = hosted(&mut cx, root.path(), state, (600., 580.));
+    draw(&app, &mut cx);
+    assert_card_fits(&mut cx);
     assert!(
-        bounds(cx, "ssh-server-messages").bottom() <= bounds(cx, "ssh-auth-secret-field").top()
+        bounds(&mut cx, "ssh-server-messages").bottom()
+            <= bounds(&mut cx, "ssh-auth-secret-field").top()
     );
 }
 
@@ -224,9 +225,9 @@ fn additional_password_prompt_keeps_input_and_hides_all_save_controls() {
     form.request.available_methods = vec![SshAuthenticationMethod::Password];
     form.remember = true;
     form.destination = SaveDestination::NewAccount;
-    let (app, cx) = hosted(&mut cx, root.path(), state, (600., 400.));
-    draw(&app, cx);
-    assert_card_fits(cx);
+    let (app, mut cx) = hosted(&mut cx, root.path(), state, (600., 400.));
+    draw(&app, &mut cx);
+    assert_card_fits(&mut cx);
     assert!(cx.debug_bounds("ssh-auth-secret-field").is_some());
     assert!(cx.debug_bounds("ssh-auth-remember-section").is_none());
     assert!(cx.debug_bounds("ssh-auth-save").is_none());
@@ -242,25 +243,25 @@ fn expanded_form_scrolls_without_moving_footer_and_reflows_on_resize() {
     form.remember = true;
     form.destination = SaveDestination::NewAccount;
     form.error = Some("Credential unavailable.\n".repeat(8));
-    let (app, cx) = hosted(&mut cx, root.path(), state, (600., 400.));
-    assert_card_fits(cx);
-    let footer = bounds(cx, "ssh-auth-footer");
-    let content_top = bounds(cx, "ssh-auth-content").top();
-    let body = bounds(cx, "ssh-auth-body-layout/scrollbar-layer");
+    let (app, mut cx) = hosted(&mut cx, root.path(), state, (600., 400.));
+    assert_card_fits(&mut cx);
+    let footer = bounds(&mut cx, "ssh-auth-footer");
+    let content_top = bounds(&mut cx, "ssh-auth-content").top();
+    let body = bounds(&mut cx, "ssh-auth-body-layout/scrollbar-layer");
     cx.simulate_event(ScrollEvent {
         position: body.center(),
         delta: ScrollDelta::Pixels(point(px(0.), px(-1000.))),
         ..Default::default()
     });
-    draw(&app, cx);
-    assert!(bounds(cx, "ssh-auth-content").top() < content_top);
-    assert_eq!(bounds(cx, "ssh-auth-footer"), footer);
-    assert_contains(body, bounds(cx, "ssh-auth-error"));
+    draw(&app, &mut cx);
+    assert!(bounds(&mut cx, "ssh-auth-content").top() < content_top);
+    assert_eq!(bounds(&mut cx, "ssh-auth-footer"), footer);
+    assert_contains(body, bounds(&mut cx, "ssh-auth-error"));
 
     for dimensions in [(420., 320.), (900., 900.), (600., 400.)] {
         cx.simulate_resize(size(px(dimensions.0), px(dimensions.1)));
-        draw(&app, cx);
-        assert_card_fits(cx);
+        draw(&app, &mut cx);
+        assert_card_fits(&mut cx);
     }
 }
 
@@ -270,17 +271,17 @@ fn changing_authentication_sources_keeps_the_card_inside_a_small_window() {
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let state = authentication(root.path());
-    let (app, cx) = hosted(&mut cx, root.path(), state, (420., 400.));
+    let (app, mut cx) = hosted(&mut cx, root.path(), state, (420., 400.));
     for (method, source) in [(true, 1), (true, 0), (false, 1), (false, 0)] {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.change_runtime_auth_source(method, source, window, cx);
             });
         });
-        draw(&app, cx);
-        assert_card_fits(cx);
+        draw(&app, &mut cx);
+        assert_card_fits(&mut cx);
     }
-    app.update(cx, |app, cx| {
+    app.update(&mut cx, |app, cx| {
         let form = app
             .session
             .prompts
@@ -294,9 +295,9 @@ fn changing_authentication_sources_keeps_the_card_inside_a_small_window() {
         form.destination = SaveDestination::NewAccount;
         cx.notify();
     });
-    draw(&app, cx);
-    assert_card_fits(cx);
-    assert!(bounds(cx, "ssh-auth-remember-section").size.height > px(32.));
+    draw(&app, &mut cx);
+    assert_card_fits(&mut cx);
+    assert!(bounds(&mut cx, "ssh-auth-remember-section").size.height > px(32.));
 }
 
 #[test]
@@ -307,11 +308,11 @@ fn password_field_keeps_focus_when_revealed_and_supports_cancel_and_submit() {
     let mut state = authentication(root.path());
     let (sender, cancelled) = mpsc::channel();
     state.response_tx = CredentialResponseSender::Authentication(sender);
-    let (app, cx) = hosted(&mut cx, root.path(), state, (900., 900.));
-    let field_bounds = bounds(cx, "ssh-auth-secret-field");
+    let (app, mut cx) = hosted(&mut cx, root.path(), state, (900., 900.));
+    let field_bounds = bounds(&mut cx, "ssh-auth-secret-field");
     cx.simulate_click(field_bounds.center(), Default::default());
-    draw(&app, cx);
-    let field = app.update(cx, |app, cx| {
+    draw(&app, &mut cx);
+    let field = app.update(&mut cx, |app, cx| {
         app.text_input(
             "ssh.credential.layout",
             "",
@@ -324,25 +325,25 @@ fn password_field_keeps_focus_when_revealed_and_supports_cancel_and_submit() {
         assert!(field.read(cx).is_masked());
     });
     cx.simulate_input("layout-secret");
-    let toggle = bounds(cx, "rift-input-mask-toggle");
+    let toggle = bounds(&mut cx, "rift-input-mask-toggle");
     cx.simulate_click(toggle.center(), Default::default());
-    draw(&app, cx);
+    draw(&app, &mut cx);
     cx.update(|window, cx| {
         assert!(field.read(cx).component_focus_handle(cx).is_focused(window));
         assert!(!field.read(cx).is_masked());
     });
     cx.simulate_keystrokes("escape");
-    draw(&app, cx);
+    draw(&app, &mut cx);
     assert!(cancelled.try_recv().unwrap().is_none());
 
     let mut state = authentication(root.path());
     let (sender, submitted) = mpsc::channel();
     state.response_tx = CredentialResponseSender::Authentication(sender);
-    app.update(cx, |app, cx| {
+    app.update(&mut cx, |app, cx| {
         app.session.prompts.activate_credential(state);
         cx.notify();
     });
-    draw(&app, cx);
+    draw(&app, &mut cx);
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             assert!(app.focus_active_ssh_prompt_input(window, cx));
@@ -366,7 +367,7 @@ fn password_field_keeps_focus_when_revealed_and_supports_cancel_and_submit() {
         response.material,
         SshAuthenticationMaterial::Password(ref value) if value == "layout-secret"
     ));
-    app.read_with(cx, |app, _| {
+    app.read_with(&cx, |app, _| {
         assert!(app.session.prompt_active_credential().is_none());
     });
 }
@@ -384,8 +385,8 @@ fn legacy_password_and_keyboard_interactive_prompts_keep_their_content_height() 
         authentication: None,
         value: String::new(),
     };
-    let (app, cx) = hosted(&mut cx, root.path(), state, (900., 900.));
-    let legacy = bounds(cx, "ssh-credential-card");
+    let (app, mut cx) = hosted(&mut cx, root.path(), state, (900., 900.));
+    let legacy = bounds(&mut cx, "ssh-credential-card");
     assert!(legacy.size.height > px(100.));
     assert!(legacy.top() >= px(12.) && legacy.bottom() <= px(888.));
     cx.update(|window, cx| {
@@ -400,7 +401,7 @@ fn legacy_password_and_keyboard_interactive_prompts_keep_their_content_height() 
             assert!(field.read(cx).focus_handle().is_focused(window));
         });
     });
-    app.update(cx, |app, cx| {
+    app.update(&mut cx, |app, cx| {
         app.session.prompts.take_credential();
         let (sender, _) = mpsc::channel();
         app.session
@@ -434,8 +435,8 @@ fn legacy_password_and_keyboard_interactive_prompts_keep_their_content_height() 
             });
         cx.notify();
     });
-    draw(&app, cx);
-    let keyboard = bounds(cx, "ssh-keyboard-card");
+    draw(&app, &mut cx);
+    let keyboard = bounds(&mut cx, "ssh-keyboard-card");
     assert!(keyboard.size.height > px(100.));
     assert!(keyboard.top() >= px(12.) && keyboard.bottom() <= px(888.));
     cx.update(|window, cx| {

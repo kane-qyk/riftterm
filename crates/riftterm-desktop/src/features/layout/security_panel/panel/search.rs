@@ -263,11 +263,11 @@ mod tests {
             app.security.replace_catalog(keys, vec![], vec![], vec![]);
         });
         let fixture = cx.new(|_| Panel(app.clone()));
-        let (_, cx) =
+        let (_, mut cx) =
             cx.add_window_view(move |window, cx| riftterm_ui::rift_root(fixture, window, cx));
-        draw(cx);
+        draw(&mut cx);
         cx.update(|window, cx| window.focus(&app.read(cx).security.panel_focus.clone(), cx));
-        draw(cx);
+        draw(&mut cx);
         let top = cx.debug_bounds("security-row-Keys-a").unwrap().top();
         let find = if cfg!(target_os = "macos") {
             "cmd-f"
@@ -275,21 +275,21 @@ mod tests {
             "ctrl-f"
         };
         cx.simulate_keystrokes(find);
-        draw(cx);
+        draw(&mut cx);
         assert!(cx.debug_bounds("security.search-prefix").is_some());
         assert_eq!(cx.debug_bounds("security-row-Keys-a").unwrap().top(), top);
         cx.simulate_input("  bET ");
-        draw(cx);
+        draw(&mut cx);
         assert!(cx.debug_bounds("security-row-Keys-a").is_none());
         assert!(cx.debug_bounds("security-row-Keys-b").is_some());
         cx.simulate_keystrokes("escape");
-        draw(cx);
+        draw(&mut cx);
         assert!(cx.debug_bounds("security.search-prefix").is_none());
         assert!(cx.debug_bounds("security-row-Keys-a").is_some());
         cx.simulate_keystrokes(find);
-        draw(cx);
+        draw(&mut cx);
         cx.simulate_input("absent");
-        draw(cx);
+        draw(&mut cx);
         assert!(cx.debug_bounds("security-row-Keys-b").is_none());
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {

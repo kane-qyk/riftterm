@@ -2265,8 +2265,7 @@ mod tests {
 
     fn settle_session(cx: &mut TestAppContext) {
         cx.run_until_parked();
-        cx.executor()
-            .advance_clock(std::time::Duration::from_millis(200));
+        cx.advance_clock(std::time::Duration::from_millis(200));
         cx.run_until_parked();
     }
 

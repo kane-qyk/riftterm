@@ -3,7 +3,7 @@
 mod view;
 
 use gpui::{
-    App, ClipboardItem, Context, EventEmitter, FocusHandle, Focusable, KeyDownEvent,
+    App, ClipboardItem, ClipboardKind, Context, EventEmitter, FocusHandle, Focusable, KeyDownEvent,
     UniformListScrollHandle,
 };
 use riftterm_core::hex_document::{
@@ -110,10 +110,10 @@ impl RiftHexEditorState {
     }
 
     pub fn copy(&self, format: HexCopyFormat, cx: &mut App) {
-        cx.write_to_clipboard(ClipboardItem::new_string(format_hex(
-            self.document.selected_bytes(),
-            format,
-        )));
+        cx.write_clipboard(
+            ClipboardKind::Standard,
+            ClipboardItem::new_string(format_hex(self.document.selected_bytes(), format)),
+        );
     }
 
     pub fn select_all(&mut self, cx: &mut Context<Self>) {
@@ -186,7 +186,10 @@ impl RiftHexEditorState {
                     self.edit(HexEdit::Cut, cx);
                 }
                 "v" => {
-                    if let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) {
+                    if let Some(text) = cx
+                        .read_clipboard(ClipboardKind::Standard)
+                        .and_then(|item| item.text())
+                    {
                         self.paste(&text, cx);
                     }
                 }
@@ -287,8 +290,8 @@ impl Focusable for RiftHexEditorState {
 mod tests {
     use super::RiftHexEditorState;
     use gpui::{
-        AppContext as _, ClipboardItem, Context, Entity, Focusable as _, IntoElement, Render,
-        TestAppContext, Window, div, prelude::*, px,
+        AppContext as _, ClipboardItem, ClipboardKind, Context, Entity, Focusable as _,
+        IntoElement, Render, TestAppContext, Window, div, prelude::*, px,
     };
     use riftterm_core::hex_document::HexEdit;
 
@@ -335,7 +338,7 @@ mod tests {
     #[gpui::test]
     fn keyboard_editing_copy_cut_undo_redo_and_resize_preserve_bytes(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
-        let (fixture, cx) = cx.add_window_view(|_, cx| {
+        let (fixture, mut cx) = cx.add_window_view(|_, cx| {
             let state = cx.new(RiftHexEditorState::new);
             cx.observe(&state, |_, _, cx| cx.notify()).detach();
             EditorFixture {
@@ -343,13 +346,13 @@ mod tests {
                 width: 1000.,
             }
         });
-        let state = fixture.read_with(cx, |fixture, _| fixture.state.clone());
+        let state = fixture.read_with(&cx, |fixture, _| fixture.state.clone());
         cx.update(|window, cx| {
             _ = window.draw(cx);
             window.focus(&state.read(cx).focus_handle(cx), cx);
         });
         cx.simulate_keystrokes("4");
-        state.read_with(cx, |state, _| {
+        state.read_with(&cx, |state, _| {
             assert!(state.document().bytes().is_empty());
             assert_eq!(state.document().pending_nibble(), Some(4));
         });
@@ -361,7 +364,7 @@ mod tests {
         });
         cx.update(|_, cx| {
             assert_eq!(
-                cx.read_from_clipboard()
+                cx.read_clipboard(ClipboardKind::Standard)
                     .and_then(|item| item.text())
                     .as_deref(),
                 Some("69")
@@ -372,39 +375,42 @@ mod tests {
         } else {
             "ctrl-x"
         });
-        state.read_with(cx, |state, _| assert_eq!(state.document().bytes(), b"H"));
+        state.read_with(&cx, |state, _| assert_eq!(state.document().bytes(), b"H"));
         cx.simulate_keystrokes(if cfg!(target_os = "macos") {
             "cmd-z"
         } else {
             "ctrl-z"
         });
-        state.read_with(cx, |state, _| assert_eq!(state.document().bytes(), b"Hi"));
+        state.read_with(&cx, |state, _| assert_eq!(state.document().bytes(), b"Hi"));
         cx.simulate_keystrokes(if cfg!(target_os = "macos") {
             "cmd-shift-z"
         } else {
             "ctrl-shift-z"
         });
-        state.read_with(cx, |state, _| assert_eq!(state.document().bytes(), b"H"));
+        state.read_with(&cx, |state, _| assert_eq!(state.document().bytes(), b"H"));
         cx.update(|_, cx| {
-            cx.write_to_clipboard(ClipboardItem::new_string("0x65,0x79".to_string()))
+            cx.write_clipboard(
+                ClipboardKind::Standard,
+                ClipboardItem::new_string("0x65,0x79".to_string()),
+            )
         });
         cx.simulate_keystrokes(if cfg!(target_os = "macos") {
             "cmd-v"
         } else {
             "ctrl-v"
         });
-        state.read_with(cx, |state, _| assert_eq!(state.document().bytes(), b"Hey"));
+        state.read_with(&cx, |state, _| assert_eq!(state.document().bytes(), b"Hey"));
         for (width, expected) in [(1000., 16), (650., 12), (420., 8)] {
-            fixture.update(cx, |fixture, cx| {
+            fixture.update(&mut cx, |fixture, cx| {
                 fixture.width = width;
                 cx.notify();
             });
-            cx.run_until_parked();
+            cx.run_until_parked_with_frame();
             cx.update(|window, cx| {
                 _ = window.draw(cx);
             });
-            cx.run_until_parked();
-            state.read_with(cx, |state, _| {
+            cx.run_until_parked_with_frame();
+            state.read_with(&cx, |state, _| {
                 assert_eq!(state.document().bytes(), b"Hey");
                 assert_eq!(state.bytes_per_row, expected);
             });

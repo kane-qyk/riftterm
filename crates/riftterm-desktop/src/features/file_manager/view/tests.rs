@@ -8,8 +8,10 @@ use crate::features::settings::SettingsPersistenceDomain;
 use crate::features::test_support::{
     app_with_visible_local_session, app_with_visible_ssh_session, session_focus_test_window,
 };
+use gpui::TestBackgroundExecutorExt as _;
 use gpui::{
-    App, AppContext as _, Entity, KeyDownEvent, Keystroke, TestAppContext, VisualTestContext,
+    App, AppContext as _, ClipboardKind, Entity, KeyDownEvent, Keystroke, TestAppContext,
+    VisualTestContext,
 };
 use riftterm_core::test_support::TestTempDir;
 use riftterm_files::sftp::RemoteFilePath;
@@ -225,9 +227,9 @@ fn local_properties_load_from_the_captured_pane_without_changing_the_sidebar(
         workspace: workspace.clone(),
         width: 900.,
     });
-    let (_, cx) =
+    let (_, mut cx) =
         cx.add_window_view(move |window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     let sidebar_path = cx.read(|cx| app.read(cx).transfer.browser_view().path.to_string());
     cx.update(|window, cx| {
         let selection = workspace.read(cx).selection(PaneId::Left);
@@ -242,7 +244,7 @@ fn local_properties_load_from_the_captured_pane_without_changing_the_sidebar(
         });
         workspace.update(cx, |workspace, _| workspace.active = PaneId::Right);
     });
-    wait_for(cx, "local property load", |cx| {
+    wait_for(&mut cx, "local property load", |cx| {
         app.read(cx)
             .transfer
             .properties_dialog()
@@ -283,9 +285,9 @@ fn reopening_properties_drops_the_previous_request_and_loading_errors_stay_in_th
         workspace: workspace.clone(),
         width: 900.,
     });
-    let (_, cx) =
+    let (_, mut cx) =
         cx.add_window_view(move |window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     let selection = |name: &str| crate::features::file_manager::operations::FileManagerSelection {
         endpoint: PaneEndpoint::Local,
         directory: RemoteFilePath::new(root.path().to_string_lossy().into_owned()),
@@ -317,7 +319,7 @@ fn reopening_properties_drops_the_previous_request_and_loading_errors_stay_in_th
             );
         });
     });
-    wait_for(cx, "property load failure", |cx| {
+    wait_for(&mut cx, "property load failure", |cx| {
         app.read(cx)
             .transfer
             .properties_dialog()
@@ -369,8 +371,8 @@ fn opening_an_sftp_session_loads_the_local_pane_without_a_manual_refresh(cx: &mu
             "opening the view must start the local load"
         );
     });
-    let cx = session_focus_test_window(cx, &app);
-    wait_for(cx, "initial local listing", |cx| {
+    let mut cx = session_focus_test_window(cx, &app);
+    wait_for(&mut cx, "initial local listing", |cx| {
         let local = workspace.read(cx).pane(PaneId::Right);
         !local.loading && local.last_successful_path.is_some()
     });
@@ -385,7 +387,9 @@ fn opening_an_sftp_session_loads_the_local_pane_without_a_manual_refresh(cx: &mu
         assert!(workspace.read(cx).pane(PaneId::Left).error.is_some());
         local.generation
     });
-    app.update(cx, |app, cx| app.ensure_sftp_session_view(session_id, cx));
+    app.update(&mut cx, |app, cx| {
+        app.ensure_sftp_session_view(session_id, cx)
+    });
     cx.read(|cx| {
         assert_eq!(
             workspace.read(cx).pane(PaneId::Right).generation,
@@ -483,7 +487,7 @@ fn a_failed_first_listing_is_retried_across_the_handshake_window(cx: &mut TestAp
         (Duration::from_secs(3), 4),
         (Duration::from_secs(5), 5),
     ] {
-        cx.executor().advance_clock(delay);
+        cx.advance_clock(delay);
         cx.run_until_parked();
         assert_eq!(
             cx.read(|cx| workspace.read(cx).pane(PaneId::Left).generation),
@@ -492,7 +496,7 @@ fn a_failed_first_listing_is_retried_across_the_handshake_window(cx: &mut TestAp
         );
     }
     // The budget stops a permanently broken endpoint from looping.
-    cx.executor().advance_clock(Duration::from_secs(10));
+    cx.advance_clock(Duration::from_secs(10));
     cx.run_until_parked();
     assert_eq!(
         cx.read(|cx| workspace.read(cx).pane(PaneId::Left).generation),
@@ -588,7 +592,7 @@ fn navigation_releases_workspace_before_app_updates_the_same_pane(cx: &mut TestA
     std::fs::write(root.path().join("navigation.txt"), "fixture").unwrap();
     let path = root.path().to_string_lossy().into_owned();
     let workspace = workspace(cx, &app, &path);
-    let cx = session_focus_test_window(cx, &app);
+    let mut cx = session_focus_test_window(cx, &app);
 
     for pane_id in [PaneId::Left, PaneId::Right] {
         cx.update(|window, cx| {
@@ -608,7 +612,7 @@ fn navigation_releases_workspace_before_app_updates_the_same_pane(cx: &mut TestA
         });
     }
     // Finish both replies before GPUI teardown drops their foreground tasks.
-    wait_for_listings(cx, &workspace);
+    wait_for_listings(&mut cx, &workspace);
     cx.read(|cx| {
         for id in [PaneId::Left, PaneId::Right] {
             assert!(
@@ -630,7 +634,7 @@ fn copy_and_move_shortcuts_can_read_the_originating_workspace(cx: &mut TestAppCo
     let root = TestTempDir::new("riftterm-file-manager-shortcut-reentrancy");
     let app = app_with_visible_local_session(cx, root.path(), "file-manager-test");
     let workspace = workspace(cx, &app, &root.path().to_string_lossy());
-    let cx = session_focus_test_window(cx, &app);
+    let mut cx = session_focus_test_window(cx, &app);
 
     // Both commands consult the workspace even when no files are selected.
     for key in ["f5", "f6"] {
@@ -649,7 +653,7 @@ fn copy_and_move_shortcuts_can_read_the_originating_workspace(cx: &mut TestAppCo
         });
         cx.read(|cx| assert!(app.read(cx).transfer.transfer_jobs().is_empty()));
     }
-    wait_for_listings(cx, &workspace);
+    wait_for_listings(&mut cx, &workspace);
 }
 
 #[gpui::test]
@@ -659,7 +663,7 @@ fn layout_save_reads_the_workspace_after_its_listener_finishes(cx: &mut TestAppC
     let root = TestTempDir::new("riftterm-file-manager-layout-reentrancy");
     let app = app_with_visible_local_session(cx, root.path(), "file-manager-test");
     let workspace = workspace(cx, &app, &root.path().to_string_lossy());
-    let cx = session_focus_test_window(cx, &app);
+    let mut cx = session_focus_test_window(cx, &app);
 
     cx.update(|window, cx| {
         workspace.update(cx, |workspace, cx| {
@@ -670,7 +674,7 @@ fn layout_save_reads_the_workspace_after_its_listener_finishes(cx: &mut TestAppC
             });
         });
     });
-    wait_for(cx, "file-manager settings save", |cx| {
+    wait_for(&mut cx, "file-manager settings save", |cx| {
         !app.read(cx)
             .settings
             .dirty_persistence_domains()
@@ -765,14 +769,14 @@ fn context_action_bar_copy_keeps_the_original_selection_after_focus_changes(
         workspace: workspace.clone(),
         width: 900.,
     });
-    let (_, cx) =
+    let (_, mut cx) =
         cx.add_window_view(move |window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     let row = cx.debug_bounds("file-manager-row-left-alpha").unwrap();
     cx.simulate_mouse_down(row.center(), MouseButton::Right, Modifiers::none());
     cx.simulate_mouse_up(row.center(), MouseButton::Right, Modifiers::none());
-    draw_file_manager(cx);
-    workspace.update(cx, |workspace, _| {
+    draw_file_manager(&mut cx);
+    workspace.update(&mut cx, |workspace, _| {
         workspace.active = PaneId::Right;
         workspace.left.clear_selection();
     });
@@ -781,7 +785,7 @@ fn context_action_bar_copy_keeps_the_original_selection_after_focus_changes(
         window.focus_next(cx);
     });
     cx.simulate_keystrokes("enter");
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.read(|cx| {
         let clipboard = app
             .read(cx)
@@ -823,19 +827,19 @@ fn source_dropdown_switches_a_narrow_pane_and_releases_the_workspace(cx: &mut Te
         workspace: workspace.clone(),
         width: 900.,
     });
-    let (_, cx) =
+    let (_, mut cx) =
         cx.add_window_view(move |window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     let source = cx.debug_bounds("file-manager-source-left").unwrap();
     cx.simulate_click(
         gpui::point(source.right() - gpui::px(10.), source.center().y),
         Default::default(),
     );
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.update(|window, cx| assert!(riftterm_ui::rift_popup_is_active(window, cx)));
     cx.simulate_keystrokes("down enter");
-    draw_file_manager(cx);
-    wait_for_listings(cx, &workspace);
+    draw_file_manager(&mut cx);
+    wait_for_listings(&mut cx, &workspace);
     cx.read(|cx| {
         let state = workspace.read(cx);
         assert_eq!(state.left.endpoint, PaneEndpoint::Local);
@@ -861,14 +865,14 @@ fn search_opens_on_typing_and_escape_clears_then_restores_list_focus(cx: &mut Te
         workspace: workspace.clone(),
         width: 900.,
     });
-    let (_, cx) =
+    let (_, mut cx) =
         cx.add_window_view(move |window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.update(|window, cx| {
         workspace.update(cx, |state, cx| state.focus_pane(PaneId::Left, window, cx))
     });
     cx.simulate_keystrokes("a");
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.update(|window, cx| {
         let state = workspace.read(cx);
         assert!(state.left.search_expanded);
@@ -884,14 +888,14 @@ fn search_opens_on_typing_and_escape_clears_then_restores_list_focus(cx: &mut Te
         assert!(state.right.search.is_empty());
     });
     cx.simulate_keystrokes("escape");
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.read(|cx| {
         let state = workspace.read(cx);
         assert!(state.left.search_expanded);
         assert!(state.left.search.is_empty());
     });
     cx.simulate_keystrokes("escape");
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.update(|window, cx| {
         let state = workspace.read(cx);
         assert!(!state.left.search_expanded);
@@ -902,7 +906,7 @@ fn search_opens_on_typing_and_escape_clears_then_restores_list_focus(cx: &mut Te
     } else {
         "ctrl-f"
     });
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.read(|cx| assert!(workspace.read(cx).left.search_expanded));
 }
 
@@ -927,9 +931,9 @@ fn f2_opens_rename_while_search_input_is_focused(cx: &mut TestAppContext) {
         workspace: workspace.clone(),
         width: 900.,
     });
-    let (_, cx) =
+    let (_, mut cx) =
         cx.add_window_view(move |window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     // The fixture window does not trigger the workspace's initial
     // listing on its own; navigate the left pane explicitly, like the
     // navigation reentrancy test does.
@@ -943,7 +947,7 @@ fn f2_opens_rename_while_search_input_is_focused(cx: &mut TestAppContext) {
             });
         });
     });
-    wait_for_listings(cx, &workspace);
+    wait_for_listings(&mut cx, &workspace);
     // Select the file, then focus the search field without typing, so
     // the selection survives and the search input holds focus.
     let identity = cx.read(|cx| {
@@ -976,7 +980,7 @@ fn f2_opens_rename_while_search_input_is_focused(cx: &mut TestAppContext) {
             );
         });
     });
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.read(|cx| {
         let field = app
             .read(cx)
@@ -1056,9 +1060,9 @@ fn f2_opens_rename_while_path_input_is_focused(cx: &mut TestAppContext) {
         workspace: workspace.clone(),
         width: 900.,
     });
-    let (_, cx) =
+    let (_, mut cx) =
         cx.add_window_view(move |window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     // The fixture window does not trigger the workspace's initial
     // listing on its own; navigate the left pane explicitly, like the
     // navigation reentrancy test does.
@@ -1072,8 +1076,8 @@ fn f2_opens_rename_while_path_input_is_focused(cx: &mut TestAppContext) {
             });
         });
     });
-    wait_for_listings(cx, &workspace);
-    select_navigation_file(cx, &workspace);
+    wait_for_listings(&mut cx, &workspace);
+    select_navigation_file(&mut cx, &workspace);
     cx.update(|window, cx| {
         workspace.update(cx, |state, cx| {
             state.begin_path_edit(PaneId::Left, window, cx);
@@ -1082,8 +1086,8 @@ fn f2_opens_rename_while_path_input_is_focused(cx: &mut TestAppContext) {
             });
         });
     });
-    draw_file_manager(cx);
-    send_workspace_key(cx, &workspace, "f2");
+    draw_file_manager(&mut cx);
+    send_workspace_key(&mut cx, &workspace, "f2");
     cx.read(|cx| {
         assert_eq!(
             rename_dialog_value(&app, cx).as_deref(),
@@ -1114,9 +1118,9 @@ fn f2_with_modifier_keys_does_not_open_rename(cx: &mut TestAppContext) {
         workspace: workspace.clone(),
         width: 900.,
     });
-    let (_, cx) =
+    let (_, mut cx) =
         cx.add_window_view(move |window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     // The fixture window does not trigger the workspace's initial
     // listing on its own; navigate the left pane explicitly, like the
     // navigation reentrancy test does.
@@ -1130,8 +1134,8 @@ fn f2_with_modifier_keys_does_not_open_rename(cx: &mut TestAppContext) {
             });
         });
     });
-    wait_for_listings(cx, &workspace);
-    select_navigation_file(cx, &workspace);
+    wait_for_listings(&mut cx, &workspace);
+    select_navigation_file(&mut cx, &workspace);
     cx.update(|window, cx| {
         workspace.update(cx, |state, cx| {
             state.focus_pane(PaneId::Left, window, cx);
@@ -1139,7 +1143,7 @@ fn f2_with_modifier_keys_does_not_open_rename(cx: &mut TestAppContext) {
         });
     });
     for keystroke in ["ctrl-f2", "alt-f2", "shift-f2"] {
-        send_workspace_key(cx, &workspace, keystroke);
+        send_workspace_key(&mut cx, &workspace, keystroke);
         cx.read(|cx| {
             assert!(
                 rename_dialog_value(&app, cx).is_none(),
@@ -1170,9 +1174,9 @@ fn f2_without_selection_does_not_open_rename(cx: &mut TestAppContext) {
         workspace: workspace.clone(),
         width: 900.,
     });
-    let (_, cx) =
+    let (_, mut cx) =
         cx.add_window_view(move |window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     // The fixture window does not trigger the workspace's initial
     // listing on its own; navigate the left pane explicitly, like the
     // navigation reentrancy test does.
@@ -1186,7 +1190,7 @@ fn f2_without_selection_does_not_open_rename(cx: &mut TestAppContext) {
             });
         });
     });
-    wait_for_listings(cx, &workspace);
+    wait_for_listings(&mut cx, &workspace);
     cx.update(|window, cx| {
         workspace.update(cx, |state, cx| {
             state.focus_pane(PaneId::Left, window, cx);
@@ -1194,7 +1198,7 @@ fn f2_without_selection_does_not_open_rename(cx: &mut TestAppContext) {
             state.focus_search(PaneId::Left, None, window, cx);
         });
     });
-    send_workspace_key(cx, &workspace, "f2");
+    send_workspace_key(&mut cx, &workspace, "f2");
     cx.read(|cx| {
         assert!(
             rename_dialog_value(&app, cx).is_none(),
@@ -1224,9 +1228,9 @@ fn f2_keeps_search_text_while_rename_dialog_is_open(cx: &mut TestAppContext) {
         workspace: workspace.clone(),
         width: 900.,
     });
-    let (_, cx) =
+    let (_, mut cx) =
         cx.add_window_view(move |window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     // The fixture window does not trigger the workspace's initial
     // listing on its own; navigate the left pane explicitly, like the
     // navigation reentrancy test does.
@@ -1240,7 +1244,7 @@ fn f2_keeps_search_text_while_rename_dialog_is_open(cx: &mut TestAppContext) {
             });
         });
     });
-    wait_for_listings(cx, &workspace);
+    wait_for_listings(&mut cx, &workspace);
     cx.update(|window, cx| {
         workspace.update(cx, |state, cx| {
             state.focus_pane(PaneId::Left, window, cx);
@@ -1248,19 +1252,19 @@ fn f2_keeps_search_text_while_rename_dialog_is_open(cx: &mut TestAppContext) {
         });
     });
     cx.simulate_keystrokes("nav");
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     // Typing in the search box resets the selection, so select the file
     // after filtering, like the search-focus F2 test does. Selecting moves
     // focus to the pane, so refocus the search input (with `None` this
     // keeps both the selection and the typed text) before pressing F2: the
     // dialog must open while the search input is focused.
-    select_navigation_file(cx, &workspace);
+    select_navigation_file(&mut cx, &workspace);
     cx.update(|window, cx| {
         workspace.update(cx, |state, cx| {
             state.focus_search(PaneId::Left, None, window, cx);
         });
     });
-    send_workspace_key(cx, &workspace, "f2");
+    send_workspace_key(&mut cx, &workspace, "f2");
     cx.read(|cx| {
         assert_eq!(
             rename_dialog_value(&app, cx).as_deref(),
@@ -1296,7 +1300,7 @@ fn child_menu_keeps_endpoint_identity_and_discards_a_closed_request(cx: &mut Tes
     let app = app_with_visible_local_session(cx, root.path(), "file-manager-test");
     let path = RemoteFilePath::new(root.path().to_string_lossy());
     let workspace = workspace(cx, &app, &path.display_path);
-    let cx = session_focus_test_window(cx, &app);
+    let mut cx = session_focus_test_window(cx, &app);
     cx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.file_manager_children(
@@ -1312,7 +1316,7 @@ fn child_menu_keeps_endpoint_identity_and_discards_a_closed_request(cx: &mut Tes
             )
         })
     });
-    wait_for(cx, "child-directory menu", |cx| {
+    wait_for(&mut cx, "child-directory menu", |cx| {
         matches!(
             workspace.read(cx).right.path_menu,
             Some(PanePathMenu::Children {
@@ -1420,7 +1424,7 @@ fn breadcrumb_popup_mouse_and_keyboard_navigation_keep_the_original_path(cx: &mu
         workspace: workspace.clone(),
         width: 900.,
     });
-    let (_, cx) =
+    let (_, mut cx) =
         cx.add_window_view(move |window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
     for keyboard in [false, true] {
         cx.update(|window, cx| {
@@ -1432,7 +1436,7 @@ fn breadcrumb_popup_mouse_and_keyboard_navigation_keep_the_original_path(cx: &mu
                 cx.notify();
             })
         });
-        draw_file_manager(cx);
+        draw_file_manager(&mut cx);
         if keyboard {
             cx.simulate_keystrokes("enter");
         } else {
@@ -1440,7 +1444,7 @@ fn breadcrumb_popup_mouse_and_keyboard_navigation_keep_the_original_path(cx: &mu
             cx.simulate_mouse_down(row.center(), MouseButton::Left, Modifiers::none());
             cx.simulate_mouse_up(row.center(), MouseButton::Left, Modifiers::none());
         }
-        wait_for_listings(cx, &workspace);
+        wait_for_listings(&mut cx, &workspace);
         cx.read(|cx| {
             let state = workspace.read(cx);
             assert_eq!(state.right.path, path);
@@ -1472,15 +1476,15 @@ fn editing_a_restored_path_resolves_home_without_navigating_and_expands_tilde(
         workspace: workspace.clone(),
         width: 900.,
     });
-    let (_, cx) =
+    let (_, mut cx) =
         cx.add_window_view(move |window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.update(|window, cx| {
         workspace.update(cx, |state, cx| {
             state.begin_path_edit(PaneId::Right, window, cx)
         })
     });
-    wait_for(cx, "path home lookup", |cx| {
+    wait_for(&mut cx, "path home lookup", |cx| {
         !workspace.read(cx).right.home_dir_pending
     });
     cx.update(|window, cx| {
@@ -1494,9 +1498,9 @@ fn editing_a_restored_path_resolves_home_without_navigating_and_expands_tilde(
             });
         })
     });
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.simulate_keystrokes("enter");
-    wait_for_listings(cx, &workspace);
+    wait_for_listings(&mut cx, &workspace);
     cx.read(|cx| {
         let state = workspace.read(cx);
         assert_eq!(state.right.path.display_path, home);
@@ -1545,9 +1549,9 @@ fn parent_listing_reveals_selected_directory_after_list_layout(cx: &mut TestAppC
         workspace: workspace.clone(),
         width: 900.,
     });
-    let (_, cx) =
+    let (_, mut cx) =
         cx.add_window_view(move |window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     let row = cx.debug_bounds("file-manager-row-left-item1500").unwrap();
     cx.read(|cx| {
         let state = workspace.read(cx);
@@ -1588,11 +1592,11 @@ fn measured_workspace_switches_to_single_pane_and_keeps_input_focus(cx: &mut Tes
         workspace: workspace.clone(),
         width: 900.,
     });
-    let (_, cx) = cx.add_window_view({
+    let (_, mut cx) = cx.add_window_view({
         let fixture = fixture.clone();
         move |window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx)
     });
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.read(|cx| {
         let state = workspace.read(cx);
         assert!(!state.single_pane);
@@ -1601,15 +1605,15 @@ fn measured_workspace_switches_to_single_pane_and_keeps_input_focus(cx: &mut Tes
         assert_eq!(bounds.size.width, gpui::px(900.));
         assert!(state.pane_bounds.iter().all(Option::is_some));
     });
-    workspace.update(cx, |state, _| {
+    workspace.update(&mut cx, |state, _| {
         state.left.select_entry("kept-left".into());
         state.right.select_entry("kept-right".into());
     });
-    workspace.update(cx, |state, cx| {
+    workspace.update(&mut cx, |state, cx| {
         state.split_percent = 20;
         cx.notify();
     });
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     for (pane, selector) in [
         (PaneId::Left, "file-manager-actions-left"),
         (PaneId::Right, "file-manager-actions-right"),
@@ -1631,11 +1635,11 @@ fn measured_workspace_switches_to_single_pane_and_keeps_input_focus(cx: &mut Tes
             assert!(source.size.width > gpui::px(24.));
         });
     }
-    fixture.update(cx, |fixture, cx| {
+    fixture.update(&mut cx, |fixture, cx| {
         fixture.width = 540.;
         cx.notify();
     });
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.read(|cx| {
         let state = workspace.read(cx);
         assert!(state.single_pane);
@@ -1647,7 +1651,7 @@ fn measured_workspace_switches_to_single_pane_and_keeps_input_focus(cx: &mut Tes
             state.begin_path_edit(PaneId::Right, window, cx)
         })
     });
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.update(|window, cx| {
         let state = workspace.read(cx);
         assert!(
@@ -1671,10 +1675,10 @@ fn measured_workspace_switches_to_single_pane_and_keeps_input_focus(cx: &mut Tes
         )
     });
     cx.simulate_keystrokes("escape");
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.read(|cx| assert!(workspace.read(cx).right.path_editing));
     cx.simulate_keystrokes("escape");
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.update(|window, cx| {
         let state = workspace.read(cx);
         assert!(!state.right.path_editing);
@@ -1683,7 +1687,7 @@ fn measured_workspace_switches_to_single_pane_and_keeps_input_focus(cx: &mut Tes
     });
     for scale in [1., 1.25, 1.5, 2.] {
         cx.simulate_scale_factor_change(scale);
-        draw_file_manager(cx);
+        draw_file_manager(&mut cx);
         let actions = cx.debug_bounds("file-manager-actions-right").unwrap();
         cx.read(|cx| {
             let pane = workspace.read(cx).pane_bounds[1].unwrap();
@@ -1741,15 +1745,15 @@ fn either_pane_swap_button_keeps_search_selection_and_focus_with_the_source(
         workspace: workspace.clone(),
         width: 900.,
     });
-    let (_, cx) =
+    let (_, mut cx) =
         cx.add_window_view(move |window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
 
     for (clicked, selector) in [
         (PaneId::Left, "file-manager-swap-left"),
         (PaneId::Right, "file-manager-swap-right"),
     ] {
-        workspace.update(cx, |state, cx| {
+        workspace.update(&mut cx, |state, cx| {
             state.pane_mut(clicked).search.clear();
             state.pane_mut(clicked).search_expanded = false;
             state
@@ -1758,7 +1762,7 @@ fn either_pane_swap_button_keeps_search_selection_and_focus_with_the_source(
                 .update(cx, |input, cx| input.set_content_silent("", cx));
             cx.notify();
         });
-        draw_file_manager(cx);
+        draw_file_manager(&mut cx);
         let previous = cx.read(|cx| {
             let state = workspace.read(cx);
             [PaneId::Left, PaneId::Right].map(|pane| {
@@ -1773,8 +1777,8 @@ fn either_pane_swap_button_keeps_search_selection_and_focus_with_the_source(
         let button = cx.debug_bounds(selector).unwrap();
         cx.simulate_mouse_down(button.center(), MouseButton::Left, Modifiers::none());
         cx.simulate_mouse_up(button.center(), MouseButton::Left, Modifiers::none());
-        draw_file_manager(cx);
-        wait_for_listings(cx, &workspace);
+        draw_file_manager(&mut cx);
+        wait_for_listings(&mut cx, &workspace);
         cx.update(|window, cx| {
             let state = workspace.read(cx);
             assert_eq!(state.active, clicked.other());
@@ -1896,25 +1900,25 @@ fn rendered_context_menu_keeps_multi_selection_and_activates_the_clicked_pane(
         workspace: workspace.clone(),
         width: 900.,
     });
-    let (_, cx) =
+    let (_, mut cx) =
         cx.add_window_view(move |window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     let left = cx.debug_bounds("file-manager-row-left-alpha").unwrap();
     assert_eq!(left.size.height, gpui::px(30.));
     cx.simulate_mouse_down(left.center(), MouseButton::Right, Modifiers::none());
     cx.simulate_mouse_up(left.center(), MouseButton::Right, Modifiers::none());
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.read(|cx| {
         let state = workspace.read(cx);
         assert_eq!(state.left.selected_paths.len(), 2);
         assert_eq!(state.active, PaneId::Left);
     });
     cx.simulate_keystrokes("escape");
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     let right = cx.debug_bounds("file-manager-row-right-gamma").unwrap();
     cx.simulate_mouse_down(right.center(), MouseButton::Right, Modifiers::none());
     cx.simulate_mouse_up(right.center(), MouseButton::Right, Modifiers::none());
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.read(|cx| {
         let state = workspace.read(cx);
         assert_eq!(state.active, PaneId::Right);
@@ -1964,7 +1968,7 @@ fn system_file_drop_on_an_offline_pane_paints_a_localized_error_notification(
         workspace: workspace.clone(),
         width: 900.,
     });
-    let (_, cx) =
+    let (_, mut cx) =
         cx.add_window_view(move |window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
     cx.update(|window, cx| {
         app.update(cx, |app, _| {
@@ -1972,7 +1976,7 @@ fn system_file_drop_on_an_offline_pane_paints_a_localized_error_notification(
                 .remember_main_window(window.window_handle().downcast().unwrap());
         });
     });
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     let surface = gpui::Background::from(gpui::rgb(palette.surface));
     let painted_surfaces = |window: &gpui::Window| {
         window
@@ -1990,9 +1994,9 @@ fn system_file_drop_on_an_offline_pane_paints_a_localized_error_notification(
         position,
         paths: ExternalPaths(vec![input].into()),
     });
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.simulate_event(FileDropEvent::Submit { position });
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.read(|cx| {
         let app = app.read(cx);
         assert_eq!(
@@ -2037,7 +2041,7 @@ fn system_file_drop_on_a_directory_row_uses_its_local_identity_and_actual_destin
         workspace: workspace.clone(),
         width: 900.,
     });
-    let (_, cx) =
+    let (_, mut cx) =
         cx.add_window_view(move |window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
@@ -2046,7 +2050,7 @@ fn system_file_drop_on_a_directory_row_uses_its_local_identity_and_actual_destin
             app.start_transfer_event_drain(cx);
         });
     });
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     let position = cx
         .debug_bounds("file-manager-row-left-target")
         .unwrap()
@@ -2055,9 +2059,9 @@ fn system_file_drop_on_a_directory_row_uses_its_local_identity_and_actual_destin
         position,
         paths: ExternalPaths(vec![input.clone()].into()),
     });
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.simulate_event(FileDropEvent::Submit { position });
-    wait_for(cx, "external upload", |_| {
+    wait_for(&mut cx, "external upload", |_| {
         directory.join("input.txt").exists()
     });
     cx.read(|cx| {
@@ -2076,7 +2080,7 @@ fn system_file_drop_on_a_directory_row_uses_its_local_identity_and_actual_destin
             directory.join("input.txt")
         );
     });
-    wait_for(cx, "transfer completion", |cx| {
+    wait_for(&mut cx, "transfer completion", |cx| {
         app.read(cx).transfer.transfer_jobs().iter().all(|job| {
             !matches!(
                 job.status,
@@ -2105,7 +2109,7 @@ fn clipboard_internal_cut_to_local_runs_once_and_refreshes_the_target(cx: &mut T
     let entries = riftterm_files::file_browser::FileBrowserService::local()
         .list_dir_path(&RemoteFilePath::new(root.join("source").to_string_lossy()))
         .unwrap();
-    let cx = session_focus_test_window(cx, &app);
+    let mut cx = session_focus_test_window(cx, &app);
     cx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.start_transfer_event_drain(cx);
@@ -2122,7 +2126,7 @@ fn clipboard_internal_cut_to_local_runs_once_and_refreshes_the_target(cx: &mut T
             );
         });
     });
-    wait_for(cx, "clipboard move", |cx| {
+    wait_for(&mut cx, "clipboard move", |cx| {
         app.read(cx)
             .transfer
             .transfer_jobs()
@@ -2167,7 +2171,7 @@ fn replacing_file_clipboard_with_text_prevents_stale_file_paste(cx: &mut TestApp
         .into_iter()
         .filter(|entry| entry.name == "source.txt")
         .collect();
-    let cx = session_focus_test_window(cx, &app);
+    let mut cx = session_focus_test_window(cx, &app);
     cx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.capture_file_clipboard(PaneEndpoint::Local, entries, false, cx);
@@ -2176,7 +2180,10 @@ fn replacing_file_clipboard_with_text_prevents_stale_file_paste(cx: &mut TestApp
                 "capture must populate internal clipboard"
             );
             assert!(app.can_paste_transfer_file_clipboard(cx));
-            cx.write_to_clipboard(gpui::ClipboardItem::new_string("ordinary text".into()));
+            cx.write_clipboard(
+                ClipboardKind::Standard,
+                gpui::ClipboardItem::new_string("ordinary text".into()),
+            );
             assert!(!app.can_paste_transfer_file_clipboard(cx));
             app.paste_file_clipboard(PaneEndpoint::Local, path, cx);
             assert!(
@@ -2203,7 +2210,7 @@ fn path_completion_fills_without_navigating_then_enters_and_escapes_in_two_steps
         let deadline = Instant::now() + Duration::from_secs(10);
         loop {
             cx.run_until_parked();
-            cx.executor().advance_clock(Duration::from_millis(20));
+            cx.advance_clock(Duration::from_millis(20));
             if cx.read(&condition) {
                 break;
             }
@@ -2235,17 +2242,17 @@ fn path_completion_fills_without_navigating_then_enters_and_escapes_in_two_steps
         workspace: workspace.clone(),
         width: 900.,
     });
-    let (_, cx) =
+    let (_, mut cx) =
         cx.add_window_view(move |window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.update(|window, cx| {
         workspace.update(cx, |state, cx| {
             state.begin_path_edit(PaneId::Right, window, cx)
         })
     });
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.simulate_input("al");
-    wait_for_completion(cx, "directory candidates", |cx| {
+    wait_for_completion(&mut cx, "directory candidates", |cx| {
         workspace.read(cx).right.completion.presentation.status == CompletionStatus::Ready
     });
     cx.read(|cx| {
@@ -2265,9 +2272,9 @@ fn path_completion_fills_without_navigating_then_enters_and_escapes_in_two_steps
         assert!(!state.left.completion.presentation.visible());
         assert_eq!(state.right.path.display_path, original);
     });
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.simulate_keystrokes("down tab");
-    wait_for_completion(cx, "next directory candidates", |cx| {
+    wait_for_completion(&mut cx, "next directory candidates", |cx| {
         let state = workspace.read(cx);
         state.right.completion.presentation.status == CompletionStatus::Ready
             && state
@@ -2291,15 +2298,15 @@ fn path_completion_fills_without_navigating_then_enters_and_escapes_in_two_steps
                 .ends_with(if cfg!(windows) { "alpha\\" } else { "alpha/" })
         );
     });
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.simulate_keystrokes("escape");
     cx.read(|cx| {
         assert!(workspace.read(cx).right.path_editing);
         assert!(!workspace.read(cx).right.completion.presentation.visible());
     });
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.simulate_keystrokes("enter");
-    wait_for_listings(cx, &workspace);
+    wait_for_listings(&mut cx, &workspace);
     cx.read(|cx| {
         assert_eq!(
             workspace
@@ -2312,13 +2319,13 @@ fn path_completion_fills_without_navigating_then_enters_and_escapes_in_two_steps
         );
         assert!(!workspace.read(cx).right.path_editing);
     });
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.update(|window, cx| {
         workspace.update(cx, |state, cx| {
             state.begin_path_edit(PaneId::Right, window, cx)
         })
     });
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.simulate_keystrokes("backspace");
     cx.read(|cx| {
         assert_eq!(
@@ -2331,10 +2338,10 @@ fn path_completion_fills_without_navigating_then_enters_and_escapes_in_two_steps
             ""
         )
     });
-    wait_for_completion(cx, "child completion", |cx| {
+    wait_for_completion(&mut cx, "child completion", |cx| {
         workspace.read(cx).right.completion.presentation.status == CompletionStatus::Ready
     });
-    draw_file_manager(cx);
+    draw_file_manager(&mut cx);
     cx.read(|cx| {
         assert_eq!(
             workspace
@@ -2379,7 +2386,7 @@ fn path_completion_fills_without_navigating_then_enters_and_escapes_in_two_steps
         );
     });
     cx.simulate_keystrokes("enter");
-    wait_for_listings(cx, &workspace);
+    wait_for_listings(&mut cx, &workspace);
     cx.read(|cx| {
         assert!(!workspace.read(cx).right.path_editing);
         assert_eq!(

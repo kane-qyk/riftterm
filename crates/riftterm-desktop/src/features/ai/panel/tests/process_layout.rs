@@ -60,32 +60,32 @@ fn process_narration_and_reasoning_wait_for_explicit_expansion_even_while_stream
     let root = TestConfigDir::new("riftterm-ai-process-thought");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
-    edit_panel_snapshot(&app, vcx, process_snapshot);
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
+    edit_panel_snapshot(&app, &mut vcx, process_snapshot);
     let message = TextOwner::Message("message-1".into());
     let thought_key = (message.clone(), "thought".into());
     let narration_key = (message.clone(), "answer".into());
     assert!(vcx.debug_bounds("ai-thought-toggle-message-1").is_some());
     assert!(vcx.debug_bounds("ai-copy-message-1").is_none());
     assert!(vcx.debug_bounds("ai-answer-message-2").is_some());
-    let keys = visible_text_keys(&app, vcx);
+    let keys = visible_text_keys(&app, &mut vcx);
     assert!(!keys.contains(&thought_key));
     assert!(!keys.contains(&narration_key));
 
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.messages = snapshot.messages[..2].to_vec().into();
         snapshot.running = true;
         snapshot.streaming_assistant_id = Some("message-1".into());
         snapshot.response_phase = AiResponsePhase::Thinking;
     });
-    let keys = visible_text_keys(&app, vcx);
+    let keys = visible_text_keys(&app, &mut vcx);
     assert!(!keys.contains(&thought_key));
     assert!(!keys.contains(&narration_key));
 
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.expanded_message_thoughts = vec!["message-1".into()].into();
     });
-    let keys = visible_text_keys(&app, vcx);
+    let keys = visible_text_keys(&app, &mut vcx);
     assert!(keys.contains(&thought_key));
     assert!(keys.contains(&narration_key));
     let thought = vcx.update(|_, cx| {
@@ -96,7 +96,7 @@ fn process_narration_and_reasoning_wait_for_explicit_expansion_even_while_stream
             .unwrap()
     });
     vcx.update(|_, cx| thought.select_all(cx));
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         let mut messages = snapshot.messages.to_vec();
         Arc::make_mut(&mut messages[1])
             .content
@@ -104,11 +104,11 @@ fn process_narration_and_reasoning_wait_for_explicit_expansion_even_while_stream
         snapshot.messages = messages.into();
         snapshot.response_phase = AiResponsePhase::Responding;
     });
-    assert!(visible_text_keys(&app, vcx).contains(&thought_key));
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    assert!(visible_text_keys(&app, &mut vcx).contains(&thought_key));
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.expanded_message_thoughts = Vec::new().into();
     });
-    assert!(!visible_text_keys(&app, vcx).contains(&thought_key));
+    assert!(!visible_text_keys(&app, &mut vcx).contains(&thought_key));
     vcx.update(|_, cx| assert_eq!(thought.selected_text(cx), ""));
 }
 
@@ -117,8 +117,8 @@ fn expanding_output_keeps_visual_and_selection_order_consistent_and_clears_hidde
     let root = TestConfigDir::new("riftterm-ai-process-output");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         process_snapshot(snapshot);
         let mut messages = snapshot.messages.to_vec();
         let message = Arc::make_mut(&mut messages[1]);
@@ -129,7 +129,7 @@ fn expanding_output_keeps_visual_and_selection_order_consistent_and_clears_hidde
     let script_key = (command.clone(), "script".into());
     let output_key = (command.clone(), "output".into());
     let target_key = (command.clone(), "target-label".into());
-    let keys = visible_text_keys(&app, vcx);
+    let keys = visible_text_keys(&app, &mut vcx);
     assert!(keys.contains(&script_key));
     assert!(!keys.contains(&output_key));
     assert!(!keys.contains(&(command.clone(), "output-preview".into())));
@@ -143,7 +143,7 @@ fn expanding_output_keeps_visual_and_selection_order_consistent_and_clears_hidde
             .is_none()
     );
 
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         let mut steps = snapshot.agent_steps.to_vec();
         steps[0].output_open = true;
         snapshot.agent_steps = steps.into();
@@ -152,7 +152,7 @@ fn expanding_output_keeps_visual_and_selection_order_consistent_and_clears_hidde
         vcx.debug_bounds("ai-command-output-body-agent-fixture")
             .is_some()
     );
-    let keys = visible_text_keys(&app, vcx);
+    let keys = visible_text_keys(&app, &mut vcx);
     let script_index = keys.iter().position(|key| key == &script_key).unwrap();
     let output_index = keys.iter().position(|key| key == &output_key).unwrap();
     assert!(script_index < output_index);
@@ -166,7 +166,7 @@ fn expanding_output_keeps_visual_and_selection_order_consistent_and_clears_hidde
             .unwrap()
     });
     vcx.update(|_, cx| output.select_all(cx));
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         let mut steps = snapshot.agent_steps.to_vec();
         steps[0].output_open = false;
         snapshot.agent_steps = steps.into();
@@ -179,8 +179,8 @@ fn failed_bare_tools_keep_the_error_visible_when_the_observation_is_empty() {
     let root = TestConfigDir::new("riftterm-ai-empty-failure-output");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         process_snapshot(snapshot);
         let mut step = linked_command_step(AiAgentStepStatus::Failed);
         step.step.step_index = 3;
@@ -197,7 +197,7 @@ fn failed_bare_tools_keep_the_error_visible_when_the_observation_is_empty() {
     });
     assert!(vcx.debug_bounds("ai-agent-output-3").is_none());
     assert!(vcx.debug_bounds("ai-text-Step(3)-detail").is_some());
-    assert!(visible_text_keys(&app, vcx).contains(&(TextOwner::Step(3), "detail".into())));
+    assert!(visible_text_keys(&app, &mut vcx).contains(&(TextOwner::Step(3), "detail".into())));
 }
 
 #[test]
@@ -206,13 +206,13 @@ fn tool_headers_and_previews_fit_narrow_and_wide_panels_in_both_themes() {
         let root = TestConfigDir::new("riftterm-ai-process-width");
         let mut cx = TestAppContext::single();
         let _cleanup = TestAppCleanup::new(&cx);
-        let (app, vcx) = sized_host(&mut cx, root.path(), width);
+        let (app, mut vcx) = sized_host(&mut cx, root.path(), width);
         for theme in ["github-dark", "solarized-light"] {
             let palette = riftterm_ui::theme_palette(theme);
             vcx.update(|_, cx| {
                 riftterm_ui::apply_component_theme(palette, gpui::font("Arial"), px(12.), cx)
             });
-            edit_panel_snapshot(&app, vcx, |snapshot| {
+            edit_panel_snapshot(&app, &mut vcx, |snapshot| {
                 process_snapshot(snapshot);
                 snapshot.chrome.palette = palette;
                 let mut messages = snapshot.messages.to_vec();

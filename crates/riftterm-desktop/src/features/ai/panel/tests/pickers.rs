@@ -54,7 +54,7 @@ fn model_menu_owns_pointer_above_deferred_dividers() {
     let panel = app.read_with(&cx, |app, _| app.ai_panel.clone());
     let hovered = Rc::new(Cell::new(false));
     let pressed = Rc::new(Cell::new(false));
-    let (_, vcx) = cx.add_window_view({
+    let (_, mut vcx) = cx.add_window_view({
         let hovered = hovered.clone();
         let pressed = pressed.clone();
         move |_, _| ModelMenuDividerHost {
@@ -63,7 +63,7 @@ fn model_menu_owns_pointer_above_deferred_dividers() {
             divider_pressed: pressed,
         }
     });
-    let vcx: &mut VisualTestContext = vcx;
+    let vcx: &mut VisualTestContext = &mut vcx;
     compact_draw(&app, vcx);
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
@@ -130,7 +130,7 @@ fn model_search_indexes_only_models_and_does_not_filter_reasoning() {
     let root = TestConfigDir::new("riftterm-ai-independent-pickers");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = super::compact_host(&mut cx, root.path());
+    let (app, mut vcx) = super::compact_host(&mut cx, root.path());
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             let efforts = app.ai_reasoning_choices();
@@ -172,20 +172,20 @@ fn reasoning_picker_accepts_keyboard_and_closes_when_model_picker_opens() {
     let root = TestConfigDir::new("riftterm-ai-reasoning-picker");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = super::compact_host(&mut cx, root.path());
-    open_reasoning(&app, vcx);
+    let (app, mut vcx) = super::compact_host(&mut cx, root.path());
+    open_reasoning(&app, &mut vcx);
     vcx.simulate_keystrokes("end");
-    compact_draw(&app, vcx);
-    app.read_with(vcx, |app, _| {
+    compact_draw(&app, &mut vcx);
+    app.read_with(&vcx, |app, _| {
         assert_eq!(
             Some(&app.ai.settings_config().default_reasoning_effort),
             app.ai_reasoning_choices().last()
         );
     });
     vcx.simulate_keystrokes("home");
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert_eq!(
-        app.read_with(vcx, |app, _| app
+        app.read_with(&vcx, |app, _| app
             .ai
             .settings_config()
             .default_reasoning_effort
@@ -193,7 +193,7 @@ fn reasoning_picker_accepts_keyboard_and_closes_when_model_picker_opens() {
         riftterm_core::AiReasoningEffort::Auto
     );
     vcx.simulate_keystrokes("escape");
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert!(vcx.debug_bounds("ai-reasoning-menu").is_none());
     assert!(vcx.update(|window, cx| {
         app.read(cx)
@@ -206,11 +206,11 @@ fn reasoning_picker_accepts_keyboard_and_closes_when_model_picker_opens() {
             .component_focus_handle(cx)
             .contains_focused(window, cx)
     }));
-    open_reasoning(&app, vcx);
-    click_control(&app, vcx, "ai-reasoning-back");
+    open_reasoning(&app, &mut vcx);
+    click_control(&app, &mut vcx, "ai-reasoning-back");
     assert!(vcx.debug_bounds("ai-reasoning-menu").is_none());
     assert!(vcx.debug_bounds("ai-model-menu").is_some());
-    click_control(&app, vcx, "ai-model-control");
+    click_control(&app, &mut vcx, "ai-model-control");
     assert!(vcx.debug_bounds("ai-model-menu").is_none());
 }
 
@@ -220,7 +220,7 @@ fn composer_menus_follow_their_controls_and_fit_all_width_tiers() {
         let root = TestConfigDir::new("riftterm-ai-composer-widths");
         let mut cx = TestAppContext::single();
         let _cleanup = TestAppCleanup::new(&cx);
-        let (app, vcx) = super::sized_host(&mut cx, root.path(), width);
+        let (app, mut vcx) = super::sized_host(&mut cx, root.path(), width);
         vcx.update(|_, cx| {
             app.update(cx, |app, cx| {
                 app.set_ai_run_mode(
@@ -231,7 +231,7 @@ fn composer_menus_follow_their_controls_and_fit_all_width_tiers() {
                 app.set_ai_command_mode(riftterm_core::AgentCommandExecutionMode::Auto, cx);
             })
         });
-        compact_draw(&app, vcx);
+        compact_draw(&app, &mut vcx);
         let host = vcx.debug_bounds("ai-compact-host").unwrap();
         let card = vcx.debug_bounds("ai-composer-card").unwrap();
         for id in [
@@ -259,7 +259,7 @@ fn composer_menus_follow_their_controls_and_fit_all_width_tiers() {
         }
         for (control, id) in [(chip, "ai-execution-mode-menu"), (model, "ai-model-menu")] {
             vcx.simulate_click(control.center(), Modifiers::default());
-            compact_draw(&app, vcx);
+            compact_draw(&app, &mut vcx);
             let menu = vcx
                 .debug_bounds(id)
                 .unwrap_or_else(|| panic!("{id} at {width}"));
@@ -273,10 +273,10 @@ fn composer_menus_follow_their_controls_and_fit_all_width_tiers() {
                 );
             }
             vcx.simulate_click(control.center(), Modifiers::default());
-            compact_draw(&app, vcx);
+            compact_draw(&app, &mut vcx);
             assert!(vcx.debug_bounds(id).is_none());
         }
-        open_reasoning(&app, vcx);
+        open_reasoning(&app, &mut vcx);
         super::assert_inside(
             host,
             vcx.debug_bounds("ai-reasoning-menu").unwrap(),
@@ -286,7 +286,7 @@ fn composer_menus_follow_their_controls_and_fit_all_width_tiers() {
             point(host.left() + px(4.), host.top() + px(4.)),
             Modifiers::default(),
         );
-        compact_draw(&app, vcx);
+        compact_draw(&app, &mut vcx);
         assert!(vcx.debug_bounds("ai-reasoning-menu").is_none());
     }
 }
@@ -296,8 +296,8 @@ fn short_model_name_sits_next_to_send_without_filling_the_toolbar() {
     let root = TestConfigDir::new("riftterm-ai-short-model");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = super::sized_host(&mut cx, root.path(), 720.);
-    super::edit_panel_snapshot(&app, vcx, |snapshot| {
+    let (app, mut vcx) = super::sized_host(&mut cx, root.path(), 720.);
+    super::edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.model_label = "deepseek-flash".into();
     });
     let model = vcx.debug_bounds("ai-model-control").unwrap();
@@ -314,14 +314,14 @@ fn reasoning_drag_only_commits_on_release_and_reset_restores_auto() {
     let root = TestConfigDir::new("riftterm-ai-reasoning-release");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = super::compact_host(&mut cx, root.path());
-    open_reasoning(&app, vcx);
+    let (app, mut vcx) = super::compact_host(&mut cx, root.path());
+    open_reasoning(&app, &mut vcx);
     let slider = vcx.debug_bounds("ai-reasoning-slider").unwrap();
     let end = point(slider.right() - px(2.), slider.center().y);
     vcx.simulate_mouse_down(end, MouseButton::Left, Modifiers::default());
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert_eq!(
-        app.read_with(vcx, |app, _| app
+        app.read_with(&vcx, |app, _| app
             .ai
             .settings_config()
             .default_reasoning_effort
@@ -329,8 +329,8 @@ fn reasoning_drag_only_commits_on_release_and_reset_restores_auto() {
         riftterm_core::AiReasoningEffort::Auto
     );
     vcx.simulate_mouse_up(end, MouseButton::Left, Modifiers::default());
-    compact_draw(&app, vcx);
-    app.read_with(vcx, |app, _| {
+    compact_draw(&app, &mut vcx);
+    app.read_with(&vcx, |app, _| {
         assert_eq!(
             Some(&app.ai.settings_config().default_reasoning_effort),
             app.ai_reasoning_choices().last()
@@ -339,9 +339,9 @@ fn reasoning_drag_only_commits_on_release_and_reset_restores_auto() {
     // Reset is a normal keyboard-accessible button inside the same popover.
     let reset = vcx.debug_bounds("ai-reasoning-reset-control").unwrap();
     vcx.simulate_click(reset.center(), Modifiers::default());
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert_eq!(
-        app.read_with(vcx, |app, _| app
+        app.read_with(&vcx, |app, _| app
             .ai
             .settings_config()
             .default_reasoning_effort
@@ -355,7 +355,7 @@ fn models_with_no_configurable_effort_hide_the_reasoning_control() {
     let root = TestConfigDir::new("riftterm-ai-auto-only");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = super::compact_host(&mut cx, root.path());
+    let (app, mut vcx) = super::compact_host(&mut cx, root.path());
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             let mut settings = app.ai.settings_config_cloned();
@@ -364,8 +364,8 @@ fn models_with_no_configurable_effort_hide_the_reasoning_control() {
             app.flush_ai_panel_snapshot(cx);
         })
     });
-    compact_draw(&app, vcx);
-    click_control(&app, vcx, "ai-model-control");
+    compact_draw(&app, &mut vcx);
+    click_control(&app, &mut vcx, "ai-model-control");
     assert!(vcx.debug_bounds("ai-model-menu").is_some());
     assert!(vcx.debug_bounds("ai-reasoning-control").is_none());
 }
@@ -392,21 +392,21 @@ fn session_button_preserves_draft_and_reopens_a_dismissed_query() {
     let root = TestConfigDir::new("riftterm-session-button");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
-    focus_prompt(&app, vcx, "inspect ");
-    click_control(&app, vcx, "ai-mention-control");
-    app.read_with(vcx, |app, cx| {
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
+    focus_prompt(&app, &mut vcx, "inspect ");
+    click_control(&app, &mut vcx, "ai-mention-control");
+    app.read_with(&vcx, |app, cx| {
         assert!(app.ai.chat_mention_is_open());
         assert_eq!(app.ai.chat_prompt_draft(), "inspect @");
         let field = app.existing_text_input("ai.chat.prompt").unwrap();
         assert_eq!(field.read(cx).value(cx), "inspect @");
     });
-    focus_prompt(&app, vcx, "inspect @web");
+    focus_prompt(&app, &mut vcx, "inspect @web");
     vcx.simulate_keystrokes("escape");
-    compact_draw(&app, vcx);
-    assert!(!app.read_with(vcx, |app, _| app.ai.chat_mention_is_open()));
-    click_control(&app, vcx, "ai-mention-control");
-    app.read_with(vcx, |app, _| {
+    compact_draw(&app, &mut vcx);
+    assert!(!app.read_with(&vcx, |app, _| app.ai.chat_mention_is_open()));
+    click_control(&app, &mut vcx, "ai-mention-control");
+    app.read_with(&vcx, |app, _| {
         assert!(app.ai.chat_mention_is_open());
         assert_eq!(app.ai.chat_prompt_draft(), "inspect @web");
         assert_eq!(app.ai.chat_mention_query(), "web");
@@ -421,17 +421,17 @@ fn narrow_composer_keeps_permissions_and_send_visible_with_a_long_model_name() {
     let root = TestConfigDir::new("riftterm-narrow-permissions");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = super::sized_host(&mut cx, root.path(), 260.);
-    app.update(vcx, |app, cx| {
+    let (app, mut vcx) = super::sized_host(&mut cx, root.path(), 260.);
+    app.update(&mut vcx, |app, cx| {
         app.set_ai_run_mode(AiMode::Agent, AiAgentKind::Riftterm, cx)
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     for (mode, font_size) in [
         (AgentCommandExecutionMode::ConfirmEach, 16),
         (AgentCommandExecutionMode::Smart, 18),
         (AgentCommandExecutionMode::Auto, 20),
     ] {
-        super::edit_panel_snapshot(&app, vcx, |snapshot| {
+        super::edit_panel_snapshot(&app, &mut vcx, |snapshot| {
             snapshot.chrome.metrics = snapshot.chrome.metrics.with_ui_font_size(font_size);
             snapshot.model_label = "long-model-name-".repeat(20);
             snapshot.command_execution_mode = Some(mode);
@@ -456,8 +456,8 @@ fn skill_picker_arrows_wrap_and_enter_or_tab_completes_without_sending() {
     let root = TestConfigDir::new("riftterm-skill-picker-keys");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
-    app.update(vcx, |app, _| {
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
+    app.update(&mut vcx, |app, _| {
         app.ai
             .set_chat_run_mode(AiMode::Agent, AiAgentKind::Riftterm);
         app.ai.skills.set_test_catalog(vec![
@@ -466,11 +466,11 @@ fn skill_picker_arrows_wrap_and_enter_or_tab_completes_without_sending() {
         ]);
     });
     for accept in ["enter", "tab"] {
-        focus_prompt(&app, vcx, "/");
+        focus_prompt(&app, &mut vcx, "/");
         for (key, expected) in [("down", 1), ("down", 0), ("up", 1)] {
             vcx.simulate_keystrokes(key);
-            compact_draw(&app, vcx);
-            app.read_with(vcx, |app, cx| {
+            compact_draw(&app, &mut vcx);
+            app.read_with(&vcx, |app, cx| {
                 let snapshot = app.ai_panel.read(cx).snapshot().unwrap();
                 assert!(snapshot.mention_open);
                 assert_eq!(snapshot.mention_index, expected, "{key}");
@@ -478,8 +478,8 @@ fn skill_picker_arrows_wrap_and_enter_or_tab_completes_without_sending() {
             });
         }
         vcx.simulate_keystrokes(accept);
-        compact_draw(&app, vcx);
-        app.read_with(vcx, |app, cx| {
+        compact_draw(&app, &mut vcx);
+        app.read_with(&vcx, |app, cx| {
             let snapshot = app.ai_panel.read(cx).snapshot().unwrap();
             assert!(!snapshot.mention_open);
             assert_eq!(app.ai.chat_prompt_draft(), "/beta ", "{accept}");
@@ -494,8 +494,8 @@ fn note_picker_tab_attaches_highlighted_note_and_closed_picker_allows_caret_move
     let root = TestConfigDir::new("riftterm-note-picker-keys");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
-    app.update(vcx, |app, _| {
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
+    app.update(&mut vcx, |app, _| {
         for (index, name) in ["first", "second"].into_iter().enumerate() {
             app.notes.upsert_note(riftterm_core::NoteSummary {
                 id: name.into(),
@@ -509,21 +509,21 @@ fn note_picker_tab_attaches_highlighted_note_and_closed_picker_allows_caret_move
             });
         }
     });
-    focus_prompt(&app, vcx, "a\nb #");
+    focus_prompt(&app, &mut vcx, "a\nb #");
     vcx.simulate_keystrokes("down tab");
-    compact_draw(&app, vcx);
-    app.read_with(vcx, |app, _| {
+    compact_draw(&app, &mut vcx);
+    app.read_with(&vcx, |app, _| {
         assert_eq!(app.ai.note_refs(), &[("second".into(), "second".into())]);
         assert_eq!(app.ai.chat_prompt_draft(), "a\nb ");
     });
 
-    focus_prompt(&app, vcx, "a\nb #");
+    focus_prompt(&app, &mut vcx, "a\nb #");
     vcx.simulate_keystrokes("escape");
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     vcx.simulate_keystrokes("up");
     vcx.simulate_input("x");
-    compact_draw(&app, vcx);
-    app.read_with(vcx, |app, _| {
+    compact_draw(&app, &mut vcx);
+    app.read_with(&vcx, |app, _| {
         assert_eq!(app.ai.chat_prompt_draft(), "ax\nb #")
     });
 }
@@ -535,8 +535,8 @@ fn session_picker_enter_selects_the_session_highlighted_by_down() {
     let root = TestConfigDir::new("riftterm-session-picker-keys");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
-    app.update(vcx, |app, _| {
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
+    app.update(&mut vcx, |app, _| {
         for id in ["first", "second"] {
             app.session.register_session_metadata(
                 id,
@@ -554,10 +554,10 @@ fn session_picker_enter_selects_the_session_highlighted_by_down() {
             );
         }
     });
-    focus_prompt(&app, vcx, "check @");
+    focus_prompt(&app, &mut vcx, "check @");
     vcx.simulate_keystrokes("down enter");
-    compact_draw(&app, vcx);
-    app.read_with(vcx, |app, cx| {
+    compact_draw(&app, &mut vcx);
+    app.read_with(&vcx, |app, cx| {
         assert_eq!(app.ai.chat_target_session_ids(), &["second"]);
         let snapshot = app.ai_panel.read(cx).snapshot().unwrap();
         assert_eq!(snapshot.prompt_input.read(cx).value(cx), "check ");

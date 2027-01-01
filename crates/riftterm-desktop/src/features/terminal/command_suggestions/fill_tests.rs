@@ -47,11 +47,11 @@ fn typing_keeps_popup_painted_while_each_result_moves_it_with_the_cursor() {
     });
     let app = f.app.clone();
     let id = f.id.clone();
-    let (_, cx) = f.cx.add_window_view(|_, _| PopupView(app.clone()));
-    draw_popup(&app, cx);
+    let (_, mut cx) = f.cx.add_window_view(|_, _| PopupView(app.clone()));
+    draw_popup(&app, &mut cx);
     let mut previous = cx.debug_bounds("command-suggestions-overlay").unwrap();
     for (input, line) in [(" ", "git "), ("l", "git l"), ("o", "git lo")] {
-        app.update(cx, |app, cx| {
+        app.update(&mut cx, |app, cx| {
             let stale = app
                 .prepare_command_suggestion_search(
                     app.terminal.assist.commands.search_generation,
@@ -89,7 +89,7 @@ fn typing_keeps_popup_painted_while_each_result_moves_it_with_the_cursor() {
                 SuggestionSubmitResult::NotHandled
             );
         });
-        draw_popup(&app, cx);
+        draw_popup(&app, &mut cx);
         assert_eq!(
             cx.debug_bounds("command-suggestions-overlay"),
             Some(previous)
@@ -101,7 +101,7 @@ fn typing_keeps_popup_painted_while_each_result_moves_it_with_the_cursor() {
             ),
             gpui::Modifiers::default(),
         );
-        app.update(cx, |app, cx| {
+        app.update(&mut cx, |app, cx| {
             assert!(
                 app.terminal
                     .assist
@@ -124,9 +124,9 @@ fn typing_keeps_popup_painted_while_each_result_moves_it_with_the_cursor() {
                     .refreshing
             );
         });
-        draw_popup(&app, cx);
+        draw_popup(&app, &mut cx);
         assert!(cx.debug_bounds("command-suggestions-overlay").is_some());
-        app.update(cx, |app, cx| {
+        app.update(&mut cx, |app, cx| {
             let request = app
                 .prepare_command_suggestion_search(
                     app.terminal.assist.commands.search_generation,
@@ -152,7 +152,7 @@ fn typing_keeps_popup_painted_while_each_result_moves_it_with_the_cursor() {
                 Some(app.active_terminal_cursor_cell())
             );
         });
-        draw_popup(&app, cx);
+        draw_popup(&app, &mut cx);
         let current = cx.debug_bounds("command-suggestions-overlay").unwrap();
         assert!(
             current.origin.x > previous.origin.x,
@@ -161,7 +161,7 @@ fn typing_keeps_popup_painted_while_each_result_moves_it_with_the_cursor() {
         assert_eq!(current.origin.y, previous.origin.y);
         previous = current;
     }
-    app.update(cx, |app, cx| {
+    app.update(&mut cx, |app, cx| {
         app.note_shell_editing_input(b"z", cx);
         echo(app, cx, &id, "git loz");
         app.terminal.assist.commands.refresh_task = None;
@@ -181,7 +181,7 @@ fn typing_keeps_popup_painted_while_each_result_moves_it_with_the_cursor() {
         app.publish_command_suggestion_search(request, result, Duration::ZERO, cx);
         assert!(app.terminal.assist.commands.popup.is_none());
     });
-    draw_popup(&app, cx);
+    draw_popup(&app, &mut cx);
     assert!(cx.debug_bounds("command-suggestions-overlay").is_none());
     f.assert_quiet();
 }
@@ -494,7 +494,10 @@ fn suggestions_in_decorated_windows_stay_at_cursor_and_inside_visible_frame() {
         },
         Decorations::Server,
     ] {
-        cx.simulate_window_decorations_change(handle, decorations);
+        cx.platform()
+            .window(handle)
+            .unwrap()
+            .simulate_decorations_change(decorations);
         for scale in [1., 2.2] {
             cx.simulate_window_scale_factor_change(handle, scale);
             // WindowBorder publishes its client inset while rendering the root.
@@ -656,7 +659,7 @@ impl Fixture {
         let app = self.app.clone();
         let host = app.clone();
         let id = self.id.clone();
-        let (_, cx) = self.cx.add_window_view(|_, _| PopupView(host));
+        let (_, mut cx) = self.cx.add_window_view(|_, _| PopupView(host));
         cx.update(|window, cx| app.update(cx, |app, cx| action(app, window, cx, &id)))
     }
 
@@ -1156,8 +1159,8 @@ fn shortened_popup_keeps_keyboard_selection_visible_after_resize() {
     });
     let app = f.app.clone();
     let id = f.id.clone();
-    let (_, cx) = f.cx.add_window_view(|_, _| PopupView(app.clone()));
-    draw_popup(&app, cx);
+    let (_, mut cx) = f.cx.add_window_view(|_, _| PopupView(app.clone()));
+    draw_popup(&app, &mut cx);
     assert_eq!(
         cx.debug_bounds("command-suggestions-overlay")
             .unwrap()
@@ -1172,11 +1175,11 @@ fn shortened_popup_keeps_keyboard_selection_visible_after_resize() {
             }
         })
     });
-    draw_popup(&app, cx);
+    draw_popup(&app, &mut cx);
     for space_below in [250., 106.] {
         cx.update(|_, cx| app.update(cx, |app, _| set_popup_space(app, &id, 800., space_below)));
-        draw_popup(&app, cx);
-        let scroll = app.read_with(cx, |app, _| app.terminal.assist.commands.scroll.clone());
+        draw_popup(&app, &mut cx);
+        let scroll = app.read_with(&cx, |app, _| app.terminal.assist.commands.scroll.clone());
         let selected = scroll.bounds_for_item(11).unwrap();
         let offset = scroll.offset();
         assert!(offset.y < gpui::px(0.));
@@ -1194,9 +1197,9 @@ fn shortened_popup_keeps_keyboard_selection_visible_after_resize() {
             gpui::px(space_below)
         );
     }
-    let scroll = app.read_with(cx, |app, _| app.terminal.assist.commands.scroll.clone());
+    let scroll = app.read_with(&cx, |app, _| app.terminal.assist.commands.scroll.clone());
     scroll.set_offset(gpui::point(gpui::px(0.), gpui::px(0.)));
-    draw_popup(&app, cx);
+    draw_popup(&app, &mut cx);
     assert_eq!(
         scroll.offset().y,
         gpui::px(0.),
@@ -1209,8 +1212,8 @@ fn shortened_popup_keeps_keyboard_selection_visible_after_resize() {
             assert!(app.handle_command_suggestion_key(&key("down"), cx));
         })
     });
-    draw_popup(&app, cx);
-    let scroll = app.read_with(cx, |app, _| app.terminal.assist.commands.scroll.clone());
+    draw_popup(&app, &mut cx);
+    let scroll = app.read_with(&cx, |app, _| app.terminal.assist.commands.scroll.clone());
     assert_eq!(scroll.offset().y, gpui::px(0.));
 }
 
@@ -1227,13 +1230,13 @@ fn long_command_preview_stays_beyond_popup_and_inside_narrow_window() {
     });
     let app = f.app.clone();
     let id = f.id.clone();
-    let (_, cx) = f.cx.add_window_view(|_, _| PopupView(app.clone()));
+    let (_, mut cx) = f.cx.add_window_view(|_, _| PopupView(app.clone()));
     for (space_below, above) in [(300., false), (0., true)] {
         cx.update(|_, cx| app.update(cx, |app, _| set_popup_space(app, &id, 300., space_below)));
-        draw_popup(&app, cx);
+        draw_popup(&app, &mut cx);
         let menu = cx.debug_bounds("command-suggestions-overlay").unwrap();
         let preview = cx.debug_bounds("command-suggestion-preview").unwrap();
-        let (_, height) = app.read_with(cx, |app, _| app.shell.viewport_size());
+        let (_, height) = app.read_with(&cx, |app, _| app.shell.viewport_size());
         assert_eq!(menu.size.width, gpui::px(284.));
         assert_eq!(preview.size.width, menu.size.width);
         assert!(preview.size.height <= gpui::px(120.));
@@ -1246,7 +1249,7 @@ fn long_command_preview_stays_beyond_popup_and_inside_narrow_window() {
         }
     }
     cx.update(|_, cx| app.update(cx, |app, _| set_popup_space(app, &id, 300., 100.)));
-    draw_popup(&app, cx);
+    draw_popup(&app, &mut cx);
     assert!(cx.debug_bounds("command-suggestion-preview").is_none());
 }
 
@@ -1257,14 +1260,14 @@ fn insufficient_space_hides_popup_without_discarding_candidates() {
     f.update(|app, _, id| set_popup_space(app, id, 800., 30.));
     let app = f.app.clone();
     let id = f.id.clone();
-    let (_, cx) = f.cx.add_window_view(|_, _| PopupView(app.clone()));
-    draw_popup(&app, cx);
+    let (_, mut cx) = f.cx.add_window_view(|_, _| PopupView(app.clone()));
+    draw_popup(&app, &mut cx);
     assert!(cx.debug_bounds("command-suggestions-overlay").is_none());
-    assert!(app.read_with(cx, |app, _| {
+    assert!(app.read_with(&cx, |app, _| {
         app.terminal.assist.commands.popup.is_some()
     }));
     cx.update(|_, cx| app.update(cx, |app, _| set_popup_space(app, &id, 800., 300.)));
-    draw_popup(&app, cx);
+    draw_popup(&app, &mut cx);
     assert!(cx.debug_bounds("command-suggestions-overlay").is_some());
 }
 
@@ -1972,7 +1975,7 @@ fn confirmation_timeout_task_cancels_a_fill_before_late_echo() {
             Some(Instant::now() - Duration::from_secs(3));
     });
     f.cx.run_until_parked();
-    f.cx.executor().advance_clock(Duration::from_secs(3));
+    f.cx.advance_clock(Duration::from_secs(3));
     f.cx.run_until_parked();
     f.update(|app, cx, id| {
         assert!(
@@ -2086,7 +2089,7 @@ fn clicking_a_token_description_accepts_that_candidate_without_execution() {
         )
     });
     let app = f.app.clone();
-    let (_, cx) = f.cx.add_window_view(|_, _| PopupView(app));
+    let (_, mut cx) = f.cx.add_window_view(|_, _| PopupView(app));
     cx.simulate_click(position, gpui::Modifiers::default());
     f.update(|app, _, _| {
         assert!(app.terminal.assist.commands.popup.is_none());
@@ -2412,7 +2415,7 @@ fn clicking_a_multiline_candidate_opens_review_even_without_shell_editing_capabi
         )
     });
     let app = f.app.clone();
-    let (_, cx) = f.cx.add_window_view(|_, _| PopupView(app));
+    let (_, mut cx) = f.cx.add_window_view(|_, _| PopupView(app));
     cx.simulate_click(position, gpui::Modifiers::default());
     f.update(|app, cx, _| {
         assert!(app.terminal.assist.commands.popup.is_none());
@@ -2816,7 +2819,7 @@ fn cmd_replacement_confirmation_timeout_cancels_the_fill_before_late_echo() {
     });
     f.receive(b"\x08\x08\x08\x08ping");
     f.cx.run_until_parked();
-    f.cx.executor().advance_clock(Duration::from_secs(3));
+    f.cx.advance_clock(Duration::from_secs(3));
     f.cx.run_until_parked();
     f.update(|app, cx, id| {
         assert!(
@@ -2864,12 +2867,12 @@ fn open_popup_tracks_new_folded_frames_without_replacing_suggestions() {
     });
     let app = f.app.clone();
     let id = f.id.clone();
-    let (_, cx) = f.cx.add_window_view(|_, _| PopupView(app.clone()));
-    draw_popup(&app, cx);
+    let (_, mut cx) = f.cx.add_window_view(|_, _| PopupView(app.clone()));
+    draw_popup(&app, &mut cx);
     let before = cx.debug_bounds("command-suggestions-overlay").unwrap();
-    let original = app.read_with(cx, |app, _| app.terminal.assist.commands.popup.clone());
+    let original = app.read_with(&cx, |app, _| app.terminal.assist.commands.popup.clone());
     for collapsed in [true, false] {
-        app.update(cx, |app, cx| {
+        app.update(&mut cx, |app, cx| {
             let view = app.terminal.view.views.get_mut(&id).unwrap();
             let ids = if collapsed {
                 view.screen
@@ -2885,14 +2888,14 @@ fn open_popup_tracks_new_folded_frames_without_replacing_suggestions() {
             view.frame_snapshot = Some(Arc::new(view.screen.viewport_snapshot(0)));
             app.sync_terminal_surface_paint(&id, cx);
         });
-        draw_popup(&app, cx);
+        draw_popup(&app, &mut cx);
         let after = cx.debug_bounds("command-suggestions-overlay").unwrap();
         if collapsed {
             assert!(after.origin.y < before.origin.y);
         } else {
             assert_eq!(after, before);
         }
-        app.read_with(cx, |app, _| {
+        app.read_with(&cx, |app, _| {
             assert_eq!(app.terminal.assist.commands.popup, original)
         });
     }

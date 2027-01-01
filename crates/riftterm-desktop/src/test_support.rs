@@ -26,6 +26,9 @@ impl TestAppCleanup {
 impl Drop for TestAppCleanup {
     fn drop(&mut self) {
         self.cx.quit();
+        // `quit` only posts the platform quit request; the observer runs on the
+        // foreground executor, so drain it or the callback never fires.
+        self.cx.run_until_parked();
     }
 }
 
@@ -226,7 +229,13 @@ mod gpui_cleanup_tests {
             let mut cx = TestAppContext::single();
             let _test_app_cleanup = TestAppCleanup::new(&cx);
             let quit_called = Rc::clone(&quit_called);
-            cx.on_quit(move || quit_called.set(true));
+            cx.update(|app| {
+                app.on_app_quit(move |_| {
+                    quit_called.set(true);
+                    async {}
+                })
+                .detach();
+            });
             cx.add_empty_window();
             for _ in 0..2 {
                 let released = Rc::clone(&released);
