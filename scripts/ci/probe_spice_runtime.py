@@ -75,7 +75,7 @@ def main():
         child(directory)
         return
     if sys.platform not in ("darwin", "linux"):
-        parser.error("Use cargo run -p nyaterm-spice-helper --example probe -- --require-video on Windows")
+        parser.error("SPICE GStreamer runtime probing is only supported on macOS and Linux")
     manifest = json.loads((directory / "SOURCE.json").read_text())
     prepare_spice.verify_runtime(directory, manifest["target"])
     env = os.environ.copy()
