@@ -1115,7 +1115,12 @@ mod tests {
                 item.label.as_ref(),
                 rust_i18n::t!("temporarySsh.title").as_ref()
             );
-            assert_eq!(item.shortcut.as_deref(), Some("Ctrl+Alt+N"));
+            let expected_shortcut = if cfg!(target_os = "macos") {
+                "Cmd+Alt+N"
+            } else {
+                "Ctrl+Alt+N"
+            };
+            assert_eq!(item.shortcut.as_deref(), Some(expected_shortcut));
             assert!(!item.disabled);
             assert!(app.title_menu_command_enabled(&TitleMenuCommand::TemporaryConnection, cx));
         });
