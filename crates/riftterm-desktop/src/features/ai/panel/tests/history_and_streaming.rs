@@ -98,7 +98,7 @@ fn successful_history_load_restores_focus_from_the_inner_search_field() {
     let root = TestConfigDir::new("riftterm-ai-history-load-focus");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
     vcx.update(|window, cx| {
         let field = app
             .read(cx)
@@ -110,7 +110,7 @@ fn successful_history_load_restores_focus_from_the_inner_search_field() {
             .clone();
         window.focus(&field.read(cx).focus_handle(), cx);
     });
-    vcx.run_until_parked();
+    vcx.run_until_parked_with_frame();
     let original_focus = vcx.update(|window, cx| window.focused(cx).unwrap());
     let (source, job) = vcx.update(|window, cx| {
         app.update(cx, |app, cx| {
@@ -124,7 +124,7 @@ fn successful_history_load_restores_focus_from_the_inner_search_field() {
             (source, job)
         })
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     vcx.update(|window, cx| {
         assert_ne!(window.focused(cx), Some(original_focus.clone()));
         app.update(cx, |app, cx| {
@@ -138,7 +138,7 @@ fn successful_history_load_restores_focus_from_the_inner_search_field() {
             app.flush_ai_panel_snapshot(cx);
         });
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     vcx.update(|window, cx| {
         assert_eq!(app.read(cx).ai.chat_session_id(), "saved");
         assert!(!app.read(cx).ai.history_is_open());
@@ -185,8 +185,8 @@ fn history_header_preserves_conversation_and_gives_the_list_a_visible_viewport()
         )
     });
     let host_app = app.clone();
-    let (_, vcx) = cx.add_window_view(move |_, _| HistoryHost { app: host_app });
-    let vcx: &mut VisualTestContext = vcx;
+    let (_, mut vcx) = cx.add_window_view(move |_, _| HistoryHost { app: host_app });
+    let vcx: &mut VisualTestContext = &mut vcx;
     compact_draw(&app, vcx);
     let scroll = vcx.update(|_, cx| app.read(cx).ai_panel.read(cx).transcript_scroll.clone());
     vcx.update(|_, cx| scroll.update(cx, |state, cx| state.scroll_to_item(4, cx)));
@@ -205,7 +205,7 @@ fn history_header_preserves_conversation_and_gives_the_list_a_visible_viewport()
         let focus = field.read(cx).focus_handle();
         window.focus(&focus, cx);
     });
-    vcx.run_until_parked();
+    vcx.run_until_parked_with_frame();
     let previous_focus = vcx.update(|window, cx| window.focused(cx).unwrap());
     for _ in 0..3 {
         vcx.simulate_click(button.center(), gpui::Modifiers::default());
@@ -277,7 +277,7 @@ fn history_exposes_all_two_hundred_sessions_and_scrolls_in_a_short_panel() {
         let root = TestConfigDir::new("riftterm-ai-history-list");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = compact_host(&mut cx, root.path());
+        let (app, mut vcx) = compact_host(&mut cx, root.path());
         // Resize the actual viewport, rather than merely the shell's projection.
         vcx.update(|window, cx| {
             window.resize(gpui::size(px(320.), px(280.)));
@@ -294,7 +294,7 @@ fn history_exposes_all_two_hundred_sessions_and_scrolls_in_a_short_panel() {
                 app.sync_component_theme(cx);
             });
         });
-        edit_panel_snapshot(&app, vcx, |snapshot| {
+        edit_panel_snapshot(&app, &mut vcx, |snapshot| {
             snapshot.history_open = true;
             snapshot.history_sessions = (0..200)
                 .map(|index| riftterm_core::AiSession {
@@ -314,7 +314,7 @@ fn history_exposes_all_two_hundred_sessions_and_scrolls_in_a_short_panel() {
         let scroll = vcx.update(|_, cx| app.read(cx).ai_panel.read(cx).history_scroll.clone());
         assert!(scroll.max_offset().y > px(0.));
         scroll.set_offset(gpui::point(px(0.), -scroll.max_offset().y));
-        compact_draw(&app, vcx);
+        compact_draw(&app, &mut vcx);
         let viewport = vcx.debug_bounds("ai-history-viewport").unwrap();
         let last = vcx.debug_bounds("ai-history-session-history-199").unwrap();
         assert!(last.bottom() <= viewport.bottom());
@@ -327,13 +327,13 @@ fn content_cache_parses_only_changed_messages_and_ignores_a_replaced_session() {
     let root = TestConfigDir::new("riftterm-ai-content-cache");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.messages = (0..2000).map(transcript_message).collect::<Vec<_>>().into();
     });
     let parses = vcx.update(|_, cx| app.read(cx).ai_panel.read(cx).content.parses);
     assert_eq!(parses, 2000);
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.prompt_draft = "draft".into();
         snapshot.history_query = "query".into();
     });
@@ -341,7 +341,7 @@ fn content_cache_parses_only_changed_messages_and_ignores_a_replaced_session() {
         vcx.update(|_, cx| app.read(cx).ai_panel.read(cx).content.parses),
         parses
     );
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         let mut messages = snapshot.messages.to_vec();
         Arc::make_mut(&mut messages[1999]).content =
             "# Answer\n\n**Bold** and `code`.\n".repeat(1024);
@@ -364,7 +364,7 @@ fn content_cache_parses_only_changed_messages_and_ignores_a_replaced_session() {
             }
         });
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert_eq!(
         vcx.update(|_, cx| app
             .read(cx)
@@ -389,7 +389,7 @@ fn content_cache_parses_only_changed_messages_and_ignores_a_replaced_session() {
             panel.set_snapshot(snapshot, cx);
         });
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     vcx.update(|_, cx| {
         let panel = app.read(cx).ai_panel.read(cx);
         assert!(panel.prepared_message("message-1999").is_none());
@@ -407,7 +407,7 @@ fn streaming_bursts_coalesce_without_losing_text_and_background_sessions_do_not_
     let root = TestConfigDir::new("riftterm-ai-stream-burst");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
     let launch = vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.start_ai_chat_event_drain(cx);
@@ -445,7 +445,7 @@ fn streaming_bursts_coalesce_without_losing_text_and_background_sessions_do_not_
     }
     vcx.run_until_parked();
     assert_eq!(vcx.update(|_, cx| ai_snapshot_sets(&app, cx)), before);
-    vcx.executor().advance_clock(Duration::from_millis(33));
+    vcx.advance_clock(Duration::from_millis(33));
     vcx.run_until_parked();
     assert_eq!(vcx.update(|_, cx| ai_snapshot_sets(&app, cx)), before + 1);
     vcx.update(|_, cx| {
@@ -480,7 +480,7 @@ fn streaming_bursts_coalesce_without_losing_text_and_background_sessions_do_not_
         })
         .unwrap();
     vcx.run_until_parked();
-    vcx.executor().advance_clock(Duration::from_millis(33));
+    vcx.advance_clock(Duration::from_millis(33));
     vcx.run_until_parked();
     assert_eq!(vcx.update(|_, cx| ai_snapshot_sets(&app, cx)), before);
     vcx.update(|_, cx| {
@@ -519,7 +519,7 @@ fn streaming_bursts_coalesce_without_losing_text_and_background_sessions_do_not_
         .unwrap();
     vcx.run_until_parked();
     assert_eq!(vcx.update(|_, cx| ai_snapshot_sets(&app, cx)), before + 1);
-    vcx.executor().advance_clock(Duration::from_millis(33));
+    vcx.advance_clock(Duration::from_millis(33));
     vcx.run_until_parked();
     assert_eq!(vcx.update(|_, cx| ai_snapshot_sets(&app, cx)), before + 1);
 }
@@ -531,7 +531,7 @@ fn compare_immediate_and_coalesced_stream_updates_for_two_thousand_messages() {
         let root = TestConfigDir::new("riftterm-ai-stream-profile");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = compact_host(&mut cx, root.path());
+        let (app, mut vcx) = compact_host(&mut cx, root.path());
         let launch = vcx.update(|_, cx| {
             app.update(cx, |app, cx| {
                 let source = app.ai.chat_session_id().to_string();
@@ -552,7 +552,7 @@ fn compare_immediate_and_coalesced_stream_updates_for_two_thousand_messages() {
                 launch
             })
         });
-        compact_draw(&app, vcx);
+        compact_draw(&app, &mut vcx);
         let before = vcx.update(|_, cx| {
             (
                 ai_snapshot_sets(&app, cx),
@@ -575,10 +575,9 @@ fn compare_immediate_and_coalesced_stream_updates_for_two_thousand_messages() {
             vcx.run_until_parked();
         }
         if coalesced {
-            vcx.executor()
-                .advance_clock(std::time::Duration::from_millis(33));
+            vcx.advance_clock(std::time::Duration::from_millis(33));
         }
-        compact_draw(&app, vcx);
+        compact_draw(&app, &mut vcx);
         let after = vcx.update(|_, cx| {
             (
                 ai_snapshot_sets(&app, cx),

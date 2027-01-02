@@ -527,26 +527,26 @@ mod tests {
             });
             let host_app = app.clone();
             let host_id = id.clone();
-            let (_, cx) = cx.add_window_view(move |window, cx| {
+            let (_, mut cx) = cx.add_window_view(move |window, cx| {
                 let host = cx.new(|_| EditorHost {
                     app: host_app,
                     id: host_id,
                 });
                 riftterm_ui::rift_root(host, window, cx)
             });
-            draw(cx);
-            let view = app.read_with(cx, |app, _| {
+            draw(&mut cx);
+            let view = app.read_with(&cx, |app, _| {
                 app.transfer.workspace_editor_view(&id).unwrap()
             });
-            let editor = view.read_with(cx, |view, _| view.editor.clone().unwrap());
-            let state = editor.read_with(cx, |editor, _| editor.document_for_test());
+            let editor = view.read_with(&cx, |view, _| view.editor.clone().unwrap());
+            let state = editor.read_with(&cx, |editor, _| editor.document_for_test());
             cx.update(|window, cx| {
                 state.update(cx, |doc, cx| {
                     doc.apply_edit("猫".into(), 11..11, window, cx)
                 })
             });
-            draw(cx);
-            let selection = state.read_with(cx, |doc, cx| doc.selected_range(cx));
+            draw(&mut cx);
+            let selection = state.read_with(&cx, |doc, cx| doc.selected_range(cx));
             for (id, expected) in [
                 ("editor-font-increase", 14),
                 ("editor-font-decrease", 13),
@@ -554,7 +554,7 @@ mod tests {
             ] {
                 let bounds = cx.debug_bounds(id).unwrap();
                 cx.simulate_click(bounds.center(), Modifiers::default());
-                draw(cx);
+                draw(&mut cx);
                 cx.update(|window, cx| {
                     assert_eq!(
                         app.read(cx)
@@ -591,9 +591,9 @@ mod tests {
                         modifiers,
                         ..Default::default()
                     });
-                    draw(cx);
+                    draw(&mut cx);
                     assert_eq!(
-                        app.read_with(cx, |app, _| app
+                        app.read_with(&cx, |app, _| app
                             .settings
                             .summary()
                             .transfer_internal_editor_font_size),
@@ -602,9 +602,9 @@ mod tests {
                 }
             }
             cx.update(|window, cx| state.update(cx, |doc, cx| doc.undo(window, cx)));
-            draw(cx);
+            draw(&mut cx);
             assert_eq!(
-                state.read_with(cx, |doc, cx| doc.value(cx)),
+                state.read_with(&cx, |doc, cx| doc.value(cx)),
                 "line\n".repeat(500)
             );
             if display == InternalEditorDisplay::Workspace {
@@ -626,7 +626,7 @@ mod tests {
         let app = app_with_visible_local_session(&mut cx, root.path(), "local");
         app.update(&mut cx, |app, cx| app.sync_component_theme(cx));
         let terminal_size = app.read_with(&cx, |app, _| app.settings.summary().terminal_font_size);
-        let (_, main_cx) = cx.add_window_view(|window, cx| {
+        let (_, mut main_cx) = cx.add_window_view(|window, cx| {
             let host = cx.new(|_| WorkspaceHost { app: app.clone() });
             riftterm_ui::rift_root(host, window, cx)
         });
@@ -641,7 +641,7 @@ mod tests {
             app.transfer.open_editor_tab(doc);
             id
         });
-        let (_, vcx) = cx.add_window_view(|window, cx| {
+        let (_, mut vcx) = cx.add_window_view(|window, cx| {
             let host = cx.new(|_| EditorHost {
                 app: app.clone(),
                 id: id.clone(),
@@ -649,8 +649,10 @@ mod tests {
             riftterm_ui::rift_root(host, window, cx)
         });
         let child = vcx.update(|window, _| window.window_handle().downcast().unwrap());
-        app.update(vcx, |app, _| app.transfer.finish_editor_window_open(child));
-        draw(vcx);
+        app.update(&mut vcx, |app, _| {
+            app.transfer.finish_editor_window_open(child)
+        });
+        draw(&mut vcx);
         let primary = if cfg!(target_os = "macos") {
             "cmd"
         } else {
@@ -664,9 +666,9 @@ mod tests {
             ("shift-equal", 14),
         ] {
             vcx.simulate_keystrokes(&format!("{primary}-{keys}"));
-            draw(vcx);
+            draw(&mut vcx);
             assert_eq!(
-                app.read_with(vcx, |app, _| app
+                app.read_with(&vcx, |app, _| app
                     .settings
                     .summary()
                     .transfer_internal_editor_font_size),
@@ -681,16 +683,16 @@ mod tests {
         });
         vcx.simulate_keystrokes("ctrl-equal");
         vcx.simulate_keystrokes("ctrl-alt-u");
-        draw(vcx);
+        draw(&mut vcx);
         assert_eq!(
-            app.read_with(vcx, |app, _| app
+            app.read_with(&vcx, |app, _| app
                 .settings
                 .summary()
                 .transfer_internal_editor_font_size),
             15
         );
         assert_eq!(
-            app.read_with(vcx, |app, _| app.settings.summary().terminal_font_size),
+            app.read_with(&vcx, |app, _| app.settings.summary().terminal_font_size),
             terminal_size
         );
     }
@@ -714,25 +716,25 @@ mod tests {
             id
         });
         let host_app = app.clone();
-        let (_, cx) = cx.add_window_view(move |window, cx| {
+        let (_, mut cx) = cx.add_window_view(move |window, cx| {
             let host = cx.new(|cx| {
                 cx.observe(&host_app, |_, _, cx| cx.notify()).detach();
                 WorkspaceHost { app: host_app }
             });
             riftterm_ui::rift_root(host, window, cx)
         });
-        draw(cx);
-        let view = app.read_with(cx, |app, _| {
+        draw(&mut cx);
+        let view = app.read_with(&cx, |app, _| {
             app.transfer.workspace_editor_view(&id).unwrap()
         });
-        let editor = view.read_with(cx, |view, _| view.editor.clone().unwrap());
-        let state = editor.read_with(cx, |editor, _| editor.document_for_test());
+        let editor = view.read_with(&cx, |view, _| view.editor.clone().unwrap());
+        let state = editor.read_with(&cx, |editor, _| editor.document_for_test());
         cx.update(|window, cx| {
             state.update(cx, |doc, cx| {
                 doc.apply_edit("中文".into(), 8..8, window, cx)
             });
         });
-        draw(cx);
+        draw(&mut cx);
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.open_transfer_action(
@@ -757,9 +759,9 @@ mod tests {
                 assert!(app.transfer.transfer_jobs().is_empty());
             });
         });
-        let value = state.read_with(cx, |doc, cx| doc.value(cx));
-        let selection = state.read_with(cx, |doc, cx| doc.selected_range(cx));
-        app.update(cx, |app, cx| {
+        let value = state.read_with(&cx, |doc, cx| doc.value(cx));
+        let selection = state.read_with(&cx, |doc, cx| doc.selected_range(cx));
+        app.update(&mut cx, |app, cx| {
             app.select_session("local".to_string(), cx);
             app.activate_workspace_tab(&WorkspaceTabId::Editor(id.clone()).layout_key(), cx);
             let group = app.current_terminal_group().unwrap();
@@ -770,21 +772,21 @@ mod tests {
                 cx,
             );
         });
-        draw(cx);
-        app.read_with(cx, |app, _| {
+        draw(&mut cx);
+        app.read_with(&cx, |app, _| {
             assert_eq!(
                 app.transfer.workspace_editor_view(&id).unwrap().entity_id(),
                 view.entity_id()
             )
         });
-        assert_eq!(state.read_with(cx, |doc, cx| doc.value(cx)), value);
+        assert_eq!(state.read_with(&cx, |doc, cx| doc.value(cx)), value);
         assert_eq!(
-            state.read_with(cx, |doc, cx| doc.selected_range(cx)),
+            state.read_with(&cx, |doc, cx| doc.selected_range(cx)),
             selection
         );
         cx.update(|window, cx| state.update(cx, |doc, cx| doc.undo(window, cx)));
-        draw(cx);
-        assert_eq!(state.read_with(cx, |doc, cx| doc.value(cx)), "original");
+        draw(&mut cx);
+        assert_eq!(state.read_with(&cx, |doc, cx| doc.value(cx)), "original");
         cx.update(|window, cx| {
             app.read_with(cx, |app, _| {
                 assert!(!app.terminal.input_focus().is_focused(window))
@@ -822,7 +824,7 @@ mod tests {
             app.close_session("local".to_string(), cx);
             (id, app.transfer.take_transfer_event_receiver().unwrap())
         });
-        let cx = crate::features::test_support::session_focus_test_window(&mut cx, &app);
+        let mut cx = crate::features::test_support::session_focus_test_window(&mut cx, &app);
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.save_transfer_editor_tab(&id, false, window, cx)
@@ -838,7 +840,7 @@ mod tests {
             std::fs::read_to_string(&path).unwrap(),
             "saved after source closed"
         );
-        app.update(cx, |app, cx| {
+        app.update(&mut cx, |app, cx| {
             assert!(!app.transfer.editor_tab_snapshot(&id).unwrap().dirty);
             assert!(app.ordered_tab_sessions().is_empty());
             app.request_workspace_tabs_close(
@@ -892,33 +894,33 @@ mod tests {
             });
             let host_app = app.clone();
             let host_id = id.clone();
-            let (_, cx) = cx.add_window_view(move |window, cx| {
+            let (_, mut cx) = cx.add_window_view(move |window, cx| {
                 let host = cx.new(|_| EditorHost {
                     app: host_app,
                     id: host_id,
                 });
                 riftterm_ui::rift_root(host, window, cx)
             });
-            draw(cx);
-            let view = app.read_with(cx, |app, _| {
+            draw(&mut cx);
+            let view = app.read_with(&cx, |app, _| {
                 app.transfer.workspace_editor_view(&id).unwrap()
             });
-            let editor = view.read_with(cx, |view, _| view.editor.clone().unwrap());
-            let state = editor.read_with(cx, |editor, _| editor.document_for_test());
+            let editor = view.read_with(&cx, |view, _| view.editor.clone().unwrap());
+            let state = editor.read_with(&cx, |editor, _| editor.document_for_test());
             cx.update(|window, cx| {
                 state.update(cx, |doc, cx| {
                     doc.apply_edit("😀".into(), 10..10, window, cx)
                 })
             });
-            draw(cx);
-            let edited = state.read_with(cx, |doc, cx| doc.value(cx));
+            draw(&mut cx);
+            let edited = state.read_with(&cx, |doc, cx| doc.value(cx));
             assert_eq!(edited, "line\r\n😀");
             let bounds = cx.debug_bounds("editor-encoding-control").unwrap();
             cx.simulate_click(bounds.center(), gpui::Modifiers::default());
-            draw(cx);
+            draw(&mut cx);
             cx.update(|window, cx| assert!(riftterm_ui::rift_popup_is_active(window, cx)));
             cx.simulate_keystrokes("escape");
-            draw(cx);
+            draw(&mut cx);
             cx.update(|window, cx| {
                 assert!(!riftterm_ui::rift_popup_is_active(window, cx));
                 assert!(editor.read(cx).focus_handle(cx).is_focused(window));
@@ -939,9 +941,9 @@ mod tests {
             cx.update(|window, cx| {
                 app.update(cx, |app, cx| app.apply_transfer_event(event, window, cx))
             });
-            draw(cx);
+            draw(&mut cx);
             assert_eq!(std::fs::read(&path).unwrap(), original);
-            app.read_with(cx, |app, _| {
+            app.read_with(&cx, |app, _| {
                 let doc = app.transfer.editor_tab_snapshot(&id).unwrap();
                 assert!(doc.dirty);
                 assert!(doc.error.is_some());
@@ -957,12 +959,12 @@ mod tests {
             cx.update(|window, cx| {
                 app.update(cx, |app, cx| app.apply_transfer_event(event, window, cx))
             });
-            draw(cx);
+            draw(&mut cx);
             assert_eq!(std::fs::read(&path).unwrap(), edited.as_bytes());
-            assert_eq!(state.read_with(cx, |doc, cx| doc.value(cx)), edited);
+            assert_eq!(state.read_with(&cx, |doc, cx| doc.value(cx)), edited);
             cx.update(|window, cx| state.update(cx, |doc, cx| doc.undo(window, cx)));
-            draw(cx);
-            assert_eq!(state.read_with(cx, |doc, cx| doc.value(cx)), "line\r\n");
+            draw(&mut cx);
+            assert_eq!(state.read_with(&cx, |doc, cx| doc.value(cx)), "line\r\n");
         }
     }
 }

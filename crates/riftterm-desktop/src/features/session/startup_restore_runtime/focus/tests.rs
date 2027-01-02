@@ -52,14 +52,14 @@ impl Render for FocusHost {
     }
 }
 
-fn focus_window<'a>(
-    cx: &'a mut TestAppContext,
+fn focus_window(
+    cx: &mut TestAppContext,
     app: &Entity<RiftTermApp>,
-) -> (Entity<FocusHost>, &'a mut VisualTestContext) {
+) -> (Entity<FocusHost>, VisualTestContext) {
     let app = app.clone();
     app.update(cx, |app, cx| app.sync_component_theme(cx));
     let mut host = None;
-    let (_, cx) = cx.add_window_view(|window, cx| {
+    let (_, mut cx) = cx.add_window_view(|window, cx| {
         let view = cx.new(|cx| {
             cx.observe(&app, |_, _, cx| cx.notify()).detach();
             FocusHost {
@@ -101,7 +101,7 @@ fn finish_restore(app: &mut RiftTermApp, window: &mut Window, cx: &mut Context<R
 fn draw_handoff(cx: &mut VisualTestContext) {
     cx.update(|window, cx| {
         let _ = window.draw(cx);
-        window.simulate_next_frame(cx);
+        window.run_next_frame_callbacks(cx);
     });
 }
 
@@ -119,7 +119,7 @@ fn restored_ssh_gets_focus_after_mount_and_does_not_repeat_on_reconnect() {
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app_with_visible_ssh_session(&mut cx, root.path(), "ssh");
     app.update(&mut cx, begin_restore);
-    let (host, cx) = focus_window(&mut cx, &app);
+    let (host, mut cx) = focus_window(&mut cx, &app);
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             finish_restore(app, window, cx);
@@ -130,7 +130,7 @@ fn restored_ssh_gets_focus_after_mount_and_does_not_repeat_on_reconnect() {
             ));
         });
     });
-    draw_handoff(cx);
+    draw_handoff(&mut cx);
     cx.update(|window, cx| {
         assert!(app.read(cx).terminal.input_focus().is_focused(window));
         assert!(handoff_finished(app.read(cx), cx));
@@ -141,7 +141,7 @@ fn restored_ssh_gets_focus_after_mount_and_does_not_repeat_on_reconnect() {
             app.ensure_startup_restore_focus_handoff(window, cx);
         });
     });
-    draw_handoff(cx);
+    draw_handoff(&mut cx);
     cx.update(|window, cx| assert!(host.read(cx).list_focus.is_focused(window)));
 }
 
@@ -160,8 +160,8 @@ fn startup_focus_waits_for_session_preparation_and_both_layouts() {
         app.session
             .simulate_saved_preparation("preparing", placement)
     });
-    let (_, cx) = focus_window(&mut cx, &app);
-    draw_handoff(cx);
+    let (_, mut cx) = focus_window(&mut cx, &app);
+    draw_handoff(&mut cx);
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             assert!(!app.terminal.input_focus().is_focused(window));
@@ -174,7 +174,7 @@ fn startup_focus_waits_for_session_preparation_and_both_layouts() {
             app.shell.mark_terminal_windows_restore_pending();
         });
     });
-    draw_handoff(cx);
+    draw_handoff(&mut cx);
     cx.update(|window, cx| {
         assert!(!app.read(cx).terminal.input_focus().is_focused(window));
         app.update(cx, |app, cx| {
@@ -188,7 +188,7 @@ fn startup_focus_waits_for_session_preparation_and_both_layouts() {
             app.ensure_startup_restore_focus_handoff(window, cx);
         });
     });
-    draw_handoff(cx);
+    draw_handoff(&mut cx);
     cx.update(|window, cx| {
         assert_eq!(app.read(cx).session.active_id(), Some("right"));
         assert!(app.read(cx).terminal.input_focus().is_focused(window));
@@ -207,8 +207,8 @@ fn search_and_connection_list_focus_are_preserved_during_restore_and_after_sched
                 begin_restore(app, cx);
                 app.text_input("startup.search", "", TextInputSetup::default(), cx);
             });
-            let (host, cx) = focus_window(&mut cx, &app);
-            draw_handoff(cx);
+            let (host, mut cx) = focus_window(&mut cx, &app);
+            draw_handoff(&mut cx);
             cx.update(|window, cx| {
                 if after_scheduling {
                     app.update(cx, |app, cx| finish_restore(app, window, cx));
@@ -230,7 +230,7 @@ fn search_and_connection_list_focus_are_preserved_during_restore_and_after_sched
                     });
                 }
             });
-            draw_handoff(cx);
+            draw_handoff(&mut cx);
             cx.update(|window, cx| {
                 assert!(!app.read(cx).terminal.input_focus().is_focused(window));
                 assert!(handoff_finished(app.read(cx), cx));
@@ -255,14 +255,14 @@ fn changing_the_active_session_after_scheduling_cancels_startup_focus() {
         let metadata = app.session.metadata("left").unwrap().clone();
         app.register_session("right", metadata);
     });
-    let (_, cx) = focus_window(&mut cx, &app);
+    let (_, mut cx) = focus_window(&mut cx, &app);
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             finish_restore(app, window, cx);
             app.activate_session_id("right", cx);
         })
     });
-    draw_handoff(cx);
+    draw_handoff(&mut cx);
     cx.update(|window, cx| {
         assert_eq!(app.read(cx).session.active_id(), Some("right"));
         assert!(!app.read(cx).terminal.input_focus().is_focused(window));
@@ -277,7 +277,7 @@ fn background_restore_hands_off_on_first_activation_without_activating_the_windo
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app_with_visible_ssh_session(&mut cx, root.path(), "ssh");
     app.update(&mut cx, begin_restore);
-    let (_, cx) = focus_window(&mut cx, &app);
+    let (_, mut cx) = focus_window(&mut cx, &app);
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.observe_startup_restore_focus_activation(window, cx)
@@ -290,13 +290,13 @@ fn background_restore_hands_off_on_first_activation_without_activating_the_windo
             assert!(!window.is_window_active());
         })
     });
-    draw_handoff(cx);
+    draw_handoff(&mut cx);
     cx.update(|window, cx| {
         assert!(!app.read(cx).terminal.input_focus().is_focused(window));
         window.activate_window();
     });
     cx.run_until_parked();
-    draw_handoff(cx);
+    draw_handoff(&mut cx);
     cx.update(|window, cx| {
         assert!(app.read(cx).terminal.input_focus().is_focused(window));
         assert!(handoff_finished(app.read(cx), cx));
@@ -310,10 +310,10 @@ fn a_scheduled_handoff_waits_if_the_window_deactivates_before_the_frame() {
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app_with_visible_ssh_session(&mut cx, root.path(), "ssh");
     app.update(&mut cx, begin_restore);
-    let (host, cx) = focus_window(&mut cx, &app);
+    let (host, mut cx) = focus_window(&mut cx, &app);
     cx.update(|window, cx| app.update(cx, |app, cx| finish_restore(app, window, cx)));
     cx.deactivate_window();
-    draw_handoff(cx);
+    draw_handoff(&mut cx);
     cx.update(|window, cx| {
         assert!(!app.read(cx).terminal.input_focus().is_focused(window));
         assert!(matches!(
@@ -324,7 +324,7 @@ fn a_scheduled_handoff_waits_if_the_window_deactivates_before_the_frame() {
         window.focus(&focus, cx);
         window.activate_window();
     });
-    draw_handoff(cx);
+    draw_handoff(&mut cx);
     cx.update(|window, cx| {
         assert!(host.read(cx).list_focus.is_focused(window));
         assert!(handoff_finished(app.read(cx), cx));
@@ -345,7 +345,7 @@ fn authentication_lock_and_modal_dialog_take_priority_over_startup_focus() {
         let _cleanup = TestAppCleanup::new(&cx);
         let app = app_with_visible_ssh_session(&mut cx, root.path(), "ssh");
         app.update(&mut cx, begin_restore);
-        let (_, cx) = focus_window(&mut cx, &app);
+        let (_, mut cx) = focus_window(&mut cx, &app);
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 finish_restore(app, window, cx);
@@ -396,7 +396,7 @@ fn authentication_lock_and_modal_dialog_take_priority_over_startup_focus() {
                 }
             })
         });
-        draw_handoff(cx);
+        draw_handoff(&mut cx);
         cx.update(|window, cx| {
             assert!(
                 !app.read(cx).terminal.input_focus().is_focused(window),
@@ -423,7 +423,7 @@ fn restored_workspace_tabs_keep_their_own_surface_focus() {
         let _cleanup = TestAppCleanup::new(&cx);
         let app = app_with_visible_ssh_session(&mut cx, root.path(), "ssh");
         app.update(&mut cx, begin_restore);
-        let (_, cx) = focus_window(&mut cx, &app);
+        let (_, mut cx) = focus_window(&mut cx, &app);
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 assert!(app.pump_startup_restore_queue_if_ready(window, cx));
@@ -443,7 +443,7 @@ fn restored_workspace_tabs_keep_their_own_surface_focus() {
                 app.ensure_startup_restore_focus_handoff(window, cx);
             })
         });
-        draw_handoff(cx);
+        draw_handoff(&mut cx);
         cx.update(|window, cx| {
             assert!(
                 !app.read(cx).terminal.input_focus().is_focused(window),
@@ -492,13 +492,13 @@ fn empty_disabled_and_failed_restores_do_not_assign_terminal_focus() {
                 }
             });
         });
-        let (_, cx) = focus_window(&mut cx, &app);
+        let (_, mut cx) = focus_window(&mut cx, &app);
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.resume_startup_restore_if_unlocked(window, cx)
             })
         });
-        draw_handoff(cx);
+        draw_handoff(&mut cx);
         cx.update(|window, cx| {
             assert!(
                 !app.read(cx).terminal.input_focus().is_focused(window),

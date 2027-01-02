@@ -37,10 +37,10 @@ fn with_browser(test: impl FnOnce(&Entity<RiftTermApp>, &mut VisualTestContext, 
         app.session.update_cwd(SESSION, path(root.path(), "shell"));
         app.open_panel(NavItem::Transfers, cx);
     });
-    let vcx = session_focus_test_window(&mut cx, &app);
-    let id = latest_request(&app, vcx);
-    finish(&app, vcx, &id, Ok("initial"));
-    test(&app, vcx, root.path());
+    let mut vcx = session_focus_test_window(&mut cx, &app);
+    let id = latest_request(&app, &mut vcx);
+    finish(&app, &mut vcx, &id, Ok("initial"));
+    test(&app, &mut vcx, root.path());
 }
 
 fn path(root: &Path, name: &str) -> String {
@@ -281,7 +281,7 @@ fn manual_browsing_survives_time_and_repeated_cwd_reports_then_follows_a_real_ch
         });
         let count = request_count(app, cx);
         for _ in 0..4 {
-            cx.executor().advance_clock(Duration::from_secs(3));
+            cx.advance_clock(Duration::from_secs(3));
             cx.run_until_parked();
             report(app, cx, path(root, "shell"));
         }

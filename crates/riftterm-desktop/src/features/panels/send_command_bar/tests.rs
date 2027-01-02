@@ -44,7 +44,7 @@ fn send_interval_input_preserves_long_decimal_values_after_blur_and_locks_during
         app.send_command.apply_draft("one\ntwo".into());
     });
     let fixture_app = app.clone();
-    let (_, cx) = cx.add_window_view(move |_, cx| {
+    let (_, mut cx) = cx.add_window_view(move |_, cx| {
         cx.observe(&fixture_app, |_, _, cx| cx.notify()).detach();
         CommandPanelFixture {
             app: fixture_app,
@@ -55,7 +55,7 @@ fn send_interval_input_preserves_long_decimal_values_after_blur_and_locks_during
     cx.update(|window, cx| {
         _ = window.draw(cx);
     });
-    let input = app.read_with(cx, |app, _| {
+    let input = app.read_with(&cx, |app, _| {
         app.existing_text_input("send-command.tab.1.interval")
             .unwrap()
     });
@@ -72,13 +72,13 @@ fn send_interval_input_preserves_long_decimal_values_after_blur_and_locks_during
         cx.update(|window, cx| {
             _ = window.draw(cx);
         });
-        assert_eq!(input.read_with(cx, |input, cx| input.value(cx)), text);
-        app.read_with(cx, |app, cx| {
+        assert_eq!(input.read_with(&cx, |input, cx| input.value(cx)), text);
+        app.read_with(&cx, |app, cx| {
             assert_eq!(app.send_command.presentation(cx).interval_input, text);
             assert!(app.send_command.payload_statistics(None, cx).is_ok());
         });
     }
-    app.update(cx, |app, cx| {
+    app.update(&mut cx, |app, cx| {
         app.send_command.begin_send(2);
         cx.notify();
     });
@@ -86,7 +86,7 @@ fn send_interval_input_preserves_long_decimal_values_after_blur_and_locks_during
     cx.update(|window, cx| {
         _ = window.draw(cx);
     });
-    assert!(input.read_with(cx, |input, _| input.is_disabled()));
+    assert!(input.read_with(&cx, |input, _| input.is_disabled()));
 }
 
 #[test]
@@ -112,7 +112,7 @@ fn command_panel_keeps_editor_and_action_inside_empty_workspace_at_all_sizes() {
         app.set_bottom_panel_mode(BottomPanelMode::CommandSend);
     });
     let fixture_app = app.clone();
-    let (fixture, cx) = cx.add_window_view(move |_, cx| {
+    let (fixture, mut cx) = cx.add_window_view(move |_, cx| {
         cx.observe(&fixture_app, |_, _, cx| cx.notify()).detach();
         CommandPanelFixture {
             app: fixture_app,
@@ -120,13 +120,13 @@ fn command_panel_keeps_editor_and_action_inside_empty_workspace_at_all_sizes() {
         }
     });
     for width in [1200., 420.] {
-        fixture.update(cx, |fixture, cx| {
+        fixture.update(&mut cx, |fixture, cx| {
             fixture.width = width;
             cx.notify();
         });
         for data_type in [SendCommandDataType::Text, SendCommandDataType::Hex] {
             for height in [120., 180., 520., 120.] {
-                app.update(cx, |app, cx| {
+                app.update(&mut cx, |app, cx| {
                     let delta = app.shell.command_send_height() - height;
                     app.start_bottom_panel_resize(&MouseDownEvent::default(), cx);
                     app.update_bottom_panel_resize(
@@ -172,7 +172,7 @@ fn command_panel_keeps_editor_and_action_inside_empty_workspace_at_all_sizes() {
         }
     }
 
-    app.update(cx, |app, cx| {
+    app.update(&mut cx, |app, cx| {
         app.apply_send_command_draft("AT+CSQ".into(), cx);
         app.reset_text_input("send-command.tab.1.draft", "AT+CSQ", cx);
         app.send_command
@@ -188,7 +188,7 @@ fn command_panel_keeps_editor_and_action_inside_empty_workspace_at_all_sizes() {
             });
         });
         cx.simulate_keystrokes("escape");
-        app.read_with(cx, |app, cx| {
+        app.read_with(&cx, |app, cx| {
             assert!(!app.send_command.presentation(cx).draft.is_empty())
         });
         cx.update(|window, cx| {
@@ -199,11 +199,11 @@ fn command_panel_keeps_editor_and_action_inside_empty_workspace_at_all_sizes() {
         } else {
             "ctrl-l"
         });
-        app.read_with(cx, |app, cx| {
+        app.read_with(&cx, |app, cx| {
             assert!(app.send_command.presentation(cx).draft.is_empty())
         });
         if data_type == SendCommandDataType::Hex {
-            app.update(cx, |app, cx| {
+            app.update(&mut cx, |app, cx| {
                 app.set_send_command_data_type(SendCommandDataType::Text, cx);
                 assert_eq!(app.send_command.presentation(cx).draft, "AT+CSQ");
             });
@@ -240,7 +240,7 @@ fn command_send_target_picker_keeps_multiselect_open_and_restores_keyboard_focus
         app.set_send_command_target(SendCommandTarget::Current, cx);
     });
     let fixture_app = app.clone();
-    let (fixture, cx) = cx.add_window_view(move |_, cx| {
+    let (fixture, mut cx) = cx.add_window_view(move |_, cx| {
         cx.observe(&fixture_app, |_, _, cx| cx.notify()).detach();
         CommandPanelFixture {
             app: fixture_app,
@@ -248,7 +248,7 @@ fn command_send_target_picker_keeps_multiselect_open_and_restores_keyboard_focus
         }
     });
     for width in [1200., 420.] {
-        fixture.update(cx, |fixture, cx| {
+        fixture.update(&mut cx, |fixture, cx| {
             fixture.width = width;
             cx.notify();
         });
@@ -274,7 +274,7 @@ fn command_send_target_picker_keeps_multiselect_open_and_restores_keyboard_focus
                 _ = window.draw(cx);
             });
         }
-        app.read_with(cx, |app, _| {
+        app.read_with(&cx, |app, _| {
             assert_eq!(*app.send_command.target(), SendCommandTarget::Current)
         });
         let content = cx.debug_bounds("send-command.target-content").unwrap();
@@ -290,7 +290,7 @@ fn command_send_target_picker_keeps_multiselect_open_and_restores_keyboard_focus
         let target = cx.debug_bounds("send-command.target-row-second").unwrap();
         cx.simulate_mouse_move(target.center(), None, Modifiers::default());
         cx.run_until_parked();
-        app.read_with(cx, |app, _| {
+        app.read_with(&cx, |app, _| {
             assert_eq!(app.send_command.previewed_target(), Some("second"));
             assert_eq!(app.session.active_id(), Some("first"));
             assert_eq!(app.send_command_target_session_ids(), ["first"]);
@@ -305,23 +305,23 @@ fn command_send_target_picker_keeps_multiselect_open_and_restores_keyboard_focus
                 _ = window.draw(cx);
             });
             cx.run_until_parked();
-            if app.read_with(cx, |app, _| app.send_command.previewed_target().is_some()) {
+            if app.read_with(&cx, |app, _| app.send_command.previewed_target().is_some()) {
                 keyboard_preview = true;
                 break;
             }
         }
         assert!(keyboard_preview, "keyboard focus did not preview a target");
-        app.read_with(cx, |app, _| {
+        app.read_with(&cx, |app, _| {
             assert_eq!(app.session.active_id(), Some("first"))
         });
         let second = cx.debug_bounds("send-command.target-row-second").unwrap();
         cx.simulate_click(second.center(), Modifiers::default());
         cx.run_until_parked();
-        app.read_with(cx, |app, _| {
+        app.read_with(&cx, |app, _| {
             assert!(matches!(app.send_command.target(), SendCommandTarget::Sessions(selection) if selection.ids().len() == 2));
             assert_eq!(app.session.active_id(), Some("first"));
         });
-        app.update(cx, |app, cx| {
+        app.update(&mut cx, |app, cx| {
             app.set_send_command_target(SendCommandTarget::Sessions(Default::default()), cx);
         });
         cx.update(|window, cx| {
@@ -334,32 +334,42 @@ fn command_send_target_picker_keeps_multiselect_open_and_restores_keyboard_focus
             let row = cx.debug_bounds(selector).unwrap();
             cx.simulate_click(row.center(), Modifiers::default());
             cx.run_until_parked();
-            app.read_with(cx, |app, _| assert!(app.send_command.target_picker_open()));
+            app.read_with(&cx, |app, _| assert!(app.send_command.target_picker_open()));
         }
-        app.read_with(cx, |app, _| {
+        app.read_with(&cx, |app, _| {
             let SendCommandTarget::Sessions(selection) = app.send_command.target() else {
                 panic!("manual mode lost");
             };
             assert_eq!(selection.ids().len(), 2);
         });
+        // The popover follows the trigger as its summary changes width. Let
+        // layout settle before reading each button's pointer target.
+        cx.run_until_parked_with_frame();
         cx.update(|window, cx| {
             _ = window.draw(cx);
         });
         let clear = cx.debug_bounds("send-command.target-clear-action").unwrap();
+        cx.simulate_mouse_move(clear.center(), None, Modifiers::default());
+        cx.run_until_parked_with_frame();
+        let clear = cx.debug_bounds("send-command.target-clear-action").unwrap();
         cx.simulate_click(clear.center(), Modifiers::default());
         cx.run_until_parked();
-        app.read_with(cx, |app, _| {
+        app.read_with(&cx, |app, _| {
             assert!(app.send_command_target_session_ids().is_empty())
         });
-        for _ in 0..3 {
-            cx.update(|window, cx| {
-                _ = window.draw(cx);
-            });
-        }
+        // The popover follows the trigger as its summary changes width. Let
+        // layout settle before reading each button's pointer target.
+        cx.run_until_parked_with_frame();
+        cx.update(|window, cx| {
+            _ = window.draw(cx);
+        });
+        let all = cx.debug_bounds("send-command.target-all-action").unwrap();
+        cx.simulate_mouse_move(all.center(), None, Modifiers::default());
+        cx.run_until_parked_with_frame();
         let all = cx.debug_bounds("send-command.target-all-action").unwrap();
         cx.simulate_click(all.center(), Modifiers::default());
         cx.run_until_parked();
-        app.read_with(cx, |app, _| {
+        app.read_with(&cx, |app, _| {
             assert_eq!(app.send_command_target_session_ids().len(), 2);
             assert!(app.send_command.target_picker_open());
         });
@@ -371,7 +381,7 @@ fn command_send_target_picker_keeps_multiselect_open_and_restores_keyboard_focus
                 assert!(app.send_command.target_trigger_focus().is_focused(window));
             });
         });
-        app.update(cx, |app, cx| {
+        app.update(&mut cx, |app, cx| {
             app.set_send_command_target(SendCommandTarget::Current, cx)
         });
     }
@@ -604,7 +614,7 @@ fn command_send_tabs_keep_actions_visible_and_active_tab_reachable() {
         app.set_bottom_panel_mode(BottomPanelMode::CommandSend);
     });
     let fixture_app = app.clone();
-    let (fixture, cx) = cx.add_window_view(move |_, cx| {
+    let (fixture, mut cx) = cx.add_window_view(move |_, cx| {
         cx.observe(&fixture_app, |_, _, cx| cx.notify()).detach();
         CommandPanelFixture {
             app: fixture_app,
@@ -612,14 +622,14 @@ fn command_send_tabs_keep_actions_visible_and_active_tab_reachable() {
         }
     });
     for count in [1, 2, 10, 50, 100] {
-        app.update(cx, |app, cx| {
+        app.update(&mut cx, |app, cx| {
             while app.send_command.tab_labels().len() < count {
                 app.send_command.add_tab(cx);
             }
             cx.notify();
         });
         for width in [1200., 600., 420., 300.] {
-            fixture.update(cx, |fixture, cx| {
+            fixture.update(&mut cx, |fixture, cx| {
                 fixture.width = width;
                 cx.notify();
             });
@@ -642,7 +652,7 @@ fn command_send_tabs_keep_actions_visible_and_active_tab_reachable() {
                 "add overlaps action: {count} tabs, width {width}"
             );
             assert_eq!(footer.size.height, px(30.));
-            let (_id, overflow) = app.read_with(cx, |app, _| {
+            let (_id, overflow) = app.read_with(&cx, |app, _| {
                 (app.send_command.active_id(), app.send_command.tabs_overflow)
             });
             assert_eq!(
@@ -658,7 +668,7 @@ fn command_send_tabs_keep_actions_visible_and_active_tab_reachable() {
             if count >= 10 && width >= 360. {
                 assert!(overflow, "expected measured overflow");
                 let bounds = cx.debug_bounds("send-command.active-tab").unwrap();
-                let viewport = app.read_with(cx, |app, _| app.send_command.tab_scroll.bounds());
+                let viewport = app.read_with(&cx, |app, _| app.send_command.tab_scroll.bounds());
                 assert!(bounds.left() >= viewport.left() - px(1.));
                 assert!(bounds.right() <= viewport.right() + px(1.));
             }
@@ -730,14 +740,14 @@ fn command_send_tab_text_editors_retain_independent_undo_history() {
         app.set_bottom_panel_mode(BottomPanelMode::CommandSend);
     });
     let fixture_app = app.clone();
-    let (_, cx) = cx.add_window_view(move |_, cx| {
+    let (_, mut cx) = cx.add_window_view(move |_, cx| {
         cx.observe(&fixture_app, |_, _, cx| cx.notify()).detach();
         CommandPanelFixture {
             app: fixture_app,
             width: 800.,
         }
     });
-    let first = app.read_with(cx, |app, _| app.send_command.active_id());
+    let first = app.read_with(&cx, |app, _| app.send_command.active_id());
     cx.update(|window, cx| app.update(cx, |app, cx| app.focus_send_command_composer(window, cx)));
     cx.simulate_keystrokes("a b c");
     let second = cx.update(|window, cx| {
@@ -755,7 +765,7 @@ fn command_send_tab_text_editors_retain_independent_undo_history() {
         "ctrl-z"
     });
     cx.update(|window, cx| app.update(cx, |app, cx| app.select_send_tab(first, window, cx)));
-    app.read_with(cx, |app, cx| {
+    app.read_with(&cx, |app, cx| {
         assert_eq!(app.send_command.presentation(cx).draft, "abc")
     });
     cx.simulate_keystrokes(if cfg!(target_os = "macos") {
@@ -763,11 +773,11 @@ fn command_send_tab_text_editors_retain_independent_undo_history() {
     } else {
         "ctrl-z"
     });
-    app.read_with(cx, |app, cx| {
+    app.read_with(&cx, |app, cx| {
         assert_ne!(app.send_command.presentation(cx).draft, "abc")
     });
     cx.update(|window, cx| app.update(cx, |app, cx| app.select_send_tab(second, window, cx)));
-    app.read_with(cx, |app, cx| {
+    app.read_with(&cx, |app, cx| {
         assert_ne!(app.send_command.presentation(cx).draft, "abc")
     });
 }
@@ -792,7 +802,7 @@ fn command_send_tabs_confirm_discard_and_rename_with_enter_or_escape() {
         (first, app.send_command.add_tab(cx))
     });
     let fixture_app = app.clone();
-    let (_, cx) = cx.add_window_view(move |window, cx| {
+    let (_, mut cx) = cx.add_window_view(move |window, cx| {
         let fixture = cx.new(|cx| {
             cx.observe(&fixture_app, |_, _, cx| cx.notify()).detach();
             CommandPanelFixture {
@@ -807,9 +817,10 @@ fn command_send_tabs_confirm_discard_and_rename_with_enter_or_escape() {
             app.request_close_send_tabs(vec![first], window, cx)
         })
     });
+    cx.run_until_parked_with_frame();
     cx.update(|window, cx| assert!(window.has_active_rift_dialog(cx)));
     cx.simulate_keystrokes("escape");
-    app.read_with(cx, |app, _| {
+    app.read_with(&cx, |app, _| {
         assert_eq!(app.send_command.tab_labels().len(), 2)
     });
     cx.update(|window, cx| {
@@ -818,11 +829,12 @@ fn command_send_tabs_confirm_discard_and_rename_with_enter_or_escape() {
         })
     });
     // Enter on the initially focused Cancel must not discard the draft.
+    cx.run_until_parked_with_frame();
     cx.simulate_keystrokes("enter");
     cx.simulate_event(KeyUpEvent {
         keystroke: Keystroke::parse("enter").unwrap(),
     });
-    app.read_with(cx, |app, _| {
+    app.read_with(&cx, |app, _| {
         assert_eq!(app.send_command.tab_labels().len(), 2)
     });
     cx.update(|window, cx| {
@@ -831,32 +843,35 @@ fn command_send_tabs_confirm_discard_and_rename_with_enter_or_escape() {
             app.request_close_send_tabs(vec![first], window, cx)
         })
     });
+    cx.run_until_parked_with_frame();
     cx.simulate_keystrokes("tab enter");
     cx.simulate_event(KeyUpEvent {
         keystroke: Keystroke::parse("enter").unwrap(),
     });
-    app.read_with(cx, |app, _| {
+    app.read_with(&cx, |app, _| {
         assert_eq!(app.send_command.tab_labels().len(), 1);
         assert_eq!(app.send_command.active_id(), second);
     });
     cx.update(|window, cx| app.update(cx, |app, cx| app.rename_send_tab(second, window, cx)));
+    cx.run_until_parked_with_frame();
     cx.simulate_keystrokes(if cfg!(target_os = "macos") {
         "cmd-a n a m e enter"
     } else {
         "ctrl-a n a m e enter"
     });
-    app.read_with(cx, |app, _| {
+    app.read_with(&cx, |app, _| {
         assert_eq!(app.send_command.tab_name(second), Some("name"));
         assert_eq!(app.send_command.active_id(), second);
     });
     cx.update(|window, cx| assert!(!window.has_active_rift_dialog(cx)));
     cx.update(|window, cx| app.update(cx, |app, cx| app.rename_send_tab(second, window, cx)));
+    cx.run_until_parked_with_frame();
     cx.simulate_keystrokes(if cfg!(target_os = "macos") {
         "cmd-a x escape"
     } else {
         "ctrl-a x escape"
     });
-    app.read_with(cx, |app, _| {
+    app.read_with(&cx, |app, _| {
         assert_eq!(app.send_command.tab_name(second), Some("name"))
     });
 }
@@ -894,15 +909,16 @@ fn command_send_controls_and_stop_button_follow_active_tab_with_multiple_runs() 
         (first, second, idle, first_run, second_run)
     });
     let fixture_app = app.clone();
-    let (fixture, cx) = cx.add_window_view(move |_, cx| {
+    let (fixture, mut cx) = cx.add_window_view(move |_, cx| {
         cx.observe(&fixture_app, |_, _, cx| cx.notify()).detach();
         CommandPanelFixture {
             app: fixture_app,
             width: 1200.,
         }
     });
+    cx.simulate_resize(gpui::size(px(300.), px(760.)));
     for (id, completed, run) in [(first, 2, &first_run), (second, 4, &second_run)] {
-        app.update(cx, |app, cx| {
+        app.update(&mut cx, |app, cx| {
             app.send_command.switch_tab(id);
             let state = app.send_command_bar_view_state(cx);
             assert!(state.is_sending);
@@ -910,7 +926,7 @@ fn command_send_controls_and_stop_button_follow_active_tab_with_multiple_runs() 
             assert_eq!(state.send.completed, completed);
             cx.notify();
         });
-        fixture.update(cx, |fixture, cx| {
+        fixture.update(&mut cx, |fixture, cx| {
             fixture.width = 300.;
             cx.notify();
         });
@@ -918,14 +934,16 @@ fn command_send_controls_and_stop_button_follow_active_tab_with_multiple_runs() 
         cx.update(|window, cx| {
             _ = window.draw(cx);
         });
+        cx.run_until_parked_with_frame();
         let action = cx.debug_bounds("bottom-command-send").unwrap();
+        cx.simulate_mouse_move(action.center(), None, gpui::Modifiers::default());
         cx.simulate_click(action.center(), gpui::Modifiers::default());
-        cx.run_until_parked();
+        cx.run_until_parked_with_frame();
         assert!(run.cancel.load(std::sync::atomic::Ordering::Acquire));
         if id == first {
             assert!(!second_run.cancel.load(std::sync::atomic::Ordering::Acquire));
         }
-        app.read_with(cx, |app, _| {
+        app.read_with(&cx, |app, _| {
             assert!(app.send_command.tab_is_sending(first));
             assert!(app.send_command.tab_is_sending(second));
             assert!(!app.send_command.tab_is_sending(idle));
@@ -1007,7 +1025,7 @@ fn command_send_payload_menu_toggles_escapes_only_for_idle_text_tabs() {
         assert!(!item.test_checked());
         item.test_on_click().cloned().unwrap()
     });
-    let window = session_focus_test_window(&mut cx, &app);
+    let mut window = session_focus_test_window(&mut cx, &app);
     window.update(|window, cx| handler(&gpui::ClickEvent::default(), window, cx));
     app.update(&mut cx, |app, cx| {
         assert!(escape_item(app, cx).unwrap().test_checked());

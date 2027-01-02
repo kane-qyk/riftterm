@@ -2,8 +2,8 @@ use riftterm_ui::notification::{RiftNotificationKind, RiftNotificationWindowExt 
 use rust_i18n::t;
 
 use gpui::{
-    ClickEvent, ClipboardItem, Context, FontWeight, InteractiveElement as _, IntoElement,
-    MouseButton, MouseDownEvent, ParentElement as _, Render, RenderOnce, SharedString,
+    ClickEvent, ClipboardItem, ClipboardKind, Context, FontWeight, InteractiveElement as _,
+    IntoElement, MouseButton, MouseDownEvent, ParentElement as _, Render, RenderOnce, SharedString,
     StatefulInteractiveElement as _, Styled as _, Window, div, prelude::FluentBuilder as _, px,
     rgb, rgba, svg,
 };
@@ -232,7 +232,10 @@ fn session_tab_hover_card_row(
                     .tooltip(tooltip)
                     .on_click(move |_, window, cx| {
                         cx.stop_propagation();
-                        cx.write_to_clipboard(ClipboardItem::new_string(value.clone()));
+                        cx.write_clipboard(
+                            ClipboardKind::Standard,
+                            ClipboardItem::new_string(value.clone()),
+                        );
                         window.notify_operation(
                             "copy-tab-detail",
                             RiftNotificationKind::Success,
@@ -302,9 +305,10 @@ impl Render for SessionTabTooltip {
                             .child(mono_icon("icons/copy.svg", rgb(0x8f98aa).into(), 11.))
                             .on_click(cx.listener(move |_, _, window, cx| {
                                 cx.stop_propagation();
-                                cx.write_to_clipboard(ClipboardItem::new_string(
-                                    copy_value.clone(),
-                                ));
+                                cx.write_clipboard(
+                                    ClipboardKind::Standard,
+                                    ClipboardItem::new_string(copy_value.clone()),
+                                );
                                 window.notify_operation(
                                     "copy-tab-detail",
                                     RiftNotificationKind::Success,

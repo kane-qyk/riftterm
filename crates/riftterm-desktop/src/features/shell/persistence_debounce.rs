@@ -197,7 +197,7 @@ mod tests {
             );
         });
 
-        cx.executor().advance_clock(SHELL_PERSISTENCE_DEBOUNCE);
+        cx.advance_clock(SHELL_PERSISTENCE_DEBOUNCE);
         cx.run_until_parked();
         cx.update_entity(&app, |app, _| {
             assert!(
@@ -238,7 +238,7 @@ mod tests {
         cx.update_entity(&app, |app, _| {
             app.shell.mark_ui_layout_persist_pending();
         });
-        cx.executor().advance_clock(SHELL_PERSISTENCE_DEBOUNCE);
+        cx.advance_clock(SHELL_PERSISTENCE_DEBOUNCE);
         cx.run_until_parked();
 
         cx.update_entity(&app, |app, _| {
@@ -263,7 +263,7 @@ mod tests {
             }
         });
 
-        cx.executor().advance_clock(SHELL_PERSISTENCE_DEBOUNCE);
+        cx.advance_clock(SHELL_PERSISTENCE_DEBOUNCE);
         cx.run_until_parked();
 
         cx.update_entity(&app, |app, _| {
@@ -292,7 +292,7 @@ mod tests {
             app.shell.mark_ui_layout_persist_pending();
         });
 
-        cx.executor().advance_clock(SHELL_PERSISTENCE_DEBOUNCE);
+        cx.advance_clock(SHELL_PERSISTENCE_DEBOUNCE);
         cx.run_until_parked();
 
         cx.update_entity(&app, |app, _| {

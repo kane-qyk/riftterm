@@ -27,7 +27,7 @@ fn external_conflict_keeps_the_job_and_requires_a_new_upload_decision() {
     let test_dir = TestConfigDir::new("riftterm-external-conflict");
     let mut cx = TestAppContext::single();
     let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, test_dir.path());
+    let (app, mut vcx) = hosted(&mut cx, test_dir.path());
     let local = test_dir.path().join("document.bin");
     vcx.update(|window, cx| {
         app.update(cx, |app, cx| {
@@ -75,7 +75,7 @@ fn external_workspace_path_is_unknown_until_prepared_and_finished_path_is_author
     let test_dir = TestConfigDir::new("riftterm-external-prepared-path");
     let mut cx = TestAppContext::single();
     let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, test_dir.path());
+    let (app, mut vcx) = hosted(&mut cx, test_dir.path());
     let prepared = test_dir.path().join("local/example.txt");
     let opened = test_dir.path().join("final/example.txt");
     // A closed source session lets this test inspect completion without starting a watcher.
@@ -139,7 +139,7 @@ fn prepared_workspace_for_a_removed_job_is_ignored() {
     let test_dir = TestConfigDir::new("riftterm-external-late-prepared");
     let mut cx = TestAppContext::single();
     let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, test_dir.path());
+    let (app, mut vcx) = hosted(&mut cx, test_dir.path());
     vcx.update(|window, cx| {
         app.update(cx, |app, cx| {
             assert!(!app.apply_transfer_event(
@@ -162,7 +162,7 @@ fn external_open_completion_watches_the_final_path_and_reports_changes_from_it()
     let test_dir = TestConfigDir::new("riftterm-external-final-watch");
     let mut cx = TestAppContext::single();
     let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, test_dir.path());
+    let (app, mut vcx) = hosted(&mut cx, test_dir.path());
     let path = test_dir.path().join("LocalAppData 文件.txt");
     std::fs::write(&path, "original").unwrap();
     let baseline =
@@ -235,7 +235,7 @@ fn closing_shared_app_child_window_keeps_transfer_events_alive() {
 
     // Like the upload prompt, the child reads the shared app while rendering, then closes.
     let child_app = app.clone();
-    let (_, child) = cx.add_window_view(move |_, _| AppHost { app: child_app });
+    let (_, mut child) = cx.add_window_view(move |_, _| AppHost { app: child_app });
     child.run_until_parked();
     child.update(|window, _| window.remove_window());
     sender
@@ -283,7 +283,7 @@ fn saved_transfer_with_retained_backup_stays_completed_and_shows_the_backup() {
     let test_dir = TestConfigDir::new("riftterm-transfer-backup-warning");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, test_dir.path());
+    let (app, mut vcx) = hosted(&mut cx, test_dir.path());
     let sender = vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.transfer.enqueue_transfer_job(running_job("saved"));
@@ -320,7 +320,7 @@ fn skipped_job_does_not_cancel_other_batch_jobs() {
     let test_dir = TestConfigDir::new("riftterm-transfer-batch-skip");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, test_dir.path());
+    let (app, mut vcx) = hosted(&mut cx, test_dir.path());
     let sender = vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             for id in ["skipped", "completed", "running"] {
@@ -403,14 +403,10 @@ impl Render for AppHost {
     }
 }
 
-fn hosted<'a>(
-    cx: &'a mut TestAppContext,
-    root: &Path,
-) -> (Entity<RiftTermApp>, &'a mut VisualTestContext) {
+fn hosted(cx: &mut TestAppContext, root: &Path) -> (Entity<RiftTermApp>, VisualTestContext) {
     let app = app(cx, root);
     let host_app = app.clone();
     let (_, vcx) = cx.add_window_view(move |_, _| AppHost { app: host_app });
-    let vcx: &mut VisualTestContext = vcx;
     vcx.run_until_parked();
     (app, vcx)
 }
@@ -492,7 +488,7 @@ fn unchanged_cwd_sync_keeps_browser_state_and_shell_status() {
     let test_dir = TestConfigDir::new("riftterm-cwd-sync-unchanged");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, test_dir.path());
+    let (app, mut vcx) = hosted(&mut cx, test_dir.path());
     let entries = vec![browser_entry("alpha")];
     let result_entries = entries.clone();
     let sender = vcx.update(|_, cx| {
@@ -549,7 +545,7 @@ fn changed_cwd_listing_drops_only_selections_that_disappeared() {
     let test_dir = TestConfigDir::new("riftterm-cwd-sync-selection");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, test_dir.path());
+    let (app, mut vcx) = hosted(&mut cx, test_dir.path());
     let sender = vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.transfer.browser.path = "/remote".to_string();
@@ -610,7 +606,7 @@ fn changed_cwd_path_clears_selection() {
     let test_dir = TestConfigDir::new("riftterm-cwd-sync-path-change");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, test_dir.path());
+    let (app, mut vcx) = hosted(&mut cx, test_dir.path());
     let sender = vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.transfer.browser.path = "/remote".to_string();
@@ -661,7 +657,7 @@ const STRESS_STEP: Duration = Duration::from_millis(1);
 /// while the producer count varies: that is the only way the batch count can be
 /// shown to track the window rather than the number of transfers.
 fn stress(cx: &mut TestAppContext, root: &Path, producers: usize) -> (usize, usize) {
-    let (app, vcx) = hosted(cx, root);
+    let (app, mut vcx) = hosted(cx, root);
     let sender = vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             for index in 0..producers {
@@ -691,12 +687,11 @@ fn stress(cx: &mut TestAppContext, root: &Path, producers: usize) -> (usize, usi
                 sent += 1;
             }
         }
-        vcx.executor().advance_clock(STRESS_STEP);
+        vcx.advance_clock(STRESS_STEP);
         vcx.run_until_parked();
         elapsed += STRESS_STEP.as_millis();
     }
-    vcx.executor()
-        .advance_clock(TRANSFER_UI_COALESCE_WINDOW * 2);
+    vcx.advance_clock(TRANSFER_UI_COALESCE_WINDOW * 2);
     vcx.run_until_parked();
 
     let batches = vcx.update(|_, cx| app.read(cx).transfer.ui_batch_count());
@@ -762,7 +757,7 @@ fn the_batch_deadline_is_not_extended_by_later_events() {
     let test_dir = TestConfigDir::new("riftterm-transfer-drain");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, test_dir.path());
+    let (app, mut vcx) = hosted(&mut cx, test_dir.path());
     let sender = vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.transfer.enqueue_transfer_job(running_job("job-0"));
@@ -778,11 +773,10 @@ fn the_batch_deadline_is_not_extended_by_later_events() {
     let sends = windows * 4;
     for index in 0..sends {
         let _ = sender.unbounded_send(progress("job-0", index as u64 + 1));
-        vcx.executor().advance_clock(step);
+        vcx.advance_clock(step);
         vcx.run_until_parked();
     }
-    vcx.executor()
-        .advance_clock(TRANSFER_UI_COALESCE_WINDOW * 2);
+    vcx.advance_clock(TRANSFER_UI_COALESCE_WINDOW * 2);
     vcx.run_until_parked();
 
     let (batches, largest) = vcx.update(|_, cx| {
@@ -811,7 +805,7 @@ fn a_progress_batch_does_not_recompute_the_browser_listing() {
     let test_dir = TestConfigDir::new("riftterm-transfer-drain");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, test_dir.path());
+    let (app, mut vcx) = hosted(&mut cx, test_dir.path());
     let sender = vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.transfer
@@ -838,8 +832,7 @@ fn a_progress_batch_does_not_recompute_the_browser_listing() {
 
     for round in 0..24 {
         let _ = sender.unbounded_send(progress("job-0", (round + 1) * 1_000));
-        vcx.executor()
-            .advance_clock(TRANSFER_UI_COALESCE_WINDOW * 2);
+        vcx.advance_clock(TRANSFER_UI_COALESCE_WINDOW * 2);
         vcx.run_until_parked();
     }
 
@@ -870,7 +863,7 @@ fn a_terminal_event_ends_the_batch_without_waiting_for_the_window() {
     let test_dir = TestConfigDir::new("riftterm-transfer-drain");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, test_dir.path());
+    let (app, mut vcx) = hosted(&mut cx, test_dir.path());
     let sender = vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.transfer.enqueue_transfer_job(running_job("job-0"));
@@ -887,8 +880,7 @@ fn a_terminal_event_ends_the_batch_without_waiting_for_the_window() {
     });
     // Deliberately less than the window: the batch must have closed on the
     // terminal event rather than sitting out the remaining time.
-    vcx.executor()
-        .advance_clock(TRANSFER_UI_COALESCE_WINDOW / 4);
+    vcx.advance_clock(TRANSFER_UI_COALESCE_WINDOW / 4);
     vcx.run_until_parked();
 
     vcx.update(|_, cx| {
@@ -916,7 +908,7 @@ fn wrapped_transfer_cancellation_marks_the_job_cancelled() {
     let test_dir = TestConfigDir::new("riftterm-transfer-cancelled");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, test_dir.path());
+    let (app, mut vcx) = hosted(&mut cx, test_dir.path());
     let sender = vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.transfer.enqueue_transfer_job(running_job("job-0"));
@@ -954,7 +946,7 @@ fn successful_transfer_releases_retry_state_while_failure_keeps_it() {
     let test_dir = TestConfigDir::new("riftterm-transfer-retry-state");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, test_dir.path());
+    let (app, mut vcx) = hosted(&mut cx, test_dir.path());
     let sender = vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             for id in ["completed", "failed"] {

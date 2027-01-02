@@ -121,16 +121,16 @@ fn title_buttons_and_interactive_children_do_not_arm_window_drag(cx: &mut TestAp
     let clicks = Rc::new(RefCell::new(0));
     let fixture_events = events.clone();
     let fixture_clicks = clicks.clone();
-    let (_, cx) = cx.add_window_view(|_, _| DragFixture {
+    let (_, mut cx) = cx.add_window_view(|_, _| DragFixture {
         events: fixture_events,
         clicks: fixture_clicks,
     });
-    draw(cx);
+    draw(&mut cx);
     cx.simulate_click(point(px(23.), px(20.)), Modifiers::default());
     assert_eq!(*clicks.borrow(), 1);
-    press(cx, 120., 1);
+    press(&mut cx, 120., 1);
     assert!(events.borrow().is_empty());
-    press(cx, 200., 1);
+    press(&mut cx, 200., 1);
     assert_eq!(&*events.borrow(), &[TitleDragEvent::Pressed]);
 }
 
@@ -170,10 +170,10 @@ impl Render for NativeControlsFixture {
 fn native_maximize_reaches_windows_and_application_controls_dispatch_once(cx: &mut TestAppContext) {
     let clicks = Rc::new(RefCell::new([0; 3]));
     let log = clicks.clone();
-    let (_, cx) = cx.add_window_view(|_, _| NativeControlsFixture { clicks: log });
-    draw(cx);
+    let (_, mut cx) = cx.add_window_view(|_, _| NativeControlsFixture { clicks: log });
+    draw(&mut cx);
     for (index, x) in [23., 69., 115.].into_iter().enumerate() {
-        press(cx, x, 1);
+        press(&mut cx, x, 1);
         let result = cx.update(|window, cx| {
             window.dispatch_event(
                 PlatformInput::MouseUp(MouseUpEvent {
@@ -200,12 +200,12 @@ fn drag_state_is_isolated_between_windows_and_releases_outside(cx: &mut TestAppC
         clicks: Rc::new(RefCell::new(0)),
     });
     let mut first = first.clone();
-    let (_, second) = cx.add_window_view(|_, _| DragFixture {
+    let (_, mut second) = cx.add_window_view(|_, _| DragFixture {
         events: second_log,
         clicks: Rc::new(RefCell::new(0)),
     });
     draw(&mut first);
-    draw(second);
+    draw(&mut second);
     first.update(|window, _| window.activate_window());
     second.update(|window, _| window.activate_window());
     press(&mut first, 200., 1);
@@ -245,15 +245,15 @@ fn drag_state_is_isolated_between_windows_and_releases_outside(cx: &mut TestAppC
 fn title_region_emits_one_move_and_no_double_click_after_dragging(cx: &mut TestAppContext) {
     let events = Rc::new(RefCell::new(Vec::new()));
     let log = events.clone();
-    let (_, cx) = cx.add_window_view(|_, _| DragFixture {
+    let (_, mut cx) = cx.add_window_view(|_, _| DragFixture {
         events: log,
         clicks: Rc::new(RefCell::new(0)),
     });
-    draw(cx);
+    draw(&mut cx);
     cx.update(|window, _| window.activate_window());
-    draw(cx);
-    press(cx, 200., 2);
-    draw(cx);
+    draw(&mut cx);
+    press(&mut cx, 200., 2);
+    draw(&mut cx);
     cx.update(|window, cx| {
         for (x, y) in [(204., 20.), (205., 70.), (230., 90.)] {
             window.dispatch_event(
@@ -285,14 +285,14 @@ fn title_region_emits_one_move_and_no_double_click_after_dragging(cx: &mut TestA
 fn pointer_cancel_disarms_drag_and_double_click_dispatches_once(cx: &mut TestAppContext) {
     let events = Rc::new(RefCell::new(Vec::new()));
     let log = events.clone();
-    let (_, cx) = cx.add_window_view(|_, _| DragFixture {
+    let (_, mut cx) = cx.add_window_view(|_, _| DragFixture {
         events: log,
         clicks: Rc::new(RefCell::new(0)),
     });
-    draw(cx);
+    draw(&mut cx);
     cx.update(|window, _| window.activate_window());
-    draw(cx);
-    press(cx, 200., 2);
+    draw(&mut cx);
+    press(&mut cx, 200., 2);
     cx.update(|window, cx| {
         window.dispatch_event(
             PlatformInput::PointerCancelled(PointerCancelEvent {
@@ -319,7 +319,7 @@ fn pointer_cancel_disarms_drag_and_double_click_dispatches_once(cx: &mut TestApp
         );
     });
     assert_eq!(&*events.borrow(), &[TitleDragEvent::Pressed]);
-    press(cx, 200., 2);
+    press(&mut cx, 200., 2);
     cx.update(|window, cx| {
         for _ in 0..2 {
             window.dispatch_event(
@@ -396,7 +396,7 @@ fn title_input_keeps_focus_and_menu_opens_without_arming_drag(cx: &mut TestAppCo
     let log = events.clone();
     let menu_opens = Rc::new(RefCell::new(0));
     let fixture_opens = menu_opens.clone();
-    let (_, cx) = cx.add_window_view(|window, cx| {
+    let (_, mut cx) = cx.add_window_view(|window, cx| {
         let content = cx.new(|_| InteractiveFixture {
             input: fixture_input,
             events: log,
@@ -404,7 +404,7 @@ fn title_input_keeps_focus_and_menu_opens_without_arming_drag(cx: &mut TestAppCo
         });
         crate::rift_root(content, window, cx)
     });
-    draw(cx);
+    draw(&mut cx);
     let field = cx.debug_bounds("title-input").unwrap();
     cx.simulate_click(field.center(), Modifiers::default());
     assert!(events.borrow().is_empty());
@@ -413,7 +413,7 @@ fn title_input_keeps_focus_and_menu_opens_without_arming_drag(cx: &mut TestAppCo
     });
     let menu = cx.debug_bounds("title-menu").unwrap();
     cx.simulate_click(menu.origin + point(px(20.), px(12.)), Modifiers::default());
-    draw(cx);
+    draw(&mut cx);
     assert!(events.borrow().is_empty());
     assert_eq!(*menu_opens.borrow(), 1);
     cx.simulate_keystrokes("escape");
@@ -462,8 +462,8 @@ fn child_window_controls_dispatch_clicks(cx: &mut TestAppContext) {
     let fixture = ChildControlsFixture {
         clicks: clicks.clone(),
     };
-    let (_, cx) = cx.add_window_view(|_, _| fixture);
-    let cx: &mut VisualTestContext = cx;
+    let (_, mut cx) = cx.add_window_view(|_, _| fixture);
+    let cx: &mut VisualTestContext = &mut cx;
     draw(cx);
 
     for (index, x) in [px(23.), px(69.), px(115.)].into_iter().enumerate() {
@@ -521,12 +521,12 @@ fn whole_child_headers_keep_layout_and_window_specific_close_and_zoom(cx: &mut T
         zoom: first_zoom.clone(),
     });
     let mut first = first.clone();
-    let (_, second) = cx.add_window_view(|_, _| HeaderFixture {
+    let (_, mut second) = cx.add_window_view(|_, _| HeaderFixture {
         close: second_close.clone(),
         zoom: second_zoom.clone(),
     });
     draw(&mut first);
-    draw(second);
+    draw(&mut second);
     assert_eq!(
         first.debug_bounds("whole-header").unwrap().size.height,
         px(40.)

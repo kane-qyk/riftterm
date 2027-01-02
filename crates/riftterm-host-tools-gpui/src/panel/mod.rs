@@ -25,8 +25,8 @@ mod view;
 use confirmation::{HostToolConfirmation, HostToolConfirmationHandler};
 use executor::{HostToolsExecutor, NativeExecutor, Output, Request};
 use gpui::{
-    ClipboardItem, Context, Entity, IntoElement, ListAlignment, ListOffset, ListState, Render,
-    SharedString, Subscription, Task, Window, div, prelude::*, px,
+    ClipboardItem, ClipboardKind, Context, Entity, IntoElement, ListAlignment, ListOffset,
+    ListState, Render, SharedString, Subscription, Task, Window, div, prelude::*, px,
 };
 use jobs::{Jobs, Lane, Ticket};
 use riftterm_core::SecretString;
@@ -914,7 +914,7 @@ impl HostToolsPanel {
     }
 
     fn copy(&mut self, text: String, cx: &mut Context<Self>) {
-        cx.write_to_clipboard(ClipboardItem::new_string(text));
+        cx.write_clipboard(ClipboardKind::Standard, ClipboardItem::new_string(text));
         self.status = Some((t!("hostTools.copied").to_string().into(), false));
         cx.notify();
     }

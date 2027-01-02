@@ -396,14 +396,14 @@ mod tests {
         let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
         let app = app_with_visible_local_session(&mut cx, root.path(), "local");
         app.update(&mut cx, |app, cx| app.sync_component_theme(cx));
-        let (host, vcx) = cx.add_window_view(|window, cx| {
+        let (host, mut vcx) = cx.add_window_view(|window, cx| {
             let command = cx.new(|cx| RiftCommandState::new(window, cx));
             let view = app.update(cx, |app, cx| app.new_quick_switch_view(command, cx));
             Host(view.downcast::<QuickSwitchView>().ok().unwrap())
         });
-        let view = host.read_with(vcx, |host, _| host.0.clone());
+        let view = host.read_with(&vcx, |host, _| host.0.clone());
         vcx.run_until_parked();
-        view.update(vcx, |view, cx| {
+        view.update(&mut vcx, |view, cx| {
             view.search_index = super::QuickSwitchSearchIndex::new(
                 (0..10_000)
                     .map(|index| QuickSwitchItem::Session {
@@ -422,7 +422,7 @@ mod tests {
         vcx.update(|window, cx| {
             window.draw(cx).clear(cx);
         });
-        let before = view.read_with(vcx, |view, _| {
+        let before = view.read_with(&vcx, |view, _| {
             (view.searches, view.catalog_builds, view.matches.clone())
         });
         for index in 0..20 {
@@ -442,12 +442,12 @@ mod tests {
                 window.draw(cx).clear(cx);
             });
         }
-        view.read_with(vcx, |view, _| {
+        view.read_with(&vcx, |view, _| {
             assert_eq!((view.searches, view.catalog_builds), (before.0, before.1));
             assert!(std::sync::Arc::ptr_eq(&view.matches, &before.2));
             assert_eq!(view.matches.len(), 50);
         });
-        app.update(vcx, |app, cx| {
+        app.update(&mut vcx, |app, cx| {
             app.session
                 .set_custom_name("local".into(), "renamed-host".into());
             cx.notify();
@@ -456,7 +456,7 @@ mod tests {
         vcx.update(|window, cx| {
             window.draw(cx).clear(cx);
         });
-        view.read_with(vcx, |view, _| {
+        view.read_with(&vcx, |view, _| {
             assert!(
                 view.matches
                     .iter()
@@ -473,7 +473,7 @@ mod tests {
             view.update(cx, |_, cx| cx.notify());
             window.draw(cx).clear(cx);
         });
-        view.read_with(vcx, |view, _| {
+        view.read_with(&vcx, |view, _| {
             assert!(view.matches.is_empty());
             assert_eq!(view.searches, before.0 + 2);
         });

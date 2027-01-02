@@ -132,33 +132,33 @@ mod tests {
             .select_list_connection(id.to_string(), &visible, false, false);
     }
 
-    fn hosted<'a>(
-        cx: &'a mut TestAppContext,
+    fn hosted(
+        cx: &mut TestAppContext,
         root: &Path,
         connections: Vec<SavedConnection>,
         groups: Vec<Group>,
-    ) -> (Entity<RiftTermApp>, &'a mut VisualTestContext) {
+    ) -> (Entity<RiftTermApp>, VisualTestContext) {
         hosted_with_layout(cx, root, connections, groups, 280., true)
     }
 
-    fn hosted_at_width<'a>(
-        cx: &'a mut TestAppContext,
+    fn hosted_at_width(
+        cx: &mut TestAppContext,
         root: &Path,
         connections: Vec<SavedConnection>,
         groups: Vec<Group>,
         width: f32,
-    ) -> (Entity<RiftTermApp>, &'a mut VisualTestContext) {
+    ) -> (Entity<RiftTermApp>, VisualTestContext) {
         hosted_with_layout(cx, root, connections, groups, width, false)
     }
 
-    fn hosted_with_layout<'a>(
-        cx: &'a mut TestAppContext,
+    fn hosted_with_layout(
+        cx: &mut TestAppContext,
         root: &Path,
         connections: Vec<SavedConnection>,
         groups: Vec<Group>,
         width: f32,
         cached: bool,
-    ) -> (Entity<RiftTermApp>, &'a mut VisualTestContext) {
+    ) -> (Entity<RiftTermApp>, VisualTestContext) {
         let app = app(cx, root);
         cx.update_entity(&app, |app, cx| {
             app.sync_component_theme(cx);
@@ -167,12 +167,11 @@ mod tests {
             app.flush_connection_panel_snapshot(cx);
         });
         let host_app = app.clone();
-        let (_, vcx) = cx.add_window_view(move |_, _| AppHost {
+        let (_, mut vcx) = cx.add_window_view(move |_, _| AppHost {
             app: host_app,
             width,
             cached,
         });
-        let vcx: &mut VisualTestContext = vcx;
         vcx.run_until_parked();
         for _ in 0..3 {
             vcx.update(|window, cx| {
@@ -201,7 +200,7 @@ mod tests {
         drop(store);
         let mut cx = TestAppContext::single();
         let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, cx) = hosted(&mut cx, root.path(), saved.connections, saved.groups);
+        let (app, mut cx) = hosted(&mut cx, root.path(), saved.connections, saved.groups);
         let open = |source, cx: &mut VisualTestContext| {
             cx.update(|window, cx| {
                 app.update(cx, |app, cx| {
@@ -224,9 +223,11 @@ mod tests {
                 input
             })
         };
-        let first = open(ConnectionMenuSource::Sidebar, cx);
-        first.update(cx, |_, cx| cx.emit(RiftInputEvent::Submitted("  ".into())));
-        draw(&app, cx);
+        let first = open(ConnectionMenuSource::Sidebar, &mut cx);
+        first.update(&mut cx, |_, cx| {
+            cx.emit(RiftInputEvent::Submitted("  ".into()))
+        });
+        draw(&app, &mut cx);
         cx.read(|cx| {
             assert!(
                 app.read(cx)
@@ -237,11 +238,13 @@ mod tests {
             )
         });
         cx.simulate_keystrokes("escape");
-        draw(&app, cx);
+        draw(&app, &mut cx);
         cx.read(|cx| assert!(app.read(cx).connection_state.sidebar_rename().is_none()));
-        let second = open(ConnectionMenuSource::Assets, cx);
-        first.update(cx, |_, cx| cx.emit(RiftInputEvent::Blurred("stale".into())));
-        second.update(cx, |_, cx| {
+        let second = open(ConnectionMenuSource::Assets, &mut cx);
+        first.update(&mut cx, |_, cx| {
+            cx.emit(RiftInputEvent::Blurred("stale".into()))
+        });
+        second.update(&mut cx, |_, cx| {
             cx.emit(RiftInputEvent::Submitted(" Beta ".into()));
             cx.emit(RiftInputEvent::Blurred("duplicate".into()));
         });
@@ -292,7 +295,7 @@ mod tests {
         drop(store);
         let mut cx = TestAppContext::single();
         let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, cx) = hosted(&mut cx, directory.path(), saved.connections, saved.groups);
+        let (app, mut cx) = hosted(&mut cx, directory.path(), saved.connections, saved.groups);
         let source = cx.debug_bounds("connection-row-b").unwrap().center();
         cx.simulate_mouse_down(source, MouseButton::Left, Modifiers::none());
         cx.simulate_mouse_move(
@@ -300,11 +303,11 @@ mod tests {
             MouseButton::Left,
             Modifiers::none(),
         );
-        draw(&app, cx);
+        draw(&app, &mut cx);
         let bounds = cx.debug_bounds("connections-list-scroll").unwrap();
         let target = point(source.x, bounds.top() + px(6.));
         cx.simulate_mouse_move(target, MouseButton::Left, Modifiers::none());
-        draw(&app, cx);
+        draw(&app, &mut cx);
         cx.read(|cx| {
             assert!(cx.has_active_drag());
             let panel = app.read(cx).connection_panel.read(cx);
@@ -313,7 +316,7 @@ mod tests {
             assert_eq!(p.destination.before.as_ref().unwrap().id, "g");
         });
         let panel = cx.read(|cx| app.read(cx).connection_panel.clone());
-        panel.update(cx, |panel, cx| {
+        panel.update(&mut cx, |panel, cx| {
             panel.test_release_tree_drag(target, cx);
             assert!(panel.test_drag_busy());
             assert!(!panel.test_drag_active());
@@ -372,7 +375,7 @@ mod tests {
         let directory = TestConfigDir::new("riftterm-tree-drag-leave");
         let mut cx = TestAppContext::single();
         let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, cx) = hosted(
+        let (app, mut cx) = hosted(
             &mut cx,
             directory.path(),
             vec![connection("a", "A", None), connection("b", "B", None)],
@@ -385,7 +388,7 @@ mod tests {
             MouseButton::Left,
             Modifiers::none(),
         );
-        draw(&app, cx);
+        draw(&app, &mut cx);
         let outside = point(px(500.), source.y);
         cx.simulate_mouse_move(outside, MouseButton::Left, Modifiers::none());
         cx.read(|cx| {
@@ -416,7 +419,7 @@ mod tests {
             let directory = TestConfigDir::new("riftterm-tree-drag-filter");
             let mut cx = TestAppContext::single();
             let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-            let (app, cx) = hosted(
+            let (app, mut cx) = hosted(
                 &mut cx,
                 directory.path(),
                 vec![
@@ -425,7 +428,7 @@ mod tests {
                 ],
                 vec![group("g", "Match Group")],
             );
-            app.update(cx, |app, cx| {
+            app.update(&mut cx, |app, cx| {
                 if filtering {
                     app.connection_state.set_list_search_text("Match".into());
                 } else {
@@ -433,7 +436,7 @@ mod tests {
                 }
                 app.flush_connection_panel_snapshot(cx);
             });
-            draw(&app, cx);
+            draw(&app, &mut cx);
             let source = cx.debug_bounds("connection-row-b").unwrap().center();
             cx.simulate_mouse_down(source, MouseButton::Left, Modifiers::none());
             cx.simulate_mouse_move(
@@ -441,7 +444,7 @@ mod tests {
                 MouseButton::Left,
                 Modifiers::none(),
             );
-            draw(&app, cx);
+            draw(&app, &mut cx);
             let target = cx.debug_bounds("connection-row-a").unwrap().center();
             cx.simulate_mouse_move(target, MouseButton::Left, Modifiers::none());
             cx.read(|cx| {
@@ -462,8 +465,7 @@ mod tests {
                 MouseButton::Left,
                 Modifiers::none(),
             );
-            cx.executor()
-                .advance_clock(std::time::Duration::from_millis(20));
+            cx.advance_clock(std::time::Duration::from_millis(20));
             cx.run_until_parked();
         }
     }
@@ -475,7 +477,7 @@ mod tests {
         let directory = TestConfigDir::new("riftterm-tree-drag-dwell");
         let mut cx = TestAppContext::single();
         let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, cx) = hosted(
+        let (app, mut cx) = hosted(
             &mut cx,
             directory.path(),
             vec![
@@ -484,11 +486,11 @@ mod tests {
             ],
             vec![group("g", "Group")],
         );
-        app.update(cx, |app, cx| {
+        app.update(&mut cx, |app, cx| {
             app.connection_state.set_all_catalog_groups_expanded(false);
             app.flush_connection_panel_snapshot(cx);
         });
-        draw(&app, cx);
+        draw(&app, &mut cx);
         let source = cx.debug_bounds("connection-row-a").unwrap().center();
         cx.simulate_mouse_down(source, MouseButton::Left, Modifiers::none());
         cx.simulate_mouse_move(
@@ -496,7 +498,7 @@ mod tests {
             MouseButton::Left,
             Modifiers::none(),
         );
-        draw(&app, cx);
+        draw(&app, &mut cx);
         let bounds = cx.debug_bounds("connections-list-scroll").unwrap();
         let target = point(source.x, bounds.top() + px(20.));
         cx.simulate_mouse_move(target, MouseButton::Left, Modifiers::none());
@@ -509,7 +511,7 @@ mod tests {
             )
         });
         std::thread::sleep(Duration::from_millis(460));
-        cx.executor().advance_clock(Duration::from_millis(20));
+        cx.advance_clock(Duration::from_millis(20));
         cx.run_until_parked();
         cx.read(|cx| {
             assert!(
@@ -522,7 +524,7 @@ mod tests {
         let outside = point(px(500.), source.y);
         cx.simulate_mouse_move(outside, MouseButton::Left, Modifiers::none());
         cx.simulate_mouse_up(outside, MouseButton::Left, Modifiers::none());
-        cx.executor().advance_clock(Duration::from_millis(20));
+        cx.advance_clock(Duration::from_millis(20));
         cx.run_until_parked();
         cx.read(|cx| {
             assert!(
@@ -552,12 +554,12 @@ mod tests {
         store.save_connections_atomic(&connections).unwrap();
         let saved = store.load_sessions().unwrap();
         drop(store);
-        let (app, cx) = hosted(&mut cx, directory.path(), saved.connections, saved.groups);
-        app.update(cx, |app, cx| {
+        let (app, mut cx) = hosted(&mut cx, directory.path(), saved.connections, saved.groups);
+        app.update(&mut cx, |app, cx| {
             app.connection_state.set_all_catalog_groups_expanded(true);
             app.flush_connection_panel_snapshot(cx);
         });
-        draw(&app, cx);
+        draw(&app, &mut cx);
         let source = cx.debug_bounds("connection-group-nested").unwrap().center();
         let target = cx.debug_bounds("connection-group-b").unwrap().center();
         cx.simulate_mouse_down(source, MouseButton::Left, Modifiers::none());
@@ -566,11 +568,11 @@ mod tests {
             MouseButton::Left,
             Modifiers::none(),
         );
-        draw(&app, cx);
+        draw(&app, &mut cx);
         let root = cx.debug_bounds("connections-drop-root").unwrap().center();
         for _ in 0..3 {
             cx.simulate_mouse_move(target, MouseButton::Left, Modifiers::none());
-            draw(&app, cx);
+            draw(&app, &mut cx);
             assert_eq!(
                 cx.debug_bounds("connection-group-b").unwrap().center(),
                 target
@@ -589,7 +591,7 @@ mod tests {
             });
         }
         cx.simulate_mouse_move(root, MouseButton::Left, Modifiers::none());
-        draw(&app, cx);
+        draw(&app, &mut cx);
         cx.read(|cx| {
             let panel = app.read(cx).connection_panel.read(cx);
             let p = panel.tree_projection().unwrap();
@@ -627,7 +629,7 @@ mod tests {
         let connections = (0..100)
             .map(|i| connection(&format!("c-{i:03}"), &format!("Connection {i:03}"), None))
             .collect();
-        let (app, cx) = hosted(&mut cx, directory.path(), connections, Vec::new());
+        let (app, mut cx) = hosted(&mut cx, directory.path(), connections, Vec::new());
         cx.update(|_, cx| cx.set_reduce_motion(true));
         let source = cx.debug_bounds("connection-row-c-000").unwrap().center();
         cx.simulate_mouse_down(source, MouseButton::Left, Modifiers::none());
@@ -636,14 +638,14 @@ mod tests {
             MouseButton::Left,
             Modifiers::none(),
         );
-        draw(&app, cx);
+        draw(&app, &mut cx);
         let bounds = cx.debug_bounds("connections-list-scroll").unwrap();
         let target = point(source.x, bounds.bottom() - px(8.));
         cx.simulate_mouse_move(target, MouseButton::Left, Modifiers::none());
         for _ in 0..4 {
-            cx.executor().advance_clock(Duration::from_millis(20));
+            cx.advance_clock(Duration::from_millis(20));
             cx.run_until_parked();
-            draw(&app, cx);
+            draw(&app, &mut cx);
         }
         cx.read(|cx| {
             let panel = app.read(cx).connection_panel.read(cx);
@@ -661,8 +663,8 @@ mod tests {
             delta: ScrollDelta::Pixels(point(px(0.), px(-180.))),
             ..Default::default()
         });
-        draw(&app, cx);
-        cx.executor().advance_clock(Duration::from_millis(20));
+        draw(&app, &mut cx);
+        cx.advance_clock(Duration::from_millis(20));
         cx.run_until_parked();
         cx.read(|cx| {
             let panel = app.read(cx).connection_panel.read(cx);
@@ -671,7 +673,7 @@ mod tests {
         let outside = point(px(500.), source.y);
         cx.simulate_mouse_move(outside, MouseButton::Left, Modifiers::none());
         cx.simulate_mouse_up(outside, MouseButton::Left, Modifiers::none());
-        cx.executor().advance_clock(Duration::from_millis(20));
+        cx.advance_clock(Duration::from_millis(20));
         cx.run_until_parked();
     }
 
@@ -693,7 +695,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-connection-panel");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted(
+        let (app, mut vcx) = hosted(
             &mut cx,
             test_dir.path(),
             vec![connection("a", "Alpha", None)],
@@ -706,7 +708,7 @@ mod tests {
             "the panel must have painted at least once, or this proves nothing"
         );
         for _ in 0..5 {
-            draw(&app, vcx);
+            draw(&app, &mut vcx);
         }
         assert_eq!(
             vcx.update(|_, cx| paints(&app, cx)),
@@ -722,7 +724,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-connection-panel");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted(
+        let (app, mut vcx) = hosted(
             &mut cx,
             test_dir.path(),
             vec![connection("a", "Alpha", None)],
@@ -757,7 +759,7 @@ mod tests {
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
         let mut child = group("child", "Child");
         child.parent_id = Some("parent".to_string());
-        let (app, vcx) = hosted(
+        let (app, mut vcx) = hosted(
             &mut cx,
             test_dir.path(),
             vec![connection("a", "Alpha", Some("child"))],
@@ -806,7 +808,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-connection-panel");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted(
+        let (app, mut vcx) = hosted(
             &mut cx,
             test_dir.path(),
             vec![connection("a", "prod-one", Some("g1"))],
@@ -852,7 +854,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-connection-panel");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted(
+        let (app, mut vcx) = hosted(
             &mut cx,
             test_dir.path(),
             vec![connection("a", "Alpha", None)],
@@ -916,7 +918,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-connection-panel");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted(
+        let (app, mut vcx) = hosted(
             &mut cx,
             test_dir.path(),
             vec![connection("a", "Alpha", None)],
@@ -961,7 +963,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-connection-panel");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted(
+        let (app, mut vcx) = hosted(
             &mut cx,
             test_dir.path(),
             vec![connection("a", "Alpha", None)],
@@ -1000,7 +1002,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-connection-panel");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted(
+        let (app, mut vcx) = hosted(
             &mut cx,
             test_dir.path(),
             vec![connection("a", "Alpha", None)],
@@ -1047,7 +1049,7 @@ mod tests {
         let connections = (0..500)
             .map(|index| connection(&format!("c{index}"), &format!("Host {index}"), None))
             .collect();
-        let (app, vcx) = hosted(&mut cx, test_dir.path(), connections, Vec::new());
+        let (app, mut vcx) = hosted(&mut cx, test_dir.path(), connections, Vec::new());
 
         let built = vcx.update(|_, cx| rows_built(&app, cx));
         assert!(
@@ -1068,7 +1070,7 @@ mod tests {
         let test_dir = TestConfigDir::new("riftterm-connection-panel");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted(
+        let (app, mut vcx) = hosted(
             &mut cx,
             test_dir.path(),
             vec![
@@ -1159,7 +1161,7 @@ mod tests {
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
         let long_name = "生产环境-一段非常长且必须完整显示的-connection-name-0123456789";
-        let (app, vcx) = hosted_at_width(
+        let (app, mut vcx) = hosted_at_width(
             &mut cx,
             test_dir.path(),
             vec![connection("long", long_name, None)],
@@ -1172,7 +1174,7 @@ mod tests {
                 app.flush_connection_panel_snapshot(cx);
             });
         });
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
 
         assert!(
             vcx.update(|_, cx| rows_built(&app, cx)) > 0,
@@ -1189,7 +1191,7 @@ mod tests {
             None,
             Modifiers::default(),
         );
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
 
         let actions_before = vcx
             .debug_bounds("connection-actions-long")
@@ -1208,13 +1210,13 @@ mod tests {
             delta: ScrollDelta::Pixels(point(px(-180.), px(0.))),
             ..Default::default()
         });
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
         vcx.simulate_mouse_move(
             point(list.left() + px(12.), row.center().y),
             None,
             Modifiers::default(),
         );
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
 
         let actions_after = vcx
             .debug_bounds("connection-actions-long")

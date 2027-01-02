@@ -55,14 +55,14 @@ fn app(cx: &mut TestAppContext, root: &Path) -> Entity<RiftTermApp> {
     app
 }
 
-fn window<'a>(cx: &'a mut TestAppContext, app: &Entity<RiftTermApp>) -> &'a mut VisualTestContext {
+fn window(cx: &mut TestAppContext, app: &Entity<RiftTermApp>) -> VisualTestContext {
     let app = app.clone();
-    let (_, vcx) = cx.add_window_view({
+    let (_, mut vcx) = cx.add_window_view({
         let app = app.clone();
         move |window, cx| riftterm_ui::rift_root(app.clone(), window, cx)
     });
     vcx.simulate_resize(size(px(1200.), px(800.)));
-    draw(&app, vcx);
+    draw(&app, &mut vcx);
     vcx
 }
 
@@ -129,15 +129,15 @@ fn floating_panels_cover_the_bottom_divider_but_leave_its_exposed_part_draggable
         app.shell.bottom_panel.mode = BottomPanelMode::QuickCommands;
         app.shell.bottom_panel.quick_commands_height = 160.;
     });
-    let cx = window(&mut cx, &app);
-    open_both(&app, cx);
+    let mut cx = window(&mut cx, &app);
+    open_both(&app, &mut cx);
     let divider = cx.debug_bounds("bottom-panel-resize").unwrap();
     for selector in ["floating-left-panel", "floating-right-panel"] {
         let panel = cx.debug_bounds(selector).unwrap();
         let position = point(panel.center().x, divider.center().y);
         cx.simulate_mouse_move(position, None, Modifiers::none());
-        cx.executor().advance_clock(Duration::from_millis(300));
-        draw(&app, cx);
+        cx.advance_clock(Duration::from_millis(300));
+        draw(&app, &mut cx);
         cx.read(|cx| {
             assert!(
                 !app.read(cx)
@@ -148,7 +148,7 @@ fn floating_panels_cover_the_bottom_divider_but_leave_its_exposed_part_draggable
         cx.simulate_mouse_down(position, MouseButton::Left, Modifiers::none());
         cx.read(|cx| assert!(app.read(cx).shell.bottom_panel.resize.is_none()));
         cx.simulate_mouse_up(position, MouseButton::Left, Modifiers::none());
-        draw(&app, cx);
+        draw(&app, &mut cx);
     }
 
     let left = cx.debug_bounds("floating-left-panel").unwrap();
@@ -160,14 +160,14 @@ fn floating_panels_cover_the_bottom_divider_but_leave_its_exposed_part_draggable
     let end = point(left.center().x, start.y - px(20.));
     cx.simulate_mouse_move(end, MouseButton::Left, Modifiers::none());
     cx.simulate_mouse_up(end, MouseButton::Left, Modifiers::none());
-    draw(&app, cx);
+    draw(&app, &mut cx);
     cx.read(|cx| {
         let app = app.read(cx);
         assert!(app.shell.bottom_panel.resize.is_none());
         assert_eq!(app.shell.quick_commands_height(), 180.);
     });
     assert_eq!(
-        panels(&app, cx),
+        panels(&app, &mut cx),
         [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
     );
 }
@@ -178,8 +178,8 @@ fn floating_panel_width_drags_update_and_release_inside_the_panel() {
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app(&mut cx, root.path());
-    let cx = window(&mut cx, &app);
-    open_both(&app, cx);
+    let mut cx = window(&mut cx, &app);
+    open_both(&app, &mut cx);
     for (selector, side) in [
         ("floating-left-panel", PanelResizeSide::Left),
         ("floating-right-panel", PanelResizeSide::Right),
@@ -203,13 +203,13 @@ fn floating_panel_width_drags_update_and_release_inside_the_panel() {
         let end = start + point(delta, px(0.));
         cx.simulate_mouse_move(end, MouseButton::Left, Modifiers::none());
         cx.simulate_mouse_up(end, MouseButton::Left, Modifiers::none());
-        draw(&app, cx);
+        draw(&app, &mut cx);
         cx.read(|cx| assert!(app.read(cx).shell.panels.resize.is_none()));
         let resized = cx.debug_bounds(selector).unwrap();
         assert_eq!(resized.size.width, bounds.size.width - px(24.));
     }
     assert_eq!(
-        panels(&app, cx),
+        panels(&app, &mut cx),
         [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
     );
 }
@@ -220,22 +220,22 @@ fn floating_panel_headers_occlude_terminal_buttons_scroll_and_coordinate_hit_tes
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app(&mut cx, root.path());
-    let cx = window(&mut cx, &app);
-    open_both(&app, cx);
+    let mut cx = window(&mut cx, &app);
+    open_both(&app, &mut cx);
     let prompt = cx.debug_bounds("ai-prompt").unwrap().center();
     cx.simulate_click(prompt, Modifiers::none());
-    draw(&app, cx);
+    draw(&app, &mut cx);
     for selector in ["floating-left-panel", "floating-right-panel"] {
         let bounds = cx.debug_bounds(selector).unwrap();
         let position = point(bounds.center().x, bounds.top() + px(4.));
         cx.read(|cx| assert!(app.read(cx).terminal_session_at_point(position).is_none()));
         for button in [MouseButton::Right, MouseButton::Middle] {
-            app.update(cx, |app, _| {
+            app.update(&mut cx, |app, _| {
                 app.shell.set_status("pointer stays in floating panel")
             });
             cx.simulate_mouse_down(position, button, Modifiers::none());
             cx.simulate_mouse_up(position, button, Modifiers::none());
-            draw(&app, cx);
+            draw(&app, &mut cx);
             cx.update(|window, cx| {
                 assert!(!rift_popup_is_active(window, cx));
                 let app = app.read(cx);
@@ -244,7 +244,7 @@ fn floating_panel_headers_occlude_terminal_buttons_scroll_and_coordinate_hit_tes
             });
         }
         let scroll_offset =
-            app.read_with(cx, |app, _| app.terminal.session_scroll_offset("floating"));
+            app.read_with(&cx, |app, _| app.terminal.session_scroll_offset("floating"));
         cx.simulate_mouse_move(position, None, Modifiers::none());
         cx.simulate_event(gpui::ScrollEvent {
             position,
@@ -253,7 +253,7 @@ fn floating_panel_headers_occlude_terminal_buttons_scroll_and_coordinate_hit_tes
             touch_phase: gpui::TouchPhase::Moved,
             source: gpui::ScrollSource::Pointer,
         });
-        draw(&app, cx);
+        draw(&app, &mut cx);
         cx.read(|cx| {
             assert_eq!(
                 app.read(cx).terminal.session_scroll_offset("floating"),
@@ -263,8 +263,10 @@ fn floating_panel_headers_occlude_terminal_buttons_scroll_and_coordinate_hit_tes
     }
     // Closing an overlay restores the terminal's coordinate hit area.
     let position = cx.debug_bounds("floating-left-panel").unwrap().center();
-    app.update(cx, |app, cx| app.close_floating_panel(PanelSide::Left, cx));
-    draw(&app, cx);
+    app.update(&mut cx, |app, cx| {
+        app.close_floating_panel(PanelSide::Left, cx)
+    });
+    draw(&app, &mut cx);
     cx.read(|cx| assert!(app.read(cx).terminal_session_at_point(position).is_some()));
 }
 
@@ -274,19 +276,19 @@ fn activity_clicks_open_switch_and_close_without_dismissing_the_other_side() {
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app(&mut cx, root.path());
-    let cx = window(&mut cx, &app);
-    assert_eq!(panels(&app, cx), [None, None]);
-    open_both(&app, cx);
-    click_icon(&app, cx, "activity-network");
+    let mut cx = window(&mut cx, &app);
+    assert_eq!(panels(&app, &mut cx), [None, None]);
+    open_both(&app, &mut cx);
+    click_icon(&app, &mut cx, "activity-network");
     assert_eq!(
-        panels(&app, cx),
+        panels(&app, &mut cx),
         [Some(NavItem::Tunnels), Some(NavItem::AiAssistant)]
     );
-    click_icon(&app, cx, "activity-network");
-    assert_eq!(panels(&app, cx), [None, Some(NavItem::AiAssistant)]);
-    click_icon(&app, cx, "activity-savedConnections");
+    click_icon(&app, &mut cx, "activity-network");
+    assert_eq!(panels(&app, &mut cx), [None, Some(NavItem::AiAssistant)]);
+    click_icon(&app, &mut cx, "activity-savedConnections");
     assert_eq!(
-        panels(&app, cx),
+        panels(&app, &mut cx),
         [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
     );
 }
@@ -297,27 +299,27 @@ fn one_outside_click_closes_both_but_inside_either_keeps_both() {
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app(&mut cx, root.path());
-    let cx = window(&mut cx, &app);
-    open_both(&app, cx);
+    let mut cx = window(&mut cx, &app);
+    open_both(&app, &mut cx);
     for selector in ["floating-left-panel", "floating-right-panel"] {
         let bounds = cx.debug_bounds(selector).unwrap();
         cx.simulate_click(
             point(bounds.right() - px(8.), bounds.center().y),
             Modifiers::none(),
         );
-        draw(&app, cx);
+        draw(&app, &mut cx);
         assert_eq!(
-            panels(&app, cx),
+            panels(&app, &mut cx),
             [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
         );
     }
-    let position = outside(cx);
+    let position = outside(&mut cx);
     cx.simulate_click(position, Modifiers::none());
-    draw(&app, cx);
-    assert_eq!(panels(&app, cx), [None, None]);
+    draw(&app, &mut cx);
+    assert_eq!(panels(&app, &mut cx), [None, None]);
     cx.simulate_click(position, Modifiers::none());
-    draw(&app, cx);
-    assert_eq!(panels(&app, cx), [None, None]);
+    draw(&app, &mut cx);
+    assert_eq!(panels(&app, &mut cx), [None, None]);
 }
 
 #[test]
@@ -326,9 +328,9 @@ fn drags_auxiliary_buttons_and_pointer_cancellation_keep_both_panels() {
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app(&mut cx, root.path());
-    let cx = window(&mut cx, &app);
-    open_both(&app, cx);
-    let position = outside(cx);
+    let mut cx = window(&mut cx, &app);
+    open_both(&app, &mut cx);
+    let position = outside(&mut cx);
     cx.simulate_mouse_down(position, MouseButton::Left, Modifiers::none());
     cx.simulate_mouse_move(
         position + point(px(20.), px(0.)),
@@ -337,9 +339,9 @@ fn drags_auxiliary_buttons_and_pointer_cancellation_keep_both_panels() {
     );
     cx.simulate_mouse_move(position, MouseButton::Left, Modifiers::none());
     cx.simulate_mouse_up(position, MouseButton::Left, Modifiers::none());
-    draw(&app, cx);
+    draw(&app, &mut cx);
     assert_eq!(
-        panels(&app, cx),
+        panels(&app, &mut cx),
         [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
     );
     cx.simulate_mouse_down(position, MouseButton::Left, Modifiers::none());
@@ -347,22 +349,22 @@ fn drags_auxiliary_buttons_and_pointer_cancellation_keep_both_panels() {
         reason: PointerCancelReason::CancelMode,
     });
     cx.simulate_mouse_up(position, MouseButton::Left, Modifiers::none());
-    draw(&app, cx);
+    draw(&app, &mut cx);
     assert_eq!(
-        panels(&app, cx),
+        panels(&app, &mut cx),
         [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
     );
     // A cancellation must not prevent the next clean click from dismissing.
     cx.simulate_click(position, Modifiers::none());
-    draw(&app, cx);
-    assert_eq!(panels(&app, cx), [None, None]);
-    open_both(&app, cx);
+    draw(&app, &mut cx);
+    assert_eq!(panels(&app, &mut cx), [None, None]);
+    open_both(&app, &mut cx);
     for button in [MouseButton::Right, MouseButton::Middle] {
         cx.simulate_mouse_down(position, button, Modifiers::none());
         cx.simulate_mouse_up(position, button, Modifiers::none());
-        draw(&app, cx);
+        draw(&app, &mut cx);
         assert_eq!(
-            panels(&app, cx),
+            panels(&app, &mut cx),
             [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
         );
     }
@@ -374,28 +376,28 @@ fn escape_closes_the_remaining_panel_and_focus_changes_do_not_close_panels() {
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app(&mut cx, root.path());
-    let cx = window(&mut cx, &app);
-    open_both(&app, cx);
+    let mut cx = window(&mut cx, &app);
+    open_both(&app, &mut cx);
     let prompt = cx.debug_bounds("ai-prompt").unwrap().center();
     cx.simulate_click(prompt, Modifiers::none());
     cx.simulate_input("draft");
-    draw(&app, cx);
+    draw(&app, &mut cx);
     cx.read(|cx| assert_eq!(app.read(cx).ai.chat_prompt_draft(), "draft"));
     cx.update(|window, cx| {
         let focus = app.read(cx).terminal.input_focus().clone();
         window.focus(&focus, cx);
     });
-    draw(&app, cx);
+    draw(&app, &mut cx);
     assert_eq!(
-        panels(&app, cx),
+        panels(&app, &mut cx),
         [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
     );
     cx.simulate_keystrokes("escape");
-    draw(&app, cx);
-    assert_eq!(panels(&app, cx), [Some(NavItem::Connections), None]);
+    draw(&app, &mut cx);
+    assert_eq!(panels(&app, &mut cx), [Some(NavItem::Connections), None]);
     cx.simulate_keystrokes("escape");
-    draw(&app, cx);
-    assert_eq!(panels(&app, cx), [None, None]);
+    draw(&app, &mut cx);
+    assert_eq!(panels(&app, &mut cx), [None, None]);
 }
 
 #[test]
@@ -426,24 +428,24 @@ fn terminal_input_reaches_the_backend_before_opening_and_after_escape_or_outside
     stream
         .set_read_timeout(Some(Duration::from_secs(5)))
         .unwrap();
-    let cx = window(&mut cx, &app);
+    let mut cx = window(&mut cx, &app);
     cx.update(|window, cx| {
         let focus = app.read(cx).terminal.input_focus().clone();
         window.focus(&focus, cx);
     });
-    draw(&app, cx);
+    draw(&app, &mut cx);
     cx.simulate_input("before");
-    click_icon(&app, cx, "activity-savedConnections");
+    click_icon(&app, &mut cx, "activity-savedConnections");
     cx.update(|window, cx| assert!(app.read(cx).terminal.input_focus().is_focused(window)));
     cx.simulate_input("open");
     cx.simulate_keystrokes("escape");
-    draw(&app, cx);
-    assert_eq!(panels(&app, cx), [None, None]);
+    draw(&app, &mut cx);
+    assert_eq!(panels(&app, &mut cx), [None, None]);
     cx.simulate_input("after");
-    open_both(&app, cx);
-    let position = outside(cx);
+    open_both(&app, &mut cx);
+    let position = outside(&mut cx);
     cx.simulate_click(position, Modifiers::none());
-    draw(&app, cx);
+    draw(&app, &mut cx);
     cx.simulate_input("outside");
     let expected = b"beforeopenafteroutside";
     let mut actual = vec![0; expected.len()];
@@ -458,20 +460,20 @@ fn connection_popup_outside_the_panel_dismisses_before_its_parent() {
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app(&mut cx, root.path());
-    let cx = window(&mut cx, &app);
-    open_both(&app, cx);
+    let mut cx = window(&mut cx, &app);
+    open_both(&app, &mut cx);
     let bounds = cx.debug_bounds("connections-list-scroll").unwrap();
     let position = point(bounds.right() - px(5.), bounds.top() + px(30.));
     cx.simulate_mouse_down(position, MouseButton::Right, Modifiers::none());
     cx.simulate_mouse_up(position, MouseButton::Right, Modifiers::none());
-    draw(&app, cx);
+    draw(&app, &mut cx);
     cx.update(|window, cx| assert!(rift_popup_is_active(window, cx)));
     let click = position + point(px(40.), px(10.));
     assert!(click.x > cx.debug_bounds("floating-left-panel").unwrap().right());
     cx.simulate_click(click, Modifiers::none());
-    draw(&app, cx);
+    draw(&app, &mut cx);
     assert_eq!(
-        panels(&app, cx),
+        panels(&app, &mut cx),
         [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
     );
     // The menu's first item opens the production connection editor.
@@ -491,16 +493,16 @@ fn dialog_and_ai_menu_dismissal_clicks_preserve_the_floating_panels() {
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app(&mut cx, root.path());
-    let cx = window(&mut cx, &app);
-    open_both(&app, cx);
-    click_icon(&app, cx, "ai-model-control");
-    draw(&app, cx);
+    let mut cx = window(&mut cx, &app);
+    open_both(&app, &mut cx);
+    click_icon(&app, &mut cx, "ai-model-control");
+    draw(&app, &mut cx);
     assert!(cx.debug_bounds("ai-model-menu").is_some());
-    let position = outside(cx);
+    let position = outside(&mut cx);
     cx.simulate_click(position, Modifiers::none());
-    draw(&app, cx);
+    draw(&app, &mut cx);
     assert_eq!(
-        panels(&app, cx),
+        panels(&app, &mut cx),
         [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
     );
     cx.read(|cx| assert!(!app.read(cx).ai.transient_menus_are_open()));
@@ -509,19 +511,19 @@ fn dialog_and_ai_menu_dismissal_clicks_preserve_the_floating_panels() {
             dialog.title("Fixture dialog").content("Content")
         });
     });
-    draw(&app, cx);
+    draw(&app, &mut cx);
     cx.update(|window, cx| assert!(window.has_active_rift_dialog(cx)));
     cx.simulate_click(position, Modifiers::none());
-    draw(&app, cx);
+    draw(&app, &mut cx);
     assert_eq!(
-        panels(&app, cx),
+        panels(&app, &mut cx),
         [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
     );
     cx.update(|window, cx| window.close_all_rift_dialogs(cx));
-    draw(&app, cx);
+    draw(&app, &mut cx);
     cx.simulate_click(position, Modifiers::none());
-    draw(&app, cx);
-    assert_eq!(panels(&app, cx), [None, None]);
+    draw(&app, &mut cx);
+    assert_eq!(panels(&app, &mut cx), [None, None]);
 }
 
 #[test]
@@ -540,10 +542,10 @@ fn ai_model_choice_stays_inside_a_narrow_floating_panel_and_remains_clickable() 
         app.ai.replace_settings_config(settings, false);
         app.flush_ai_panel_snapshot(cx);
     });
-    let cx = window(&mut cx, &app);
+    let mut cx = window(&mut cx, &app);
     cx.simulate_resize(size(px(900.), px(600.)));
-    open_both(&app, cx);
-    click_icon(&app, cx, "ai-model-control");
+    open_both(&app, &mut cx);
+    click_icon(&app, &mut cx, "ai-model-control");
     let choice = cx.debug_bounds("ai-model-choice-second").unwrap();
     let click = point(choice.left() + px(5.), choice.center().y);
     let panel = cx.debug_bounds("floating-right-panel").unwrap();
@@ -552,7 +554,7 @@ fn ai_model_choice_stays_inside_a_narrow_floating_panel_and_remains_clickable() 
     assert!(menu.top() >= panel.top() && menu.bottom() <= panel.bottom());
     assert!(panel.contains(&click));
     cx.simulate_click(click, Modifiers::none());
-    draw(&app, cx);
+    draw(&app, &mut cx);
     cx.read(|cx| {
         let app = app.read(cx);
         assert_eq!(
@@ -562,7 +564,7 @@ fn ai_model_choice_stays_inside_a_narrow_floating_panel_and_remains_clickable() 
         assert!(!app.ai.transient_menus_are_open());
     });
     assert_eq!(
-        panels(&app, cx),
+        panels(&app, &mut cx),
         [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
     );
 }
@@ -573,7 +575,7 @@ fn resized_panels_use_the_rendered_bounds_and_releasing_inside_either_does_not_c
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app(&mut cx, root.path());
-    let cx = window(&mut cx, &app);
+    let mut cx = window(&mut cx, &app);
     for (viewport_width, left_width, right_width) in [(900., 200., 240.), (1280., 320., 280.)] {
         cx.simulate_resize(size(px(viewport_width), px(600.)));
         cx.update(|_, cx| {
@@ -582,7 +584,7 @@ fn resized_panels_use_the_rendered_bounds_and_releasing_inside_either_does_not_c
                 app.shell.panels.right_width = right_width;
             });
         });
-        open_both(&app, cx);
+        open_both(&app, &mut cx);
         for (side, selector) in [
             (PanelSide::Left, "floating-left-panel"),
             (PanelSide::Right, "floating-right-panel"),
@@ -606,16 +608,16 @@ fn resized_panels_use_the_rendered_bounds_and_releasing_inside_either_does_not_c
             };
             cx.simulate_mouse_down(press, MouseButton::Left, Modifiers::none());
             cx.simulate_mouse_up(release, MouseButton::Left, Modifiers::none());
-            draw(&app, cx);
+            draw(&app, &mut cx);
             assert_eq!(
-                panels(&app, cx),
+                panels(&app, &mut cx),
                 [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
             );
         }
-        let position = outside(cx);
+        let position = outside(&mut cx);
         cx.simulate_click(position, Modifiers::none());
-        draw(&app, cx);
-        assert_eq!(panels(&app, cx), [None, None]);
+        draw(&app, &mut cx);
+        assert_eq!(panels(&app, &mut cx), [None, None]);
     }
 }
 
@@ -650,30 +652,30 @@ fn native_outside_press_only_dismisses_on_the_left_button_and_needs_no_release()
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app(&mut cx, root.path());
-    let cx = window(&mut cx, &app);
-    open_both(&app, cx);
-    let position = outside(cx);
+    let mut cx = window(&mut cx, &app);
+    open_both(&app, &mut cx);
+    let position = outside(&mut cx);
     for button in [
         MouseButton::Right,
         MouseButton::Middle,
         MouseButton::Navigate(NavigationDirection::Back),
         MouseButton::Navigate(NavigationDirection::Forward),
     ] {
-        native_press(&app, cx, position, button, false);
-        draw(&app, cx);
+        native_press(&app, &mut cx, position, button, false);
+        draw(&app, &mut cx);
         assert_eq!(
-            panels(&app, cx),
+            panels(&app, &mut cx),
             [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
         );
     }
-    native_press(&app, cx, position, MouseButton::Left, false);
-    draw(&app, cx);
-    assert_eq!(panels(&app, cx), [None, None]);
-    open_both(&app, cx);
-    let position = outside(cx);
+    native_press(&app, &mut cx, position, MouseButton::Left, false);
+    draw(&app, &mut cx);
+    assert_eq!(panels(&app, &mut cx), [None, None]);
+    open_both(&app, &mut cx);
+    let position = outside(&mut cx);
     cx.simulate_click(position, Modifiers::none());
-    draw(&app, cx);
-    assert_eq!(panels(&app, cx), [None, None]);
+    draw(&app, &mut cx);
+    assert_eq!(panels(&app, &mut cx), [None, None]);
 }
 
 #[test]
@@ -682,14 +684,14 @@ fn native_inside_press_keeps_either_floating_panel() {
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app(&mut cx, root.path());
-    let cx = window(&mut cx, &app);
-    open_both(&app, cx);
+    let mut cx = window(&mut cx, &app);
+    open_both(&app, &mut cx);
     for selector in ["floating-left-panel", "floating-right-panel"] {
         let position = cx.debug_bounds(selector).unwrap().center();
-        native_press(&app, cx, position, MouseButton::Left, false);
-        draw(&app, cx);
+        native_press(&app, &mut cx, position, MouseButton::Left, false);
+        draw(&app, &mut cx);
         assert_eq!(
-            panels(&app, cx),
+            panels(&app, &mut cx),
             [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
         );
     }
@@ -701,18 +703,18 @@ fn owner_capture_takes_over_native_observation_and_waits_for_release() {
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app(&mut cx, root.path());
-    let cx = window(&mut cx, &app);
-    open_both(&app, cx);
-    let position = outside(cx);
-    native_press(&app, cx, position, MouseButton::Left, true);
-    draw(&app, cx);
+    let mut cx = window(&mut cx, &app);
+    open_both(&app, &mut cx);
+    let position = outside(&mut cx);
+    native_press(&app, &mut cx, position, MouseButton::Left, true);
+    draw(&app, &mut cx);
     assert_eq!(
-        panels(&app, cx),
+        panels(&app, &mut cx),
         [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
     );
     cx.simulate_mouse_up(position, MouseButton::Left, Modifiers::none());
-    draw(&app, cx);
-    assert_eq!(panels(&app, cx), [None, None]);
+    draw(&app, &mut cx);
+    assert_eq!(panels(&app, &mut cx), [None, None]);
 }
 
 #[test]
@@ -721,9 +723,9 @@ fn native_menu_dismissal_stays_blocked_when_owner_capture_follows() {
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app(&mut cx, root.path());
-    let cx = window(&mut cx, &app);
+    let mut cx = window(&mut cx, &app);
     for owner_receives_press in [false, true] {
-        open_both(&app, cx);
+        open_both(&app, &mut cx);
         cx.update(|_, cx| {
             app.update(cx, |app, cx| {
                 app.shell
@@ -731,21 +733,27 @@ fn native_menu_dismissal_stays_blocked_when_owner_capture_follows() {
                 cx.notify();
             })
         });
-        draw(&app, cx);
-        let position = outside(cx);
-        native_press(&app, cx, position, MouseButton::Left, owner_receives_press);
+        draw(&app, &mut cx);
+        let position = outside(&mut cx);
+        native_press(
+            &app,
+            &mut cx,
+            position,
+            MouseButton::Left,
+            owner_receives_press,
+        );
         if owner_receives_press {
             cx.simulate_mouse_up(position, MouseButton::Left, Modifiers::none());
         }
-        draw(&app, cx);
+        draw(&app, &mut cx);
         cx.read(|cx| assert!(!app.read(cx).shell.new_session_menu_is_open()));
         assert_eq!(
-            panels(&app, cx),
+            panels(&app, &mut cx),
             [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
         );
-        native_press(&app, cx, position, MouseButton::Left, false);
-        draw(&app, cx);
-        assert_eq!(panels(&app, cx), [None, None]);
+        native_press(&app, &mut cx, position, MouseButton::Left, false);
+        draw(&app, &mut cx);
+        assert_eq!(panels(&app, &mut cx), [None, None]);
     }
 }
 
@@ -755,35 +763,35 @@ fn native_outside_press_closes_docker_and_ai_menus_before_the_panels() {
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app(&mut cx, root.path());
-    let cx = window(&mut cx, &app);
-    open_both(&app, cx);
+    let mut cx = window(&mut cx, &app);
+    open_both(&app, &mut cx);
     cx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.remote_ops.toggle_docker_header_menu();
             app.flush_remote_panel_snapshots(cx);
         })
     });
-    let position = outside(cx);
-    native_press(&app, cx, position, MouseButton::Left, false);
-    draw(&app, cx);
+    let position = outside(&mut cx);
+    native_press(&app, &mut cx, position, MouseButton::Left, false);
+    draw(&app, &mut cx);
     cx.read(|cx| assert!(!app.read(cx).remote_ops.docker_menus_open()));
     assert_eq!(
-        panels(&app, cx),
+        panels(&app, &mut cx),
         [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
     );
-    click_icon(&app, cx, "ai-model-control");
+    click_icon(&app, &mut cx, "ai-model-control");
     assert!(cx.debug_bounds("ai-model-menu").is_some());
-    native_press(&app, cx, position, MouseButton::Left, false);
-    draw(&app, cx);
+    native_press(&app, &mut cx, position, MouseButton::Left, false);
+    draw(&app, &mut cx);
     cx.read(|cx| assert!(!app.read(cx).ai.transient_menus_are_open()));
     assert!(cx.debug_bounds("ai-model-menu").is_none());
     assert_eq!(
-        panels(&app, cx),
+        panels(&app, &mut cx),
         [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
     );
-    native_press(&app, cx, position, MouseButton::Left, false);
-    draw(&app, cx);
-    assert_eq!(panels(&app, cx), [None, None]);
+    native_press(&app, &mut cx, position, MouseButton::Left, false);
+    draw(&app, &mut cx);
+    assert_eq!(panels(&app, &mut cx), [None, None]);
 }
 
 #[test]
@@ -792,26 +800,26 @@ fn native_observation_preserves_component_popup_dismissal_priority() {
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app(&mut cx, root.path());
-    let cx = window(&mut cx, &app);
-    open_both(&app, cx);
+    let mut cx = window(&mut cx, &app);
+    open_both(&app, &mut cx);
     let bounds = cx.debug_bounds("connections-list-scroll").unwrap();
     let position = point(bounds.right() - px(5.), bounds.top() + px(30.));
     cx.simulate_mouse_down(position, MouseButton::Right, Modifiers::none());
     cx.simulate_mouse_up(position, MouseButton::Right, Modifiers::none());
-    draw(&app, cx);
+    draw(&app, &mut cx);
     cx.update(|window, cx| assert!(rift_popup_is_active(window, cx)));
-    let position = outside(cx);
-    native_press(&app, cx, position, MouseButton::Left, true);
+    let position = outside(&mut cx);
+    native_press(&app, &mut cx, position, MouseButton::Left, true);
     cx.simulate_mouse_up(position, MouseButton::Left, Modifiers::none());
-    draw(&app, cx);
+    draw(&app, &mut cx);
     cx.update(|window, cx| assert!(!rift_popup_is_active(window, cx)));
     assert_eq!(
-        panels(&app, cx),
+        panels(&app, &mut cx),
         [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
     );
-    native_press(&app, cx, position, MouseButton::Left, false);
-    draw(&app, cx);
-    assert_eq!(panels(&app, cx), [None, None]);
+    native_press(&app, &mut cx, position, MouseButton::Left, false);
+    draw(&app, &mut cx);
+    assert_eq!(panels(&app, &mut cx), [None, None]);
 }
 
 #[test]
@@ -820,9 +828,9 @@ fn a_dialog_opened_before_native_defer_prevents_panel_dismissal() {
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app(&mut cx, root.path());
-    let cx = window(&mut cx, &app);
-    open_both(&app, cx);
-    let position = outside(cx);
+    let mut cx = window(&mut cx, &app);
+    open_both(&app, &mut cx);
+    let position = outside(&mut cx);
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.handle_native_overlay_outside_mouse_down(
@@ -839,15 +847,15 @@ fn a_dialog_opened_before_native_defer_prevents_panel_dismissal() {
             dialog.title("Fixture").content("Content")
         });
     });
-    draw(&app, cx);
+    draw(&app, &mut cx);
     assert_eq!(
-        panels(&app, cx),
+        panels(&app, &mut cx),
         [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
     );
     cx.update(|window, cx| window.close_all_rift_dialogs(cx));
-    native_press(&app, cx, position, MouseButton::Left, false);
-    draw(&app, cx);
-    assert_eq!(panels(&app, cx), [None, None]);
+    native_press(&app, &mut cx, position, MouseButton::Left, false);
+    draw(&app, &mut cx);
+    assert_eq!(panels(&app, &mut cx), [None, None]);
 }
 
 #[test]
@@ -856,14 +864,14 @@ fn native_observation_does_not_close_an_activity_bar_selection() {
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app(&mut cx, root.path());
-    let cx = window(&mut cx, &app);
-    open_both(&app, cx);
+    let mut cx = window(&mut cx, &app);
+    open_both(&app, &mut cx);
     let position = cx.debug_bounds("activity-network").unwrap().center();
-    native_press(&app, cx, position, MouseButton::Left, true);
+    native_press(&app, &mut cx, position, MouseButton::Left, true);
     cx.simulate_mouse_up(position, MouseButton::Left, Modifiers::none());
-    draw(&app, cx);
+    draw(&app, &mut cx);
     assert_eq!(
-        panels(&app, cx),
+        panels(&app, &mut cx),
         [Some(NavItem::Tunnels), Some(NavItem::AiAssistant)]
     );
 }
@@ -874,19 +882,19 @@ fn native_observation_survives_owner_drag_and_cancellation_without_stale_dismiss
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app(&mut cx, root.path());
-    let cx = window(&mut cx, &app);
-    open_both(&app, cx);
-    let position = outside(cx);
-    native_press(&app, cx, position, MouseButton::Left, true);
+    let mut cx = window(&mut cx, &app);
+    open_both(&app, &mut cx);
+    let position = outside(&mut cx);
+    native_press(&app, &mut cx, position, MouseButton::Left, true);
     cx.simulate_mouse_move(
         position + point(px(20.), px(0.)),
         MouseButton::Left,
         Modifiers::none(),
     );
     cx.simulate_mouse_up(position, MouseButton::Left, Modifiers::none());
-    draw(&app, cx);
+    draw(&app, &mut cx);
     assert_eq!(
-        panels(&app, cx),
+        panels(&app, &mut cx),
         [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
     );
     cx.update(|window, cx| {
@@ -903,14 +911,14 @@ fn native_observation_survives_owner_drag_and_cancellation_without_stale_dismiss
             app.cancel_pointer_interactions(window, cx);
         })
     });
-    draw(&app, cx);
+    draw(&app, &mut cx);
     assert_eq!(
-        panels(&app, cx),
+        panels(&app, &mut cx),
         [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
     );
-    native_press(&app, cx, position, MouseButton::Left, false);
-    draw(&app, cx);
-    assert_eq!(panels(&app, cx), [None, None]);
+    native_press(&app, &mut cx, position, MouseButton::Left, false);
+    draw(&app, &mut cx);
+    assert_eq!(panels(&app, &mut cx), [None, None]);
 }
 
 #[test]
@@ -919,10 +927,10 @@ fn an_old_native_defer_cannot_finish_a_new_press_at_the_same_position() {
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app(&mut cx, root.path());
-    let cx = window(&mut cx, &app);
-    open_both(&app, cx);
+    let mut cx = window(&mut cx, &app);
+    open_both(&app, &mut cx);
     let event = MouseDownEvent {
-        position: outside(cx),
+        position: outside(&mut cx),
         button: MouseButton::Left,
         ..Default::default()
     };
@@ -945,9 +953,9 @@ fn an_old_native_defer_cannot_finish_a_new_press_at_the_same_position() {
             app.handle_native_overlay_outside_mouse_down(&event, window, cx)
         });
     });
-    draw(&app, cx);
+    draw(&app, &mut cx);
     assert!(observed.get());
-    assert_eq!(panels(&app, cx), [None, None]);
+    assert_eq!(panels(&app, &mut cx), [None, None]);
 }
 
 #[test]
@@ -956,8 +964,8 @@ fn native_tab_actions_take_the_first_outside_click() {
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app(&mut cx, root.path());
-    let cx = window(&mut cx, &app);
-    open_both(&app, cx);
+    let mut cx = window(&mut cx, &app);
+    open_both(&app, &mut cx);
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             let session_id = app.session.active_id().unwrap().to_owned();
@@ -965,19 +973,19 @@ fn native_tab_actions_take_the_first_outside_click() {
             assert!(app.session.dialog_tab_actions_target().is_some());
         })
     });
-    draw(&app, cx);
-    let position = outside(cx);
-    native_press(&app, cx, position, MouseButton::Left, true);
+    draw(&app, &mut cx);
+    let position = outside(&mut cx);
+    native_press(&app, &mut cx, position, MouseButton::Left, true);
     cx.simulate_mouse_up(position, MouseButton::Left, Modifiers::none());
-    draw(&app, cx);
+    draw(&app, &mut cx);
     cx.read(|cx| assert!(app.read(cx).session.dialog_tab_actions_target().is_none()));
     assert_eq!(
-        panels(&app, cx),
+        panels(&app, &mut cx),
         [Some(NavItem::Connections), Some(NavItem::AiAssistant)]
     );
-    native_press(&app, cx, position, MouseButton::Left, false);
-    draw(&app, cx);
-    assert_eq!(panels(&app, cx), [None, None]);
+    native_press(&app, &mut cx, position, MouseButton::Left, false);
+    draw(&app, &mut cx);
+    assert_eq!(panels(&app, &mut cx), [None, None]);
 }
 
 #[test]
@@ -986,16 +994,16 @@ fn native_press_without_open_panels_is_a_noop() {
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app(&mut cx, root.path());
-    let cx = window(&mut cx, &app);
+    let mut cx = window(&mut cx, &app);
     native_press(
         &app,
-        cx,
+        &mut cx,
         point(px(600.), px(400.)),
         MouseButton::Left,
         false,
     );
-    draw(&app, cx);
-    assert_eq!(panels(&app, cx), [None, None]);
+    draw(&app, &mut cx);
+    assert_eq!(panels(&app, &mut cx), [None, None]);
 }
 
 #[test]
@@ -1004,30 +1012,30 @@ fn file_menu_keyboard_action_opens_a_dialog_without_dismissing_the_panels() {
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let app = app(&mut cx, root.path());
-    let cx = window(&mut cx, &app);
-    click_icon(&app, cx, "activity-fileExplorer");
-    click_icon(&app, cx, "activity-aiAssistant");
+    let mut cx = window(&mut cx, &app);
+    click_icon(&app, &mut cx, "activity-fileExplorer");
+    click_icon(&app, &mut cx, "activity-aiAssistant");
     let table = cx.debug_bounds("transfer-browser-table-scroll").unwrap();
     let position = point(table.right() - px(5.), table.center().y);
-    app.update(cx, |app, _| app.shell.set_status("file context menu"));
+    app.update(&mut cx, |app, _| app.shell.set_status("file context menu"));
     cx.simulate_mouse_down(position, MouseButton::Right, Modifiers::none());
     cx.simulate_mouse_up(position, MouseButton::Right, Modifiers::none());
-    draw(&app, cx);
+    draw(&app, &mut cx);
     cx.update(|window, cx| assert!(rift_popup_is_active(window, cx)));
     cx.read(|cx| assert_ne!(app.read(cx).shell.status(), "terminal context menu opened"));
     // Local browser: Refresh, New file, New folder (separators are skipped).
     cx.simulate_keystrokes("down down down enter");
-    draw(&app, cx);
+    draw(&app, &mut cx);
     cx.update(|window, cx| assert!(window.has_active_rift_dialog(cx)));
     cx.read(|cx| assert!(app.read(cx).transfer.new_folder_dialog().is_some()));
     assert_eq!(
-        panels(&app, cx),
+        panels(&app, &mut cx),
         [Some(NavItem::Transfers), Some(NavItem::AiAssistant)]
     );
     cx.simulate_keystrokes("escape");
-    draw(&app, cx);
+    draw(&app, &mut cx);
     assert_eq!(
-        panels(&app, cx),
+        panels(&app, &mut cx),
         [Some(NavItem::Transfers), Some(NavItem::AiAssistant)]
     );
 }

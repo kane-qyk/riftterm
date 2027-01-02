@@ -619,7 +619,7 @@ mod tests {
         let mut cx = TestAppContext::single();
         let _cleanup = TestAppCleanup::new(&cx);
         let app = app(&mut cx, &dir);
-        let (_, vcx) = cx.add_window_view(move |window, cx| {
+        let (_, mut vcx) = cx.add_window_view(move |window, cx| {
             let host = cx.new(|_| Host { app });
             riftterm_ui::rift_root(host, window, cx)
         });
@@ -627,7 +627,7 @@ mod tests {
             vcx.simulate_scale_factor_change(scale);
             for width in [200., 280., 320., 430., 540., 600., 720.] {
                 vcx.simulate_resize(size(px(width), px(900.)));
-                draw(vcx);
+                draw(&mut vcx);
                 let bounds = vcx
                     .debug_bounds("docker-detail-value-fixture")
                     .expect("value painted");
@@ -647,11 +647,11 @@ mod tests {
         let _cleanup = TestAppCleanup::new(&cx);
         let app = app(&mut cx, &dir);
         let host_app = app.clone();
-        let (_, vcx) = cx.add_window_view(move |window, cx| {
+        let (_, mut vcx) = cx.add_window_view(move |window, cx| {
             let host = cx.new(|_| Host { app: host_app });
             riftterm_ui::rift_root(host, window, cx)
         });
-        draw(vcx);
+        draw(&mut vcx);
         let focus = vcx.update(|window, cx| {
             let focus = cx.focus_handle();
             window.focus(&focus, cx);
@@ -667,7 +667,7 @@ mod tests {
                     app.show_docker_details("fixture".into(), window, cx);
                 })
             });
-            draw(vcx);
+            draw(&mut vcx);
             assert!(vcx.update(|window, cx| window.has_active_rift_dialog(cx)));
             if reason == "escape" {
                 vcx.simulate_keystrokes("escape");
@@ -683,7 +683,7 @@ mod tests {
                     })
                 });
             }
-            draw(vcx);
+            draw(&mut vcx);
             assert!(
                 !vcx.update(|window, cx| window.has_active_rift_dialog(cx)),
                 "{reason}"

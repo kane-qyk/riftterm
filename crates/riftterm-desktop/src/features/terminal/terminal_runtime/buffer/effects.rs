@@ -1,5 +1,5 @@
 use crate::features::RiftTermApp;
-use gpui::{ClipboardItem, Context};
+use gpui::{ClipboardItem, ClipboardKind, Context};
 use riftterm_core::terminal::dynamic_title::sanitize_dynamic_title;
 use riftterm_terminal::{TerminalClipboardLoad, TerminalEffects};
 
@@ -94,7 +94,7 @@ impl RiftTermApp {
                     .summary()
                     .interaction_allow_osc52_clipboard_write
                 {
-                    cx.write_to_clipboard(ClipboardItem::new_string(text));
+                    cx.write_clipboard(ClipboardKind::Standard, ClipboardItem::new_string(text));
                     self.shell
                         .set_status("OSC 52 clipboard updated".to_string());
                 } else {
@@ -104,7 +104,7 @@ impl RiftTermApp {
             }
             if !clipboard_loads.is_empty() {
                 let clipboard_text = cx
-                    .read_from_clipboard()
+                    .read_clipboard(ClipboardKind::Standard)
                     .and_then(|item| item.text())
                     .unwrap_or_default();
                 queue_osc52_clipboard_load_replies(

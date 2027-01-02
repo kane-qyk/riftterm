@@ -75,7 +75,7 @@ fn queue_density_changes_preserve_scroll_anchor_and_viewport_virtualization() {
     });
     let built = Rc::new(Cell::new(0));
     let counter = built.clone();
-    let (host, vcx) = cx.add_window_view(move |_, _| QueueHost {
+    let (host, mut vcx) = cx.add_window_view(move |_, _| QueueHost {
         metrics: UiMetrics::default(),
         width: 1000.,
         scroll: ListState::new(10_000, ListAlignment::Top, px(100.)),
@@ -83,7 +83,7 @@ fn queue_density_changes_preserve_scroll_anchor_and_viewport_virtualization() {
     });
     for index in [0, 5000, 9990] {
         built.set(0);
-        host.update(vcx, |host, cx| {
+        host.update(&mut vcx, |host, cx| {
             host.scroll.scroll_to(ListOffset {
                 item_ix: index,
                 offset_in_item: px(0.),
@@ -99,7 +99,7 @@ fn queue_density_changes_preserve_scroll_anchor_and_viewport_virtualization() {
             built.get()
         );
     }
-    host.update(vcx, |host, cx| {
+    host.update(&mut vcx, |host, cx| {
         host.scroll.scroll_to(ListOffset {
             item_ix: 5000,
             offset_in_item: px(0.),
@@ -116,7 +116,7 @@ fn queue_density_changes_preserve_scroll_anchor_and_viewport_virtualization() {
         .debug_bounds("fm-queue-rows")
         .expect("queue viewport is visible");
     built.set(0);
-    host.update(vcx, |host, cx| {
+    host.update(&mut vcx, |host, cx| {
         host.metrics = UiMetrics::new(UiDensity::Compact);
         host.scroll.remeasure();
         cx.notify();
@@ -141,7 +141,7 @@ fn queue_density_changes_preserve_scroll_anchor_and_viewport_virtualization() {
         standard.top() - standard_viewport.top()
     );
     assert_eq!(
-        host.read_with(vcx, |host, _| host.scroll.logical_scroll_top().item_ix),
+        host.read_with(&vcx, |host, _| host.scroll.logical_scroll_top().item_ix),
         5000
     );
     assert!((1..100).contains(&built.get()));
@@ -159,14 +159,14 @@ fn narrow_queue_keeps_status_and_actions_inside_full_width_rows() {
             cx,
         );
     });
-    let (host, vcx) = cx.add_window_view(|_, _| QueueHost {
+    let (host, mut vcx) = cx.add_window_view(|_, _| QueueHost {
         metrics: UiMetrics::default(),
         width: 360.,
         scroll: ListState::new(10_000, ListAlignment::Top, px(100.)),
         built: Rc::new(Cell::new(0)),
     });
     for width in [360., 600., 1200.] {
-        host.update(vcx, |host, cx| {
+        host.update(&mut vcx, |host, cx| {
             host.width = width;
             host.scroll.remeasure();
             cx.notify();

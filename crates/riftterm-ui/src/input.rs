@@ -1,8 +1,8 @@
 use gpui::{
-    Action as _, AnyElement, App, AppContext, ClickEvent, Context, Entity, EntityInputHandler as _,
-    EventEmitter, FocusHandle, Focusable, InteractiveElement as _, IntoElement, KeyDownEvent,
-    MouseButton, ParentElement as _, Render, RenderOnce, SharedString, Styled as _, Subscription,
-    Window, div, prelude::FluentBuilder as _, px,
+    Action as _, AnyElement, App, AppContext, ClickEvent, ClipboardKind, Context, Entity,
+    EntityInputHandler as _, EventEmitter, FocusHandle, Focusable, InteractiveElement as _,
+    IntoElement, KeyDownEvent, MouseButton, ParentElement as _, Render, RenderOnce, SharedString,
+    Styled as _, Subscription, Window, div, prelude::FluentBuilder as _, px,
 };
 use gpui_base::input::InputContextMenuCapabilities;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
@@ -1819,7 +1819,7 @@ impl RenderOnce for RiftInputShell {
                 let enabled = [
                     editable && copyable,
                     copyable,
-                    editable && cx.read_from_clipboard().is_some(),
+                    editable && cx.read_clipboard(ClipboardKind::Standard).is_some(),
                     true,
                 ];
                 let mut items = Vec::with_capacity(5);
@@ -1928,9 +1928,9 @@ mod tests {
     use std::{cell::Cell, rc::Rc};
 
     use gpui::{
-        AppContext as _, ClipboardItem, Focusable as _, InteractiveElement as _, IntoElement,
-        MouseButton, ParentElement as _, Render, Styled as _, TestAppContext, VisualTestContext,
-        div, point, prelude::FluentBuilder as _, px,
+        AppContext as _, ClipboardItem, ClipboardKind, Focusable as _, InteractiveElement as _,
+        IntoElement, MouseButton, ParentElement as _, Render, Styled as _, TestAppContext,
+        VisualTestContext, div, point, prelude::FluentBuilder as _, px,
     };
 
     use gpui_kit::component::highlighter::LanguageRegistry;
@@ -1954,9 +1954,9 @@ mod tests {
             }
         }
         cx.update(gpui_kit::init);
-        let (fixture, cx) =
+        let (fixture, mut cx) =
             cx.add_window_view(|_, cx| Inline(cx.new(|cx| RiftInputState::new(cx, "Group"))));
-        let field = fixture.read_with(cx, |view, _| view.0.clone());
+        let field = fixture.read_with(&cx, |view, _| view.0.clone());
         cx.update(|window, cx| {
             field.update(cx, |field, cx| field.focus_with_cursor_at_end(window, cx));
             for size in [12., 14., 16., 18., 20., 24., 16.] {
@@ -2040,7 +2040,7 @@ mod tests {
         cx: &mut TestAppContext,
     ) {
         cx.update(gpui_kit::init);
-        let (fixture, cx) = cx.add_window_view(|_, cx| SecretInputFixture::new(0, cx));
+        let (fixture, mut cx) = cx.add_window_view(|_, cx| SecretInputFixture::new(0, cx));
         cx.run_until_parked();
         let bounds = cx.debug_bounds("secret-input").unwrap();
         let button = cx.debug_bounds("rift-input-mask-toggle").unwrap();
@@ -2056,20 +2056,20 @@ mod tests {
             bounds.center(),
             padding,
         ] {
-            assert_eq!(cursor(cx, position), "IBeam", "{position:?}");
+            assert_eq!(cursor(&mut cx, position), "IBeam", "{position:?}");
         }
-        assert_ne!(cursor(cx, button.center()), "IBeam");
-        let field = fixture.read_with(cx, |fixture, _| fixture.field.clone());
-        field.update(cx, |field, cx| field.set_disabled(true, cx));
+        assert_ne!(cursor(&mut cx, button.center()), "IBeam");
+        let field = fixture.read_with(&cx, |fixture, _| fixture.field.clone());
+        field.update(&mut cx, |field, cx| field.set_disabled(true, cx));
         cx.run_until_parked();
-        assert_ne!(cursor(cx, padding), "IBeam");
+        assert_ne!(cursor(&mut cx, padding), "IBeam");
     }
 
     #[gpui::test]
     fn unfocused_external_sync_keeps_latest_value_before_render(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
-        let (fixture, cx) = cx.add_window_view(|_, cx| SecretInputFixture::new(0, cx));
-        let field = fixture.read_with(cx, |fixture, _| fixture.field.clone());
+        let (fixture, mut cx) = cx.add_window_view(|_, cx| SecretInputFixture::new(0, cx));
+        let field = fixture.read_with(&cx, |fixture, _| fixture.field.clone());
         for latest in ["fixture secret", "external C"] {
             cx.update(|window, cx| {
                 _ = window.draw(cx);
@@ -2094,10 +2094,10 @@ mod tests {
     ) {
         use gpui::EntityInputHandler as _;
         cx.update(gpui_kit::init);
-        let (fixture, cx) = cx.add_window_view(|_, cx| SecretInputFixture::new(0, cx));
-        let field = fixture.read_with(cx, |fixture, _| fixture.field.clone());
+        let (fixture, mut cx) = cx.add_window_view(|_, cx| SecretInputFixture::new(0, cx));
+        let field = fixture.read_with(&cx, |fixture, _| fixture.field.clone());
         for presentation in 0..3 {
-            fixture.update(cx, |fixture, cx| {
+            fixture.update(&mut cx, |fixture, cx| {
                 fixture.presentation = presentation;
                 cx.notify();
             });
@@ -2140,15 +2140,15 @@ mod tests {
             let button = cx.debug_bounds("rift-input-mask-toggle").unwrap();
             cx.simulate_click(button.center(), Default::default());
             cx.run_until_parked();
-            assert!(field.read_with(cx, |state, _| state.is_masked()));
+            assert!(field.read_with(&cx, |state, _| state.is_masked()));
         }
     }
 
     #[gpui::test]
     fn secret_toggle_is_keyboard_accessible_and_disabled_with_its_input(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
-        let (fixture, cx) = cx.add_window_view(|_, cx| SecretInputFixture::new(0, cx));
-        let field = fixture.read_with(cx, |fixture, _| fixture.field.clone());
+        let (fixture, mut cx) = cx.add_window_view(|_, cx| SecretInputFixture::new(0, cx));
+        let field = fixture.read_with(&cx, |fixture, _| fixture.field.clone());
         cx.update(|window, cx| {
             _ = window.draw(cx);
             window.focus(&field.read(cx).component_focus_handle(cx), cx);
@@ -2168,7 +2168,7 @@ mod tests {
         });
         cx.simulate_event(gpui::KeyUpEvent { keystroke: key });
         cx.run_until_parked();
-        assert!(!field.read_with(cx, |field, _| field.is_masked()));
+        assert!(!field.read_with(&cx, |field, _| field.is_masked()));
         cx.update(|window, cx| {
             field.update(cx, |field, cx| {
                 field.set_disabled(true, cx);
@@ -2180,7 +2180,7 @@ mod tests {
         let button = cx.debug_bounds("rift-input-mask-toggle").unwrap();
         cx.simulate_click(button.center(), Default::default());
         cx.run_until_parked();
-        assert!(field.read_with(cx, |field, _| field.is_masked()));
+        assert!(field.read_with(&cx, |field, _| field.is_masked()));
     }
 
     #[gpui::test]
@@ -2188,9 +2188,9 @@ mod tests {
         cx: &mut TestAppContext,
     ) {
         cx.update(gpui_kit::init);
-        let (fixture, cx) = cx.add_window_view(|_, cx| SecretInputFixture::new(0, cx));
-        let field = fixture.read_with(cx, |fixture, _| fixture.field.clone());
-        fixture.update(cx, |fixture, cx| {
+        let (fixture, mut cx) = cx.add_window_view(|_, cx| SecretInputFixture::new(0, cx));
+        let field = fixture.read_with(&cx, |fixture, _| fixture.field.clone());
+        fixture.update(&mut cx, |fixture, cx| {
             fixture.custom = true;
             cx.notify();
         });
@@ -2205,11 +2205,11 @@ mod tests {
         cx.simulate_click(button.center(), Default::default());
         cx.run_until_parked();
         assert_eq!(
-            fixture.read_with(cx, |fixture, _| fixture.custom_toggles.get()),
+            fixture.read_with(&cx, |fixture, _| fixture.custom_toggles.get()),
             1
         );
-        assert!(field.read_with(cx, |field, _| field.is_masked()));
-        assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), "");
+        assert!(field.read_with(&cx, |field, _| field.is_masked()));
+        assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), "");
     }
 
     #[test]
@@ -2299,7 +2299,7 @@ mod tests {
         cx: &mut TestAppContext,
     ) {
         cx.update(gpui_kit::init);
-        let (fixture, cx) = cx.add_window_view(|_, cx| InputHeightFixture {
+        let (fixture, mut cx) = cx.add_window_view(|_, cx| InputHeightFixture {
             height: 68.,
             footer: false,
             flexible: cx
@@ -2307,7 +2307,7 @@ mod tests {
             fixed: cx.new(|cx| RiftInputState::new(cx, "fixed").multi_line(Some(4))),
             ordinary: cx.new(|cx| RiftInputState::new(cx, "ordinary")),
         });
-        let field = fixture.read_with(cx, |fixture, _| fixture.flexible.clone());
+        let field = fixture.read_with(&cx, |fixture, _| fixture.flexible.clone());
         for (height, footer) in [
             (68., false),
             (128., false),
@@ -2318,7 +2318,7 @@ mod tests {
             (468., true),
             (68., true),
         ] {
-            fixture.update(cx, |fixture, cx| {
+            fixture.update(&mut cx, |fixture, cx| {
                 fixture.height = height;
                 fixture.footer = footer;
                 cx.notify();
@@ -2340,7 +2340,7 @@ mod tests {
                 px(32.)
             );
             let footer_bounds = footer.then(|| cx.debug_bounds("textarea-footer").unwrap());
-            field.read_with(cx, |field, cx| {
+            field.read_with(&cx, |field, cx| {
                 let Some(ComponentState::Textarea(component)) = field.state.as_ref() else {
                     panic!("expected a rendered textarea");
                 };
@@ -2394,7 +2394,7 @@ mod tests {
         cx: &mut TestAppContext,
     ) {
         cx.update(gpui_kit::init);
-        let (fixture, cx) = cx.add_window_view(|_, cx| {
+        let (fixture, mut cx) = cx.add_window_view(|_, cx| {
             let field = cx.new(|cx| RiftInputState::new(cx, "one").auto_grow(3, 6));
             let observation = cx.observe(&field, |_, _, cx| cx.notify());
             BoundedAutoGrowFixture {
@@ -2404,7 +2404,7 @@ mod tests {
                 _observation: observation,
             }
         });
-        let field = fixture.read_with(cx, |fixture, _| fixture.field.clone());
+        let field = fixture.read_with(&cx, |fixture, _| fixture.field.clone());
         let draw = |cx: &mut VisualTestContext| {
             for _ in 0..4 {
                 cx.run_until_parked();
@@ -2415,21 +2415,23 @@ mod tests {
             }
             cx.debug_bounds("bounded-auto-grow").unwrap()
         };
-        assert_eq!(draw(cx).size.height, px(110.));
-        field.update(cx, |field, cx| field.set_content("1\n2\n3\n4\n5\n6", cx));
-        let six = draw(cx).size.height;
+        assert_eq!(draw(&mut cx).size.height, px(110.));
+        field.update(&mut cx, |field, cx| {
+            field.set_content("1\n2\n3\n4\n5\n6", cx)
+        });
+        let six = draw(&mut cx).size.height;
         assert!(six > px(110.));
         assert_eq!(
-            field.read_with(cx, |field, cx| field.auto_grow_height(cx)),
+            field.read_with(&cx, |field, cx| field.auto_grow_height(cx)),
             Some(six)
         );
-        field.update(cx, |field, cx| field.set_content("one", cx));
-        assert_eq!(draw(cx).size.height, px(110.));
+        field.update(&mut cx, |field, cx| field.set_content("one", cx));
+        assert_eq!(draw(&mut cx).size.height, px(110.));
 
         let text = vec!["long line"; 30].join("\n");
-        field.update(cx, |field, cx| field.set_content(&text, cx));
-        draw(cx);
-        let component = field.read_with(cx, |field, _| {
+        field.update(&mut cx, |field, cx| field.set_content(&text, cx));
+        draw(&mut cx);
+        let component = field.read_with(&cx, |field, _| {
             let Some(ComponentState::Textarea(component)) = &field.state else {
                 panic!("textarea must be mounted");
             };
@@ -2444,14 +2446,14 @@ mod tests {
             window.focus(&focus, cx);
         });
         for upper in [px(60.), px(38.), px(180.)] {
-            fixture.update(cx, |fixture, cx| {
+            fixture.update(&mut cx, |fixture, cx| {
                 fixture.limits = Some((px(110.), upper));
                 cx.notify();
             });
-            let shell = draw(cx);
+            let shell = draw(&mut cx);
             let expected = six.max(px(110.)).min(upper);
             assert_eq!(shell.size.height, expected);
-            component.read_with(cx, |state, _| {
+            component.read_with(&cx, |state, _| {
                 let editing = state.input_bounds();
                 assert!(editing.top() >= shell.top());
                 assert!(
@@ -2469,12 +2471,12 @@ mod tests {
             cx.update(|window, cx| assert!(component.read(cx).focus_handle(cx).is_focused(window)));
         }
 
-        fixture.update(cx, |fixture, cx| {
+        fixture.update(&mut cx, |fixture, cx| {
             fixture.limits = None;
             cx.notify();
         });
         assert_eq!(
-            draw(cx).size.height,
+            draw(&mut cx).size.height,
             six,
             "removing limits restores the six-row natural height"
         );
@@ -2483,7 +2485,7 @@ mod tests {
     #[gpui::test]
     fn bounded_auto_grow_recomputes_wrapping_after_width_changes(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
-        let (fixture, cx) = cx.add_window_view(|_, cx| {
+        let (fixture, mut cx) = cx.add_window_view(|_, cx| {
             let field = cx.new(|cx| RiftInputState::new(cx, "words ".repeat(25)).auto_grow(3, 6));
             let observation = cx.observe(&field, |_, _, cx| cx.notify());
             BoundedAutoGrowFixture {
@@ -2507,28 +2509,28 @@ mod tests {
             _ = window.draw(cx);
         });
         let initial = cx.debug_bounds("bounded-auto-grow").unwrap().size.height;
-        let wide = height(cx);
+        let wide = height(&mut cx);
         assert_eq!(
             initial, wide,
             "the first paint must preserve the configured three-row minimum"
         );
-        fixture.update(cx, |fixture, cx| {
+        fixture.update(&mut cx, |fixture, cx| {
             fixture.width = px(160.);
             cx.notify();
         });
-        let narrow = height(cx);
+        let narrow = height(&mut cx);
         assert!(
             narrow > wide,
             "wrapped content grows the bounded shell: {wide:?} {narrow:?}"
         );
-        fixture.update(cx, |fixture, cx| {
+        fixture.update(&mut cx, |fixture, cx| {
             fixture.width = px(480.);
             cx.notify();
         });
-        assert_eq!(height(cx), wide);
+        assert_eq!(height(&mut cx), wide);
         cx.update(|window, _| window.set_rem_size(px(24.)));
         assert!(
-            height(cx) > wide,
+            height(&mut cx) > wide,
             "font metrics must update constrained natural height"
         );
     }
@@ -2550,10 +2552,10 @@ mod tests {
     #[gpui::test]
     fn auto_grow_textarea_follows_its_lines_up_to_the_row_limit(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
-        let (fixture, cx) = cx.add_window_view(|_, cx| AutoGrowFixture {
+        let (fixture, mut cx) = cx.add_window_view(|_, cx| AutoGrowFixture {
             field: cx.new(|cx| RiftInputState::new(cx, "one").auto_grow(1, 4)),
         });
-        let field = fixture.read_with(cx, |fixture, _| fixture.field.clone());
+        let field = fixture.read_with(&cx, |fixture, _| fixture.field.clone());
         let height_for = |text: &str, cx: &mut gpui::VisualTestContext| {
             field.update(cx, |field, cx| field.set_content(text, cx));
             for _ in 0..3 {
@@ -2565,17 +2567,17 @@ mod tests {
             }
             cx.debug_bounds("auto-grow-textarea").unwrap().size.height
         };
-        let one = height_for("one", cx);
-        let three = height_for("one\ntwo\nthree", cx);
-        let many = height_for("1\n2\n3\n4\n5\n6\n7\n8", cx);
-        let four = height_for("1\n2\n3\n4", cx);
+        let one = height_for("one", &mut cx);
+        let three = height_for("one\ntwo\nthree", &mut cx);
+        let many = height_for("1\n2\n3\n4\n5\n6\n7\n8", &mut cx);
+        let four = height_for("1\n2\n3\n4", &mut cx);
         assert!(one < three, "one={one:?} three={three:?}");
         assert!(three < four, "three={three:?} four={four:?}");
         assert_eq!(
             many, four,
             "rows beyond the limit scroll instead of growing"
         );
-        assert_eq!(height_for("one", cx), one);
+        assert_eq!(height_for("one", &mut cx), one);
     }
 
     struct InputContextMenuFixture {
@@ -2619,16 +2621,16 @@ mod tests {
     #[gpui::test]
     fn popup_input_menu_reuses_edit_actions_and_restores_input_focus(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
-        let (fixture, cx) = cx.add_window_view(|_, cx| InputContextMenuFixture {
+        let (fixture, mut cx) = cx.add_window_view(|_, cx| InputContextMenuFixture {
             field: cx.new(|cx| RiftInputState::new(cx, "hello").multi_line(Some(3))),
         });
-        let field = fixture.read_with(cx, |fixture, _| fixture.field.clone());
+        let field = fixture.read_with(&cx, |fixture, _| fixture.field.clone());
         cx.update(|window, cx| {
             _ = window.draw(cx);
         });
 
         // A right click from outside the field must restore focus to the field.
-        open_input_context_menu(cx);
+        open_input_context_menu(&mut cx);
         cx.simulate_keystrokes("escape");
         cx.run_until_parked();
         cx.update(|window, cx| {
@@ -2637,22 +2639,23 @@ mod tests {
         });
         cx.run_until_parked();
 
-        open_input_context_menu(cx);
+        open_input_context_menu(&mut cx);
         cx.simulate_keystrokes("down down enter");
         cx.run_until_parked();
         cx.update(|window, cx| {
             assert_eq!(
-                cx.read_from_clipboard().and_then(|item| item.text()),
+                cx.read_clipboard(ClipboardKind::Standard)
+                    .and_then(|item| item.text()),
                 Some("hello".into())
             );
             assert!(field.read(cx).component_focus_handle(cx).is_focused(window));
         });
-        assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), "hello");
+        assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), "hello");
 
-        open_input_context_menu(cx);
+        open_input_context_menu(&mut cx);
         cx.simulate_keystrokes("down enter");
         cx.run_until_parked();
-        assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), "");
+        assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), "");
         // Undo verifies Cut went through the editor's history.
         cx.simulate_keystrokes(if cfg!(target_os = "macos") {
             "cmd-z"
@@ -2660,19 +2663,22 @@ mod tests {
             "ctrl-z"
         });
         cx.run_until_parked();
-        assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), "hello");
+        assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), "hello");
 
         cx.update(|window, cx| {
             field.update(cx, |field, cx| field.select_all(window, cx));
-            cx.write_to_clipboard(ClipboardItem::new_string("world".into()));
+            cx.write_clipboard(
+                ClipboardKind::Standard,
+                ClipboardItem::new_string("world".into()),
+            );
         });
         cx.run_until_parked();
-        open_input_context_menu(cx);
+        open_input_context_menu(&mut cx);
         cx.simulate_keystrokes("down down down enter");
         cx.run_until_parked();
-        assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), "world");
+        assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), "world");
 
-        open_input_context_menu(cx);
+        open_input_context_menu(&mut cx);
         cx.simulate_keystrokes("up enter");
         cx.run_until_parked();
         cx.update(|_, cx| {
@@ -2684,45 +2690,50 @@ mod tests {
     #[gpui::test]
     fn readonly_popup_input_menu_allows_copy_without_editing(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
-        let (fixture, cx) = cx.add_window_view(|_, cx| InputContextMenuFixture {
+        let (fixture, mut cx) = cx.add_window_view(|_, cx| InputContextMenuFixture {
             field: cx.new(|cx| RiftInputState::new(cx, "read only").readonly(true)),
         });
-        let field = fixture.read_with(cx, |fixture, _| fixture.field.clone());
+        let field = fixture.read_with(&cx, |fixture, _| fixture.field.clone());
         cx.update(|window, cx| {
             _ = window.draw(cx);
             field.update(cx, |field, cx| field.select_all(window, cx));
-            cx.write_to_clipboard(ClipboardItem::new_string("replacement".into()));
+            cx.write_clipboard(
+                ClipboardKind::Standard,
+                ClipboardItem::new_string("replacement".into()),
+            );
         });
         cx.run_until_parked();
-        open_input_context_menu(cx);
+        open_input_context_menu(&mut cx);
         // Initial confirmation must not invoke the disabled Cut row.
         cx.simulate_keystrokes("enter");
         cx.run_until_parked();
         cx.update(|_, cx| {
             assert_eq!(
-                cx.read_from_clipboard().and_then(|item| item.text()),
+                cx.read_clipboard(ClipboardKind::Standard)
+                    .and_then(|item| item.text()),
                 Some("replacement".into())
             );
         });
-        open_input_context_menu(cx);
+        open_input_context_menu(&mut cx);
         // Keyboard navigation skips disabled Cut and moves straight to Copy.
         cx.simulate_keystrokes("down enter");
         cx.run_until_parked();
         assert_eq!(
-            field.read_with(cx, |field, cx| field.value(cx)),
+            field.read_with(&cx, |field, cx| field.value(cx)),
             "read only"
         );
         cx.update(|_, cx| {
             assert_eq!(
-                cx.read_from_clipboard().and_then(|item| item.text()),
+                cx.read_clipboard(ClipboardKind::Standard)
+                    .and_then(|item| item.text()),
                 Some("read only".into())
             );
         });
-        open_input_context_menu(cx);
+        open_input_context_menu(&mut cx);
         cx.simulate_keystrokes("up enter");
         cx.run_until_parked();
         assert_eq!(
-            field.read_with(cx, |field, cx| field.value(cx)),
+            field.read_with(&cx, |field, cx| field.value(cx)),
             "read only"
         );
     }
@@ -2829,14 +2840,14 @@ mod tests {
 
         cx.update(gpui_kit::init);
         let position = Rc::new(Cell::new(0));
-        let (fixture, cx) = cx.add_window_view({
+        let (fixture, mut cx) = cx.add_window_view({
             let position = position.clone();
             move |_, cx| EnterFixture {
                 field: cx.new(|cx| RiftInputState::new(cx, "")),
                 position,
             }
         });
-        let field = fixture.read_with(cx, |fixture, _| fixture.field.clone());
+        let field = fixture.read_with(&cx, |fixture, _| fixture.field.clone());
         cx.update(|window, cx| {
             _ = window.draw(cx);
             window.focus(&field.read(cx).component_focus_handle(cx), cx);
@@ -2859,7 +2870,7 @@ mod tests {
         cx.simulate_keystrokes("enter");
         cx.run_until_parked();
         assert_eq!(position.get(), 0, "Enter must confirm composition first");
-        assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), "拼");
+        assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), "拼");
         cx.simulate_keystrokes("enter");
         cx.run_until_parked();
         assert_eq!(position.get(), 1);
@@ -2886,16 +2897,16 @@ mod tests {
             }
         }
         cx.update(gpui_kit::init);
-        let (fixture, cx) = cx.add_window_view(|_, cx| Fixture {
+        let (fixture, mut cx) = cx.add_window_view(|_, cx| Fixture {
             field: cx.new(|cx| RiftInputState::new(cx, "/root")),
             height: 20.,
         });
         for height in [20., 24., 32.] {
-            fixture.update(cx, |fixture, cx| {
+            fixture.update(&mut cx, |fixture, cx| {
                 fixture.height = height;
                 cx.notify();
             });
-            let field = fixture.read_with(cx, |fixture, _| fixture.field.clone());
+            let field = fixture.read_with(&cx, |fixture, _| fixture.field.clone());
             for focused in [false, true] {
                 cx.update(|window, cx| {
                     _ = window.draw(cx);
@@ -2944,7 +2955,7 @@ mod tests {
         cx.update(gpui_kit::init);
         let tabs = Rc::new(Cell::new(0));
         let escapes = Rc::new(Cell::new(0));
-        let (fixture, cx) = cx.add_window_view({
+        let (fixture, mut cx) = cx.add_window_view({
             let tabs = tabs.clone();
             let escapes = escapes.clone();
             move |_, cx| Fixture {
@@ -2953,7 +2964,7 @@ mod tests {
                 escapes,
             }
         });
-        let field = fixture.read_with(cx, |fixture, _| fixture.field.clone());
+        let field = fixture.read_with(&cx, |fixture, _| fixture.field.clone());
         let positions = Rc::new(std::cell::RefCell::new(Vec::new()));
         let _subscription = cx.update(|window, cx| {
             _ = window.draw(cx);
@@ -2967,10 +2978,10 @@ mod tests {
             )
         });
         cx.run_until_parked();
-        assert!(field.read_with(cx, |field, cx| field.selection_at_end(cx)));
+        assert!(field.read_with(&cx, |field, cx| field.selection_at_end(cx)));
         cx.simulate_keystrokes("left");
         cx.run_until_parked();
-        assert!(!field.read_with(cx, |field, cx| field.selection_at_end(cx)));
+        assert!(!field.read_with(&cx, |field, cx| field.selection_at_end(cx)));
         cx.simulate_keystrokes("right tab escape");
         cx.run_until_parked();
         assert_eq!(tabs.get(), 1);
@@ -2999,14 +3010,14 @@ mod tests {
         use gpui::EntityInputHandler as _;
         cx.update(gpui_kit::init);
         let submitted = Rc::new(Cell::new(0));
-        let (fixture, cx) = cx.add_window_view({
+        let (fixture, mut cx) = cx.add_window_view({
             let submitted = submitted.clone();
             move |_, cx| CompositionFormFixture {
                 field: cx.new(|cx| RiftInputState::new(cx, "")),
                 submitted,
             }
         });
-        let field = fixture.read_with(cx, |fixture, _| fixture.field.clone());
+        let field = fixture.read_with(&cx, |fixture, _| fixture.field.clone());
         cx.update(|window, cx| {
             _ = window.draw(cx);
             window.focus(&field.read(cx).component_focus_handle(cx), cx);
@@ -3051,8 +3062,8 @@ mod tests {
     ) {
         use gpui::EntityInputHandler as _;
         cx.update(gpui_kit::init);
-        let (fixture, cx) = cx.add_window_view(|_, cx| SecretInputFixture::new(0, cx));
-        let field = fixture.read_with(cx, |fixture, _| fixture.field.clone());
+        let (fixture, mut cx) = cx.add_window_view(|_, cx| SecretInputFixture::new(0, cx));
+        let field = fixture.read_with(&cx, |fixture, _| fixture.field.clone());
         cx.update(|window, cx| {
             field.update(cx, |state, cx| state.set_content_silent("", cx));
             _ = window.draw(cx);
@@ -3138,7 +3149,7 @@ mod tests {
     ) {
         cx.update(gpui_kit::init);
         let saved = Rc::new(Cell::new(0));
-        let (fixture, cx) = cx.add_window_view(|_, cx| ScriptFormFixture {
+        let (fixture, mut cx) = cx.add_window_view(|_, cx| ScriptFormFixture {
             previous: cx.new(|cx| RiftInputState::new(cx, "previous")),
             script: cx.new(|cx| {
                 RiftInputState::new(cx, "echo first\necho second")
@@ -3150,7 +3161,7 @@ mod tests {
         });
         cx.run_until_parked();
         cx.update(|window, cx| _ = window.draw(cx));
-        let (previous, script, next) = fixture.read_with(cx, |fixture, _| {
+        let (previous, script, next) = fixture.read_with(&cx, |fixture, _| {
             (
                 fixture.previous.clone(),
                 fixture.script.clone(),
@@ -3181,7 +3192,7 @@ mod tests {
         });
         cx.simulate_keystrokes("enter shift-enter");
         cx.run_until_parked();
-        let edited = script.read_with(cx, |script, cx| script.value(cx));
+        let edited = script.read_with(&cx, |script, cx| script.value(cx));
         assert_eq!(edited, "echo first\necho second\n\n");
         assert_eq!(saved.get(), 0);
         let save_shortcut = if cfg!(target_os = "macos") {
@@ -3192,7 +3203,7 @@ mod tests {
         cx.simulate_keystrokes(save_shortcut);
         cx.run_until_parked();
         assert_eq!(saved.get(), 1);
-        assert_eq!(script.read_with(cx, |script, cx| script.value(cx)), edited);
+        assert_eq!(script.read_with(&cx, |script, cx| script.value(cx)), edited);
         cx.simulate_keystrokes("tab");
         cx.run_until_parked();
         cx.update(|window, cx| {
@@ -3220,7 +3231,7 @@ mod tests {
         });
         cx.simulate_keystrokes("tab");
         cx.run_until_parked();
-        assert_eq!(script.read_with(cx, |script, cx| script.value(cx)), edited);
+        assert_eq!(script.read_with(&cx, |script, cx| script.value(cx)), edited);
         cx.update(|window, cx| {
             use gpui::EntityInputHandler as _;
             component.update(cx, |editor, cx| {
@@ -3232,7 +3243,7 @@ mod tests {
         assert_eq!(saved.get(), 1, "IME confirmation must not save the form");
         assert!(
             script
-                .read_with(cx, |script, cx| script.value(cx))
+                .read_with(&cx, |script, cx| script.value(cx))
                 .ends_with('拼')
         );
     }
@@ -3255,7 +3266,7 @@ mod tests {
     fn ancestor_key_listener_does_not_block_plain_or_masked_ascii_input(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
         let handled = Rc::new(Cell::new(0));
-        let (fixture, cx) = cx.add_window_view({
+        let (fixture, mut cx) = cx.add_window_view({
             let handled = Rc::clone(&handled);
             move |_, cx| AncestorKeyListenerFixture {
                 plain: cx.new(|cx| RiftInputState::new(cx, "")),
@@ -3263,7 +3274,7 @@ mod tests {
                 handled,
             }
         });
-        let (plain, masked) = fixture.read_with(cx, |fixture, _| {
+        let (plain, masked) = fixture.read_with(&cx, |fixture, _| {
             (fixture.plain.clone(), fixture.masked.clone())
         });
 
@@ -3273,12 +3284,12 @@ mod tests {
         });
         cx.simulate_keystrokes("a");
         cx.run_until_parked();
-        assert_eq!(plain.read_with(cx, |state, cx| state.value(cx)), "a");
+        assert_eq!(plain.read_with(&cx, |state, cx| state.value(cx)), "a");
 
         cx.update(|window, cx| window.focus(&masked.read(cx).focus_handle(), cx));
         cx.simulate_keystrokes("b enter escape");
         cx.run_until_parked();
-        assert_eq!(masked.read_with(cx, |state, cx| state.value(cx)), "b");
+        assert_eq!(masked.read_with(&cx, |state, cx| state.value(cx)), "b");
         assert_eq!(handled.get(), 2);
     }
 
@@ -3288,7 +3299,7 @@ mod tests {
     ) {
         cx.update(gpui_kit::init);
         let submitted = Rc::new(Cell::new(0));
-        let (fixture, cx) = cx.add_window_view({
+        let (fixture, mut cx) = cx.add_window_view({
             let submitted = Rc::clone(&submitted);
             move |_, cx| SubmitOnEnterFixture {
                 field: cx.new(|cx| {
@@ -3299,7 +3310,7 @@ mod tests {
                 submitted,
             }
         });
-        let field = fixture.read_with(cx, |fixture, _| fixture.field.clone());
+        let field = fixture.read_with(&cx, |fixture, _| fixture.field.clone());
         cx.update(|window, cx| {
             _ = window.draw(cx);
             window.focus(&field.read(cx).focus_handle(), cx);
@@ -3318,13 +3329,13 @@ mod tests {
         cx.run_until_parked();
         assert_eq!(submitted.get(), 1);
         assert_eq!(submissions.get(), 1);
-        assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), "hello");
+        assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), "hello");
 
         cx.simulate_keystrokes("shift-enter");
         cx.run_until_parked();
         assert_eq!(submitted.get(), 1);
         assert_eq!(submissions.get(), 1);
-        assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), "\nhello");
+        assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), "\nhello");
     }
 
     #[test]
@@ -3390,11 +3401,13 @@ mod tests {
                     RiftInputShell::new("paste-field", &self.field)
                         .multi_line()
                         .on_paste(move |_, cx| {
-                            let image = cx.read_from_clipboard().is_some_and(|item| {
-                                item.entries()
-                                    .iter()
-                                    .any(|entry| matches!(entry, gpui::ClipboardEntry::Image(_)))
-                            });
+                            let image =
+                                cx.read_clipboard(ClipboardKind::Standard)
+                                    .is_some_and(|item| {
+                                        item.entries().iter().any(|entry| {
+                                            matches!(entry, gpui::ClipboardEntry::Image(_))
+                                        })
+                                    });
                             if image {
                                 images.set(images.get() + 1);
                             }
@@ -3404,15 +3417,18 @@ mod tests {
             }
         }
         cx.update(gpui_kit::init);
-        let (fixture, cx) = cx.add_window_view(|_, cx| Fixture {
+        let (fixture, mut cx) = cx.add_window_view(|_, cx| Fixture {
             field: cx.new(|cx| RiftInputState::new(cx, "").multi_line(Some(2))),
             images: Rc::new(Cell::new(0)),
         });
-        let field = fixture.read_with(cx, |fixture, _| fixture.field.clone());
+        let field = fixture.read_with(&cx, |fixture, _| fixture.field.clone());
         cx.update(|window, cx| {
             _ = window.draw(cx);
             field.update(cx, |field, cx| field.focus_with_cursor_at_end(window, cx));
-            cx.write_to_clipboard(ClipboardItem::new_string("plain text".into()));
+            cx.write_clipboard(
+                ClipboardKind::Standard,
+                ClipboardItem::new_string("plain text".into()),
+            );
         });
         cx.simulate_keystrokes(if cfg!(target_os = "macos") {
             "cmd-v"
@@ -3421,11 +3437,12 @@ mod tests {
         });
         cx.run_until_parked();
         assert_eq!(
-            field.read_with(cx, |field, cx| field.value(cx)),
+            field.read_with(&cx, |field, cx| field.value(cx)),
             "plain text"
         );
         cx.update(|_, cx| {
-            cx.write_to_clipboard(
+            cx.write_clipboard(
+                ClipboardKind::Standard,
                 gpui::Image::from_bytes(gpui::ImageFormat::PNG, vec![1, 2, 3]).into(),
             )
         });
@@ -3435,9 +3452,9 @@ mod tests {
             "ctrl-v"
         });
         cx.run_until_parked();
-        assert_eq!(fixture.read_with(cx, |fixture, _| fixture.images.get()), 1);
+        assert_eq!(fixture.read_with(&cx, |fixture, _| fixture.images.get()), 1);
         assert_eq!(
-            field.read_with(cx, |field, cx| field.value(cx)),
+            field.read_with(&cx, |field, cx| field.value(cx)),
             "plain text"
         );
         cx.simulate_keystrokes(if cfg!(target_os = "macos") {
@@ -3446,6 +3463,6 @@ mod tests {
             "ctrl-z"
         });
         cx.run_until_parked();
-        assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), "");
+        assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), "");
     }
 }

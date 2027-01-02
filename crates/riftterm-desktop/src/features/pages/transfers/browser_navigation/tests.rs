@@ -82,11 +82,11 @@ fn with_browser(test: impl FnOnce(&Entity<RiftTermApp>, &mut VisualTestContext))
         summary.ui_file_explorer_show_hidden_files = false;
         app.settings.replace_summary(summary);
     });
-    let vcx = session_focus_test_window(&mut cx, &app);
+    let mut vcx = session_focus_test_window(&mut cx, &app);
     vcx.update(|_, cx| app.update(cx, |app, cx| app.start_transfer_event_drain(cx)));
     vcx.run_until_parked();
-    let id = navigate(&app, vcx, "/a");
-    finish(&app, vcx, &id, Ok(vec![directory("/a/b")]));
+    let id = navigate(&app, &mut vcx, "/a");
+    finish(&app, &mut vcx, &id, Ok(vec![directory("/a/b")]));
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.open_transfer_browser_directory_path(
@@ -95,9 +95,9 @@ fn with_browser(test: impl FnOnce(&Entity<RiftTermApp>, &mut VisualTestContext))
             );
         })
     });
-    let id = request(&app, vcx).0;
-    finish(&app, vcx, &id, Ok(vec![directory("/a/b/c/inside")]));
-    test(&app, vcx);
+    let id = request(&app, &mut vcx).0;
+    finish(&app, &mut vcx, &id, Ok(vec![directory("/a/b/c/inside")]));
+    test(&app, &mut vcx);
 }
 
 fn assert_revealed(app: &Entity<RiftTermApp>, cx: &mut VisualTestContext, entry: &SftpFileEntry) {

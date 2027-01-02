@@ -1,7 +1,7 @@
 use crate::presentation::{AiAgentStepKind, AiAgentStepView};
 use gpui::{
-    AnyElement, App, ClickEvent, ClipboardItem, IntoElement, RenderOnce, SharedString, Window, div,
-    prelude::*, px, rgb,
+    AnyElement, App, ClickEvent, ClipboardItem, ClipboardKind, IntoElement, RenderOnce,
+    SharedString, Window, div, prelude::*, px, rgb,
 };
 use riftterm_core::ai::{AiAgentStepStatus, AiCommandCard};
 use riftterm_ui::chat::{RiftDisclosure, RiftShimmerText, running_indicator};
@@ -132,7 +132,10 @@ pub fn copy_message_button(id: &str, text: &str, palette: ThemePalette) -> AnyEl
                 .color(rgb(palette.text).opacity(0.8))
                 .tooltip(t!("ai.copy"))
                 .on_click(move |_, window, cx| {
-                    cx.write_to_clipboard(ClipboardItem::new_string(content.clone()));
+                    cx.write_clipboard(
+                        ClipboardKind::Standard,
+                        ClipboardItem::new_string(content.clone()),
+                    );
                     window.notify_operation(
                         "copy-ai-message",
                         RiftNotificationKind::Success,

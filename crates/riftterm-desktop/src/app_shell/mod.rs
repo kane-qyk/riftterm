@@ -1235,7 +1235,7 @@ impl AppShell {
                                         gpui::Animation::new(Duration::from_secs(1)).repeat(),
                                         |icon, progress| {
                                             icon.with_transformation(gpui::Transformation::rotate(
-                                                gpui::percentage(progress),
+                                                gpui::turns(progress),
                                             ))
                                         },
                                     ),

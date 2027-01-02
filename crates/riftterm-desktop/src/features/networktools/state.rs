@@ -1688,6 +1688,7 @@ impl Drop for NetworkToolsFeatureState {
 
 #[cfg(test)]
 mod tests {
+    use gpui::TestForegroundExecutorExt as _;
     use riftterm_core::models::networktools::{NetworkToolsSettings, TftpSettings};
     use riftterm_transport::host_scan::{HostScanEvent, HostScanHostUpdate};
     use riftterm_transport::networktools::{NetworkToolKind, TransferDirection, TransferSnapshot};
@@ -1733,7 +1734,7 @@ mod tests {
                 self.1.store(true, Ordering::Release);
             }
         }
-        let cleanup = crate::thread_owner::BackgroundCleanup::new(cx.background_executor.clone());
+        let cleanup = crate::thread_owner::BackgroundCleanup::new(cx.background_executor().clone());
         let cancelled = Arc::new(AtomicBool::new(false));
         let dropped = Arc::new(AtomicBool::new(false));
         let mut slot = Some((Worker(cancelled.clone(), dropped.clone()), cleanup.clone()));

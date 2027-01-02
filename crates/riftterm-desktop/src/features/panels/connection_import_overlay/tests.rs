@@ -10,6 +10,7 @@ use riftterm_ui::{RiftDialogWindowExt as _, RiftInputKind, rift_root};
 use crate::features::RiftTermApp;
 use crate::features::connections::MobaImportSlot;
 use crate::features::test_support::app_with_visible_local_session;
+use gpui::TestBackgroundExecutorExt as _;
 
 struct Workspace {
     focus: FocusHandle,
@@ -21,16 +22,16 @@ impl Render for Workspace {
     }
 }
 
-fn hosted<'a>(
-    cx: &'a mut TestAppContext,
+fn hosted(
+    cx: &mut TestAppContext,
     root: &Path,
-) -> (Entity<RiftTermApp>, &'a mut VisualTestContext, FocusHandle) {
+) -> (Entity<RiftTermApp>, VisualTestContext, FocusHandle) {
     // The fixture uses real store and blocking-job threads.
     cx.executor().allow_parking();
     let app = app_with_visible_local_session(cx, root, "windterm-import-fixture");
     app.update(cx, |app, cx| app.sync_component_theme(cx));
     let mut focus = None;
-    let (_, cx) = cx.add_window_view(|window, cx| {
+    let (_, mut cx) = cx.add_window_view(|window, cx| {
         let workspace = cx.new(|cx| Workspace {
             focus: cx.focus_handle(),
         });
@@ -66,8 +67,7 @@ fn wait_mobaxterm_job(app: &Entity<RiftTermApp>, cx: &mut VisualTestContext) {
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
     // Confirm actions restore focus after the component's 250 ms exit animation.
-    cx.executor()
-        .advance_clock(std::time::Duration::from_millis(300));
+    cx.advance_clock(std::time::Duration::from_millis(300));
     draw(cx);
 }
 
@@ -83,7 +83,7 @@ fn mobaxterm_fixture(root: &TestTempDir) -> std::path::PathBuf {
 fn mobaxterm_password_prompt_masks_focuses_and_cancels_without_writing(cx: &mut TestAppContext) {
     let root = TestTempDir::new("riftterm-mobaxterm-dialog-cancel");
     let path = mobaxterm_fixture(&root);
-    let (app, cx, focus) = hosted(cx, root.path());
+    let (app, mut cx, focus) = hosted(cx, root.path());
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.connection_state
@@ -91,7 +91,7 @@ fn mobaxterm_password_prompt_masks_focuses_and_cancels_without_writing(cx: &mut 
             app.start_mobaxterm_import(window, cx);
         })
     });
-    wait_mobaxterm_job(&app, cx);
+    wait_mobaxterm_job(&app, &mut cx);
     let field = cx.update(|window, cx| {
         let field = app
             .read(cx)
@@ -104,7 +104,7 @@ fn mobaxterm_password_prompt_masks_focuses_and_cancels_without_writing(cx: &mut 
     });
     cx.simulate_input("synthetic-password");
     cx.simulate_keystrokes("escape");
-    draw(cx);
+    draw(&mut cx);
     cx.update(|window, cx| {
         assert!(!window.has_active_rift_dialog(cx));
         assert!(focus.is_focused(window));
@@ -140,7 +140,7 @@ fn mobaxterm_empty_submit_failed_retry_and_success_clear_password_and_write_once
 ) {
     let root = TestTempDir::new("riftterm-mobaxterm-dialog-retry");
     let path = mobaxterm_fixture(&root);
-    let (app, cx, focus) = hosted(cx, root.path());
+    let (app, mut cx, focus) = hosted(cx, root.path());
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.connection_state
@@ -148,16 +148,16 @@ fn mobaxterm_empty_submit_failed_retry_and_success_clear_password_and_write_once
             app.open_mobaxterm_password_dialog(window, cx);
         })
     });
-    draw(cx);
+    draw(&mut cx);
     cx.simulate_keystrokes("enter");
-    draw(cx);
+    draw(&mut cx);
     cx.update(|window, cx| assert!(window.has_active_rift_dialog(cx)));
-    let failed_field = app.read_with(cx, |app, _| {
+    let failed_field = app.read_with(&cx, |app, _| {
         app.existing_text_input("mobaxterm-password.value").unwrap()
     });
     cx.simulate_input("wrong-password");
     cx.simulate_keystrokes("enter");
-    wait_mobaxterm_job(&app, cx);
+    wait_mobaxterm_job(&app, &mut cx);
     cx.update(|window, cx| {
         assert!(window.has_active_rift_dialog(cx));
         assert_eq!(failed_field.read(cx).value(cx), "");
@@ -177,12 +177,12 @@ fn mobaxterm_empty_submit_failed_retry_and_success_clear_password_and_write_once
             );
         });
     });
-    let success_field = app.read_with(cx, |app, _| {
+    let success_field = app.read_with(&cx, |app, _| {
         app.existing_text_input("mobaxterm-password.value").unwrap()
     });
     cx.simulate_input("synthetic-master");
     cx.simulate_keystrokes("enter");
-    wait_mobaxterm_job(&app, cx);
+    wait_mobaxterm_job(&app, &mut cx);
     cx.update(|window, cx| {
         assert!(!window.has_active_rift_dialog(cx));
         assert!(focus.is_focused(window));
@@ -224,7 +224,7 @@ fn mobaxterm_skip_keeps_selected_plaintext_path_and_clears_password(cx: &mut Tes
     let path = mobaxterm_fixture(&root);
     let passwords_path = root.join("synthetic.txt");
     std::fs::write(&passwords_path, "prod(manual-user) = synthetic-manual").unwrap();
-    let (app, cx, _) = hosted(cx, root.path());
+    let (app, mut cx, _) = hosted(cx, root.path());
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.connection_state
@@ -232,15 +232,15 @@ fn mobaxterm_skip_keeps_selected_plaintext_path_and_clears_password(cx: &mut Tes
             app.open_mobaxterm_password_dialog(window, cx);
         })
     });
-    draw(cx);
+    draw(&mut cx);
     cx.simulate_input("discard-this-password");
-    let field = app.read_with(cx, |app, _| {
+    let field = app.read_with(&cx, |app, _| {
         app.existing_text_input("mobaxterm-password.value").unwrap()
     });
     cx.update(|window, cx| app.update(cx, |app, cx| app.skip_mobaxterm_credentials(window, cx)));
-    wait_mobaxterm_job(&app, cx);
-    assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), "");
-    app.update(cx, |app, _| {
+    wait_mobaxterm_job(&app, &mut cx);
+    assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), "");
+    app.update(&mut cx, |app, _| {
         let store = app.store_blocking_client();
         let connections = store
             .request_fn(riftterm_store::StoreDomain::Connections, |store| {
@@ -269,7 +269,7 @@ fn mobaxterm_skip_keeps_selected_plaintext_path_and_clears_password(cx: &mut Tes
 #[gpui::test]
 fn windterm_password_prompt_masks_focuses_and_cancels_without_writing(cx: &mut TestAppContext) {
     let root = TestTempDir::new("riftterm-windterm-dialog-cancel");
-    let (app, cx, focus) = hosted(cx, root.path());
+    let (app, mut cx, focus) = hosted(cx, root.path());
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.connection_state
@@ -277,7 +277,7 @@ fn windterm_password_prompt_masks_focuses_and_cancels_without_writing(cx: &mut T
             app.open_windterm_password_dialog(window, cx);
         })
     });
-    draw(cx);
+    draw(&mut cx);
     let field = cx.update(|window, cx| {
         let field = app
             .read(cx)
@@ -289,9 +289,9 @@ fn windterm_password_prompt_masks_focuses_and_cancels_without_writing(cx: &mut T
         field
     });
     cx.simulate_input("fixture master password");
-    draw(cx);
+    draw(&mut cx);
     cx.simulate_keystrokes("escape");
-    draw(cx);
+    draw(&mut cx);
     cx.update(|window, cx| {
         assert!(!window.has_active_rift_dialog(cx));
         assert!(focus.is_focused(window));
@@ -323,27 +323,27 @@ fn windterm_password_prompt_rejects_empty_enter_and_cleans_up_after_submit(
     )
     .unwrap();
     std::fs::write(&path, r#"[{"session.protocol":"SSH","session.target":"fixture.example","session.autoLogin":"xCSsthKpnyjEgvx1zOw2rU6noHJj5/EtRQj0+Z4incUd4D9Szbg+1/07c8Sf+IuiVDh7+GQ80spldkp3BHSui4RJyFZkZOaJYKg4gKwGqP0="}]"#).unwrap();
-    let (app, cx, _) = hosted(cx, root.path());
+    let (app, mut cx, _) = hosted(cx, root.path());
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.connection_state.await_windterm_password(path.clone());
             app.open_windterm_password_dialog(window, cx);
         })
     });
-    draw(cx);
+    draw(&mut cx);
     cx.simulate_keystrokes("enter");
-    draw(cx);
+    draw(&mut cx);
     cx.update(|window, cx| {
         assert!(window.has_active_rift_dialog(cx));
         assert!(app.read(cx).connection_state.awaiting_windterm_password());
     });
     cx.simulate_input(" master-secret ");
-    draw(cx);
-    let field = app.read_with(cx, |app, _| {
+    draw(&mut cx);
+    let field = app.read_with(&cx, |app, _| {
         app.existing_text_input("windterm-password.value").unwrap()
     });
     cx.simulate_keystrokes("enter");
-    draw(cx);
+    draw(&mut cx);
     cx.update(|window, cx| {
         assert!(!window.has_active_rift_dialog(cx));
         assert_eq!(field.read(cx).value(cx), "");
@@ -357,7 +357,7 @@ fn windterm_password_prompt_rejects_empty_enter_and_cleans_up_after_submit(
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     loop {
         cx.run_until_parked();
-        if !app.read_with(cx, |app, _| {
+        if !app.read_with(&cx, |app, _| {
             app.connection_state.import_path_prompt_active()
         }) {
             break;
@@ -368,7 +368,7 @@ fn windterm_password_prompt_rejects_empty_enter_and_cleans_up_after_submit(
         );
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
-    app.update(cx, |app, _| {
+    app.update(&mut cx, |app, _| {
         let sessions = app
             .store_blocking_client()
             .request_fn(riftterm_store::StoreDomain::Connections, |store| {

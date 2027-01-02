@@ -325,13 +325,13 @@ mod tests {
     fn window_density_is_isolated_and_child_windows_follow_later_parent_changes(
         cx: &mut gpui::TestAppContext,
     ) {
-        let (_, first) = cx.add_window_view(|_, _| gpui::EmptyView);
+        let (_, mut first) = cx.add_window_view(|_, _| gpui::EmptyView);
         let parent = first.update(|window, cx| {
             super::publish_window_metrics(window, UiMetrics::new(UiDensity::Compact), cx);
             window.window_handle()
         });
         let independent = first.add_window(|_, _| gpui::EmptyView);
-        let mut independent = gpui::VisualTestContext::from_window(independent.into(), first);
+        let mut independent = gpui::VisualTestContext::from_window(independent.into(), &first);
         independent.update(|window, cx| {
             assert_eq!(super::window_ui_metrics(window, cx), UiMetrics::default());
         });
@@ -339,7 +339,7 @@ mod tests {
             super::inherit_window_metrics(parent, window, cx);
             gpui::EmptyView
         });
-        let mut child = gpui::VisualTestContext::from_window(child.into(), first);
+        let mut child = gpui::VisualTestContext::from_window(child.into(), &first);
         child.update(|window, cx| {
             assert_eq!(
                 super::window_ui_metrics(window, cx).density,
@@ -420,11 +420,11 @@ mod tests {
             }
         }
         cx.update(gpui_kit::init);
-        let (fixture, cx) = cx.add_window_view(|_, cx| Fixture {
+        let (fixture, mut cx) = cx.add_window_view(|_, cx| Fixture {
             metrics: UiMetrics::default(),
             field: cx.new(|cx| RiftInputState::new(cx, "preserved draft")),
         });
-        let field = fixture.read_with(cx, |fixture, _| fixture.field.clone());
+        let field = fixture.read_with(&cx, |fixture, _| fixture.field.clone());
         cx.update(|window, cx| {
             _ = window.draw(cx);
             field.update(cx, |field, cx| field.focus_with_cursor_at_end(window, cx));
@@ -438,7 +438,7 @@ mod tests {
             ),
             (UiMetrics::default().with_ui_font_size(24), 44.),
         ] {
-            fixture.update(cx, |fixture, cx| {
+            fixture.update(&mut cx, |fixture, cx| {
                 fixture.metrics = metrics;
                 crate::apply_component_theme(
                     crate::theme_palette("github-dark"),
@@ -468,8 +468,8 @@ mod tests {
                 cx.debug_bounds("density-override").unwrap().size.height,
                 px(32.)
             );
-            field.read_with(cx, |field, _| assert!(field.has_focus()));
-            field.read_with(cx, |field, cx| {
+            field.read_with(&cx, |field, _| assert!(field.has_focus()));
+            field.read_with(&cx, |field, cx| {
                 assert_eq!(field.value(cx), "preserved draft")
             });
         }

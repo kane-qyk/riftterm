@@ -51,7 +51,7 @@ fn creation_dialogs_focus_names_once_restore_focus_and_reopen_empty() {
             focus: cx.focus_handle(),
         });
         let previous_focus = cx.update(|cx| host.read(cx).focus.clone());
-        let (_, cx) = cx.add_window_view(move |window, cx| rift_root(host, window, cx));
+        let (_, mut cx) = cx.add_window_view(move |window, cx| rift_root(host, window, cx));
         let input_id = if folder {
             "transfer.new-folder.name"
         } else {
@@ -62,13 +62,13 @@ fn creation_dialogs_focus_names_once_restore_focus_and_reopen_empty() {
             window.focus(&previous_focus, cx);
             app.update(cx, |app, cx| open_creation_dialog(app, folder, window, cx));
         });
-        draw(cx);
+        draw(&mut cx);
         cx.update(|window, cx| {
             let input = app.read(cx).existing_text_input(input_id).unwrap();
             assert!(input.read(cx).component_focus_handle(cx).is_focused(window));
         });
         cx.simulate_input("中文 config.yaml");
-        draw(cx);
+        draw(&mut cx);
         cx.update(|_, cx| {
             let state = app.read(cx);
             let value = if folder {
@@ -89,17 +89,17 @@ fn creation_dialogs_focus_names_once_restore_focus_and_reopen_empty() {
             app.update(cx, |_, cx| cx.notify());
             focus
         });
-        draw(cx);
+        draw(&mut cx);
         cx.update(|window, _| assert!(moved_focus.is_focused(window)));
         cx.simulate_keystrokes("escape");
-        draw(cx);
+        draw(&mut cx);
         cx.update(|window, cx| {
             assert!(!window.has_active_rift_dialog(cx));
             assert!(previous_focus.is_focused(window));
             assert!(app.read(cx).existing_text_input(input_id).is_none());
             app.update(cx, |app, cx| open_creation_dialog(app, folder, window, cx));
         });
-        draw(cx);
+        draw(&mut cx);
         cx.update(|window, cx| {
             let input = app.read(cx).existing_text_input(input_id).unwrap();
             assert_eq!(input.read(cx).value(cx), "");
@@ -107,7 +107,7 @@ fn creation_dialogs_focus_names_once_restore_focus_and_reopen_empty() {
         });
         // An empty name must leave the dialog open rather than starting a job.
         cx.simulate_keystrokes("enter");
-        draw(cx);
+        draw(&mut cx);
         cx.update(|window, cx| assert!(window.has_active_rift_dialog(cx)));
     }
 }
@@ -124,11 +124,11 @@ fn creation_dialogs_keep_permission_bits_independent_and_use_full_width_names() 
         let host = cx.new(|cx| Host {
             focus: cx.focus_handle(),
         });
-        let (_, cx) = cx.add_window_view(move |window, cx| rift_root(host, window, cx));
+        let (_, mut cx) = cx.add_window_view(move |window, cx| rift_root(host, window, cx));
         cx.update(|window, cx| {
             app.update(cx, |app, cx| open_creation_dialog(app, folder, window, cx))
         });
-        draw(cx);
+        draw(&mut cx);
         let input = cx
             .debug_bounds(if folder {
                 "transfer.new-folder.name"
@@ -161,7 +161,7 @@ fn creation_dialogs_keep_permission_bits_independent_and_use_full_width_names() 
                 .debug_bounds(selector)
                 .expect("permission control must render");
             cx.simulate_click(bounds.center(), Default::default());
-            draw(cx);
+            draw(&mut cx);
             expected ^= mask;
             cx.update(|_, cx| {
                 let app = app.read(cx);

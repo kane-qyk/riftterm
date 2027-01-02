@@ -1,7 +1,7 @@
 use gpui::{
-    AppContext as _, Entity, Focusable as _, KeyUpEvent, Keystroke, Modifiers, MouseButton,
-    MouseDownEvent, PlatformInput, ScrollDelta, ScrollEvent, TestAppContext, VisualTestContext,
-    point, px, size,
+    AppContext as _, ClipboardKind, Entity, Focusable as _, KeyUpEvent, Keystroke, Modifiers,
+    MouseButton, MouseDownEvent, PlatformInput, ScrollDelta, ScrollEvent, TestAppContext,
+    VisualTestContext, point, px, size,
 };
 use riftterm_core::NoteDocument;
 use riftterm_notes_gpui::editor::NoteViewMode;
@@ -50,7 +50,7 @@ fn with_note(
     cx.update(riftterm_ui::init_components);
     app.update(&mut cx, |app, cx| app.sync_component_theme(cx));
     let mut editor = None;
-    let (_, vcx) = cx.add_window_view(|window, cx| {
+    let (_, mut vcx) = cx.add_window_view(|window, cx| {
         let view = cx.new(|cx| {
             NoteEditor::new(
                 app.clone(),
@@ -78,8 +78,8 @@ fn with_note(
         rift_root(view, window, cx)
     });
     vcx.simulate_resize(size(px(width), px(600.)));
-    draw(vcx);
-    test(editor.unwrap(), vcx);
+    draw(&mut vcx);
+    test(editor.unwrap(), &mut vcx);
 }
 
 #[test]
@@ -166,7 +166,8 @@ fn split_preview_copy_and_select_all_keep_source_selection_and_preview_focus() {
                 assert!(!preview_text.starts_with('#'));
                 view.execute_edit_command(&TitleMenuCommand::TerminalCopy, window, cx);
                 assert_eq!(
-                    cx.read_from_clipboard().and_then(|item| item.text()),
+                    cx.read_clipboard(ClipboardKind::Standard)
+                        .and_then(|item| item.text()),
                     Some(preview_text)
                 );
                 assert_eq!(view.editor.read(cx).selected_range(cx), source_selection);

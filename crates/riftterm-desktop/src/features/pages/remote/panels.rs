@@ -746,8 +746,8 @@ mod tests {
                 .collect::<Vec<_>>()
         });
 
-        let (_, cx) = cx.add_window_view(move |_, _| PanelHost { panels });
-        let cx: &mut VisualTestContext = cx;
+        let (_, mut cx) = cx.add_window_view(move |_, _| PanelHost { panels });
+        let cx: &mut VisualTestContext = &mut cx;
         cx.run_until_parked();
         cx.update(|window, cx| {
             _ = window.draw(cx);
@@ -821,10 +821,10 @@ mod tests {
             (panel, select)
         });
         let host_panel = panel.clone();
-        let (_, cx) = cx.add_window_view(move |_, _| PanelHost {
+        let (_, mut cx) = cx.add_window_view(move |_, _| PanelHost {
             panels: vec![host_panel],
         });
-        let cx: &mut VisualTestContext = cx;
+        let cx: &mut VisualTestContext = &mut cx;
         cx.run_until_parked();
         cx.update(|window, cx| {
             _ = window.draw(cx);
@@ -935,10 +935,10 @@ mod tests {
             app.flush_remote_panel_snapshots(cx);
             app.remote_panels.entity(RemoteMonitorKind::Stats).clone()
         });
-        let (_, vcx) = cx.add_window_view(move |_, _| PanelHost {
+        let (_, mut vcx) = cx.add_window_view(move |_, _| PanelHost {
             panels: vec![panel],
         });
-        let vcx: &mut VisualTestContext = vcx;
+        let vcx: &mut VisualTestContext = &mut vcx;
         for theme in ["dark", "light"] {
             vcx.update(|_, cx| {
                 app.update(cx, |app, cx| {
@@ -1044,10 +1044,10 @@ mod tests {
             app.remote_panels.entity(RemoteMonitorKind::Stats).clone()
         });
         let host_panel = panel.clone();
-        let (_, vcx) = cx.add_window_view(move |_, _| PanelHost {
+        let (_, mut vcx) = cx.add_window_view(move |_, _| PanelHost {
             panels: vec![host_panel],
         });
-        let vcx: &mut VisualTestContext = vcx;
+        let vcx: &mut VisualTestContext = &mut vcx;
         vcx.simulate_resize(gpui::size(gpui::px(320.), gpui::px(1600.)));
         vcx.run_until_parked();
         vcx.update(|window, cx| {
@@ -1323,8 +1323,8 @@ mod tests {
         });
 
         let host_app = app.clone();
-        let (_, cx) = cx.add_window_view(move |_, _| AppHost { app: host_app });
-        let cx: &mut VisualTestContext = cx;
+        let (_, mut cx) = cx.add_window_view(move |_, _| AppHost { app: host_app });
+        let cx: &mut VisualTestContext = &mut cx;
         cx.run_until_parked();
         // Twice: the first paint is what teaches `shell.viewport` the window size, and
         // the right side is only laid out inline once it is wide enough.
@@ -1401,7 +1401,7 @@ mod tests {
             assert!(docker.state.tab_menu_open);
         });
         let app_for_view = app.clone();
-        let (_, vcx) =
+        let (_, mut vcx) =
             cx.add_window_view(move |window, cx| riftterm_ui::rift_root(app_for_view, window, cx));
         vcx.update(|window, cx| {
             app.update(cx, |app, cx| {
@@ -1693,8 +1693,8 @@ mod tests {
         );
 
         let host_app = app.clone();
-        let (_, cx) = cx.add_window_view(move |_, _| AppHost { app: host_app });
-        let cx: &mut VisualTestContext = cx;
+        let (_, mut cx) = cx.add_window_view(move |_, _| AppHost { app: host_app });
+        let cx: &mut VisualTestContext = &mut cx;
         cx.run_until_parked();
 
         let armed = cx.update(|_, cx| {
@@ -1846,10 +1846,10 @@ mod isolation_tests {
     }
 
     /// Open the three panels on an SSH session and paint until things settle.
-    fn hosted<'a>(
-        cx: &'a mut TestAppContext,
+    fn hosted(
+        cx: &mut TestAppContext,
         root: &Path,
-    ) -> (gpui::Entity<RiftTermApp>, &'a mut VisualTestContext) {
+    ) -> (gpui::Entity<RiftTermApp>, VisualTestContext) {
         let app = app(cx, root);
         cx.update_entity(&app, |app, cx| {
             app.sync_component_theme(cx);
@@ -1872,8 +1872,7 @@ mod isolation_tests {
             app.flush_remote_panel_snapshots(cx);
         });
         let host_app = app.clone();
-        let (_, vcx) = cx.add_window_view(move |_, _| AppHost { app: host_app });
-        let vcx: &mut VisualTestContext = vcx;
+        let (_, mut vcx) = cx.add_window_view(move |_, _| AppHost { app: host_app });
         vcx.run_until_parked();
         for _ in 0..3 {
             vcx.update(|window, cx| {
@@ -1900,7 +1899,7 @@ mod isolation_tests {
         let test_dir = TestConfigDir::new("riftterm-panel-isolation");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted(&mut cx, test_dir.path());
 
         let before = vcx.update(|_, cx| paints(&app, cx));
         assert!(
@@ -1935,7 +1934,7 @@ mod isolation_tests {
         let test_dir = TestConfigDir::new("riftterm-panel-isolation");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted(&mut cx, test_dir.path());
 
         let revision = vcx.update(|_, cx| {
             app.update(cx, |app, cx| {
@@ -1967,7 +1966,7 @@ mod isolation_tests {
         let test_dir = TestConfigDir::new("riftterm-panel-isolation");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted(&mut cx, test_dir.path());
         let panel = vcx.update(|_, cx| {
             app.read(cx)
                 .remote_panels
@@ -2006,7 +2005,7 @@ mod isolation_tests {
         let test_dir = TestConfigDir::new("riftterm-panel-isolation");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted(&mut cx, test_dir.path());
 
         let before = vcx.update(|_, cx| paints(&app, cx));
         vcx.update(|window, cx| {
@@ -2042,7 +2041,7 @@ mod isolation_tests {
         let test_dir = TestConfigDir::new("riftterm-panel-isolation");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted(&mut cx, test_dir.path());
         // The GPU panel has to be the one on screen for its search field to be built.
         vcx.update(|window, cx| {
             app.update(cx, |app, cx| {
@@ -2082,7 +2081,7 @@ mod isolation_tests {
         let test_dir = TestConfigDir::new("riftterm-panel-isolation");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted(&mut cx, test_dir.path());
         vcx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.open_or_toggle_panel(NavItem::GpuMonitor, cx);
@@ -2138,7 +2137,7 @@ mod isolation_tests {
     fn process_sort_select_is_idempotent_and_direction_remains_independent() {
         let mut cx = TestAppContext::single();
         let root = TestConfigDir::new("riftterm-process-sort-select");
-        let (app, vcx) = hosted_processes(&mut cx, root.path());
+        let (app, mut vcx) = hosted_processes(&mut cx, root.path());
         vcx.update(|_, cx| {
             app.update(cx, |app, cx| {
                 let key = crate::models::RemoteProcessSortKey::Pid;
@@ -2169,10 +2168,10 @@ mod isolation_tests {
     }
 
     /// Open the Processes panel on an SSH session and settle.
-    fn hosted_processes<'a>(
-        cx: &'a mut TestAppContext,
+    fn hosted_processes(
+        cx: &mut TestAppContext,
         root: &Path,
-    ) -> (gpui::Entity<RiftTermApp>, &'a mut VisualTestContext) {
+    ) -> (gpui::Entity<RiftTermApp>, VisualTestContext) {
         let app = app(cx, root);
         cx.update_entity(&app, |app, cx| {
             app.sync_component_theme(cx);
@@ -2195,8 +2194,7 @@ mod isolation_tests {
             app.flush_remote_panel_snapshots(cx);
         });
         let host_app = app.clone();
-        let (_, vcx) = cx.add_window_view(move |_, _| AppHost { app: host_app });
-        let vcx: &mut VisualTestContext = vcx;
+        let (_, mut vcx) = cx.add_window_view(move |_, _| AppHost { app: host_app });
         vcx.run_until_parked();
         for _ in 0..3 {
             vcx.update(|window, cx| {
@@ -2238,7 +2236,7 @@ mod isolation_tests {
         let test_dir = TestConfigDir::new("riftterm-panel-isolation");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_processes(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_processes(&mut cx, test_dir.path());
 
         let before = vcx.update(|_, cx| process_paints(&app, cx));
         assert!(
@@ -2265,7 +2263,7 @@ mod isolation_tests {
         let test_dir = TestConfigDir::new("riftterm-panel-isolation");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_processes(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_processes(&mut cx, test_dir.path());
 
         let revision = vcx.update(|_, cx| {
             app.update(cx, |app, cx| {
@@ -2295,7 +2293,7 @@ mod isolation_tests {
         let test_dir = TestConfigDir::new("riftterm-process-capabilities");
         let mut cx = TestAppContext::single();
         let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_processes(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_processes(&mut cx, test_dir.path());
         vcx.update(|_, cx| {
             app.update(cx, |app, cx| {
                 app.remote_ops.apply_processes(vec![process(42)]);
@@ -2354,7 +2352,7 @@ mod isolation_tests {
         let test_dir = TestConfigDir::new("riftterm-panel-isolation");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_processes(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_processes(&mut cx, test_dir.path());
 
         let before = vcx.update(|_, cx| process_paints(&app, cx));
         vcx.update(|window, cx| {
@@ -2378,7 +2376,7 @@ mod isolation_tests {
         let test_dir = TestConfigDir::new("riftterm-panel-isolation");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_processes(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_processes(&mut cx, test_dir.path());
         vcx.update(|_, cx| {
             app.update(cx, |app, cx| {
                 app.remote_ops
@@ -2432,7 +2430,7 @@ mod isolation_tests {
         let test_dir = TestConfigDir::new("riftterm-panel-isolation");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_processes(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_processes(&mut cx, test_dir.path());
         vcx.update(|_, cx| {
             app.update(cx, |app, cx| {
                 app.remote_ops
@@ -2495,7 +2493,7 @@ mod isolation_tests {
         let test_dir = TestConfigDir::new("riftterm-process-wrap");
         let mut cx = TestAppContext::single();
         let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_processes(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_processes(&mut cx, test_dir.path());
         let mut heights = Vec::new();
         for width in [720., 600.] {
             vcx.update(|window, cx| {
@@ -2536,7 +2534,7 @@ mod isolation_tests {
         let test_dir = TestConfigDir::new("riftterm-panel-isolation");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_processes(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_processes(&mut cx, test_dir.path());
         vcx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.remote_ops
@@ -2582,10 +2580,10 @@ mod isolation_tests {
     }
 
     /// Open the Docker panel on an SSH session, with an overview, and settle.
-    fn hosted_docker<'a>(
-        cx: &'a mut TestAppContext,
+    fn hosted_docker(
+        cx: &mut TestAppContext,
         root: &Path,
-    ) -> (gpui::Entity<RiftTermApp>, &'a mut VisualTestContext) {
+    ) -> (gpui::Entity<RiftTermApp>, VisualTestContext) {
         let app = app(cx, root);
         cx.update_entity(&app, |app, cx| {
             app.sync_component_theme(cx);
@@ -2609,8 +2607,7 @@ mod isolation_tests {
             app.flush_remote_panel_snapshots(cx);
         });
         let host_app = app.clone();
-        let (_, vcx) = cx.add_window_view(move |_, _| AppHost { app: host_app });
-        let vcx: &mut VisualTestContext = vcx;
+        let (_, mut vcx) = cx.add_window_view(move |_, _| AppHost { app: host_app });
         vcx.run_until_parked();
         for _ in 0..3 {
             vcx.update(|window, cx| {
@@ -2666,7 +2663,7 @@ mod isolation_tests {
         let test_dir = TestConfigDir::new("riftterm-panel-isolation");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_docker(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_docker(&mut cx, test_dir.path());
 
         let before = vcx.update(|_, cx| docker_paints(&app, cx));
         assert!(
@@ -2693,7 +2690,7 @@ mod isolation_tests {
         let test_dir = TestConfigDir::new("riftterm-panel-isolation");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_docker(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_docker(&mut cx, test_dir.path());
 
         let revision = vcx.update(|_, cx| {
             app.update(cx, |app, cx| {
@@ -2721,7 +2718,7 @@ mod isolation_tests {
         let test_dir = TestConfigDir::new("riftterm-panel-isolation");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_docker(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_docker(&mut cx, test_dir.path());
 
         let before = vcx.update(|_, cx| docker_paints(&app, cx));
         vcx.update(|window, cx| {
@@ -2745,7 +2742,7 @@ mod isolation_tests {
         let test_dir = TestConfigDir::new("riftterm-panel-isolation");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_docker(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_docker(&mut cx, test_dir.path());
 
         for (label, mutate) in [
             (
@@ -2794,7 +2791,7 @@ mod isolation_tests {
         let test_dir = TestConfigDir::new("riftterm-docker-image-a11y");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_docker(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_docker(&mut cx, test_dir.path());
 
         vcx.update(|window, cx| {
             app.update(cx, |app, cx| {
@@ -2819,7 +2816,7 @@ mod isolation_tests {
         let test_dir = TestConfigDir::new("riftterm-panel-isolation");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_docker(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_docker(&mut cx, test_dir.path());
 
         vcx.update(|_, cx| {
             app.update(cx, |app, cx| {
@@ -2852,7 +2849,7 @@ mod isolation_tests {
         let test_dir = TestConfigDir::new("riftterm-panel-isolation");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted_docker(&mut cx, test_dir.path());
+        let (app, mut vcx) = hosted_docker(&mut cx, test_dir.path());
 
         vcx.update(|window, cx| {
             app.update(cx, |app, cx| {

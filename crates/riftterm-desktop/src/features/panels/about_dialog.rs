@@ -1,6 +1,8 @@
 use rust_i18n::t;
 
-use gpui::{AnyElement, Context, FontWeight, IntoElement, Window, div, prelude::*, px, rgb};
+use gpui::{
+    AnyElement, ClipboardKind, Context, FontWeight, IntoElement, Window, div, prelude::*, px, rgb,
+};
 use riftterm_core::packaging;
 use riftterm_core::runtime::RuntimeMode;
 use riftterm_ui::{RiftButton, RiftButtonVariant, RiftDialogWindowExt as _};
@@ -169,9 +171,10 @@ impl RiftTermApp {
                                         use riftterm_ui::notification::{
                                             RiftNotificationKind, RiftNotificationWindowExt as _,
                                         };
-                                        cx.write_to_clipboard(gpui::ClipboardItem::new_string(
-                                            support_info.clone(),
-                                        ));
+                                        cx.write_clipboard(
+                                            ClipboardKind::Standard,
+                                            gpui::ClipboardItem::new_string(support_info.clone()),
+                                        );
                                         window.notify_operation(
                                             "support-info-copied",
                                             RiftNotificationKind::Success,

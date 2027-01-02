@@ -101,7 +101,7 @@ fn model_rows_wrap_without_losing_names_controls_or_natural_height(cx: &mut Test
     cx.update(init_components);
     let clicks = Rc::new(RefCell::new(Vec::new()));
     let scroll = ScrollHandle::new();
-    let (fixture, cx) = cx.add_window_view(|_, _| ModelRowsFixture {
+    let (fixture, mut cx) = cx.add_window_view(|_, _| ModelRowsFixture {
         width: 700.,
         scroll: scroll.clone(),
         clicks: clicks.clone(),
@@ -123,7 +123,7 @@ fn model_rows_wrap_without_losing_names_controls_or_natural_height(cx: &mut Test
         })
         .collect();
     for width in [700., 300., 200., 100., 700.] {
-        fixture.update(cx, |fixture, cx| {
+        fixture.update(&mut cx, |fixture, cx| {
             fixture.width = width;
             cx.notify();
         });
@@ -178,7 +178,7 @@ fn model_rows_wrap_without_losing_names_controls_or_natural_height(cx: &mut Test
         }
     }
     scroll.set_offset(point(px(0.), -scroll.max_offset().y));
-    fixture.update(cx, |_, cx| cx.notify());
+    fixture.update(&mut cx, |_, cx| cx.notify());
     cx.update(|window, cx| {
         _ = window.draw(cx);
     });

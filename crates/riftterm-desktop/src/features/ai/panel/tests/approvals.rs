@@ -119,7 +119,7 @@ fn approval_selection_follows_display_order_and_excludes_hidden_parameters(
 ) {
     let root = TestConfigDir::new("riftterm-ai-approval-selection-order");
     let _cleanup = TestAppCleanup::new(cx);
-    let (app, vcx) = compact_host(cx, root.path());
+    let (app, mut vcx) = compact_host(cx, root.path());
     let (view, _receiver) = vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             queue_native_approval(
@@ -131,7 +131,7 @@ fn approval_selection_follows_display_order_and_excludes_hidden_parameters(
             )
         })
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     vcx.update(|window, cx| {
         let panel = app.read(cx).ai_panel.clone();
         let owner = TextOwner::Approval(view.approval.request_id);
@@ -150,7 +150,7 @@ fn native_approval_stays_in_collapsed_history_and_deny_is_keyboard_accessible() 
     let root = TestConfigDir::new("riftterm-ai-inline-approval-keyboard");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
     let original_focus = vcx.update(|window, cx| window.focused(cx));
     let (_, mut receiver) = vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
@@ -163,7 +163,7 @@ fn native_approval_stays_in_collapsed_history_and_deny_is_keyboard_accessible() 
             )
         })
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert_eq!(vcx.update(|window, cx| window.focused(cx)), original_focus);
     assert!(vcx.debug_bounds("ai-native-approval").is_some());
     assert!(vcx.debug_bounds("ai-native-approval-command").is_some());
@@ -199,7 +199,7 @@ fn native_approval_stays_in_collapsed_history_and_deny_is_keyboard_accessible() 
         prefer_character_input: false,
     });
     vcx.simulate_event(gpui::KeyUpEvent { keystroke: enter });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert_eq!(
         receiver.try_recv().unwrap().unwrap_err().code,
         "approval_denied"
@@ -212,7 +212,7 @@ fn native_approval_callbacks_reject_scope_switches_cancellation_and_duplicate_cl
     let root = TestConfigDir::new("riftterm-ai-inline-approval-lifecycle");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
     let (view, mut receiver) = vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             queue_native_approval(
@@ -224,7 +224,7 @@ fn native_approval_callbacks_reject_scope_switches_cancellation_and_duplicate_cl
             )
         })
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert!(vcx.debug_bounds("ai-native-approval-command").is_none());
     assert!(vcx.debug_bounds("ai-native-approval-run").is_some());
     let scope = vcx.update(|_, cx| {
@@ -237,7 +237,7 @@ fn native_approval_callbacks_reject_scope_switches_cancellation_and_duplicate_cl
     });
     vcx.update(|_, cx| respond(&app, &view, AgentApprovalDecision::AllowOnce, cx));
     assert!(receiver.try_recv().is_err());
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert!(vcx.debug_bounds("ai-native-approval").is_none());
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
@@ -245,11 +245,11 @@ fn native_approval_callbacks_reject_scope_switches_cancellation_and_duplicate_cl
             app.flush_ai_panel_snapshot(cx);
         })
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert!(vcx.debug_bounds("ai-native-approval").is_some());
     let deny = vcx.debug_bounds("ai-native-approval-deny").unwrap();
     vcx.simulate_click(deny.center(), gpui::Modifiers::default());
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert_eq!(
         receiver.try_recv().unwrap().unwrap_err().code,
         "approval_denied"
@@ -271,7 +271,7 @@ fn native_approval_callbacks_reject_scope_switches_cancellation_and_duplicate_cl
     });
     vcx.update(|_, cx| app.update(cx, |app, cx| app.cancel_ai_chat(cx)));
     vcx.update(|_, cx| respond(&app, &cancelled, AgentApprovalDecision::AllowOnce, cx));
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert_eq!(receiver.try_recv().unwrap().unwrap_err().code, "cancelled");
     assert!(vcx.debug_bounds("ai-native-approval").is_none());
 }
@@ -281,7 +281,7 @@ fn native_approval_allow_buttons_consume_requests_and_target_close_revokes_pendi
     let root = TestConfigDir::new("riftterm-ai-inline-approval-allow");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
     for selector in ["ai-native-approval-once", "ai-native-approval-run"] {
         let (view, mut receiver) = vcx.update(|_, cx| {
             app.update(cx, |app, cx| {
@@ -301,10 +301,10 @@ fn native_approval_allow_buttons_consume_requests_and_target_close_revokes_pendi
                 .clone()
                 .unwrap()
         });
-        compact_draw(&app, vcx);
+        compact_draw(&app, &mut vcx);
         let button = vcx.debug_bounds(selector).unwrap();
         vcx.simulate_click(button.center(), gpui::Modifiers::default());
-        compact_draw(&app, vcx);
+        compact_draw(&app, &mut vcx);
         // This fixture deliberately has no live target. A valid authorization
         // reaches scope revalidation, instead of executing against a fallback.
         assert_eq!(
@@ -332,7 +332,7 @@ fn native_approval_allow_buttons_consume_requests_and_target_close_revokes_pendi
     });
     vcx.update(|_, cx| app.update(cx, |app, cx| app.cancel_ai_run_for_closed_session("s", cx)));
     vcx.update(|_, cx| respond(&app, &view, AgentApprovalDecision::AllowOnce, cx));
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert_eq!(
         receiver.try_recv().unwrap().unwrap_err().code,
         "target_disconnected"
@@ -345,7 +345,7 @@ fn native_approval_shows_complete_scripts_and_preserves_readers_scroll() {
     let root = TestConfigDir::new("riftterm-ai-inline-approval-layout");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
     let command = "printf '%s' 猫\n".repeat(18);
     let (view, _receiver) = vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
@@ -358,7 +358,7 @@ fn native_approval_shows_complete_scripts_and_preserves_readers_scroll() {
             )
         })
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     let body = vcx.debug_bounds("ai-native-approval-command").unwrap();
     let viewport = vcx.debug_bounds("ai-transcript-viewport").unwrap();
     assert!(body.size.height > px(62.));
@@ -370,17 +370,17 @@ fn native_approval_shows_complete_scripts_and_preserves_readers_scroll() {
             Some(command.as_str())
         );
     });
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.native_approvals = Arc::from([]);
         snapshot.native_run = None;
         snapshot.messages = (0..24).map(transcript_message).collect::<Vec<_>>().into();
     });
     let scroll = vcx.update(|_, cx| app.read(cx).ai_panel.read(cx).transcript_scroll.clone());
     vcx.update(|_, cx| scroll.update(cx, |state, cx| state.scroll_to_item(4, cx)));
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     let anchor = vcx.debug_bounds("ai-message-message-4").unwrap().top();
     let previous = vcx.update(|_, cx| app.read(cx).ai_panel.read(cx).snapshot().unwrap().clone());
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.native_approvals = vec![view.clone()].into()
     });
     assert!(!vcx.update(|_, cx| scroll.read(cx).is_following_tail()));
@@ -406,7 +406,7 @@ fn acp_approval_card_shows_in_collapsed_history_and_replies_once() {
     let root = TestConfigDir::new("riftterm-acp-inline-approval");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
     for (selector, allow) in [("acp-approval-once", true), ("acp-approval-deny", false)] {
         let mut receiver = vcx.update(|_, cx| {
             app.update(cx, |app, cx| {
@@ -430,7 +430,7 @@ fn acp_approval_card_shows_in_collapsed_history_and_replies_once() {
                 receiver
             })
         });
-        compact_draw(&app, vcx);
+        compact_draw(&app, &mut vcx);
         assert!(vcx.debug_bounds("acp-approval").is_some());
         vcx.update(|_, cx| {
             let panel = app.read(cx).ai_panel.read(cx);
@@ -446,7 +446,7 @@ fn acp_approval_card_shows_in_collapsed_history_and_replies_once() {
         });
         let button = vcx.debug_bounds(selector).unwrap();
         vcx.simulate_click(button.center(), gpui::Modifiers::default());
-        compact_draw(&app, vcx);
+        compact_draw(&app, &mut vcx);
         assert_eq!(receiver.try_recv().unwrap(), Some(allow));
         assert!(vcx.debug_bounds("acp-approval").is_none());
     }

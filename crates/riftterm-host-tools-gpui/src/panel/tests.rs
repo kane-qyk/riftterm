@@ -5,6 +5,7 @@ use super::{
     ActionPresentation, HostContext, HostResolution, HostToolKind, HostToolsPanel, LoadState,
     PendingAction, RefreshOutput,
 };
+use gpui::TestBackgroundExecutorExt as _;
 use gpui::{AppContext as _, Entity, TestAppContext};
 use riftterm_core::SecretString;
 use riftterm_executor::blocking::BlockingJobScheduler;
@@ -90,7 +91,7 @@ fn closing_a_panel_cancels_queued_reads_before_the_executor_runs() {
     release_tx.send(()).unwrap();
     assert!(futures::executor::block_on(held).is_ok());
     wait_for(&mut cx, &panel, |panel| panel.cancellations.is_empty());
-    cx.executor().advance_clock(Duration::from_secs(120));
+    cx.advance_clock(Duration::from_secs(120));
     cx.run_until_parked();
     assert_eq!(executor.calls.load(Ordering::SeqCst), 0);
     cx.update_entity(&panel, |panel, _| {
@@ -835,7 +836,7 @@ fn panels_render_with_injected_appearance_without_an_application_entity() {
                 cx,
             )
         });
-        let (_, cx) = cx.add_window_view(|window, cx| rift_root(panel.clone(), window, cx));
+        let (_, mut cx) = cx.add_window_view(|window, cx| rift_root(panel.clone(), window, cx));
         for (theme, density) in ["windterm-dark", "windterm-light"]
             .into_iter()
             .flat_map(|theme| {

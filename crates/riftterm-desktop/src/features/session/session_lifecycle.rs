@@ -822,7 +822,7 @@ mod tests {
         let mut cx = TestAppContext::single();
         let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
         let app = app_with_visible_local_session(&mut cx, root.path(), "source");
-        let cx = session_focus_test_window(&mut cx, &app);
+        let mut cx = session_focus_test_window(&mut cx, &app);
         cx.update(|window, cx| app.update(cx, |app, cx| {
             let metadata = app.session.metadata_mut("source").unwrap();
             metadata.launch_config = SessionLaunchConfig::Telnet(riftterm_transport::TelnetSessionConfig {
@@ -859,7 +859,7 @@ mod tests {
             let mut cx = TestAppContext::single();
             let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
             let app = app_with_visible_local_session(&mut cx, root.path(), "source");
-            let cx = session_focus_test_window(&mut cx, &app);
+            let mut cx = session_focus_test_window(&mut cx, &app);
             cx.update(|window, cx| {
                 app.update(cx, |app, cx| {
                     let metadata = app.session.metadata_mut("source").unwrap();
@@ -887,7 +887,7 @@ mod tests {
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
         let app = app_with_visible_local_session(&mut cx, root.path(), "source");
-        let cx = session_focus_test_window(&mut cx, &app);
+        let mut cx = session_focus_test_window(&mut cx, &app);
 
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
@@ -925,7 +925,7 @@ mod tests {
             let mut cx = TestAppContext::single();
             let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
             let app = app_with_visible_local_session(&mut cx, root.path(), "source");
-            let cx = session_focus_test_window(&mut cx, &app);
+            let mut cx = session_focus_test_window(&mut cx, &app);
             cx.update(|window, cx| {
                 app.update(cx, |app, cx| {
                     if missing_source {
@@ -962,7 +962,7 @@ mod tests {
             let mut cx = TestAppContext::single();
             let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
             let app = app_with_visible_local_session(&mut cx, root.path(), "source");
-            let cx = session_focus_test_window(&mut cx, &app);
+            let mut cx = session_focus_test_window(&mut cx, &app);
             cx.update(|window, cx| {
                 app.update(cx, |app, cx| {
                     let mut metadata = app.session.metadata("source").unwrap().clone();
@@ -1003,7 +1003,7 @@ mod tests {
             let mut cx = TestAppContext::single();
             let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
             let app = app_with_visible_local_session(&mut cx, root.path(), "source");
-            let cx = session_focus_test_window(&mut cx, &app);
+            let mut cx = session_focus_test_window(&mut cx, &app);
             cx.update(|window, cx| {
                 app.update(cx, |app, cx| {
                     if missing_source {
@@ -1033,7 +1033,7 @@ mod tests {
             let mut cx = TestAppContext::single();
             let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
             let app = app_with_visible_local_session(&mut cx, root.path(), "source");
-            let cx = session_focus_test_window(&mut cx, &app);
+            let mut cx = session_focus_test_window(&mut cx, &app);
             cx.update(|window, cx| {
                 app.update(cx, |app, cx| {
                     let mut metadata = app.session.metadata("source").unwrap().clone();

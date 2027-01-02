@@ -166,6 +166,7 @@ impl PrivacyShield {
 
     #[cfg(target_os = "linux")]
     fn prepare_x11(cx: &mut App) {
+        use crate::DesktopControllerGlobal;
         use crate::platform::linux;
         let Some(controller) = cx
             .try_global::<DesktopControllerGlobal>()

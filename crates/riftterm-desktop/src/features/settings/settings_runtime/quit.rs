@@ -104,7 +104,7 @@ mod tests {
                 assert!(app.settings_draft_dirty());
                 original
             });
-            let (_, cx) = cx.add_window_view(|window, cx| {
+            let (_, mut cx) = cx.add_window_view(|window, cx| {
                 let view = cx.new(|_| EmptyView);
                 riftterm_ui::rift_root(view, window, cx)
             });
@@ -137,7 +137,7 @@ mod tests {
                     .iter()
                     .any(|event| matches!(event, AppLifecycleEvent::ShutdownRequested))
             );
-            app.update(cx, |app, _| {
+            app.update(&mut cx, |app, _| {
                 assert!(app.settings_draft_dirty());
                 assert!(app.session.has_session("local"));
                 assert_eq!(app.settings.take_quit_confirmation(), None);
@@ -162,7 +162,7 @@ mod tests {
                 .expect("draft discard");
             cx.simulate_click(discard.center(), Modifiers::default());
             cx.run_until_parked();
-            app.update(cx, |app, _| {
+            app.update(&mut cx, |app, _| {
                 assert!(!app.settings_draft_dirty());
                 assert_eq!(app.settings.summary().terminal_scrollback_lines, original);
                 assert_eq!(app.settings.take_quit_confirmation(), None);
@@ -232,7 +232,7 @@ mod tests {
         let root = TestTempDir::new("riftterm-settings-quit-order");
         let app = app_with_visible_local_session(&mut cx, root.path(), "local");
         app.update(&mut cx, |app, cx| app.sync_component_theme(cx));
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, mut cx) = cx.add_window_view(|window, cx| {
             let view = cx.new(|_| EmptyView);
             riftterm_ui::rift_root(view, window, cx)
         });
@@ -309,7 +309,7 @@ mod tests {
                 cx,
             )
         });
-        let (_, cx) = cx.add_window_view(|window, cx| {
+        let (_, mut cx) = cx.add_window_view(|window, cx| {
             let view = cx.new(|_| EmptyView);
             riftterm_ui::rift_root(view, window, cx)
         });
@@ -332,7 +332,7 @@ mod tests {
                 }
             })
         });
-        second.update(cx, |app, cx| {
+        second.update(&mut cx, |app, cx| {
             app.sync_component_theme(cx);
             app.begin_settings_draft(cx);
             app.set_terminal_scrollback_lines(
@@ -341,7 +341,7 @@ mod tests {
             );
         });
         for discard in [false, true] {
-            assert!(controller.update(cx, |controller, cx| {
+            assert!(controller.update(&mut cx, |controller, cx| {
                 controller.defer_quit_for_dirty_editors(first_id, cx)
             }));
             cx.run_until_parked();
@@ -363,7 +363,7 @@ mod tests {
                 assert!(second.read(cx).session.has_session("second"));
             });
         }
-        assert!(!controller.update(cx, |controller, cx| {
+        assert!(!controller.update(&mut cx, |controller, cx| {
             controller.defer_quit_for_dirty_editors(first_id, cx)
         }));
         drop((first_shell, second_shell));

@@ -19,6 +19,7 @@ use super::prepare_response;
 use crate::features::session::runtime_auth::state::{
     RuntimeAuthenticationContext, RuntimeAuthenticationForm,
 };
+use gpui::TestBackgroundExecutorExt as _;
 
 fn request() -> SshAuthenticationRequest {
     SshAuthenticationRequest {
@@ -351,7 +352,7 @@ fn authentication_uses_and_remembers_credentials_without_unlocking_plaintext(
             })
             .unwrap()
     });
-    let cx = session_focus_test_window(cx, &app);
+    let mut cx = session_focus_test_window(cx, &app);
     for (saved_password, remember) in [(false, false), (false, true), (true, false), (true, true)] {
         let context = Arc::new(RuntimeAuthenticationContext::new(
             Some(snapshot.clone()),
@@ -403,7 +404,7 @@ fn authentication_uses_and_remembers_credentials_without_unlocking_plaintext(
         );
         let saves = context.finish(Some(&[response.response_id.unwrap()]));
         assert_eq!(saves.len(), usize::from(remember));
-        app.read_with(cx, |app, _| {
+        app.read_with(&cx, |app, _| {
             assert!(app.session.prompt_active_credential().is_none());
             assert!(app.security_secrets_locked());
             assert!(!app.security.unlock_prompt_open());

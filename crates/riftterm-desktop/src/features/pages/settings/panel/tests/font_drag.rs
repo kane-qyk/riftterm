@@ -51,14 +51,14 @@ fn quick_font_drags_preserve_off_center_grips_in_scrolled_and_narrow_panes() {
         let panel = app.read_with(&cx, |app, _| app.settings_panel.clone());
         let body = cx.new(|_| SettingsBodyHost { panel, width });
         let scroll = ScrollHandle::new();
-        let (_, vcx) = cx.add_window_view(|_, _| ScrollHost {
+        let (_, mut vcx) = cx.add_window_view(|_, _| ScrollHost {
             body,
             scroll: scroll.clone(),
             width,
         });
         vcx.simulate_resize(size(px(width + 40.), px(640.)));
         for _ in 0..4 {
-            draw(&app, vcx);
+            draw(&app, &mut vcx);
         }
 
         for (kind, source, source_row, target_row) in [
@@ -77,7 +77,7 @@ fn quick_font_drags_preserve_off_center_grips_in_scrolled_and_narrow_panes() {
         ] {
             let source_y = vcx.debug_bounds(source).unwrap().center().y;
             scroll.set_offset(scroll.offset() + point(px(0.), px(400.) - source_y));
-            draw(&app, vcx);
+            draw(&app, &mut vcx);
             let handle = vcx.debug_bounds(source).unwrap().center();
             let from = vcx.debug_bounds(source_row).unwrap();
             let to = vcx.debug_bounds(target_row).unwrap();
@@ -87,15 +87,15 @@ fn quick_font_drags_preserve_off_center_grips_in_scrolled_and_narrow_panes() {
             let modifiers = Modifiers::default();
             vcx.simulate_mouse_move(start, None, modifiers);
             vcx.simulate_mouse_down(start, MouseButton::Left, modifiers);
-            draw(&app, vcx);
+            draw(&app, &mut vcx);
             // One move must initialize both the lifted row and its destination.
             vcx.simulate_mouse_move(end, MouseButton::Left, modifiers);
-            draw(&app, vcx);
+            draw(&app, &mut vcx);
             let lifted = vcx.debug_bounds(source).unwrap().center();
             assert!((lifted.y + px(5.) - end.y).abs() < px(1.));
             vcx.simulate_mouse_up(end, MouseButton::Left, modifiers);
-            draw(&app, vcx);
-            app.read_with(vcx, |app, _| {
+            draw(&app, &mut vcx);
+            app.read_with(&vcx, |app, _| {
                 let summary = app.settings.summary();
                 if kind == "ui" {
                     assert_eq!(summary.ui_font_family, "Verdana, Inter, Arial");
@@ -131,19 +131,19 @@ fn scrolling_during_a_font_drag_keeps_the_grip_and_updates_the_drop_without_a_mo
     let panel = app.read_with(&cx, |app, _| app.settings_panel.clone());
     let body = cx.new(|_| SettingsBodyHost { panel, width: 760. });
     let scroll = ScrollHandle::new();
-    let (_, vcx) = cx.add_window_view(|_, _| ScrollHost {
+    let (_, mut vcx) = cx.add_window_view(|_, _| ScrollHost {
         body,
         scroll: scroll.clone(),
         width: 760.,
     });
     vcx.simulate_resize(size(px(800.), px(640.)));
     for _ in 0..4 {
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
     }
     let source = "appearance-ui-font-drag-0";
     let initial_y = vcx.debug_bounds(source).unwrap().center().y;
     scroll.set_offset(point(px(0.), px(200.) - initial_y));
-    draw(&app, vcx);
+    draw(&app, &mut vcx);
     let start = vcx.debug_bounds(source).unwrap().center();
     let first = vcx.debug_bounds("appearance-ui-font-row-0").unwrap();
     let second = vcx.debug_bounds("appearance-ui-font-row-1").unwrap();
@@ -153,7 +153,7 @@ fn scrolling_during_a_font_drag_keeps_the_grip_and_updates_the_drop_without_a_mo
     vcx.simulate_mouse_move(start, None, modifiers);
     vcx.simulate_mouse_down(start, MouseButton::Left, modifiers);
     vcx.simulate_mouse_move(end, MouseButton::Left, modifiers);
-    draw(&app, vcx);
+    draw(&app, &mut vcx);
     let before_scroll = scroll.offset();
     vcx.simulate_event(ScrollEvent {
         position: end,
@@ -163,20 +163,20 @@ fn scrolling_during_a_font_drag_keeps_the_grip_and_updates_the_drop_without_a_mo
         source: ScrollSource::Pointer,
     });
     for _ in 0..3 {
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
     }
     assert!((scroll.offset().y - before_scroll.y + pitch).abs() < px(1.));
     let lifted = vcx.debug_bounds(source).unwrap().center();
     assert!((lifted.y - end.y).abs() < px(1.));
-    app.read_with(vcx, |app, _| {
+    app.read_with(&vcx, |app, _| {
         assert_eq!(
             app.settings.summary().ui_font_family,
             "Inter, Arial, Verdana"
         );
     });
     vcx.simulate_mouse_up(end, MouseButton::Left, modifiers);
-    draw(&app, vcx);
-    app.read_with(vcx, |app, _| {
+    draw(&app, &mut vcx);
+    app.read_with(&vcx, |app, _| {
         assert_eq!(
             app.settings.summary().ui_font_family,
             "Arial, Inter, Verdana"

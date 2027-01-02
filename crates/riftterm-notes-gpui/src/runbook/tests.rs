@@ -42,7 +42,7 @@ fn unavailable_default_keeps_temporary_run_and_insert_actions(cx: &mut TestAppCo
         view: RunbookView::default(),
         handler: Arc::new(|_, _, _| {}),
     });
-    let (_, vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
+    let (_, mut vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
     let actions = Arc::new(Mutex::new(Vec::new()));
     let received = actions.clone();
     let handler: RunbookHandler = Arc::new(move |action, _, _| {
@@ -166,9 +166,9 @@ fn code_actions_have_their_own_lane_at_narrow_and_wide_widths(cx: &mut TestAppCo
         view: RunbookView::default(),
         handler: Arc::new(|_, _, _| {}),
     });
-    let (_, vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
+    let (_, mut vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
     for (width, theme) in [(240., "github-dark"), (640., "github-light")] {
-        fixture.update(vcx, |f, cx| {
+        fixture.update(&mut vcx, |f, cx| {
             f.width = width;
             f.theme = theme;
             cx.notify();
@@ -187,7 +187,7 @@ fn code_actions_have_their_own_lane_at_narrow_and_wide_widths(cx: &mut TestAppCo
             document.size.height >= px(88.),
             "header and both code lines need independent space"
         );
-        fixture.update(vcx, |f, cx| {
+        fixture.update(&mut vcx, |f, cx| {
             f.text.select_all(cx);
             assert!(f.text.selected_text(cx).contains("echo first\necho second"));
         });
@@ -226,7 +226,7 @@ fn command_icons_execute_exact_groups_and_body_selection_never_runs(cx: &mut Tes
             }
         }),
     });
-    let (_, vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
+    let (_, mut vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
     vcx.run_until_parked();
     vcx.update(|window, cx| {
         let _ = window.draw(cx);
@@ -245,16 +245,16 @@ fn command_icons_execute_exact_groups_and_body_selection_never_runs(cx: &mut Tes
         )]
     );
     for _ in 0..4 {
-        press_key(vcx, "tab");
+        press_key(&mut vcx, "tab");
     }
     vcx.update(|window, cx| {
         assert!(window.focused(cx).is_some());
         let _ = window.draw(cx);
     });
-    press_key(vcx, "space");
+    press_key(&mut vcx, "space");
     assert_eq!(sent.lock().unwrap().len(), 2);
-    press_key(vcx, "tab");
-    press_key(vcx, "enter");
+    press_key(&mut vcx, "tab");
+    press_key(&mut vcx, "enter");
     assert_eq!(sent.lock().unwrap().last().unwrap().0, "docker ps");
     sent.lock().unwrap().clear();
     vcx.simulate_click(
@@ -278,14 +278,14 @@ fn command_icons_execute_exact_groups_and_body_selection_never_runs(cx: &mut Tes
         let _ = window.draw(cx);
     });
     assert!(sent.lock().unwrap().is_empty());
-    fixture.read_with(vcx, |fixture, cx| {
+    fixture.read_with(&vcx, |fixture, cx| {
         assert!(fixture.text.selected_text(cx).contains("--name nginx"))
     });
     let all = vcx.debug_bounds("note-run-all-0").unwrap();
     vcx.simulate_click(all.center(), gpui::Modifiers::default());
     assert_eq!(sent.lock().unwrap()[0].0.trim_end_matches('\n'), code);
     sent.lock().unwrap().clear();
-    fixture.update(vcx, |fixture, cx| {
+    fixture.update(&mut vcx, |fixture, cx| {
         fixture.view.selected_available = false;
         cx.notify();
     });
@@ -309,12 +309,12 @@ fn complex_and_other_language_blocks_keep_header_without_command_buttons(cx: &mu
         view: RunbookView::default(),
         handler: Arc::new(|_, _, _| {}),
     });
-    let (_, vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
+    let (_, mut vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
     for source in [
         "```bash\nif true; then\npwd\nfi\n```",
         "```python\nprint(1)\n```",
     ] {
-        fixture.update(vcx, |fixture, cx| {
+        fixture.update(&mut vcx, |fixture, cx| {
             fixture.text.set_text(source, cx);
             cx.notify();
         });

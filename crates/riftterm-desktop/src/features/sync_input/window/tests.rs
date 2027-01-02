@@ -101,7 +101,11 @@ fn session_lists_scroll_to_last_row_without_moving_search_or_footer(cx: &mut Tes
     let handle = app.read_with(cx, |app, _| app.sync_input.window.handle().unwrap());
 
     for dimensions in [size(px(960.), px(640.)), size(px(760.), px(480.))] {
-        visual.simulate_window_resize(handle.into(), dimensions);
+        visual
+            .platform()
+            .window(handle.into())
+            .unwrap()
+            .simulate_resize(dimensions);
         draw(&mut visual);
         assert!(visual.debug_bounds("sync-group-header").is_none());
         let search = visual.debug_bounds("sync-sessions-search").unwrap();
@@ -278,7 +282,11 @@ fn name_and_search_focus_rings_remain_visible_at_panel_edges(cx: &mut TestAppCon
             input_ids.push(format!("sync.group-name.{group_id}"));
         }
         for dimensions in [size(px(960.), px(640.)), size(px(760.), px(480.))] {
-            visual.simulate_window_resize(handle.into(), dimensions);
+            visual
+                .platform()
+                .window(handle.into())
+                .unwrap()
+                .simulate_resize(dimensions);
             for scale in [1., 1.25] {
                 visual.simulate_scale_factor_change(scale);
                 draw(&mut visual);

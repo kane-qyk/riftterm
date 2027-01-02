@@ -1,5 +1,6 @@
 use crate::features::RiftTermApp;
 use crate::features::test_support::app_with_visible_local_session;
+use gpui::TestBackgroundExecutorExt as _;
 use gpui::{AppContext as _, Entity, TestAppContext};
 use riftterm_core::test_support::TestTempDir;
 use riftterm_core::{

@@ -2,8 +2,9 @@ use std::path::Path;
 use std::sync::Arc;
 
 use gpui::{
-    AppContext as _, Entity, IntoElement, KeyDownEvent, KeyUpEvent, Keystroke, MouseButton,
-    ParentElement as _, Render, Styled as _, TestAppContext, VisualTestContext, div, point, px,
+    AppContext as _, ClipboardKind, Entity, IntoElement, KeyDownEvent, KeyUpEvent, Keystroke,
+    MouseButton, ParentElement as _, Render, Styled as _, TestAppContext, VisualTestContext, div,
+    point, px,
 };
 use riftterm_core::{AiMessage, AiMessageRole};
 use riftterm_ui::text::RiftTextState;
@@ -28,19 +29,15 @@ impl Render for OffsetAiHost {
     }
 }
 
-fn hosted<'a>(
-    cx: &'a mut TestAppContext,
-    root: &Path,
-) -> (Entity<RiftTermApp>, &'a mut VisualTestContext) {
+fn hosted(cx: &mut TestAppContext, root: &Path) -> (Entity<RiftTermApp>, VisualTestContext) {
     cx.update(riftterm_ui::init_components);
     let app = compact_app(cx, root);
     let panel = app.read_with(cx, |app, _| app.ai_panel.clone());
-    let (_, vcx) = cx.add_window_view(move |window, cx| {
+    let (_, mut vcx) = cx.add_window_view(move |window, cx| {
         let host = cx.new(|_| OffsetAiHost { panel });
         riftterm_ui::rift_root(host, window, cx)
     });
-    let vcx: &mut VisualTestContext = vcx;
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     (app, vcx)
 }
 
@@ -109,46 +106,62 @@ fn open_menu(app: &Entity<RiftTermApp>, vcx: &mut VisualTestContext) {
 fn menu_disables_actions_without_selection_and_copy_uses_opening_snapshot(cx: &mut TestAppContext) {
     let root = TestConfigDir::new("riftterm-ai-text-menu");
     let _cleanup = crate::test_support::TestAppCleanup::new(cx);
-    let (app, vcx) = hosted(cx, root.path());
+    let (app, mut vcx) = hosted(cx, root.path());
     let source = "\n  中文 😀\n\tsecond line  \n";
-    load_message(&app, vcx, source);
-    vcx.update(|_, cx| cx.write_to_clipboard(gpui::ClipboardItem::new_string("unchanged".into())));
-    open_menu(&app, vcx);
+    load_message(&app, &mut vcx, source);
+    vcx.update(|_, cx| {
+        cx.write_clipboard(
+            ClipboardKind::Standard,
+            gpui::ClipboardItem::new_string("unchanged".into()),
+        )
+    });
+    open_menu(&app, &mut vcx);
     vcx.simulate_keystrokes("down down enter");
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     vcx.update(|_, cx| {
         assert_eq!(
-            cx.read_from_clipboard().unwrap().text().unwrap(),
+            cx.read_clipboard(ClipboardKind::Standard)
+                .unwrap()
+                .text()
+                .unwrap(),
             "unchanged"
         );
         assert_eq!(app.read(cx).ai.chat_quote(), None);
     });
     vcx.simulate_keystrokes("escape");
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     vcx.update(|window, cx| assert!(!riftterm_ui::rift_popup_is_active(window, cx)));
-    let state = message_state(&app, vcx);
+    let state = message_state(&app, &mut vcx);
     vcx.update(|window, cx| {
         state.select_all(cx);
         state.focus(window, cx);
     });
-    compact_draw(&app, vcx);
-    open_menu(&app, vcx);
+    compact_draw(&app, &mut vcx);
+    open_menu(&app, &mut vcx);
     vcx.update(|_, cx| state.set_text("replacement", cx));
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     vcx.simulate_keystrokes("down down enter");
-    compact_draw(&app, vcx);
-    vcx.update(|_, cx| assert_eq!(cx.read_from_clipboard().unwrap().text().unwrap(), source));
+    compact_draw(&app, &mut vcx);
+    vcx.update(|_, cx| {
+        assert_eq!(
+            cx.read_clipboard(ClipboardKind::Standard)
+                .unwrap()
+                .text()
+                .unwrap(),
+            source
+        )
+    });
     // A fresh copy retains its live selection after dismissing the popup.
     vcx.update(|_, cx| state.set_text(source, cx));
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     vcx.update(|window, cx| {
         state.select_all(cx);
         state.focus(window, cx);
     });
-    compact_draw(&app, vcx);
-    open_menu(&app, vcx);
+    compact_draw(&app, &mut vcx);
+    open_menu(&app, &mut vcx);
     vcx.simulate_keystrokes("down down enter");
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     vcx.update(|_, cx| assert_eq!(state.selected_text(cx), source));
 }
 
@@ -156,17 +169,17 @@ fn menu_disables_actions_without_selection_and_copy_uses_opening_snapshot(cx: &m
 fn quote_trims_snapshot_and_leaves_focus_on_ai_prompt(cx: &mut TestAppContext) {
     let root = TestConfigDir::new("riftterm-ai-text-quote");
     let _cleanup = crate::test_support::TestAppCleanup::new(cx);
-    let (app, vcx) = hosted(cx, root.path());
-    load_message(&app, vcx, "  first\n  second  \n");
-    let state = message_state(&app, vcx);
+    let (app, mut vcx) = hosted(cx, root.path());
+    load_message(&app, &mut vcx, "  first\n  second  \n");
+    let state = message_state(&app, &mut vcx);
     vcx.update(|window, cx| {
         state.select_all(cx);
         state.focus(window, cx);
     });
-    compact_draw(&app, vcx);
-    open_menu(&app, vcx);
+    compact_draw(&app, &mut vcx);
+    open_menu(&app, &mut vcx);
     vcx.simulate_keystrokes("down enter");
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     vcx.update(|window, cx| {
         assert_eq!(app.read(cx).ai.chat_quote(), Some("first\n  second"));
         let input = app.read(cx).existing_text_input("ai.chat.prompt").unwrap();
@@ -184,9 +197,9 @@ fn streaming_reuses_text_state_and_switching_conversation_releases_selection(
 ) {
     let root = TestConfigDir::new("riftterm-ai-text-state");
     let _cleanup = crate::test_support::TestAppCleanup::new(cx);
-    let (app, vcx) = hosted(cx, root.path());
-    load_message(&app, vcx, "first");
-    let state = message_state(&app, vcx);
+    let (app, mut vcx) = hosted(cx, root.path());
+    load_message(&app, &mut vcx, "first");
+    let state = message_state(&app, &mut vcx);
     let bounds = vcx
         .debug_bounds("ai-text-Message(\"message-0\")-answer")
         .unwrap();
@@ -195,8 +208,8 @@ fn streaming_reuses_text_state_and_switching_conversation_releases_selection(
     vcx.simulate_mouse_down(start, MouseButton::Left, Default::default());
     vcx.simulate_mouse_move(end, Some(MouseButton::Left), Default::default());
     vcx.simulate_mouse_up(end, MouseButton::Left, Default::default());
-    compact_draw(&app, vcx);
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    compact_draw(&app, &mut vcx);
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         let mut message = (*snapshot.messages[0]).clone();
         message.content.push_str("\nsecond");
         snapshot.messages = vec![Arc::new(message)].into();
@@ -208,17 +221,23 @@ fn streaming_reuses_text_state_and_switching_conversation_releases_selection(
     });
     vcx.simulate_keystrokes("secondary-c");
     vcx.update(|_, cx| {
-        assert_eq!(cx.read_from_clipboard().unwrap().text().unwrap(), "first");
+        assert_eq!(
+            cx.read_clipboard(ClipboardKind::Standard)
+                .unwrap()
+                .text()
+                .unwrap(),
+            "first"
+        );
     });
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         let mut message = (*snapshot.messages[0]).clone();
         message.content = "replacement".into();
         snapshot.messages = vec![Arc::new(message)].into();
     });
     vcx.update(|_, cx| assert_eq!(state.selected_text(cx), ""));
-    let current = message_state(&app, vcx);
+    let current = message_state(&app, &mut vcx);
     vcx.update(|_, cx| current.select_all(cx));
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.current_ai_session_id = "another-session".into()
     });
     vcx.update(|window, cx| {
@@ -226,7 +245,9 @@ fn streaming_reuses_text_state_and_switching_conversation_releases_selection(
         let scope = app.read(cx).ai_panel.read(cx).texts.scope.clone();
         assert_eq!(scope.selected_text(window, cx), "");
     });
-    edit_panel_snapshot(&app, vcx, |snapshot| snapshot.messages = Vec::new().into());
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
+        snapshot.messages = Vec::new().into()
+    });
     vcx.update(|_, cx| {
         assert!(
             app.read(cx)
@@ -242,8 +263,8 @@ fn streaming_reuses_text_state_and_switching_conversation_releases_selection(
 fn collapsing_reasoning_clears_only_its_selection(cx: &mut TestAppContext) {
     let root = TestConfigDir::new("riftterm-ai-text-collapse");
     let _cleanup = crate::test_support::TestAppCleanup::new(cx);
-    let (app, vcx) = hosted(cx, root.path());
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    let (app, mut vcx) = hosted(cx, root.path());
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         let mut message = (*transcript_message(0)).clone();
         message.role = AiMessageRole::Assistant;
         message.content = "answer".into();
@@ -259,7 +280,7 @@ fn collapsing_reasoning_clears_only_its_selection(cx: &mut TestAppContext) {
             .unwrap()
     });
     vcx.update(|_, cx| thought.select_all(cx));
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.expanded_message_thoughts = Default::default()
     });
     vcx.update(|_, cx| assert_eq!(thought.selected_text(cx), ""));
@@ -269,14 +290,14 @@ fn collapsing_reasoning_clears_only_its_selection(cx: &mut TestAppContext) {
 fn message_copy_buttons_write_the_displayed_text_to_clipboard(cx: &mut TestAppContext) {
     let root = TestConfigDir::new("riftterm-ai-copy");
     let _cleanup = crate::test_support::TestAppCleanup::new(cx);
-    let (app, vcx) = hosted(cx, root.path());
+    let (app, mut vcx) = hosted(cx, root.path());
     let mut user = (*transcript_message(0)).clone();
     user.content = "copy this <think>literal prompt</think>".into();
     let mut assistant = (*transcript_message(1)).clone();
     assistant.role = AiMessageRole::Assistant;
     assistant.content = "<think>embedded reasoning</think>**bold** answer".into();
     assistant.reasoning_content = Some("separate reasoning".into());
-    load_messages(&app, vcx, vec![user, assistant]);
+    load_messages(&app, &mut vcx, vec![user, assistant]);
     for (selector, expected) in [
         (
             "ai-copy-message-0",
@@ -288,9 +309,15 @@ fn message_copy_buttons_write_the_displayed_text_to_clipboard(cx: &mut TestAppCo
             .debug_bounds(selector)
             .unwrap_or_else(|| panic!("missing copy control for {selector}"));
         vcx.simulate_click(button.center(), gpui::Modifiers::default());
-        compact_draw(&app, vcx);
+        compact_draw(&app, &mut vcx);
         vcx.update(|_, cx| {
-            assert_eq!(cx.read_from_clipboard().unwrap().text().unwrap(), expected);
+            assert_eq!(
+                cx.read_clipboard(ClipboardKind::Standard)
+                    .unwrap()
+                    .text()
+                    .unwrap(),
+                expected
+            );
         });
     }
 }
@@ -299,7 +326,7 @@ fn message_copy_buttons_write_the_displayed_text_to_clipboard(cx: &mut TestAppCo
 fn command_copy_keeps_the_complete_script_when_only_a_preview_is_visible(cx: &mut TestAppContext) {
     let root = TestConfigDir::new("riftterm-ai-preview-copy");
     let _cleanup = crate::test_support::TestAppCleanup::new(cx);
-    let (app, vcx) = hosted(cx, root.path());
+    let (app, mut vcx) = hosted(cx, root.path());
     let user = (*transcript_message(0)).clone();
     let mut assistant = (*transcript_message(1)).clone();
     assistant.role = AiMessageRole::Assistant;
@@ -307,23 +334,29 @@ fn command_copy_keeps_the_complete_script_when_only_a_preview_is_visible(cx: &mu
     let mut card = chat_card("agent-fixture");
     card.command = command.clone();
     assistant.command_cards = vec![card];
-    load_messages(&app, vcx, vec![user, assistant]);
+    load_messages(&app, &mut vcx, vec![user, assistant]);
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.ai.toggle_execution_group("message-0".into());
             app.flush_ai_panel_snapshot(cx);
         });
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     let preview = vcx.debug_bounds("ai-command-body-agent-fixture").unwrap();
     assert!(preview.size.height <= px(116.));
     vcx.simulate_mouse_move(preview.center(), None, Default::default());
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     let copy = vcx.debug_bounds("ai-command-copy-agent-fixture").unwrap();
     vcx.simulate_click(copy.center(), Default::default());
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     vcx.update(|_, cx| {
-        assert_eq!(cx.read_from_clipboard().unwrap().text().unwrap(), command);
+        assert_eq!(
+            cx.read_clipboard(ClipboardKind::Standard)
+                .unwrap()
+                .text()
+                .unwrap(),
+            command
+        );
         assert!(app.read(cx).ai.expanded_command_scripts().is_empty());
     });
     assert_eq!(
@@ -338,30 +371,30 @@ fn command_copy_keeps_the_complete_script_when_only_a_preview_is_visible(cx: &mu
 fn tool_more_menu_can_toggle_command_details_with_the_keyboard(cx: &mut TestAppContext) {
     let root = TestConfigDir::new("riftterm-ai-command-more");
     let _cleanup = crate::test_support::TestAppCleanup::new(cx);
-    let (app, vcx) = hosted(cx, root.path());
+    let (app, mut vcx) = hosted(cx, root.path());
     let user = (*transcript_message(0)).clone();
     let mut assistant = (*transcript_message(1)).clone();
     assistant.role = AiMessageRole::Assistant;
     assistant.command_cards = vec![chat_card("agent-fixture")];
-    load_messages(&app, vcx, vec![user, assistant]);
+    load_messages(&app, &mut vcx, vec![user, assistant]);
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.ai.toggle_execution_group("message-0".into());
             app.flush_ai_panel_snapshot(cx);
         });
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     for expected_open in [true, false] {
         let more = vcx.debug_bounds("ai-command-more-agent-fixture").unwrap();
         vcx.simulate_mouse_move(more.center(), None, Default::default());
-        compact_draw(&app, vcx);
+        compact_draw(&app, &mut vcx);
         vcx.simulate_click(more.center(), Default::default());
-        compact_draw(&app, vcx);
+        compact_draw(&app, &mut vcx);
         vcx.update(|window, cx| assert!(riftterm_ui::rift_popup_is_active(window, cx)));
-        // Details is the final menu entry, after the available reuse actions.
-        press_key(vcx, "up");
-        press_key(vcx, "enter");
-        compact_draw(&app, vcx);
+        // Details is last and may already be selected when the menu reopens checked.
+        press_key(&mut vcx, "end");
+        press_key(&mut vcx, "enter");
+        compact_draw(&app, &mut vcx);
         vcx.update(|window, cx| {
             assert!(!riftterm_ui::rift_popup_is_active(window, cx));
             assert_eq!(
@@ -379,21 +412,27 @@ fn tool_more_menu_can_toggle_command_details_with_the_keyboard(cx: &mut TestAppC
 fn code_copy_buttons_copy_each_blocks_literal_code(cx: &mut TestAppContext) {
     let root = TestConfigDir::new("riftterm-ai-code-copy");
     let _cleanup = crate::test_support::TestAppCleanup::new(cx);
-    let (app, vcx) = hosted(cx, root.path());
+    let (app, mut vcx) = hosted(cx, root.path());
     let mut assistant = (*transcript_message(0)).clone();
     assistant.role = AiMessageRole::Assistant;
     assistant.content =
         "```rust\nlet answer = 42;\n```\n\n```python\nprint(\"中文 😀\")\n```".into();
-    load_messages(&app, vcx, vec![assistant]);
+    load_messages(&app, &mut vcx, vec![assistant]);
     for (selector, expected) in [
         ("ai-code-copy-0", "let answer = 42;"),
         ("ai-code-copy-30", "print(\"中文 😀\")"),
     ] {
         let button = vcx.debug_bounds(selector).expect("code copy button");
         vcx.simulate_click(button.center(), Default::default());
-        compact_draw(&app, vcx);
+        compact_draw(&app, &mut vcx);
         vcx.update(|_, cx| {
-            assert_eq!(cx.read_from_clipboard().unwrap().text().unwrap(), expected);
+            assert_eq!(
+                cx.read_clipboard(ClipboardKind::Standard)
+                    .unwrap()
+                    .text()
+                    .unwrap(),
+                expected
+            );
         });
     }
 }
@@ -402,30 +441,39 @@ fn code_copy_buttons_copy_each_blocks_literal_code(cx: &mut TestAppContext) {
 fn tab_navigation_can_activate_code_and_message_copy_buttons(cx: &mut TestAppContext) {
     let root = TestConfigDir::new("riftterm-ai-keyboard-copy");
     let _cleanup = crate::test_support::TestAppCleanup::new(cx);
-    let (app, vcx) = hosted(cx, root.path());
+    let (app, mut vcx) = hosted(cx, root.path());
     let mut assistant = (*transcript_message(0)).clone();
     assistant.role = AiMessageRole::Assistant;
     let markdown = "```sh\nprintf hello\n```";
     assistant.content = markdown.into();
-    load_messages(&app, vcx, vec![assistant]);
-    let state = message_state(&app, vcx);
+    load_messages(&app, &mut vcx, vec![assistant]);
+    let state = message_state(&app, &mut vcx);
     vcx.update(|window, cx| state.focus(window, cx));
-    compact_draw(&app, vcx);
-    press_key(vcx, "tab");
-    compact_draw(&app, vcx);
-    press_key(vcx, "enter");
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
+    press_key(&mut vcx, "tab");
+    compact_draw(&app, &mut vcx);
+    press_key(&mut vcx, "enter");
+    compact_draw(&app, &mut vcx);
     vcx.update(|_, cx| {
         assert_eq!(
-            cx.read_from_clipboard().unwrap().text().unwrap(),
+            cx.read_clipboard(ClipboardKind::Standard)
+                .unwrap()
+                .text()
+                .unwrap(),
             "printf hello"
         );
     });
-    press_key(vcx, "tab");
-    compact_draw(&app, vcx);
-    press_key(vcx, "space");
-    compact_draw(&app, vcx);
+    press_key(&mut vcx, "tab");
+    compact_draw(&app, &mut vcx);
+    press_key(&mut vcx, "space");
+    compact_draw(&app, &mut vcx);
     vcx.update(|_, cx| {
-        assert_eq!(cx.read_from_clipboard().unwrap().text().unwrap(), markdown);
+        assert_eq!(
+            cx.read_clipboard(ClipboardKind::Standard)
+                .unwrap()
+                .text()
+                .unwrap(),
+            markdown
+        );
     });
 }

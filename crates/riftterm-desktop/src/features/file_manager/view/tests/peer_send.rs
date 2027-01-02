@@ -2,6 +2,7 @@ use super::{FileManagerLayoutFixture, draw_file_manager, menu_fixture, wait_for,
 use crate::features::file_manager::pane::{PaneEndpoint, PaneId};
 use crate::features::test_support::app_with_visible_local_session;
 use crate::models::TransferJobStatus;
+use gpui::TestBackgroundExecutorExt as _;
 use gpui::{AppContext as _, Modifiers, MouseButton, TestAppContext};
 use riftterm_core::test_support::TestTempDir;
 use riftterm_files::file_browser::FileBrowserService;
@@ -107,7 +108,7 @@ fn peer_send_buttons_copy_both_directions_without_changing_selection(cx: &mut Te
         workspace: workspace.clone(),
         width: 900.,
     });
-    let (_, cx) =
+    let (_, mut cx) =
         cx.add_window_view(move |window, cx| riftterm_ui::rift_root(fixture.clone(), window, cx));
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
@@ -117,7 +118,7 @@ fn peer_send_buttons_copy_both_directions_without_changing_selection(cx: &mut Te
         });
     });
     for pane in [PaneId::Left, PaneId::Right] {
-        draw_file_manager(cx);
+        draw_file_manager(&mut cx);
         let selection = cx.read(|cx| workspace.read(cx).pane(pane).selected_paths.clone());
         let button = cx
             .debug_bounds(match pane {
@@ -127,14 +128,14 @@ fn peer_send_buttons_copy_both_directions_without_changing_selection(cx: &mut Te
             .unwrap();
         cx.simulate_mouse_down(button.center(), MouseButton::Left, Modifiers::none());
         cx.simulate_mouse_up(button.center(), MouseButton::Left, Modifiers::none());
-        draw_file_manager(cx);
+        draw_file_manager(&mut cx);
         cx.read(|cx| {
             let state = workspace.read(cx);
             assert_eq!(state.active, pane);
             assert_eq!(state.pane(pane).selected_paths, selection);
         });
         let expected_jobs = if pane == PaneId::Left { 2 } else { 3 };
-        wait_for(cx, "peer copy completion", |cx| {
+        wait_for(&mut cx, "peer copy completion", |cx| {
             let jobs = app.read(cx).transfer.transfer_jobs();
             jobs.len() == expected_jobs
                 && jobs

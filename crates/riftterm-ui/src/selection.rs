@@ -1055,7 +1055,7 @@ mod tests {
     ) {
         use gpui::{point, px};
         cx.update(gpui_kit::init);
-        let (checkbox, visual) = cx.add_window_view(|_, _| MixedCheckboxFixture {
+        let (checkbox, mut visual) = cx.add_window_view(|_, _| MixedCheckboxFixture {
             focus_events: Vec::new(),
             checked: false,
             mixed: true,
@@ -1071,7 +1071,7 @@ mod tests {
         });
         visual.simulate_click(point(px(7.), px(7.)), Default::default());
         visual.run_until_parked();
-        checkbox.read_with(visual, |checkbox, _| {
+        checkbox.read_with(&visual, |checkbox, _| {
             assert!(checkbox.checked);
             assert!(!checkbox.mixed);
         });
@@ -1086,8 +1086,8 @@ mod tests {
         });
         visual.simulate_event(gpui::KeyUpEvent { keystroke: key });
         visual.run_until_parked();
-        checkbox.read_with(visual, |checkbox, _| assert!(!checkbox.checked));
-        checkbox.read_with(visual, |checkbox, _| {
+        checkbox.read_with(&visual, |checkbox, _| assert!(!checkbox.checked));
+        checkbox.read_with(&visual, |checkbox, _| {
             assert_eq!(checkbox.focus_events, [true])
         });
         visual.update(|window, cx| {
@@ -1095,7 +1095,7 @@ mod tests {
             _ = window.draw(cx);
         });
         visual.run_until_parked();
-        checkbox.read_with(visual, |checkbox, _| {
+        checkbox.read_with(&visual, |checkbox, _| {
             assert_eq!(checkbox.focus_events, [true, false])
         });
     }
@@ -1105,7 +1105,7 @@ mod tests {
         use crate::menu::rift_popup_is_active;
         use gpui::{point, px};
         cx.update(gpui_kit::init);
-        let (select, first) = cx.add_window_view(|_, cx| {
+        let (select, mut first) = cx.add_window_view(|_, cx| {
             RiftSelectState::new(cx, vec![RiftSelectOption::new("one", "One")], None)
         });
         first.run_until_parked();
@@ -1121,7 +1121,7 @@ mod tests {
         });
         // The same global registry is queried from another window.
         let handle = first.add_window(|_, _| gpui::EmptyView);
-        let mut second = gpui::VisualTestContext::from_window(handle.into(), first);
+        let mut second = gpui::VisualTestContext::from_window(handle.into(), &first);
         second.update(|window, cx| assert!(!rift_popup_is_active(window, cx)));
         first.simulate_keystrokes("escape");
         first.run_until_parked();
@@ -1208,7 +1208,7 @@ mod tests {
     #[gpui::test]
     fn selected_value_sync_only_runs_when_dirty(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
-        let cx = cx.add_empty_window();
+        let mut cx = cx.add_empty_window();
         cx.update(|window, cx| {
             let select = cx.new(|cx| {
                 RiftSelectState::new(

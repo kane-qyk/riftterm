@@ -1,4 +1,4 @@
-use gpui::{Context, Focusable as _, IntoElement, div, prelude::*, px, rgb};
+use gpui::{ClipboardKind, Context, Focusable as _, IntoElement, div, prelude::*, px, rgb};
 use riftterm_ui::{
     RiftButton, RiftButtonVariant, RiftCheckbox, RiftDropdownMenu, RiftMenuItem, RiftTooltip,
 };
@@ -88,7 +88,10 @@ impl RiftTermApp {
                         if this.send_command.active_id() != tab_id {
                             return;
                         }
-                        if let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) {
+                        if let Some(text) = cx
+                            .read_clipboard(ClipboardKind::Standard)
+                            .and_then(|item| item.text())
+                        {
                             hex.update(cx, |hex, cx| hex.insert_bytes(text.as_bytes(), cx));
                         }
                         window.focus(&hex.read(cx).focus_handle(cx), cx);

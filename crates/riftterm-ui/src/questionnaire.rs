@@ -431,7 +431,7 @@ mod tests {
         cx: &mut TestAppContext,
     ) {
         cx.update(crate::init_components);
-        let (fixture, cx) = cx.add_window_view(|_, cx| {
+        let (fixture, mut cx) = cx.add_window_view(|_, cx| {
             let state = cx.new(|cx| {
                 RiftQuestionnaireState::new(
                     vec![
@@ -462,7 +462,7 @@ mod tests {
                 _subscription: subscription,
             }
         });
-        let state = fixture.read_with(cx, |fixture, _| fixture.state.clone());
+        let state = fixture.read_with(&cx, |fixture, _| fixture.state.clone());
         cx.update(|window, cx| {
             state.update(cx, |state, cx| {
                 assert!(!state.submit(window, cx));
@@ -482,7 +482,7 @@ mod tests {
             });
         });
         cx.run_until_parked();
-        fixture.read_with(cx, |fixture, _| {
+        fixture.read_with(&cx, |fixture, _| {
             assert_eq!(
                 fixture.submissions,
                 vec![vec![

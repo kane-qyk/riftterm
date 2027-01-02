@@ -904,8 +904,8 @@ mod tests {
             (Some(second.clone()), &second),
         ] {
             cx.update_entity(&app, prompt);
-            assert!(cx.did_prompt_for_paths());
-            cx.simulate_path_prompt_response(|options| {
+            assert!(cx.platform().did_prompt_for_paths());
+            cx.platform().simulate_path_prompt_response(|options| {
                 assert_eq!(options.directories, directories);
                 assert_eq!(options.files, !directories);
                 assert!(!options.multiple);

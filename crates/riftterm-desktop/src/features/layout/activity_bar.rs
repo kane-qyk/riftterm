@@ -931,8 +931,8 @@ mod tests {
         let app = test_app(&mut cx, test_dir.path());
         cx.update_entity(&app, |app, cx| app.sync_component_theme(cx));
         let host_app = app.clone();
-        let (_, cx) = cx.add_window_view(move |_, _| AppHost { app: host_app });
-        let cx: &mut VisualTestContext = cx;
+        let (_, mut cx) = cx.add_window_view(move |_, _| AppHost { app: host_app });
+        let cx: &mut VisualTestContext = &mut cx;
         draw(&app, cx);
 
         let entry_center = gpui::point(gpui::px(20.), gpui::px(22.));
@@ -981,8 +981,8 @@ mod tests {
         let app = test_app(&mut cx, test_dir.path());
         cx.update_entity(&app, |app, cx| app.sync_component_theme(cx));
         let host_app = app.clone();
-        let (_, cx) = cx.add_window_view(move |_, _| AppHost { app: host_app });
-        let cx: &mut VisualTestContext = cx;
+        let (_, mut cx) = cx.add_window_view(move |_, _| AppHost { app: host_app });
+        let cx: &mut VisualTestContext = &mut cx;
         draw(&app, cx);
 
         // Optional tools start hidden, so the default layout has recovery items.
@@ -1085,15 +1085,15 @@ mod tests {
         let app = test_app(&mut cx, test_dir.path());
         app.update(&mut cx, |app, cx| app.sync_component_theme(cx));
         let host_app = app.clone();
-        let (_, cx) = cx.add_window_view(move |_, _| AppHost { app: host_app });
-        draw(&app, cx);
+        let (_, mut cx) = cx.add_window_view(move |_, _| AppHost { app: host_app });
+        draw(&app, &mut cx);
         let zones = [
             ActivityBarZone::LeftTop,
             ActivityBarZone::LeftBottom,
             ActivityBarZone::RightTop,
             ActivityBarZone::RightBottom,
         ];
-        let before = app.read_with(cx, |app, _| {
+        let before = app.read_with(&cx, |app, _| {
             zones.map(|zone| app.activity_entries_for_zone(zone))
         });
         let source = gpui::point(gpui::px(20.), gpui::px(22.));
@@ -1103,7 +1103,7 @@ mod tests {
         cx.read(|cx| assert!(cx.has_active_drag()));
         cx.simulate_mouse_up(outside, MouseButton::Left, Modifiers::default());
         cx.read(|cx| assert!(!cx.has_active_drag()));
-        app.read_with(cx, |app, _| {
+        app.read_with(&cx, |app, _| {
             assert_eq!(
                 zones.map(|zone| app.activity_entries_for_zone(zone)),
                 before

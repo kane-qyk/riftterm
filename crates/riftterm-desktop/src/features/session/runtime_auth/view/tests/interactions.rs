@@ -59,7 +59,7 @@ fn activating_a_password_prompt_focuses_the_secret_field_without_a_click() {
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
     let state = authentication(root.path());
-    let (app, cx) = hosted(&mut cx, root.path(), state, (900., 900.));
+    let (app, mut cx) = hosted(&mut cx, root.path(), state, (900., 900.));
     // The prompt activation only requests focus; drawing the overlay must honour
     // it so the keyboard reaches the password field without a mouse click.
     cx.update(|window, cx| {
@@ -74,7 +74,7 @@ fn activating_a_password_prompt_focuses_the_secret_field_without_a_click() {
         })
     });
     cx.simulate_input("auto-focus-secret");
-    app.read_with(cx, |app, _| {
+    app.read_with(&cx, |app, _| {
         assert_eq!(
             app.session.prompt_active_credential().unwrap().value,
             "auto-focus-secret"
@@ -91,20 +91,20 @@ fn key_editor_above_authentication_owns_pointer_keyboard_and_cancel() {
     state.authentication.as_mut().unwrap().method = AuthMethod::Key;
     let (sender, responses) = mpsc::channel();
     state.response_tx = CredentialResponseSender::Authentication(sender);
-    let (app, cx) = hosted(&mut cx, root.path(), state, (960., 800.));
-    install_key(&app, cx);
-    click(cx, "ssh-auth-manage-action");
-    draw(&app, cx);
+    let (app, mut cx) = hosted(&mut cx, root.path(), state, (960., 800.));
+    install_key(&app, &mut cx);
+    click(&mut cx, "ssh-auth-manage-action");
+    draw(&app, &mut cx);
     cx.update(|window, cx| assert!(window.has_active_rift_dialog(cx)));
 
-    click(cx, "rift-dialog-action-button");
-    draw(&app, cx);
-    app.read_with(cx, |app, _| {
+    click(&mut cx, "rift-dialog-action-button");
+    draw(&app, &mut cx);
+    app.read_with(&cx, |app, _| {
         assert!(app.security.key_editor().unwrap().error.is_some())
     });
-    click(cx, "security.editor.key-name");
+    click(&mut cx, "security.editor.key-name");
     cx.simulate_input("New key");
-    draw(&app, cx);
+    draw(&app, &mut cx);
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.session.prompt_restore_credential_focus();
@@ -115,31 +115,31 @@ fn key_editor_above_authentication_owns_pointer_keyboard_and_cancel() {
         })
     });
 
-    let mode = bounds(cx, "security-key-material-mode");
+    let mode = bounds(&mut cx, "security-key-material-mode");
     cx.simulate_click(mode.center(), Default::default());
-    draw(&app, cx);
-    app.read_with(cx, |app, _| {
+    draw(&app, &mut cx);
+    app.read_with(&cx, |app, _| {
         assert!(!app.security.key_editor().unwrap().key_content_mode())
     });
     cx.simulate_click(
         point(mode.right() - px(20.), mode.center().y),
         Default::default(),
     );
-    draw(&app, cx);
-    app.read_with(cx, |app, _| {
+    draw(&app, &mut cx);
+    app.read_with(&cx, |app, _| {
         assert!(app.security.key_editor().unwrap().is_generating())
     });
     cx.simulate_click(
         point(mode.left() + px(20.), mode.center().y),
         Default::default(),
     );
-    draw(&app, cx);
-    click(cx, "security.editor.key-data");
+    draw(&app, &mut cx);
+    click(&mut cx, "security.editor.key-data");
     cx.simulate_input("fixture-key-material");
     // A multiline field must keep Enter for editing, not submit either form.
     cx.simulate_keystrokes("enter");
-    draw(&app, cx);
-    app.read_with(cx, |app, _| {
+    draw(&app, &mut cx);
+    app.read_with(&cx, |app, _| {
         let editor = app.security.key_editor().unwrap();
         assert_eq!(editor.name, "New key");
         assert!(editor.key_data.expose_secret().contains('\n'));
@@ -149,8 +149,8 @@ fn key_editor_above_authentication_owns_pointer_keyboard_and_cancel() {
         responses.try_recv(),
         Err(mpsc::TryRecvError::Empty)
     ));
-    click(cx, "rift-dialog-cancel-button");
-    draw(&app, cx);
+    click(&mut cx, "rift-dialog-cancel-button");
+    draw(&app, &mut cx);
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             assert!(!window.has_active_rift_dialog(cx));
@@ -175,19 +175,19 @@ fn key_editor_save_failure_keeps_draft_and_success_refreshes_authentication_choi
     state.authentication.as_mut().unwrap().method = AuthMethod::Key;
     let (sender, responses) = mpsc::channel();
     state.response_tx = CredentialResponseSender::Authentication(sender);
-    let (app, cx) = hosted(&mut cx, root.path(), state, (960., 800.));
-    click(cx, "ssh-auth-manage-action");
-    draw(&app, cx);
-    click(cx, "security.editor.key-name");
+    let (app, mut cx) = hosted(&mut cx, root.path(), state, (960., 800.));
+    click(&mut cx, "ssh-auth-manage-action");
+    draw(&app, &mut cx);
+    click(&mut cx, "security.editor.key-name");
     cx.simulate_input("New key");
-    let mode = bounds(cx, "security-key-material-mode");
+    let mode = bounds(&mut cx, "security-key-material-mode");
     cx.simulate_click(mode.center(), Default::default());
-    draw(&app, cx);
-    click(cx, "security.editor.key-path");
+    draw(&app, &mut cx);
+    click(&mut cx, "security.editor.key-path");
     cx.simulate_input(root.path().join("missing-key").to_str().unwrap());
-    click(cx, "rift-dialog-action-button");
-    wait_for_editor_job(&app, cx);
-    app.read_with(cx, |app, _| {
+    click(&mut cx, "rift-dialog-action-button");
+    wait_for_editor_job(&app, &mut cx);
+    app.read_with(&cx, |app, _| {
         let editor = app.security.key_editor().unwrap();
         assert_eq!(editor.name, "New key");
         assert!(editor.error.is_some());
@@ -198,11 +198,11 @@ fn key_editor_save_failure_keeps_draft_and_success_refreshes_authentication_choi
         point(mode.left() + px(20.), mode.center().y),
         Default::default(),
     );
-    draw(&app, cx);
-    click(cx, "security.editor.key-data");
+    draw(&app, &mut cx);
+    click(&mut cx, "security.editor.key-data");
     cx.simulate_input("fixture-key-material");
-    click(cx, "rift-dialog-action-button");
-    wait_for_editor_job(&app, cx);
+    click(&mut cx, "rift-dialog-action-button");
+    wait_for_editor_job(&app, &mut cx);
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             assert!(app.security.key_editor().is_none());
@@ -231,11 +231,11 @@ fn key_editor_save_failure_keeps_draft_and_success_refreshes_authentication_choi
         Err(mpsc::TryRecvError::Empty)
     ));
     // Use the real popup and keyboard routing to choose the newly saved key.
-    click(cx, "ssh-auth-credential-select");
-    draw(&app, cx);
+    click(&mut cx, "ssh-auth-credential-select");
+    draw(&app, &mut cx);
     cx.simulate_keystrokes("down enter");
-    draw(&app, cx);
-    app.read_with(cx, |app, _| {
+    draw(&app, &mut cx);
+    app.read_with(&cx, |app, _| {
         let form = app
             .session
             .prompt_active_credential()
@@ -263,9 +263,9 @@ fn unlock_above_authentication_resumes_editing_without_restoring_an_expired_prom
     let form = state.authentication.as_mut().unwrap();
     form.method = AuthMethod::Key;
     form.key_id = Some("saved-key".into());
-    let (app, cx) = hosted(&mut cx, root.path(), state, (960., 800.));
-    install_key(&app, cx);
-    app.update(cx, |app, _| {
+    let (app, mut cx) = hosted(&mut cx, root.path(), state, (960., 800.));
+    install_key(&app, &mut cx);
+    app.update(&mut cx, |app, _| {
         let mut summary = app.settings.summary().clone();
         summary.has_master_password = true;
         app.settings.replace_summary(summary);
@@ -273,9 +273,9 @@ fn unlock_above_authentication_resumes_editing_without_restoring_an_expired_prom
         // Make the post-unlock secret load fail deterministically.
         app.blocking_jobs.shutdown();
     });
-    click(cx, "ssh-auth-manage-action");
-    draw(&app, cx);
-    click(cx, "security-unlock-input");
+    click(&mut cx, "ssh-auth-manage-action");
+    draw(&app, &mut cx);
+    click(&mut cx, "security-unlock-input");
     cx.simulate_input("fixture-password");
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
@@ -293,17 +293,17 @@ fn unlock_above_authentication_resumes_editing_without_restoring_an_expired_prom
             );
         })
     });
-    wait_for_editor_job(&app, cx);
-    click(cx, "security.editor.key-name");
+    wait_for_editor_job(&app, &mut cx);
+    click(&mut cx, "security.editor.key-name");
     cx.simulate_input(" changed");
-    app.update(cx, |app, cx| {
+    app.update(&mut cx, |app, cx| {
         assert!(app.security.key_editor().unwrap().name.contains("changed"));
         app.session.prompts.take_credential();
         cx.notify();
     });
-    draw(&app, cx);
+    draw(&app, &mut cx);
     cx.simulate_keystrokes("escape");
-    draw(&app, cx);
+    draw(&app, &mut cx);
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             assert!(app.security.key_editor().is_none());

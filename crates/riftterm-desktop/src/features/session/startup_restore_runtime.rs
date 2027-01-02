@@ -920,7 +920,7 @@ mod tests {
             assert!(app.stores.startup_restore.read(cx).queue_empty());
             assert!(!app.shell.terminal_windows_is_multi_leaf());
         });
-        let cx = session_focus_test_window(&mut cx, &restored);
+        let mut cx = session_focus_test_window(&mut cx, &restored);
         cx.update(|window, _| window.activate_window());
         cx.run_until_parked();
         cx.update(|window, cx| {
@@ -949,7 +949,7 @@ mod tests {
                 app.ensure_startup_restore_focus_handoff(window, cx);
             });
             let _ = window.draw(cx);
-            window.simulate_next_frame(cx);
+            window.run_next_frame_callbacks(cx);
             assert!(restored.read(cx).terminal.input_focus().is_focused(window));
         });
     }
@@ -984,7 +984,7 @@ mod tests {
                 .unwrap()
             })
             .collect();
-        let cx = session_focus_test_window(&mut cx, &app);
+        let mut cx = session_focus_test_window(&mut cx, &app);
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.connection_state.replace_loaded(connections, Vec::new());
@@ -1015,7 +1015,7 @@ mod tests {
             "shell_path":"riftterm-saved-fixture", "shell_args":"--saved"
         }))
         .unwrap();
-        let cx = session_focus_test_window(&mut cx, &app);
+        let mut cx = session_focus_test_window(&mut cx, &app);
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 let mut settings = app.settings.summary().clone();
@@ -1084,7 +1084,7 @@ mod tests {
                 )]);
             });
         });
-        let cx = session_focus_test_window(&mut cx, &app);
+        let mut cx = session_focus_test_window(&mut cx, &app);
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 let submitted = app.blocking_jobs.metrics().submitted;
@@ -1116,7 +1116,7 @@ mod tests {
         let mut cx = TestAppContext::single();
         let _cleanup = TestAppCleanup::new(&cx);
         let app = app_with_visible_local_session(&mut cx, root.path(), "existing");
-        let cx = session_focus_test_window(&mut cx, &app);
+        let mut cx = session_focus_test_window(&mut cx, &app);
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.stores.startup_restore.update(cx, |store, _| {

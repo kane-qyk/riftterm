@@ -6,9 +6,9 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, HighlightStyle, InteractiveElement as _,
-    IntoElement, ParentElement as _, StyleRefinement, Styled as _, Subscription, Window, div, px,
-    rems, rgb,
+    AnyElement, App, AppContext as _, ClipboardKind, Context, Entity, HighlightStyle,
+    InteractiveElement as _, IntoElement, ParentElement as _, StyleRefinement, Styled as _,
+    Subscription, Window, div, px, rems, rgb,
 };
 use gpui_base::text::{CodeBlock, SelectionFormat, TextView, TextViewState, TextViewStyle};
 use gpui_base::{ElementExt as _, TextSelection};
@@ -583,7 +583,10 @@ impl RiftTextScope {
                 }
                 let text = scope.selected_text(window, cx);
                 if !text.is_empty() {
-                    cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
+                    cx.write_clipboard(
+                        ClipboardKind::Standard,
+                        gpui::ClipboardItem::new_string(text),
+                    );
                 }
                 cx.stop_propagation();
             })
@@ -659,7 +662,10 @@ impl RiftTextScope {
                 }
                 let text = scope.selected_text(window, cx);
                 if !text.is_empty() {
-                    cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
+                    cx.write_clipboard(
+                        ClipboardKind::Standard,
+                        gpui::ClipboardItem::new_string(text),
+                    );
                 }
                 cx.stop_propagation();
             })

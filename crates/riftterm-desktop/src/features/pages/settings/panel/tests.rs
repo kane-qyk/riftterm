@@ -44,7 +44,7 @@ fn agent_executable_picker_updates_draft_and_input_and_ignores_cancelled_or_stal
         cx.update_entity(&app, |app, cx| {
             app.choose_acp_executable("builtin-codex".into(), cx);
         });
-        cx.simulate_path_prompt_response(|options| {
+        cx.platform().simulate_path_prompt_response(|options| {
             assert!(options.files);
             assert!(!options.directories && !options.multiple);
             response
@@ -82,7 +82,8 @@ fn agent_executable_picker_updates_draft_and_input_and_ignores_cancelled_or_stal
             }
         });
         let expected = app.read_with(&cx, |app, _| app.ai.pending_settings());
-        cx.simulate_path_prompt_response(|_| Some(vec![dir.path().join("late-choice")]));
+        cx.platform()
+            .simulate_path_prompt_response(|_| Some(vec![dir.path().join("late-choice")]));
         cx.run_until_parked();
         app.read_with(&cx, |app, _| {
             assert_eq!(app.ai.pending_settings(), expected)
@@ -184,10 +185,10 @@ fn mcp_setup_and_activity_controls_fit_narrow_settings_panes() {
         app.flush_settings_panel_snapshots(cx);
     });
     let panel = cx.update_entity(&app, |app, _| app.settings_panel.clone());
-    let (host, vcx) = cx.add_window_view(|_, _| McpSetupHost { panel, width: 280. });
+    let (host, mut vcx) = cx.add_window_view(|_, _| McpSetupHost { panel, width: 280. });
     vcx.simulate_resize(gpui::size(px(1200.), px(3000.)));
     for width in [280., 519., 1050.] {
-        host.update(vcx, |host, cx| {
+        host.update(&mut vcx, |host, cx| {
             host.width = width;
             cx.notify();
         });
@@ -232,7 +233,7 @@ fn translation_settings_fit_narrow_panes_and_only_render_the_expanded_editor() {
         app.flush_settings_panel_snapshots(cx);
     });
     let panel = app.read_with(&cx, |app, _| app.settings_panel.clone());
-    let (host, vcx) = cx.add_window_view(|_, _| SettingsBodyHost {
+    let (host, mut vcx) = cx.add_window_view(|_, _| SettingsBodyHost {
         panel: panel.clone(),
         width: 640.,
     });
@@ -246,7 +247,7 @@ fn translation_settings_fit_narrow_panes_and_only_render_the_expanded_editor() {
             });
         }
     };
-    draw(vcx);
+    draw(&mut vcx);
     let provider_ids = [
         "translation-provider-google",
         "translation-provider-microsoft",
@@ -268,21 +269,21 @@ fn translation_settings_fit_narrow_panes_and_only_render_the_expanded_editor() {
     }
     let expand = vcx.debug_bounds("translation-expand-baidu").unwrap();
     vcx.simulate_click(expand.center(), Modifiers::default());
-    draw(vcx);
+    draw(&mut vcx);
     let key = format!(
         "translation.input.{}",
         TranslateInputField::BaiduAppId.input_key()
     );
-    let input = panel.read_with(vcx, |panel, _| panel.existing_text_input(&key).unwrap());
+    let input = panel.read_with(&vcx, |panel, _| panel.existing_text_input(&key).unwrap());
     vcx.update(|window, cx| {
         input.update(cx, |input, cx| input.focus_with_cursor_at_end(window, cx))
     });
     vcx.simulate_input("draft-app-id");
-    draw(vcx);
-    assert!(panel.read_with(vcx, |panel, _| panel.snapshot().unwrap().draft_dirty));
+    draw(&mut vcx);
+    assert!(panel.read_with(&vcx, |panel, _| panel.snapshot().unwrap().draft_dirty));
     let collapse = vcx.debug_bounds("translation-expand-baidu").unwrap();
     vcx.simulate_click(collapse.center(), Modifiers::default());
-    draw(vcx);
+    draw(&mut vcx);
     assert!(vcx.debug_bounds("translation-editor-baidu").is_none());
     let keystroke = gpui::Keystroke::parse("space").unwrap();
     vcx.simulate_event(gpui::KeyDownEvent {
@@ -291,21 +292,21 @@ fn translation_settings_fit_narrow_panes_and_only_render_the_expanded_editor() {
         prefer_character_input: false,
     });
     vcx.simulate_event(gpui::KeyUpEvent { keystroke });
-    draw(vcx);
+    draw(&mut vcx);
     assert!(
         vcx.debug_bounds("translation-editor-baidu").is_some(),
         "collapse must restore keyboard focus to the disclosure"
     );
     assert_eq!(
-        input.read_with(vcx, |input, cx| input.value(cx)),
+        input.read_with(&vcx, |input, cx| input.value(cx)),
         "draft-app-id"
     );
     for width in [280., 479., 480., 820., 1100.] {
-        host.update(vcx, |host, cx| {
+        host.update(&mut vcx, |host, cx| {
             host.width = width;
             cx.notify();
         });
-        draw(vcx);
+        draw(&mut vcx);
         let body = vcx.debug_bounds("translation-settings").unwrap();
         assert_eq!(body.size.width, px(width));
         assert_eq!(body.left(), px(0.));
@@ -335,11 +336,11 @@ fn translation_settings_fit_narrow_panes_and_only_render_the_expanded_editor() {
     }
     let expand = vcx.debug_bounds("translation-expand-deepl").unwrap();
     vcx.simulate_click(expand.center(), Modifiers::default());
-    draw(vcx);
+    draw(&mut vcx);
     assert!(vcx.debug_bounds("translation-editor-baidu").is_none());
     assert!(vcx.debug_bounds("translation-editor-deepl").is_some());
     assert_eq!(
-        input.read_with(vcx, |input, cx| input.value(cx)),
+        input.read_with(&vcx, |input, cx| input.value(cx)),
         "draft-app-id"
     );
 }
@@ -357,7 +358,7 @@ fn agent_cards_keep_switches_independent_and_restore_focus_when_collapsing_input
         app.flush_settings_panel_snapshots(cx);
     });
     let panel = cx.update_entity(&app, |app, _| app.settings_panel.clone());
-    let (_, vcx) = cx.add_window_view(|_, _| SettingsBodyHost {
+    let (_, mut vcx) = cx.add_window_view(|_, _| SettingsBodyHost {
         panel: panel.clone(),
         width: 640.,
     });
@@ -380,7 +381,7 @@ fn agent_cards_keep_switches_independent_and_restore_focus_when_collapsing_input
     let toggle = vcx.debug_bounds("acp-enabled-builtin-codex").unwrap();
     vcx.simulate_click(toggle.center(), Modifiers::default());
     vcx.run_until_parked();
-    app.read_with(vcx, |app, _| {
+    app.read_with(&vcx, |app, _| {
         assert!(
             !app.ai
                 .agent_editor_view()
@@ -401,7 +402,7 @@ fn agent_cards_keep_switches_independent_and_restore_focus_when_collapsing_input
         vcx.debug_bounds("acp-profile-field-builtin-codex-name")
             .is_some()
     );
-    let input = panel.read_with(vcx, |panel, _| {
+    let input = panel.read_with(&vcx, |panel, _| {
         panel.text_inputs["ai.agent.builtin-codex.name"].clone()
     });
     vcx.update(|window, cx| {
@@ -409,7 +410,7 @@ fn agent_cards_keep_switches_independent_and_restore_focus_when_collapsing_input
     });
     vcx.simulate_input(" edited");
     vcx.run_until_parked();
-    let value = input.read_with(vcx, |input, cx| input.value(cx));
+    let value = input.read_with(&vcx, |input, cx| input.value(cx));
     let collapse = vcx.debug_bounds("acp-expand-builtin-codex").unwrap();
     vcx.simulate_click(collapse.center(), Modifiers::default());
     for _ in 0..3 {
@@ -431,7 +432,7 @@ fn agent_cards_keep_switches_independent_and_restore_focus_when_collapsing_input
     let expand = vcx.debug_bounds("acp-expand-builtin-codex").unwrap();
     vcx.simulate_click(expand.center(), Modifiers::default());
     vcx.run_until_parked();
-    assert_eq!(input.read_with(vcx, |input, cx| input.value(cx)), value);
+    assert_eq!(input.read_with(&vcx, |input, cx| input.value(cx)), value);
 }
 
 #[test]
@@ -461,13 +462,13 @@ fn ai_settings_grids_follow_body_width_in_a_large_window() {
             })
             .collect()
     });
-    let (host, vcx) = cx.add_window_view(|_, _| SettingsBodyHost {
+    let (host, mut vcx) = cx.add_window_view(|_, _| SettingsBodyHost {
         panel: panel.clone(),
         width: 519.,
     });
     vcx.simulate_resize(gpui::size(px(1420.), px(960.)));
     for (width, columns) in [(519., 1), (520., 2), (799., 2), (800., 3)] {
-        host.update(vcx, |host, cx| {
+        host.update(&mut vcx, |host, cx| {
             host.width = width;
             cx.notify();
         });
@@ -506,7 +507,7 @@ fn ai_settings_grids_follow_body_width_in_a_large_window() {
             });
         });
         for width in [360., 519., 639., 640., 1023., 1024.] {
-            host.update(vcx, |host, cx| {
+            host.update(&mut vcx, |host, cx| {
                 host.width = width;
                 cx.notify();
             });
@@ -549,7 +550,7 @@ fn cached_settings_responds_to_pane_resize_without_window_resize() {
         app.open_page(NavItem::Settings, cx);
         app.flush_settings_panel_snapshots(cx);
     });
-    let (host, vcx) = cx.add_window_view(|_, _| ResizablePanelHost {
+    let (host, mut vcx) = cx.add_window_view(|_, _| ResizablePanelHost {
         app: app.clone(),
         width: 395.,
     });
@@ -563,12 +564,12 @@ fn cached_settings_responds_to_pane_resize_without_window_resize() {
             (1024., 208., 48.),
             (395., 56., 32.),
         ] {
-            host.update(vcx, |host, cx| {
+            host.update(&mut vcx, |host, cx| {
                 host.width = width;
                 cx.notify();
             });
             for _ in 0..4 {
-                draw(&app, vcx);
+                draw(&app, &mut vcx);
             }
             assert_eq!(
                 vcx.debug_bounds("settings-sidebar").unwrap().size.width,
@@ -581,7 +582,7 @@ fn cached_settings_responds_to_pane_resize_without_window_resize() {
             });
             let before = vcx.update(|_, cx| paints(&app, cx));
             for _ in 0..3 {
-                draw(&app, vcx);
+                draw(&app, &mut vcx);
             }
             assert_eq!(
                 vcx.update(|_, cx| paints(&app, cx)),
@@ -602,10 +603,7 @@ impl Render for PanelHost {
     }
 }
 
-fn hosted<'a>(
-    cx: &'a mut TestAppContext,
-    root: &Path,
-) -> (Entity<RiftTermApp>, &'a mut VisualTestContext) {
+fn hosted(cx: &mut TestAppContext, root: &Path) -> (Entity<RiftTermApp>, VisualTestContext) {
     let app = app(cx, root);
     cx.update_entity(&app, |app, cx| {
         app.sync_component_theme(cx);
@@ -613,14 +611,13 @@ fn hosted<'a>(
         app.flush_settings_panel_snapshots(cx);
     });
     let host_app = app.clone();
-    let (_, vcx) = cx.add_window_view(move |_, _| MainHost {
+    let (_, mut vcx) = cx.add_window_view(move |_, _| MainHost {
         app: host_app.clone(),
         fill: false,
     });
-    let vcx: &mut VisualTestContext = vcx;
     vcx.run_until_parked();
     for _ in 0..3 {
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
     }
     (app, vcx)
 }
@@ -666,18 +663,18 @@ fn settings_footer_wraps_validation_and_keeps_actions_inside_narrow_panes() {
         app.toggle_settings_master_password(cx);
         app.flush_settings_panel_snapshots(cx);
     });
-    let (host, vcx) = cx.add_window_view(|_, _| ResizablePanelHost {
+    let (host, mut vcx) = cx.add_window_view(|_, _| ResizablePanelHost {
         app: app.clone(),
         width: 395.,
     });
     vcx.simulate_resize(gpui::size(px(1400.), px(900.)));
     for width in [300., 395., 639., 640., 1024., 1600.] {
-        host.update(vcx, |host, cx| {
+        host.update(&mut vcx, |host, cx| {
             host.width = width;
             cx.notify();
         });
         for _ in 0..4 {
-            draw(&app, vcx);
+            draw(&app, &mut vcx);
         }
         let footer = vcx.debug_bounds("settings-footer").unwrap();
         let footer_content = vcx.debug_bounds("settings-footer-content").unwrap();
@@ -706,9 +703,9 @@ fn settings_footer_wraps_validation_and_keeps_actions_inside_narrow_panes() {
             SettingsTab::AiAgents,
             SettingsTab::General,
         ] {
-            app.update(vcx, |app, cx| app.focus_settings_tab(tab, cx));
+            app.update(&mut vcx, |app, cx| app.focus_settings_tab(tab, cx));
             for _ in 0..4 {
-                draw(&app, vcx);
+                draw(&app, &mut vcx);
             }
             let body = vcx.debug_bounds("settings-content-body").unwrap();
             assert!(
@@ -792,10 +789,10 @@ fn dragging_font_handles_reorders_only_the_target_stack_and_saves_on_apply() {
         app.flush_settings_panel_snapshots(cx);
     });
     let panel = app.read_with(&cx, |app, _| app.settings_panel.clone());
-    let (_, vcx) = cx.add_window_view(|_, _| SettingsBodyHost { panel, width: 760. });
+    let (_, mut vcx) = cx.add_window_view(|_, _| SettingsBodyHost { panel, width: 760. });
     vcx.simulate_resize(gpui::size(px(900.), px(3000.)));
     for _ in 0..4 {
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
     }
 
     let mut drag = |source: &'static str,
@@ -809,7 +806,7 @@ fn dragging_font_handles_reorders_only_the_target_stack_and_saves_on_apply() {
                 summary.terminal_font_family.clone(),
             )
         };
-        let initial = app.read_with(vcx, |app, _| stacks(app));
+        let initial = app.read_with(&vcx, |app, _| stacks(app));
         let start = vcx.debug_bounds(source).unwrap().center();
         let row = vcx.debug_bounds(target).unwrap();
         let neighbor = sliding_neighbor.map(|(handle, destination)| {
@@ -829,7 +826,7 @@ fn dragging_font_handles_reorders_only_the_target_stack_and_saves_on_apply() {
         });
         vcx.simulate_mouse_move(start, None, modifiers);
         vcx.simulate_mouse_down(start, MouseButton::Left, modifiers);
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
         let direction = if end.y < start.y { -1. } else { 1. };
         vcx.simulate_mouse_move(
             start + point(px(0.), px(8. * direction)),
@@ -838,17 +835,17 @@ fn dragging_font_handles_reorders_only_the_target_stack_and_saves_on_apply() {
         );
         vcx.update(|_, cx| assert!(cx.has_active_drag(), "{source} must start a drag"));
         if neighbor.is_some() {
-            draw(&app, vcx);
+            draw(&app, &mut vcx);
             let lifted_y = vcx.debug_bounds(source).unwrap().center().y;
             assert!((lifted_y - start.y - px(8. * direction)).abs() < px(1.));
             let dy = px(16. * direction);
             vcx.simulate_mouse_move(start + point(px(0.), dy), MouseButton::Left, modifiers);
-            draw(&app, vcx);
+            draw(&app, &mut vcx);
             let lifted_y = vcx.debug_bounds(source).unwrap().center().y;
             assert!((lifted_y - start.y - dy).abs() < px(1.));
         }
         vcx.simulate_mouse_move(end, MouseButton::Left, modifiers);
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
         let shown_at = vcx.debug_bounds(source).unwrap().center();
         if let Some((handle, from_y, to_y)) = neighbor {
             assert!(
@@ -856,8 +853,8 @@ fn dragging_font_handles_reorders_only_the_target_stack_and_saves_on_apply() {
                 "{source} must move to {target} before release"
             );
             assert!((vcx.debug_bounds(handle).unwrap().center().y - from_y).abs() < px(1.));
-            vcx.executor().advance_clock(Duration::from_millis(55));
-            draw(&app, vcx);
+            vcx.advance_clock(Duration::from_millis(55));
+            draw(&app, &mut vcx);
             let sliding_y = vcx.debug_bounds(handle).unwrap().center().y;
             assert!(
                 sliding_y > from_y.min(to_y) + px(1.) && sliding_y < from_y.max(to_y) - px(1.),
@@ -866,7 +863,7 @@ fn dragging_font_handles_reorders_only_the_target_stack_and_saves_on_apply() {
         } else {
             assert_eq!(shown_at, start);
         }
-        app.read_with(vcx, |app, _| assert_eq!(stacks(app), initial));
+        app.read_with(&vcx, |app, _| assert_eq!(stacks(app), initial));
         let release_at = if cancel {
             point(px(880.), px(16.))
         } else {
@@ -876,12 +873,12 @@ fn dragging_font_handles_reorders_only_the_target_stack_and_saves_on_apply() {
             vcx.simulate_mouse_move(release_at, MouseButton::Left, modifiers);
         }
         vcx.simulate_mouse_up(release_at, MouseButton::Left, modifiers);
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
         if cancel {
-            vcx.executor().advance_clock(Duration::from_millis(600));
-            draw(&app, vcx);
+            vcx.advance_clock(Duration::from_millis(600));
+            draw(&app, &mut vcx);
             assert_eq!(vcx.debug_bounds(source).unwrap().center(), start);
-            app.read_with(vcx, |app, _| assert_eq!(stacks(app), initial));
+            app.read_with(&vcx, |app, _| assert_eq!(stacks(app), initial));
         }
     };
     drag(
@@ -912,7 +909,7 @@ fn dragging_font_handles_reorders_only_the_target_stack_and_saves_on_apply() {
         false,
     );
 
-    app.update(vcx, |app, cx| {
+    app.update(&mut vcx, |app, cx| {
         assert_eq!(
             app.settings.summary().ui_font_family,
             "Verdana, Inter, Arial"
@@ -924,7 +921,7 @@ fn dragging_font_handles_reorders_only_the_target_stack_and_saves_on_apply() {
         app.apply_settings_draft(false, cx);
     });
     vcx.run_until_parked();
-    app.read_with(vcx, |app, _| {
+    app.read_with(&vcx, |app, _| {
         let stored = app
             .store_blocking_client()
             .request_fn(StoreDomain::Settings, |store| {
@@ -945,16 +942,16 @@ fn icon_color_cards_update_the_appearance_draft() {
     let dir = TestConfigDir::new("riftterm-icon-cards");
     let mut cx = TestAppContext::single();
     let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, dir.path());
-    activate(&app, vcx, SettingsTab::Appearance);
-    draw(&app, vcx);
+    let (app, mut vcx) = hosted(&mut cx, dir.path());
+    activate(&app, &mut vcx, SettingsTab::Appearance);
+    draw(&app, &mut vcx);
     for (name, color) in [
         ("app-icon-blue", AppIconColor::Blue),
         ("app-icon-theme", AppIconColor::Theme),
     ] {
         let bounds = vcx.debug_bounds(name).expect("visible icon card");
         vcx.simulate_click(bounds.center(), Modifiers::default());
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
         vcx.update(|_, cx| {
             let app = app.read(cx);
             assert_eq!(app.settings.summary().app_icon_color, color);
@@ -1004,13 +1001,13 @@ fn system_theme_mode_controls_update_cached_settings_and_can_return_to_manual() 
     let dir = TestConfigDir::new("riftterm-system-theme-controls");
     let mut cx = TestAppContext::single();
     let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, dir.path());
+    let (app, mut vcx) = hosted(&mut cx, dir.path());
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.focus_settings_tab(SettingsTab::Appearance, cx)
         });
     });
-    choose_mode(&app, vcx, true);
+    choose_mode(&app, &mut vcx, true);
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             assert_eq!(app.settings.summary().theme_mode, ThemeMode::System);
@@ -1021,7 +1018,7 @@ fn system_theme_mode_controls_update_cached_settings_and_can_return_to_manual() 
             assert_eq!(snapshot.chrome.palette, app.theme_palette());
         });
     });
-    choose_mode(&app, vcx, false);
+    choose_mode(&app, &mut vcx, false);
     vcx.update(|_, cx| {
         assert_eq!(
             app.read(cx).settings.summary().theme_mode,
@@ -1042,19 +1039,19 @@ fn settings_segmented_choice_and_select_fallback_share_draft_and_cancel() {
         app.flush_settings_panel_snapshots(cx);
     });
     let host_app = app.clone();
-    let (host, vcx) = cx.add_window_view(move |_, _| ResizablePanelHost {
+    let (host, mut vcx) = cx.add_window_view(move |_, _| ResizablePanelHost {
         app: host_app,
         width: 1280.,
     });
     vcx.simulate_resize(gpui::size(px(1280.), px(960.)));
-    app.update(vcx, |app, cx| {
+    app.update(&mut vcx, |app, cx| {
         app.update_ui_language("zh-CN", cx);
         app.focus_settings_tab(SettingsTab::Interaction, cx);
     });
     for _ in 0..3 {
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
     }
-    let before = app.read_with(vcx, |app, _| {
+    let before = app.read_with(&vcx, |app, _| {
         app.settings
             .summary()
             .interaction_terminal_right_click_action
@@ -1071,9 +1068,9 @@ fn settings_segmented_choice_and_select_fallback_share_draft_and_cancel() {
     paste.x += choice.size.width / 3.;
     vcx.simulate_click(paste, Modifiers::default());
     for _ in 0..3 {
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
     }
-    app.read_with(vcx, |app, _| {
+    app.read_with(&vcx, |app, _| {
         assert_eq!(
             app.settings
                 .summary()
@@ -1085,27 +1082,27 @@ fn settings_segmented_choice_and_select_fallback_share_draft_and_cancel() {
     });
     // Long translated labels in a narrow embedded pane require a select.
     // Both controls use the same select registry and draft validation.
-    host.update(vcx, |host, cx| {
+    host.update(&mut vcx, |host, cx| {
         host.width = 300.;
         cx.notify();
     });
-    app.update(vcx, |app, cx| app.update_ui_language("fr", cx));
+    app.update(&mut vcx, |app, cx| app.update_ui_language("fr", cx));
     for _ in 0..3 {
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
     }
     assert!(
         vcx.debug_bounds("settings.interaction.terminal-right-click-action-select-fallback")
             .is_some()
     );
-    let panel = app.read_with(vcx, |app, _| app.settings_panel.clone());
-    let select = panel.read_with(vcx, |panel, _| panel.selects.field(&id.into()).unwrap());
-    select.update(vcx, |_, cx| {
+    let panel = app.read_with(&vcx, |app, _| app.settings_panel.clone());
+    let select = panel.read_with(&vcx, |panel, _| panel.selects.field(&id.into()).unwrap());
+    select.update(&mut vcx, |_, cx| {
         cx.emit(riftterm_ui::RiftSelectEvent::Changed(Some("none".into())))
     });
     for _ in 0..3 {
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
     }
-    app.update(vcx, |app, cx| {
+    app.update(&mut vcx, |app, cx| {
         assert_eq!(
             app.settings
                 .summary()
@@ -1128,7 +1125,7 @@ fn invalid_draft_footer_buttons_report_validation_and_keep_settings_open() {
     let dir = TestConfigDir::new("riftterm-settings-footer-invalid");
     let mut cx = TestAppContext::single();
     let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, dir.path());
+    let (app, mut vcx) = hosted(&mut cx, dir.path());
     let error = vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.settings
@@ -1140,7 +1137,7 @@ fn invalid_draft_footer_buttons_report_validation_and_keep_settings_open() {
     });
     for selector in ["settings-apply", "settings-confirm"] {
         vcx.update(|_, cx| app.update(cx, |app, _| app.shell.set_status("before click")));
-        click_footer(&app, vcx, selector);
+        click_footer(&app, &mut vcx, selector);
         vcx.update(|_, cx| {
             let app = app.read(cx);
             assert!(
@@ -1220,10 +1217,10 @@ fn keyword_highlights_keep_all_rules_visible_and_disable_dependent_controls() {
             app.flush_settings_panel_snapshots(cx);
             app.settings_panel.clone()
         });
-        let (_, vcx) = cx.add_window_view(|_, _| KeywordHighlightsHost { panel });
+        let (_, mut vcx) = cx.add_window_view(|_, _| KeywordHighlightsHost { panel });
         for width in [360., 720.] {
             vcx.simulate_resize(gpui::size(px(width), px(1800.)));
-            draw(&app, vcx);
+            draw(&app, &mut vcx);
             let left = vcx
                 .debug_bounds("settings-keyword-builtin-row-builtin-command")
                 .unwrap();
@@ -1253,14 +1250,14 @@ fn keyword_highlights_keep_all_rules_visible_and_disable_dependent_controls() {
         let control = "settings-line-role-highlights-control";
         let output = vcx.debug_bounds(control).unwrap();
         vcx.simulate_click(output.center(), Modifiers::default());
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
         vcx.update(|_, cx| assert!(!app.read(cx).settings.summary().ui_highlight_line_roles));
 
         let specialized = vcx
             .debug_bounds("settings-keyword-builtin-control-builtin-net-address")
             .unwrap();
         vcx.simulate_click(specialized.center(), Modifiers::default());
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
         vcx.update(|_, cx| {
             assert!(
                 app.read(cx)
@@ -1275,7 +1272,7 @@ fn keyword_highlights_keep_all_rules_visible_and_disable_dependent_controls() {
             .debug_bounds("settings-keyword-builtin-control-builtin-variable")
             .unwrap();
         vcx.simulate_click(variable.center(), Modifiers::default());
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
         vcx.update(|_, cx| {
             assert!(!app.read(cx).settings.keyword_config().builtin_rules["builtin-variable"])
         });
@@ -1284,14 +1281,14 @@ fn keyword_highlights_keep_all_rules_visible_and_disable_dependent_controls() {
         // so keyboard activation exercises the disabled control itself.
         let output = vcx.debug_bounds(control).unwrap();
         vcx.simulate_click(output.center(), Modifiers::default());
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
         vcx.update(|_, cx| app.update(cx, |app, cx| app.toggle_keyword_highlights(cx)));
-        draw(&app, vcx);
-        activate_key(vcx, "space");
-        activate_key(vcx, "enter");
+        draw(&app, &mut vcx);
+        activate_key(&mut vcx, "space");
+        activate_key(&mut vcx, "enter");
         vcx.simulate_click(output.center(), Modifiers::default());
         vcx.simulate_click(variable.center(), Modifiers::default());
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
         vcx.update(|_, cx| {
             let app = app.read(cx);
             assert!(app.settings.summary().ui_highlight_line_roles);
@@ -1300,11 +1297,11 @@ fn keyword_highlights_keep_all_rules_visible_and_disable_dependent_controls() {
         });
 
         vcx.update(|_, cx| app.update(cx, |app, cx| app.toggle_keyword_highlights(cx)));
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
         vcx.simulate_click(output.center(), Modifiers::default());
-        draw(&app, vcx);
-        activate_key(vcx, "space");
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
+        activate_key(&mut vcx, "space");
+        draw(&app, &mut vcx);
         vcx.update(|_, cx| assert!(app.read(cx).settings.summary().ui_highlight_line_roles));
     }
 }
@@ -1354,9 +1351,9 @@ fn keyword_pattern_box_exposes_the_three_matching_options() {
         app.flush_settings_panel_snapshots(cx);
         app.settings_panel.clone()
     });
-    let (_, vcx) = cx.add_window_view(|_, _| KeywordRuleHost { panel });
+    let (_, mut vcx) = cx.add_window_view(|_, _| KeywordRuleHost { panel });
     vcx.simulate_resize(gpui::size(px(720.), px(1800.)));
-    draw(&app, vcx);
+    draw(&app, &mut vcx);
 
     // The options only show up once the rule is expanded.
     vcx.update(|_, cx| {
@@ -1365,7 +1362,7 @@ fn keyword_pattern_box_exposes_the_three_matching_options() {
             app.flush_settings_panel_snapshots(cx);
         })
     });
-    draw(&app, vcx);
+    draw(&app, &mut vcx);
 
     let field = vcx
         .debug_bounds("keyword.highlight.rule-1.patterns")
@@ -1388,7 +1385,7 @@ fn keyword_pattern_box_exposes_the_three_matching_options() {
         .debug_bounds("keyword-match-option-case-sensitive")
         .unwrap();
     vcx.simulate_click(toggle.center(), Modifiers::default());
-    draw(&app, vcx);
+    draw(&app, &mut vcx);
     vcx.update(|_, cx| {
         let app = app.read(cx);
         let rule = &app.settings.keyword_config().rules[0];
@@ -1403,17 +1400,17 @@ fn row_stripes_subswitch_follows_main_switch_and_keeps_its_preference() {
     let dir = TestConfigDir::new("riftterm-settings-row-stripes");
     let mut cx = TestAppContext::single();
     let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, dir.path());
+    let (app, mut vcx) = hosted(&mut cx, dir.path());
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.focus_settings_tab(SettingsTab::TerminalGeneral, cx);
             app.toggle_terminal_zebra_stripes_by_row(cx);
         })
     });
-    draw(&app, vcx);
+    draw(&app, &mut vcx);
     assert!(vcx.debug_bounds("terminal-row-stripes-setting").is_some());
     vcx.update(|_, cx| app.update(cx, |app, cx| app.toggle_terminal_zebra_stripes(cx)));
-    draw(&app, vcx);
+    draw(&app, &mut vcx);
     assert!(vcx.debug_bounds("terminal-row-stripes-setting").is_none());
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
@@ -1421,7 +1418,7 @@ fn row_stripes_subswitch_follows_main_switch_and_keeps_its_preference() {
             app.toggle_terminal_zebra_stripes(cx);
         })
     });
-    draw(&app, vcx);
+    draw(&app, &mut vcx);
     assert!(vcx.debug_bounds("terminal-row-stripes-setting").is_some());
 }
 
@@ -1431,7 +1428,7 @@ fn clean_footer_disables_apply_and_allows_confirm_even_with_a_validation_error()
         let dir = TestConfigDir::new("riftterm-settings-footer-clean");
         let mut cx = TestAppContext::single();
         let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted(&mut cx, dir.path());
+        let (app, mut vcx) = hosted(&mut cx, dir.path());
         vcx.update(|_, cx| {
             app.update(cx, |app, cx| {
                 if invalid_baseline {
@@ -1454,7 +1451,7 @@ fn clean_footer_disables_apply_and_allows_confirm_even_with_a_validation_error()
                     .set_store_message("disabled apply must not run");
             })
         });
-        click_footer(&app, vcx, "settings-apply");
+        click_footer(&app, &mut vcx, "settings-apply");
         vcx.update(|_, cx| {
             let app = app.read(cx);
             assert_eq!(app.shell.status(), "disabled apply must not run");
@@ -1464,7 +1461,7 @@ fn clean_footer_disables_apply_and_allows_confirm_even_with_a_validation_error()
             );
             assert!(app.settings_tab_is_open());
         });
-        click_footer(&app, vcx, "settings-confirm");
+        click_footer(&app, &mut vcx, "settings-confirm");
         vcx.update(|_, cx| {
             let app = app.read(cx);
             assert!(!app.settings_tab_is_open());
@@ -1486,11 +1483,11 @@ fn theme_manager_can_render_browsing_editing_and_unsaved_navigation() {
         app.flush_settings_panel_snapshots(cx);
     });
     let host_app = app.clone();
-    let (_, vcx) = cx.add_window_view(move |_, _| MainHost {
+    let (_, mut vcx) = cx.add_window_view(move |_, _| MainHost {
         app: host_app,
         fill: true,
     });
-    let vcx: &mut VisualTestContext = vcx;
+    let vcx: &mut VisualTestContext = &mut vcx;
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.focus_settings_tab(SettingsTab::Appearance, cx);
@@ -1551,6 +1548,7 @@ fn assert_theme_manager_stays_side_by_side(app: &Entity<RiftTermApp>, vcx: &mut 
     for width in [640., 849., 850., 1000., 640.] {
         vcx.simulate_resize(gpui::size(px(width), px(480.)));
         draw(app, vcx);
+        vcx.run_until_parked_with_frame();
         let list = vcx.debug_bounds("theme-designer-list").unwrap();
         let editor = vcx.debug_bounds("theme-designer-editor").unwrap();
         assert_eq!(list.size.width, px(if width < 850. { 192. } else { 248. }));
@@ -1616,10 +1614,10 @@ fn panel_lease_callback_does_not_double_lease() {
     });
     let panel = cx.update_entity(&app, |app, _| app.settings_panel.clone());
     let host_panel = panel.clone();
-    let (_, vcx) = cx.add_window_view(move |_, _| PanelHost {
+    let (_, mut vcx) = cx.add_window_view(move |_, _| PanelHost {
         panel: host_panel.clone(),
     });
-    let vcx: &mut VisualTestContext = vcx;
+    let vcx: &mut VisualTestContext = &mut vcx;
     vcx.run_until_parked();
 
     let mut before = false;
@@ -1672,7 +1670,7 @@ fn startup_settings_render_long_lists_and_publish_reordered_selections() {
     let root = TestConfigDir::new("riftterm-startup-settings-view");
     let mut cx = TestAppContext::single();
     let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, root.path());
+    let (app, mut vcx) = hosted(&mut cx, root.path());
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.set_startup_mode(StartupMode::Specified, cx);
@@ -1681,7 +1679,7 @@ fn startup_settings_render_long_lists_and_publish_reordered_selections() {
             }
         })
     });
-    draw(&app, vcx);
+    draw(&app, &mut vcx);
     vcx.update(|_, cx| {
         let panel = main_panel(&app, cx);
         let field = panel
@@ -1695,7 +1693,7 @@ fn startup_settings_render_long_lists_and_publish_reordered_selections() {
         );
         app.update(cx, |app, cx| app.move_startup_target(1, 0, cx));
     });
-    draw(&app, vcx);
+    draw(&app, &mut vcx);
     vcx.update(|_, cx| {
         let panel = main_panel(&app, cx);
         let field = panel
@@ -1711,9 +1709,9 @@ fn startup_settings_render_long_lists_and_publish_reordered_selections() {
             app.set_startup_mode(StartupMode::LastSession, cx)
         });
     });
-    draw(&app, vcx);
+    draw(&app, &mut vcx);
     vcx.update(|_, cx| app.update(cx, |app, cx| app.set_startup_mode(StartupMode::None, cx)));
-    draw(&app, vcx);
+    draw(&app, &mut vcx);
     assert!(vcx.update(|_, cx| paints(&app, cx)) > 0);
 }
 
@@ -1722,7 +1720,7 @@ fn repeated_refresh_requests_coalesce_and_clear_for_next_cycle() {
     let test_dir = TestConfigDir::new("riftterm-settings-panel");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, test_dir.path());
+    let (app, mut vcx) = hosted(&mut cx, test_dir.path());
     let panel = vcx.update(|_, cx| main_panel(&app, cx));
     let initial = vcx.update(|_, cx| rebuilds(&panel, cx));
 
@@ -1759,7 +1757,7 @@ fn unrelated_app_notify_does_not_repaint_cached_settings_panel() {
     let test_dir = TestConfigDir::new("riftterm-settings-panel");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, test_dir.path());
+    let (app, mut vcx) = hosted(&mut cx, test_dir.path());
     let before = vcx.update(|_, cx| paints(&app, cx));
     assert!(
         before > 0,
@@ -1767,7 +1765,7 @@ fn unrelated_app_notify_does_not_repaint_cached_settings_panel() {
     );
 
     for _ in 0..5 {
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
     }
 
     assert_eq!(
@@ -1782,7 +1780,7 @@ fn keyword_swatches_follow_independent_terminal_themes_in_the_cached_panel() {
     let dir = TestConfigDir::new("riftterm-settings-keyword-palette");
     let mut cx = TestAppContext::single();
     let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, dir.path());
+    let (app, mut vcx) = hosted(&mut cx, dir.path());
     let panel = vcx.update(|_, cx| main_panel(&app, cx));
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
@@ -1802,7 +1800,7 @@ fn keyword_swatches_follow_independent_terminal_themes_in_the_cached_panel() {
                 app.request_settings_panel_refresh(cx);
             });
         });
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
         vcx.update(|_, cx| {
             let app = app.read(cx);
             let panel = panel.read(cx);
@@ -1891,11 +1889,11 @@ fn every_settings_surface_draws_only_inputs_it_built() {
     let test_dir = TestConfigDir::new("riftterm-settings-panel");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, test_dir.path());
+    let (app, mut vcx) = hosted(&mut cx, test_dir.path());
 
     let before = vcx.update(|_, cx| paints(&app, cx));
     for tab in ALL_SETTINGS_TABS {
-        activate(&app, vcx, tab);
+        activate(&app, &mut vcx, tab);
     }
     assert!(
         vcx.update(|_, cx| paints(&app, cx)) > before,
@@ -1905,21 +1903,21 @@ fn every_settings_surface_draws_only_inputs_it_built() {
     // Adding a custom engine expands its row, and only an expanded row draws the
     // two fields. The ids carry the row index, so the add forgets the whole prefix
     // and has to rebuild.
-    activate(&app, vcx, SettingsTab::Search);
-    from_panel(&app, vcx, |app, _, cx| app.add_search_engine(cx));
+    activate(&app, &mut vcx, SettingsTab::Search);
+    from_panel(&app, &mut vcx, |app, _, cx| app.add_search_engine(cx));
     let engine_ids = [
         "settings.search-engine.0.name",
         "settings.search-engine.0.url",
     ];
-    drawn_text_inputs(&app, vcx, &engine_ids);
+    drawn_text_inputs(&app, &mut vcx, &engine_ids);
     // Closing and re-opening the row goes through the same boundary.
-    from_panel(&app, vcx, |app, _, cx| app.expand_search_engine(0, cx));
-    from_panel(&app, vcx, |app, _, cx| app.expand_search_engine(0, cx));
-    drawn_text_inputs(&app, vcx, &engine_ids);
+    from_panel(&app, &mut vcx, |app, _, cx| app.expand_search_engine(0, cx));
+    from_panel(&app, &mut vcx, |app, _, cx| app.expand_search_engine(0, cx));
+    drawn_text_inputs(&app, &mut vcx, &engine_ids);
 
     // A freshly added provider credential draws three fields.
-    activate(&app, vcx, SettingsTab::AiModels);
-    from_panel(&app, vcx, |app, _, cx| {
+    activate(&app, &mut vcx, SettingsTab::AiModels);
+    from_panel(&app, &mut vcx, |app, _, cx| {
         app.add_ai_provider_preset(riftterm_core::AiProviderKind::OpenaiCompatible, cx)
     });
     let credential_id = vcx.update(|_, cx| {
@@ -1934,7 +1932,7 @@ fn every_settings_surface_draws_only_inputs_it_built() {
     });
     drawn_text_inputs(
         &app,
-        vcx,
+        &mut vcx,
         &[
             &format!("ai.credential.{credential_id}.name"),
             &format!("ai.credential.{credential_id}.base-url"),
@@ -1943,9 +1941,9 @@ fn every_settings_surface_draws_only_inputs_it_built() {
     );
 
     // A freshly added action draws a name and a prompt, in both lists.
-    activate(&app, vcx, SettingsTab::AiRules);
+    activate(&app, &mut vcx, SettingsTab::AiRules);
     for kind in [AiActionListKind::Terminal, AiActionListKind::File] {
-        from_panel(&app, vcx, |app, window, cx| {
+        from_panel(&app, &mut vcx, |app, window, cx| {
             app.add_ai_action(kind, window, cx)
         });
         let action_id = vcx.update(|_, cx| {
@@ -1958,7 +1956,7 @@ fn every_settings_surface_draws_only_inputs_it_built() {
         });
         drawn_text_inputs(
             &app,
-            vcx,
+            &mut vcx,
             &[
                 &SettingsPanel::ai_action_text_input_id(
                     kind,
@@ -1994,19 +1992,19 @@ fn settings_action_menus_support_keyboard_selection_and_cancel_restores_the_draf
         app.settings.summary().connection_type_layout.clone()
     });
     let initial_agents = app.read_with(&cx, |app, _| profiles(&app.ai.pending_settings()).len());
-    let (_, vcx) = cx.add_window_view(|_, _| SettingsBodyHost { panel, width: 760. });
+    let (_, mut vcx) = cx.add_window_view(|_, _| SettingsBodyHost { panel, width: 760. });
     vcx.simulate_resize(gpui::size(px(900.), px(1200.)));
     for _ in 0..4 {
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
     }
     let menu = vcx.debug_bounds("connection-type-actions-mosh").unwrap();
     vcx.simulate_click(menu.center(), Modifiers::default());
-    draw(&app, vcx);
+    draw(&app, &mut vcx);
     vcx.simulate_keystrokes("down enter");
     for _ in 0..4 {
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
     }
-    app.read_with(vcx, |app, _| {
+    app.read_with(&vcx, |app, _| {
         let catalog = ConnectionKindTab::catalog_ids();
         assert_eq!(
             app.settings
@@ -2016,27 +2014,27 @@ fn settings_action_menus_support_keyboard_selection_and_cancel_restores_the_draf
             "mosh"
         );
     });
-    app.update(vcx, |app, cx| {
+    app.update(&mut vcx, |app, cx| {
         app.focus_settings_tab(SettingsTab::AiAgents, cx)
     });
     for _ in 0..4 {
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
     }
     let menu = vcx.debug_bounds("settings-add-agent").unwrap();
     vcx.simulate_click(menu.center(), Modifiers::default());
-    draw(&app, vcx);
+    draw(&app, &mut vcx);
     vcx.simulate_keystrokes("down enter");
     for _ in 0..4 {
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
     }
-    app.read_with(vcx, |app, _| {
+    app.read_with(&vcx, |app, _| {
         assert_eq!(
             profiles(&app.ai.pending_settings()).len(),
             initial_agents + 1
         )
     });
-    app.update(vcx, |app, cx| app.cancel_settings(cx));
-    app.read_with(vcx, |app, _| {
+    app.update(&mut vcx, |app, cx| app.cancel_settings(cx));
+    app.read_with(&vcx, |app, _| {
         assert_eq!(
             app.settings.summary().connection_type_layout,
             initial_layout
@@ -2075,7 +2073,7 @@ fn workspace_layout_cards_switch_immediately_and_paint_one_selection_in_both_the
         app.flush_settings_panel_snapshots(cx);
     });
     let panel = app.read_with(&cx, |app, _| app.settings_panel.clone());
-    let (host, vcx) = cx.add_window_view(|_, _| WorkspaceLayoutHost { panel, width: 900. });
+    let (host, mut vcx) = cx.add_window_view(|_, _| WorkspaceLayoutHost { panel, width: 900. });
     vcx.simulate_resize(gpui::size(px(1200.), px(4000.)));
     let draw = |vcx: &mut VisualTestContext| {
         for _ in 0..3 {
@@ -2092,22 +2090,22 @@ fn workspace_layout_cards_switch_immediately_and_paint_one_selection_in_both_the
         "workspace-layout-focus",
     ];
     for theme in ["github-dark", "github-light"] {
-        app.update(vcx, |app, cx| {
+        app.update(&mut vcx, |app, cx| {
             app.update_appearance_theme(theme, cx);
             app.sync_component_theme(cx);
             app.flush_settings_panel_snapshots(cx);
         });
         for width in [900., 360.] {
-            host.update(vcx, |host, cx| {
+            host.update(&mut vcx, |host, cx| {
                 host.width = width;
                 cx.notify();
             });
-            draw(vcx);
+            draw(&mut vcx);
             for selected in [0, 1, 2, 2, 0] {
                 let before = ids.map(|id| vcx.debug_bounds(id).expect("layout card"));
                 vcx.simulate_click(before[selected].center(), Modifiers::default());
-                draw(vcx);
-                let palette = app.read_with(vcx, |app, _| {
+                draw(&mut vcx);
+                let palette = app.read_with(&vcx, |app, _| {
                     assert_eq!(app.workspace_focus_active(), selected == 2);
                     assert_eq!(
                         app.workspace_layout_mode(),
@@ -2166,9 +2164,9 @@ fn workspace_layout_cards_switch_immediately_and_paint_one_selection_in_both_the
                 window.blur(cx);
                 window.focus_next(cx);
             });
-            draw(vcx);
+            draw(&mut vcx);
             vcx.update(|window, cx| window.focus_next(cx));
-            draw(vcx);
+            draw(&mut vcx);
             let keystroke = gpui::Keystroke::parse("enter").unwrap();
             vcx.simulate_event(gpui::KeyDownEvent {
                 keystroke: keystroke.clone(),
@@ -2176,8 +2174,8 @@ fn workspace_layout_cards_switch_immediately_and_paint_one_selection_in_both_the
                 prefer_character_input: false,
             });
             vcx.simulate_event(gpui::KeyUpEvent { keystroke });
-            draw(vcx);
-            app.read_with(vcx, |app, _| {
+            draw(&mut vcx);
+            app.read_with(&vcx, |app, _| {
                 assert_eq!(app.workspace_layout_mode(), BaseLayoutMode::Compact);
                 assert!(!app.workspace_focus_active());
             });
@@ -2202,7 +2200,7 @@ fn ai_rules_disclosure_keeps_input_drafts_and_keyboard_focus_and_fits_narrow_pan
     let second_id = baseline.terminal_ai_actions[1].id.clone();
     let file_id = baseline.file_ai_actions[0].id.clone();
     let panel = app.read_with(&cx, |app, _| app.settings_panel.clone());
-    let (host, vcx) = cx.add_window_view(|_, _| SettingsBodyHost {
+    let (host, mut vcx) = cx.add_window_view(|_, _| SettingsBodyHost {
         panel: panel.clone(),
         width: 760.,
     });
@@ -2222,35 +2220,35 @@ fn ai_rules_disclosure_keeps_input_drafts_and_keyboard_focus_and_fits_narrow_pan
     let editor = |kind: &str, id: &str| -> &'static str {
         Box::leak(format!("ai-action-editor-{kind}-{id}").into_boxed_str())
     };
-    redraw(vcx);
+    redraw(&mut vcx);
     assert!(vcx.debug_bounds(editor("terminal", &first_id)).is_none());
     for (kind, id) in [("terminal", &first_id), ("file", &file_id)] {
         let bounds = vcx.debug_bounds(selector(kind, id, "expand")).unwrap();
         vcx.simulate_click(bounds.center(), Modifiers::default());
-        redraw(vcx);
+        redraw(&mut vcx);
         assert!(vcx.debug_bounds(editor(kind, id)).is_some());
     }
-    assert!(!app.read_with(vcx, |app, _| app.settings_draft_dirty()));
+    assert!(!app.read_with(&vcx, |app, _| app.settings_draft_dirty()));
     let input_id = SettingsPanel::ai_action_text_input_id(
         AiActionListKind::Terminal,
         &first_id,
         AiActionEditorField::Prompt,
     );
-    let input = panel.read_with(vcx, |panel, _| {
+    let input = panel.read_with(&vcx, |panel, _| {
         panel.existing_text_input(&input_id).unwrap()
     });
     vcx.update(|window, cx| {
         input.update(cx, |input, cx| input.focus_with_cursor_at_end(window, cx))
     });
     vcx.simulate_input(" edited draft");
-    redraw(vcx);
-    let edited = input.read_with(vcx, |input, cx| input.value(cx));
+    redraw(&mut vcx);
+    let edited = input.read_with(&vcx, |input, cx| input.value(cx));
     assert!(edited.ends_with(" edited draft"));
     let bounds = vcx
         .debug_bounds(selector("terminal", &first_id, "expand"))
         .unwrap();
     vcx.simulate_click(bounds.center(), Modifiers::default());
-    redraw(vcx);
+    redraw(&mut vcx);
     assert!(vcx.debug_bounds(editor("terminal", &first_id)).is_none());
     let keystroke = gpui::Keystroke::parse("space").unwrap();
     vcx.simulate_event(gpui::KeyDownEvent {
@@ -2259,21 +2257,21 @@ fn ai_rules_disclosure_keeps_input_drafts_and_keyboard_focus_and_fits_narrow_pan
         prefer_character_input: false,
     });
     vcx.simulate_event(gpui::KeyUpEvent { keystroke });
-    redraw(vcx);
+    redraw(&mut vcx);
     assert!(vcx.debug_bounds(editor("terminal", &first_id)).is_some());
-    assert_eq!(input.read_with(vcx, |input, cx| input.value(cx)), edited);
+    assert_eq!(input.read_with(&vcx, |input, cx| input.value(cx)), edited);
     let toggle = vcx
         .debug_bounds(selector("terminal", &first_id, "enabled"))
         .unwrap();
     vcx.simulate_click(toggle.center(), Modifiers::default());
-    redraw(vcx);
+    redraw(&mut vcx);
     assert!(vcx.debug_bounds(editor("terminal", &first_id)).is_some());
     for width in [280., 395., 640., 760.] {
-        host.update(vcx, |host, cx| {
+        host.update(&mut vcx, |host, cx| {
             host.width = width;
             cx.notify();
         });
-        redraw(vcx);
+        redraw(&mut vcx);
         for id in [
             editor("terminal", &first_id),
             selector("terminal", &first_id, "expand"),
@@ -2291,7 +2289,7 @@ fn ai_rules_disclosure_keeps_input_drafts_and_keyboard_focus_and_fits_narrow_pan
         .debug_bounds(selector("terminal", &first_id, "delete"))
         .unwrap();
     vcx.simulate_click(delete.center(), Modifiers::default());
-    redraw(vcx);
+    redraw(&mut vcx);
     assert!(vcx.debug_bounds(editor("terminal", &first_id)).is_none());
     let keystroke = gpui::Keystroke::parse("enter").unwrap();
     vcx.simulate_event(gpui::KeyDownEvent {
@@ -2300,16 +2298,16 @@ fn ai_rules_disclosure_keeps_input_drafts_and_keyboard_focus_and_fits_narrow_pan
         prefer_character_input: false,
     });
     vcx.simulate_event(gpui::KeyUpEvent { keystroke });
-    redraw(vcx);
+    redraw(&mut vcx);
     assert!(vcx.debug_bounds(editor("terminal", &second_id)).is_some());
     let add = vcx
         .debug_bounds(selector("terminal", "add", "button"))
         .unwrap();
     vcx.simulate_click(add.center(), Modifiers::default());
-    redraw(vcx);
+    redraw(&mut vcx);
     vcx.simulate_input(" typed on add");
-    redraw(vcx);
-    app.read_with(vcx, |app, _| {
+    redraw(&mut vcx);
+    app.read_with(&vcx, |app, _| {
         let config = app.ai.pending_settings();
         let added = config.terminal_ai_actions.last().unwrap();
         assert!(added.name.ends_with(" typed on add"));
@@ -2322,8 +2320,8 @@ fn ai_rules_disclosure_keeps_input_drafts_and_keyboard_focus_and_fits_narrow_pan
             Some(file_id.as_str())
         );
     });
-    app.update(vcx, |app, cx| app.cancel_settings(cx));
-    app.read_with(vcx, |app, _| {
+    app.update(&mut vcx, |app, cx| app.cancel_settings(cx));
+    app.read_with(&vcx, |app, _| {
         assert_eq!(app.ai.pending_settings(), baseline);
         assert_eq!(
             app.ai.action_editor().expanded(AiActionListKind::Terminal),

@@ -94,10 +94,7 @@ impl Render for AppHost {
     }
 }
 
-fn hosted<'a>(
-    cx: &'a mut TestAppContext,
-    root: &Path,
-) -> (Entity<RiftTermApp>, &'a mut VisualTestContext) {
+fn hosted(cx: &mut TestAppContext, root: &Path) -> (Entity<RiftTermApp>, VisualTestContext) {
     let app = app(cx, root);
     cx.update_entity(&app, |app, cx| {
         app.sync_component_theme(cx);
@@ -107,10 +104,9 @@ fn hosted<'a>(
         app.flush_settings_panel_snapshots(cx);
     });
     let host_app = app.clone();
-    let (_, vcx) = cx.add_window_view(move |_, _| AppHost {
+    let (_, mut vcx) = cx.add_window_view(move |_, _| AppHost {
         app: host_app.clone(),
     });
-    let vcx: &mut VisualTestContext = vcx;
     vcx.run_until_parked();
     for _ in 0..3 {
         vcx.update(|window, cx| {
@@ -155,7 +151,7 @@ fn detected_terminal_error_refreshes_ai_panel_only() {
     let test_dir = TestConfigDir::new("riftterm-ai-panel");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, test_dir.path());
+    let (app, mut vcx) = hosted(&mut cx, test_dir.path());
     let before_snapshots = vcx.update(|_, cx| ai_snapshot_sets(&app, cx));
     let before_ai_paints = vcx.update(|_, cx| ai_paints(&app, cx));
     let before_connection_paints = vcx.update(|_, cx| connection_paints(&app, cx));
@@ -179,7 +175,7 @@ fn detected_terminal_error_refreshes_ai_panel_only() {
         before_snapshots + 1,
         "detected terminal errors should rebuild the AiPanel snapshot"
     );
-    draw(&app, vcx);
+    draw(&app, &mut vcx);
     assert!(
         vcx.update(|_, cx| ai_paints(&app, cx)) > before_ai_paints,
         "the AiPanel should repaint after its snapshot changes"
@@ -206,7 +202,7 @@ fn repeated_ai_refresh_requests_coalesce() {
     let test_dir = TestConfigDir::new("riftterm-ai-panel");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, test_dir.path());
+    let (app, mut vcx) = hosted(&mut cx, test_dir.path());
     let before = vcx.update(|_, cx| ai_snapshot_sets(&app, cx));
 
     vcx.update(|_, cx| {
@@ -390,7 +386,7 @@ fn unrelated_app_notify_does_not_repaint_cached_ai_panel() {
     let test_dir = TestConfigDir::new("riftterm-ai-panel");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, test_dir.path());
+    let (app, mut vcx) = hosted(&mut cx, test_dir.path());
     let before = vcx.update(|_, cx| ai_paints(&app, cx));
     assert!(
         before > 0,
@@ -398,7 +394,7 @@ fn unrelated_app_notify_does_not_repaint_cached_ai_panel() {
     );
 
     for _ in 0..5 {
-        draw(&app, vcx);
+        draw(&app, &mut vcx);
     }
 
     assert_eq!(
@@ -413,7 +409,7 @@ fn streaming_delta_repaints_ai_panel_without_repainting_sibling_panels() {
     let test_dir = TestConfigDir::new("riftterm-ai-panel");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, test_dir.path());
+    let (app, mut vcx) = hosted(&mut cx, test_dir.path());
 
     let before = vcx.update(|_, cx| {
         (
@@ -457,7 +453,7 @@ fn prompt_subscription_refreshes_snapshot_before_next_paint() {
     let test_dir = TestConfigDir::new("riftterm-ai-panel");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, test_dir.path());
+    let (app, mut vcx) = hosted(&mut cx, test_dir.path());
     let prompt_input = vcx.update(|_, cx| {
         app.read(cx)
             .ai_panel
@@ -535,27 +531,23 @@ fn compact_app(cx: &mut TestAppContext, root: &Path) -> Entity<RiftTermApp> {
     app
 }
 
-fn compact_host<'a>(
-    cx: &'a mut TestAppContext,
-    root: &Path,
-) -> (Entity<RiftTermApp>, &'a mut VisualTestContext) {
+fn compact_host(cx: &mut TestAppContext, root: &Path) -> (Entity<RiftTermApp>, VisualTestContext) {
     sized_host(cx, root, 320.)
 }
 
-fn sized_host<'a>(
-    cx: &'a mut TestAppContext,
+fn sized_host(
+    cx: &mut TestAppContext,
     root: &Path,
     width: f32,
-) -> (Entity<RiftTermApp>, &'a mut VisualTestContext) {
+) -> (Entity<RiftTermApp>, VisualTestContext) {
     let app = compact_app(cx, root);
     let panel = app.read_with(cx, |app, _| app.ai_panel.clone());
-    let (_, vcx) = cx.add_window_view(move |_, _| CompactAiHost {
+    let (_, mut vcx) = cx.add_window_view(move |_, _| CompactAiHost {
         panel,
         width,
         height: 800.,
     });
-    let vcx: &mut VisualTestContext = vcx;
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     (app, vcx)
 }
 
@@ -595,7 +587,7 @@ fn narrow_ai_panel_centers_empty_state_and_keeps_compact_controls_inside_compose
     let root = TestConfigDir::new("riftterm-ai-compact");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (_, vcx) = compact_host(&mut cx, root.path());
+    let (_, mut vcx) = compact_host(&mut cx, root.path());
     let viewport = vcx.debug_bounds("ai-transcript-viewport").unwrap();
     let empty = vcx.debug_bounds("ai-empty-transcript").unwrap();
     assert!((empty.center().y - viewport.center().y).abs() < px(16.));
@@ -632,7 +624,7 @@ fn ai_prompt_grows_with_its_lines_up_to_six_rows() {
     let root = TestConfigDir::new("riftterm-ai-prompt-grow");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
     let prompt_height = |text: &str, vcx: &mut VisualTestContext| {
         vcx.update(|_, cx| {
             app.update(cx, |app, cx| app.set_ai_prompt_draft(text.to_string(), cx));
@@ -640,11 +632,11 @@ fn ai_prompt_grows_with_its_lines_up_to_six_rows() {
         compact_draw(&app, vcx);
         vcx.debug_bounds("ai-prompt").unwrap().size.height
     };
-    let one = prompt_height("one", vcx);
-    let three = prompt_height("1\n2\n3", vcx);
-    let four = prompt_height("1\n2\n3\n4", vcx);
-    let six = prompt_height("1\n2\n3\n4\n5\n6", vcx);
-    let many = prompt_height(&vec!["line"; 20].join("\n"), vcx);
+    let one = prompt_height("one", &mut vcx);
+    let three = prompt_height("1\n2\n3", &mut vcx);
+    let four = prompt_height("1\n2\n3\n4", &mut vcx);
+    let six = prompt_height("1\n2\n3\n4\n5\n6", &mut vcx);
+    let many = prompt_height(&vec!["line"; 20].join("\n"), &mut vcx);
     assert_eq!(
         one, three,
         "the prompt starts at three rows: {one:?} {three:?}"
@@ -658,11 +650,11 @@ fn ai_composer_min_height_raises_the_prompt_box() {
     let root = TestConfigDir::new("riftterm-ai-composer-floor");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
     let natural = vcx.debug_bounds("ai-prompt").unwrap().size.height;
     let floor = natural + px(120.);
 
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.composer_min_height = f32::from(floor);
     });
     let raised = vcx.debug_bounds("ai-prompt").unwrap().size.height;
@@ -684,15 +676,15 @@ fn narrowest_ai_panel_keeps_context_and_composer_controls_inside() {
     let root = TestConfigDir::new("riftterm-ai-309");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = sized_host(&mut cx, root.path(), 309.);
+    let (app, mut vcx) = sized_host(&mut cx, root.path(), 309.);
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.set_ai_run_mode(AiMode::Agent, AiAgentKind::Riftterm, cx);
         });
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert_eq!(
-        app.read_with(vcx, |app, cx| app.ai_panel.read(cx).layout()),
+        app.read_with(&vcx, |app, cx| app.ai_panel.read(cx).layout()),
         AiPanelLayout::Compact
     );
     let host = vcx.debug_bounds("ai-compact-host").unwrap();
@@ -716,16 +708,16 @@ fn execution_mode_menu_opens_from_the_composer_inside_the_panel() {
     let root = TestConfigDir::new("riftterm-ai-exec-menu");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = sized_host(&mut cx, root.path(), 309.);
+    let (app, mut vcx) = sized_host(&mut cx, root.path(), 309.);
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.set_ai_run_mode(AiMode::Agent, AiAgentKind::Riftterm, cx);
         });
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     let chip = vcx.debug_bounds("ai-execution-mode-chip").unwrap();
     vcx.simulate_click(chip.center(), gpui::Modifiers::default());
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     let host = vcx.debug_bounds("ai-compact-host").unwrap();
     let menu = vcx
         .debug_bounds("ai-execution-mode-menu")
@@ -737,7 +729,7 @@ fn execution_mode_menu_opens_from_the_composer_inside_the_panel() {
     );
 
     vcx.simulate_click(chip.center(), gpui::Modifiers::default());
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert!(
         vcx.debug_bounds("ai-execution-mode-menu").is_none(),
         "a second click on the chip closes the menu"
@@ -753,7 +745,7 @@ fn codex_toolbar_auto_requires_its_own_confirmation_when_native_is_already_auto(
     let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
     let app = compact_app(&mut cx, root.path());
     let panel = app.read_with(&cx, |app, _| app.ai_panel.clone());
-    let (_, vcx) = cx.add_window_view(move |window, cx| {
+    let (_, mut vcx) = cx.add_window_view(move |window, cx| {
         let view = cx.new(|_| CompactAiHost {
             panel,
             width: 420.,
@@ -772,7 +764,7 @@ fn codex_toolbar_auto_requires_its_own_confirmation_when_native_is_already_auto(
             app.set_ai_run_mode(AiMode::Agent, AiAgentKind::Acp("builtin-codex".into()), cx);
         });
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     let click = |vcx: &mut VisualTestContext, id: &'static str| {
         let rect = vcx
             .debug_bounds(id)
@@ -781,8 +773,8 @@ fn codex_toolbar_auto_requires_its_own_confirmation_when_native_is_already_auto(
         compact_draw(&app, vcx);
     };
     for action in ["rift-dialog-cancel-button", "rift-dialog-action-button"] {
-        click(vcx, "ai-execution-mode-chip");
-        click(vcx, "ai-exec-auto");
+        click(&mut vcx, "ai-execution-mode-chip");
+        click(&mut vcx, "ai-exec-auto");
         vcx.update(|window, cx| {
             assert!(window.has_active_rift_dialog(cx));
             assert_eq!(
@@ -790,20 +782,20 @@ fn codex_toolbar_auto_requires_its_own_confirmation_when_native_is_already_auto(
                 Some(AgentCommandExecutionMode::ConfirmEach)
             );
         });
-        click(vcx, action);
+        click(&mut vcx, action);
     }
     for (next, expected) in [
         ("ai-exec-smart", AgentCommandExecutionMode::Auto),
         ("ai-exec-confirm", AgentCommandExecutionMode::Smart),
     ] {
         assert_eq!(
-            app.read_with(vcx, |app, _| app.ai.command_execution_mode()),
+            app.read_with(&vcx, |app, _| app.ai.command_execution_mode()),
             Some(expected)
         );
-        click(vcx, "ai-execution-mode-chip");
-        click(vcx, next);
+        click(&mut vcx, "ai-execution-mode-chip");
+        click(&mut vcx, next);
     }
-    app.read_with(vcx, |app, _| {
+    app.read_with(&vcx, |app, _| {
         assert_eq!(
             app.ai.command_execution_mode(),
             Some(AgentCommandExecutionMode::ConfirmEach)
@@ -820,7 +812,7 @@ fn ask_then_agent_restores_the_previous_agent_runtime() {
     let root = TestConfigDir::new("riftterm-ai-mode-memory");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.ai
@@ -831,15 +823,15 @@ fn ask_then_agent_restores_the_previous_agent_runtime() {
             app.set_ai_run_mode(AiMode::Agent, AiAgentKind::Codex, cx);
         });
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     let mode = vcx.debug_bounds("ai-work-mode-toggle").unwrap();
     vcx.simulate_click(
         gpui::point(mode.left() + px(24.), mode.center().y),
         gpui::Modifiers::default(),
     );
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert_eq!(
-        app.read_with(vcx, |app, _| app.ai.chat_run_mode()),
+        app.read_with(&vcx, |app, _| app.ai.chat_run_mode()),
         AiMode::Ask
     );
     assert!(vcx.debug_bounds("ai-agent-kind-control").is_none());
@@ -850,8 +842,8 @@ fn ask_then_agent_restores_the_previous_agent_runtime() {
         gpui::point(mode.right() - px(24.), mode.center().y),
         gpui::Modifiers::default(),
     );
-    compact_draw(&app, vcx);
-    app.read_with(vcx, |app, _| {
+    compact_draw(&app, &mut vcx);
+    app.read_with(&vcx, |app, _| {
         assert_eq!(app.ai.chat_run_mode(), AiMode::Agent);
         assert_eq!(app.ai.chat_agent_kind(), AiAgentKind::Codex);
     });
@@ -862,7 +854,7 @@ fn enter_while_running_keeps_the_draft_and_starts_nothing() {
     let root = TestConfigDir::new("riftterm-ai-enter-running");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.ai
@@ -870,8 +862,8 @@ fn enter_while_running_keeps_the_draft_and_starts_nothing() {
             app.set_ai_prompt_draft("follow-up", cx);
         });
     });
-    compact_draw(&app, vcx);
-    let messages_before = app.read_with(vcx, |app, _| app.ai.chat_messages().len());
+    compact_draw(&app, &mut vcx);
+    let messages_before = app.read_with(&vcx, |app, _| app.ai.chat_messages().len());
     let prompt_input = vcx.update(|_, cx| {
         app.read(cx)
             .ai_panel
@@ -886,8 +878,8 @@ fn enter_while_running_keeps_the_draft_and_starts_nothing() {
             cx.emit(RiftInputEvent::Submitted("follow-up".to_string()));
         });
     });
-    compact_draw(&app, vcx);
-    app.read_with(vcx, |app, _| {
+    compact_draw(&app, &mut vcx);
+    app.read_with(&vcx, |app, _| {
         assert!(app.ai.chat_or_agent_is_running());
         assert_eq!(app.ai.chat_prompt_draft(), "follow-up");
         assert_eq!(app.ai.chat_messages().len(), messages_before);
@@ -904,8 +896,8 @@ fn mention_picker_reveals_keyboard_selection_beyond_eight_sessions() {
     let root = TestConfigDir::new("riftterm-ai-mentions");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.mention_open = true;
         snapshot.mention_index = 10;
         snapshot.mention_candidates = (0..12)
@@ -952,8 +944,8 @@ fn growing_transcript_follows_bottom_but_preserves_a_readers_scroll_position() {
     let root = TestConfigDir::new("riftterm-ai-scroll");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.messages = (0..24).map(transcript_message).collect::<Vec<_>>().into();
     });
     let scroll = vcx.update(|_, cx| app.read(cx).ai_panel.read(cx).transcript_scroll.clone());
@@ -961,9 +953,9 @@ fn growing_transcript_follows_bottom_but_preserves_a_readers_scroll_position() {
     assert!(vcx.debug_bounds("ai-message-message-23").is_some());
     assert!(vcx.debug_bounds("ai-message-message-0").is_none());
     vcx.update(|_, cx| scroll.update(cx, |state, cx| state.scroll_to_item(4, cx)));
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     let anchor = vcx.debug_bounds("ai-message-message-4").unwrap().top();
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.messages = (0..25).map(transcript_message).collect::<Vec<_>>().into();
     });
     assert!(!vcx.update(|_, cx| scroll.read(cx).is_following_tail()));
@@ -972,8 +964,8 @@ fn growing_transcript_follows_bottom_but_preserves_a_readers_scroll_position() {
         anchor
     );
     vcx.update(|_, cx| scroll.update(cx, |state, cx| state.scroll_to_end(cx)));
-    compact_draw(&app, vcx);
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    compact_draw(&app, &mut vcx);
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.messages = (0..26).map(transcript_message).collect::<Vec<_>>().into();
     });
     assert!(vcx.update(|_, cx| scroll.read(cx).is_following_tail()));
@@ -985,15 +977,15 @@ fn prepending_history_preserves_the_visible_message_anchor() {
     let root = TestConfigDir::new("riftterm-ai-prepend");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.messages = (10..34).map(transcript_message).collect::<Vec<_>>().into();
     });
     let scroll = vcx.update(|_, cx| app.read(cx).ai_panel.read(cx).transcript_scroll.clone());
     vcx.update(|_, cx| scroll.update(cx, |state, cx| state.scroll_to_item(4, cx)));
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     let anchor = vcx.debug_bounds("ai-message-message-14").unwrap().top();
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.messages = (0..34).map(transcript_message).collect::<Vec<_>>().into();
     });
     assert_eq!(
@@ -1008,8 +1000,8 @@ fn streaming_remeasures_the_growing_row_and_preserves_a_readers_anchor() {
     let root = TestConfigDir::new("riftterm-ai-stream-measure");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         let mut messages = (0..24).map(transcript_message).collect::<Vec<_>>();
         Arc::make_mut(&mut messages[23]).role = AiMessageRole::Assistant;
         snapshot.messages = messages.into();
@@ -1021,7 +1013,7 @@ fn streaming_remeasures_the_growing_row_and_preserves_a_readers_anchor() {
         .unwrap()
         .size
         .height;
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         let mut messages = snapshot.messages.to_vec();
         Arc::make_mut(&mut messages[23])
             .content
@@ -1037,9 +1029,9 @@ fn streaming_remeasures_the_growing_row_and_preserves_a_readers_anchor() {
     );
     assert!(vcx.update(|_, cx| scroll.read(cx).is_following_tail()));
     vcx.update(|_, cx| scroll.update(cx, |state, cx| state.scroll_to_item(4, cx)));
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     let anchor = vcx.debug_bounds("ai-message-message-4").unwrap().top();
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         let mut messages = snapshot.messages.to_vec();
         Arc::make_mut(&mut messages[23])
             .content
@@ -1058,15 +1050,15 @@ fn switching_conversations_resumes_tail_following_even_with_the_same_message_ids
     let root = TestConfigDir::new("riftterm-ai-scroll-session");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.messages = (0..24).map(transcript_message).collect::<Vec<_>>().into();
     });
     let scroll = vcx.update(|_, cx| app.read(cx).ai_panel.read(cx).transcript_scroll.clone());
     vcx.update(|_, cx| scroll.update(cx, |state, cx| state.scroll_to_item(4, cx)));
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert!(!vcx.update(|_, cx| scroll.read(cx).is_following_tail()));
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.current_ai_session_id = "another-conversation".to_string();
     });
     assert!(vcx.update(|_, cx| scroll.read(cx).is_following_tail()));
@@ -1115,7 +1107,7 @@ fn reasoning_only_rows_leave_steps_to_the_final_message() {
     let root = TestConfigDir::new("riftterm-ai-reasoning-row");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
     let mut snapshot =
         vcx.update(|_, cx| app.read(cx).ai_panel.read(cx).snapshot().unwrap().clone());
     let mut messages: Vec<_> = (0..3).map(transcript_message).collect();
@@ -1172,7 +1164,7 @@ fn command_buttons_and_running_animation_match_execution_phase_in_a_narrow_panel
     let root = TestConfigDir::new("riftterm-ai-command-controls");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
     for status in [
         AiAgentStepStatus::NeedsApproval,
         AiAgentStepStatus::Running,
@@ -1187,7 +1179,7 @@ fn command_buttons_and_running_animation_match_execution_phase_in_a_narrow_panel
             step.step.exit_code = Some(0);
         }
         let phase = AiCommandPhase::from_step(&step.step);
-        edit_panel_snapshot(&app, vcx, |snapshot| {
+        edit_panel_snapshot(&app, &mut vcx, |snapshot| {
             let mut message = transcript_message(0);
             Arc::make_mut(&mut message).command_cards = vec![chat_card("agent-fixture")];
             snapshot.messages = vec![message].into();
@@ -1218,7 +1210,7 @@ fn command_buttons_and_running_animation_match_execution_phase_in_a_narrow_panel
         let viewport = vcx.debug_bounds("ai-transcript-viewport").unwrap();
         assert!(card.left() >= viewport.left() && card.right() <= viewport.right());
     }
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.agent_steps = Vec::new().into()
     });
     assert!(vcx.debug_bounds("ai-command-run-agent-fixture").is_none());
@@ -1238,7 +1230,7 @@ fn reasoning_disclosure_accepts_keyboard_and_persists_when_body_text_starts() {
     let root = TestConfigDir::new("riftterm-ai-thought-keyboard");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
     let (job, id) = vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             let launch = app
@@ -1251,7 +1243,7 @@ fn reasoning_disclosure_accepts_keyboard_and_persists_when_body_text_starts() {
             (launch.job_id, id)
         })
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert!(vcx.update(|_, cx| app.read(cx).ai.expanded_message_thoughts().is_empty()));
     // The user's copy button precedes the reasoning disclosure in Tab order.
     vcx.update(|window, cx| {
@@ -1267,7 +1259,7 @@ fn reasoning_disclosure_accepts_keyboard_and_persists_when_body_text_starts() {
         prefer_character_input: false,
     });
     vcx.simulate_event(gpui::KeyUpEvent { keystroke: enter });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert!(vcx.update(|_, cx| app.read(cx).ai.expanded_message_thoughts().contains(&id)));
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
@@ -1275,7 +1267,7 @@ fn reasoning_disclosure_accepts_keyboard_and_persists_when_body_text_starts() {
             app.flush_ai_panel_snapshot(cx);
         })
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert!(vcx.update(|_, cx| app.read(cx).ai.expanded_message_thoughts().contains(&id)));
     let space = gpui::Keystroke::parse("space").unwrap();
     vcx.simulate_event(gpui::KeyDownEvent {
@@ -1284,7 +1276,7 @@ fn reasoning_disclosure_accepts_keyboard_and_persists_when_body_text_starts() {
         prefer_character_input: false,
     });
     vcx.simulate_event(gpui::KeyUpEvent { keystroke: space });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert!(!vcx.update(|_, cx| app.read(cx).ai.expanded_message_thoughts().contains(&id)));
 }
 
@@ -1296,7 +1288,7 @@ fn native_plan_stays_in_request_history_but_questions_remain_visible_and_focused
     let root = TestConfigDir::new("riftterm-ai-native-disclosure");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
     let user_id = vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.ai
@@ -1322,7 +1314,7 @@ fn native_plan_stays_in_request_history_but_questions_remain_visible_and_focused
             user_id
         })
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert!(vcx.debug_bounds("ai-native-run").is_none());
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
@@ -1330,7 +1322,7 @@ fn native_plan_stays_in_request_history_but_questions_remain_visible_and_focused
             app.flush_ai_panel_snapshot(cx);
         })
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert!(
         vcx.debug_bounds("ai-native-run").is_none(),
         "the plan lives in the activity card, not a separate native-run row"
@@ -1345,7 +1337,7 @@ fn native_plan_stays_in_request_history_but_questions_remain_visible_and_focused
         Box::leak(format!("ai-activity-plan-toggle-{user_id}-content").into_boxed_str());
     let toggle = vcx.debug_bounds(toggle_selector).unwrap();
     vcx.simulate_click(toggle.center(), gpui::Modifiers::default());
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert!(vcx.debug_bounds(plan_selector).is_some());
     vcx.update(|_, cx| app.update(cx, |app, cx| {
         app.ai.toggle_execution_group(user_id.clone());
@@ -1356,7 +1348,7 @@ fn native_plan_stays_in_request_history_but_questions_remain_visible_and_focused
         }]).unwrap();
         app.flush_ai_panel_snapshot(cx);
     }));
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     let question = vcx.debug_bounds("ai-native-run").unwrap();
     let viewport = vcx.debug_bounds("ai-transcript-viewport").unwrap();
     assert!(question.top() >= viewport.top());
@@ -1390,7 +1382,7 @@ fn execution_disclosures_accept_keyboard_and_mouse_without_following_a_long_scri
     let root = TestConfigDir::new("riftterm-ai-execution-interaction");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
     let user_id = vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             let launch = app
@@ -1426,7 +1418,7 @@ fn execution_disclosures_accept_keyboard_and_mouse_without_following_a_long_scri
             user_id
         })
     });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     let scroll = vcx.update(|_, cx| app.read(cx).ai_panel.read(cx).transcript_scroll.clone());
     assert!(vcx.update(|_, cx| app.read(cx).ai.expanded_execution_groups().is_empty()));
     vcx.update(|window, cx| {
@@ -1443,7 +1435,7 @@ fn execution_disclosures_accept_keyboard_and_mouse_without_following_a_long_scri
         prefer_character_input: false,
     });
     vcx.simulate_event(gpui::KeyUpEvent { keystroke: enter });
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert!(vcx.update(|_, cx| {
         app.read(cx)
             .ai
@@ -1461,7 +1453,7 @@ fn execution_disclosures_accept_keyboard_and_mouse_without_following_a_long_scri
         .debug_bounds("ai-command-script-agent-fixture-content")
         .unwrap();
     vcx.simulate_click(command_toggle.center(), gpui::Modifiers::default());
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert!(vcx.update(|_, cx| {
         app.read(cx)
             .ai
@@ -1483,7 +1475,7 @@ fn execution_disclosures_accept_keyboard_and_mouse_without_following_a_long_scri
             > viewport.size.height
     );
     vcx.simulate_click(command_toggle.center(), gpui::Modifiers::default());
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert!(!vcx.update(|_, cx| {
         app.read(cx)
             .ai
@@ -1500,7 +1492,7 @@ fn execution_disclosures_accept_keyboard_and_mouse_without_following_a_long_scri
     let selector = Box::leak(format!("ai-execution-toggle-{user_id}-content").into_boxed_str());
     let execution_toggle = vcx.debug_bounds(selector).unwrap();
     vcx.simulate_click(execution_toggle.center(), gpui::Modifiers::default());
-    compact_draw(&app, vcx);
+    compact_draw(&app, &mut vcx);
     assert!(!vcx.update(|_, cx| {
         app.read(cx)
             .ai
@@ -1518,8 +1510,8 @@ fn historic_steps_without_a_command_card_show_a_preview_inside_the_request() {
     let root = TestConfigDir::new("riftterm-ai-historic-command");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         let mut messages: Vec<_> = (0..3).map(transcript_message).collect();
         for message in &mut messages[1..] {
             Arc::make_mut(message).role = AiMessageRole::Assistant;
@@ -1533,7 +1525,7 @@ fn historic_steps_without_a_command_card_show_a_preview_inside_the_request() {
     });
     assert!(vcx.debug_bounds("ai-step-command-body-0").is_some());
     assert!(vcx.debug_bounds("ai-answer-message-2").is_some());
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.expanded_command_scripts = vec!["step-command-message-1-0".into()].into();
     });
     assert!(vcx.debug_bounds("ai-step-command-body-0").is_some());
@@ -1545,8 +1537,8 @@ fn request_disclosure_keeps_the_user_and_final_answer_visible_and_hides_commands
     let root = TestConfigDir::new("riftterm-ai-request-disclosure");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         let mut messages: Vec<_> = (0..4).map(transcript_message).collect();
         for message in &mut messages[1..] {
             Arc::make_mut(message).role = AiMessageRole::Assistant;
@@ -1582,7 +1574,7 @@ fn request_disclosure_keeps_the_user_and_final_answer_visible_and_hides_commands
     assert!(vcx.debug_bounds("ai-answer-message-3").is_some());
     assert!(vcx.debug_bounds("ai-message-message-1").is_none());
     assert!(vcx.debug_bounds("ai-command-body-agent-fixture").is_none());
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.expanded_execution_groups = vec!["message-0".into()].into();
     });
     assert!(vcx.debug_bounds("ai-message-message-1").is_some());
@@ -1598,7 +1590,7 @@ fn request_disclosure_keeps_the_user_and_final_answer_visible_and_hides_commands
             <= px(116.)
     );
     assert!(vcx.debug_bounds("ai-answer-message-3").is_some());
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.expanded_command_scripts = vec!["agent-fixture".into()].into();
     });
     assert!(
@@ -1612,7 +1604,7 @@ fn request_disclosure_keeps_the_user_and_final_answer_visible_and_hides_commands
         vcx.debug_bounds("ai-command-output-agent-fixture")
             .is_some()
     );
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.expanded_execution_groups = Vec::new().into();
     });
     assert!(vcx.debug_bounds("ai-command-body-agent-fixture").is_none());
@@ -1631,7 +1623,7 @@ fn tool_preparation_updates_the_summary_without_a_duplicate_step_row() {
     let root = TestConfigDir::new("riftterm-ai-inline-progress");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
     let mut previous =
         vcx.update(|_, cx| app.read(cx).ai_panel.read(cx).snapshot().unwrap().clone());
     let mut message = transcript_message(0);
@@ -1661,7 +1653,7 @@ fn tool_preparation_updates_the_summary_without_a_duplicate_step_row() {
     );
     assert!(update.splice.is_some());
     next.expanded_execution_groups = vec!["message-0".into()].into();
-    edit_panel_snapshot(&app, vcx, |snapshot| *snapshot = next.clone());
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| *snapshot = next.clone());
     assert!(vcx.debug_bounds("ai-thinking-message-0").is_none());
     assert!(vcx.debug_bounds("ai-agent-step-0").is_none());
     assert!(vcx.debug_bounds("ai-activity-detail-message-0").is_some());
@@ -1679,8 +1671,8 @@ fn command_expansion_preserves_results_and_approval_shows_the_complete_script() 
     let root = TestConfigDir::new("riftterm-ai-script-expansion");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         let mut message = transcript_message(0);
         Arc::make_mut(&mut message).role = AiMessageRole::Assistant;
         let mut card = chat_card("agent-fixture");
@@ -1714,7 +1706,7 @@ fn command_expansion_preserves_results_and_approval_shows_the_complete_script() 
             .is_some()
     );
     let previous = vcx.update(|_, cx| app.read(cx).ai_panel.read(cx).snapshot().unwrap().clone());
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.expanded_command_scripts = vec!["agent-fixture".into()].into();
     });
     assert!(
@@ -1732,7 +1724,7 @@ fn command_expansion_preserves_results_and_approval_shows_the_complete_script() 
         &AiTranscriptRow::project(&next.transcript_view()),
     );
     assert_eq!(update.remeasure, vec![1..2]);
-    edit_panel_snapshot(&app, vcx, |snapshot| {
+    edit_panel_snapshot(&app, &mut vcx, |snapshot| {
         snapshot.expanded_command_scripts = Vec::new().into();
         snapshot.expanded_execution_groups = Vec::new().into();
         let mut steps = snapshot.agent_steps.to_vec();
@@ -1759,13 +1751,13 @@ fn long_commands_and_collapsed_output_fit_light_and_dark_panel_layouts() {
     let root = TestConfigDir::new("riftterm-ai-command-themes");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = compact_host(&mut cx, root.path());
+    let (app, mut vcx) = compact_host(&mut cx, root.path());
     for theme in ["github-dark", "solarized-light"] {
         let palette = riftterm_ui::theme_palette(theme);
         vcx.update(|_, cx| {
             riftterm_ui::apply_component_theme(palette, gpui::font("Arial"), px(12.), cx)
         });
-        edit_panel_snapshot(&app, vcx, |snapshot| {
+        edit_panel_snapshot(&app, &mut vcx, |snapshot| {
             let mut card = chat_card("agent-fixture");
             card.command = "printf '%s' ".repeat(32);
             let mut message = transcript_message(0);
@@ -1823,7 +1815,7 @@ fn skill_picker_keeps_commands_and_task_snapshots_separate() {
     let test_dir = TestConfigDir::new("riftterm-ai-skill-picker");
     let mut cx = TestAppContext::single();
     let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, test_dir.path());
+    let (app, mut vcx) = hosted(&mut cx, test_dir.path());
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.ai
@@ -1857,7 +1849,7 @@ fn note_picker_filters_and_attaches_without_inserting_body_into_draft() {
     let test_dir = TestConfigDir::new("riftterm-ai-note-picker");
     let mut cx = TestAppContext::single();
     let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, vcx) = hosted(&mut cx, test_dir.path());
+    let (app, mut vcx) = hosted(&mut cx, test_dir.path());
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.ai.set_chat_run_mode(AiMode::Ask, AiAgentKind::Riftterm);

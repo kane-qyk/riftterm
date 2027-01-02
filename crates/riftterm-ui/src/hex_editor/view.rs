@@ -1,6 +1,6 @@
 use gpui::{
-    App, Entity, Focusable as _, IntoElement, MouseButton, RenderOnce, Window, canvas, div,
-    prelude::*, px, rgb, uniform_list,
+    App, ClipboardKind, Entity, Focusable as _, IntoElement, MouseButton, RenderOnce, Window,
+    canvas, div, prelude::*, px, rgb, uniform_list,
 };
 use riftterm_core::hex_document::{HexCopyFormat, HexCursor, HexNibble};
 
@@ -230,7 +230,10 @@ impl RenderOnce for RiftHexEditor {
         let paste_state = state.clone();
         items.push(
             RiftMenuItem::action(self.labels[5].clone()).on_click(move |_, window, cx| {
-                if let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) {
+                if let Some(text) = cx
+                    .read_clipboard(ClipboardKind::Standard)
+                    .and_then(|item| item.text())
+                {
                     paste_state.update(cx, |state, cx| state.paste(&text, cx));
                 }
                 window.focus(&paste_state.read(cx).focus_handle(cx), cx);

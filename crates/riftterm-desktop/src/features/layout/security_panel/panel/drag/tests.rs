@@ -35,12 +35,12 @@ impl Render for SecurityListFixture {
     }
 }
 
-fn hosted<'a>(
-    cx: &'a mut TestAppContext,
+fn hosted(
+    cx: &mut TestAppContext,
     root: &TestTempDir,
     tab: SecurityAuthTab,
     width: f32,
-) -> (Entity<RiftTermApp>, &'a mut VisualTestContext) {
+) -> (Entity<RiftTermApp>, VisualTestContext) {
     let store = ConnectionStore::open(root.join("config")).unwrap();
     for (index, id) in ["a", "b", "c", "d"].into_iter().enumerate() {
         let raw = serde_json::json!({
@@ -70,11 +70,11 @@ fn hosted<'a>(
         app.security.set_auth_tab(tab);
     });
     let fixture_app = app.clone();
-    let (_, vcx) = cx.add_window_view(move |_, _| SecurityListFixture {
+    let (_, mut vcx) = cx.add_window_view(move |_, _| SecurityListFixture {
         app: fixture_app,
         width,
     });
-    draw(vcx);
+    draw(&mut vcx);
     (app, vcx)
 }
 
@@ -120,8 +120,8 @@ fn all_security_lists_drag_and_save_in_regular_and_compact_layouts() {
             let root = TestTempDir::new("riftterm-security-drag");
             let mut cx = TestAppContext::single();
             let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-            let (app, cx) = hosted(&mut cx, &root, tab, width);
-            let target = drag_over_second_row(cx, tab);
+            let (app, mut cx) = hosted(&mut cx, &root, tab, width);
+            let target = drag_over_second_row(&mut cx, tab);
             cx.read(|cx| {
                 assert!(cx.has_active_drag());
                 let target = app.read(cx).security.drop_target().unwrap();
@@ -171,24 +171,24 @@ fn cancelled_drags_clear_insertion_marks_and_cross_tab_drops_do_not_sort() {
     let root = TestTempDir::new("riftterm-security-drag-cancel");
     let mut cx = TestAppContext::single();
     let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-    let (app, cx) = hosted(&mut cx, &root, SecurityAuthTab::Passwords, 320.);
-    drag_over_second_row(cx, SecurityAuthTab::Passwords);
+    let (app, mut cx) = hosted(&mut cx, &root, SecurityAuthTab::Passwords, 320.);
+    drag_over_second_row(&mut cx, SecurityAuthTab::Passwords);
     cx.run_until_parked();
     cx.update(|window, cx| {
         assert!(cx.stop_active_drag(window));
     });
-    cx.executor().advance_clock(Duration::from_millis(20));
+    cx.advance_clock(Duration::from_millis(20));
     cx.run_until_parked();
     cx.read(|cx| assert!(app.read(cx).security.drop_target().is_none()));
-    draw(cx);
-    let target = drag_over_second_row(cx, SecurityAuthTab::Passwords);
+    draw(&mut cx);
+    let target = drag_over_second_row(&mut cx, SecurityAuthTab::Passwords);
     cx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.security.set_auth_tab(SecurityAuthTab::Keys);
             cx.notify();
         });
     });
-    draw(cx);
+    draw(&mut cx);
     cx.simulate_mouse_move(target, MouseButton::Left, Modifiers::none());
     cx.simulate_mouse_up(target, MouseButton::Left, Modifiers::none());
     cx.read(|cx| {
@@ -210,7 +210,7 @@ fn insertion_mark_tracks_only_the_hovered_row_and_clears_on_source_or_outside() 
             let root = TestTempDir::new("riftterm-security-drag-hover");
             let mut cx = TestAppContext::single();
             let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-            let (app, cx) = hosted(&mut cx, &root, tab, width);
+            let (app, mut cx) = hosted(&mut cx, &root, tab, width);
             let (source_id, second_id, third_id, last_id) = match tab {
                 SecurityAuthTab::Passwords => (
                     "security-drag-Pwd-a",
@@ -255,7 +255,7 @@ fn insertion_mark_tracks_only_the_hovered_row_and_clears_on_source_or_outside() 
                 (last_id, "d", 0.75, true),
                 (second_id, "b", 0.25, false),
             ] {
-                draw(cx);
+                draw(&mut cx);
                 let bounds = cx.debug_bounds(selector).unwrap();
                 let position = point(
                     source.x + px(20.),
@@ -271,7 +271,7 @@ fn insertion_mark_tracks_only_the_hovered_row_and_clears_on_source_or_outside() 
             }
             cx.simulate_mouse_move(source, MouseButton::Left, Modifiers::none());
             cx.read(|cx| assert!(app.read(cx).security.drop_target().is_none()));
-            draw(cx);
+            draw(&mut cx);
             let bounds = cx.debug_bounds(third_id).unwrap();
             let position = point(source.x + px(20.), bounds.center().y);
             cx.simulate_mouse_move(position, MouseButton::Left, Modifiers::none());

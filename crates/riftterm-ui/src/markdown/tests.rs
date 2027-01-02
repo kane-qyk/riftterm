@@ -101,7 +101,7 @@ impl Render for PreviewFixture {
 fn document_preview_renders_mixed_markdown_and_copies_readable_content(cx: &mut TestAppContext) {
     cx.update(gpui_kit::init);
     let fixture = cx.new(|cx| PreviewFixture::new(DOCUMENT, cx));
-    let (_, vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
+    let (_, mut vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
     vcx.run_until_parked();
     vcx.update(|window, cx| {
         let _ = window.draw(cx);
@@ -138,11 +138,11 @@ fn document_preview_renders_mixed_markdown_and_copies_readable_content(cx: &mut 
 fn preview_unmount_and_remount_keep_state_without_reparsing(cx: &mut TestAppContext) {
     cx.update(gpui_kit::init);
     let fixture = cx.new(|cx| PreviewFixture::new(DOCUMENT, cx));
-    let (_, vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
+    let (_, mut vcx) = cx.add_window_view(|window, cx| rift_root(fixture.clone(), window, cx));
     vcx.run_until_parked();
-    let commits = fixture.read_with(vcx, |view, _| view.commits);
+    let commits = fixture.read_with(&vcx, |view, _| view.commits);
     for visible in [false, true, false, true] {
-        fixture.update(vcx, |view, cx| {
+        fixture.update(&mut vcx, |view, cx| {
             view.visible = visible;
             cx.notify();
         });
@@ -151,7 +151,7 @@ fn preview_unmount_and_remount_keep_state_without_reparsing(cx: &mut TestAppCont
         });
         vcx.run_until_parked();
     }
-    fixture.read_with(vcx, |view, _| {
+    fixture.read_with(&vcx, |view, _| {
         assert!(view.text.matches_source(DOCUMENT));
         assert_eq!(view.commits, commits);
     });

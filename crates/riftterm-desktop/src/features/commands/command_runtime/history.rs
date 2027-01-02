@@ -1,6 +1,6 @@
 use crate::features::session::CommandHistoryLearning;
 use futures::StreamExt as _;
-use gpui::Context;
+use gpui::{ClipboardKind, Context};
 use riftterm_core::AiCommandCard;
 
 use crate::features::{RiftTermApp, ai::is_agent_command_card};
@@ -75,7 +75,10 @@ impl RiftTermApp {
         if !self.security.screen_locked()
             && let Some(entry) = self.session.session_history_entry(session_id, entry_id)
         {
-            cx.write_to_clipboard(gpui::ClipboardItem::new_string(entry.command.clone()));
+            cx.write_clipboard(
+                ClipboardKind::Standard,
+                gpui::ClipboardItem::new_string(entry.command.clone()),
+            );
         }
     }
 

@@ -226,12 +226,12 @@ fn clicking_terminal_beside_note_restores_manual_input_for_the_same_session() {
             app.activate_session_id(&f.target.session_id, cx);
         });
         let app = f.app.clone();
-        let (_, vcx) = f.cx.add_window_view(|_, cx| {
+        let (_, mut vcx) = f.cx.add_window_view(|_, cx| {
             cx.observe(&app, |_, _, cx| cx.notify()).detach();
             NoteSplitHost(app.clone())
         });
         for _ in 0..2 {
-            app.update(vcx, |app, cx| {
+            app.update(&mut vcx, |app, cx| {
                 app.activate_note_tab("note", cx);
                 assert_eq!(app.session.active_id(), Some(f.target.session_id.as_str()));
                 assert_eq!(
@@ -250,7 +250,7 @@ fn clicking_terminal_beside_note_restores_manual_input_for_the_same_session() {
                 _ = window.draw(cx);
             });
             vcx.run_until_parked();
-            let position = app.read_with(vcx, |app, _| {
+            let position = app.read_with(&vcx, |app, _| {
                 let mut bounds = app.shell.terminal_split_bounds("terminal-group").unwrap();
                 bounds.origin.y += px(36.);
                 bounds.size.height -= px(36.);

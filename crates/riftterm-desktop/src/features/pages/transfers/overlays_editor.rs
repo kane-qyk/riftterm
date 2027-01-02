@@ -370,8 +370,8 @@ mod tests {
         let fixture = EditorWindowLayoutFixture {
             header_clicks: header_clicks.clone(),
         };
-        let (_, cx) = cx.add_window_view(|_, _| fixture);
-        let cx: &mut VisualTestContext = cx;
+        let (_, mut cx) = cx.add_window_view(|_, _| fixture);
+        let cx: &mut VisualTestContext = &mut cx;
         cx.run_until_parked();
         cx.update(|window, cx| {
             _ = window.draw(cx);
@@ -421,8 +421,8 @@ mod tests {
             shell_clicks: shell_clicks.clone(),
             content_clicks: content_clicks.clone(),
         };
-        let (_, cx) = cx.add_window_view(|_, _| fixture);
-        let cx: &mut VisualTestContext = cx;
+        let (_, mut cx) = cx.add_window_view(|_, _| fixture);
+        let cx: &mut VisualTestContext = &mut cx;
         cx.run_until_parked();
         cx.update(|window, cx| {
             _ = window.draw(cx);

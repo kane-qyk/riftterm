@@ -912,7 +912,7 @@ mod tests {
                 cx,
             );
         });
-        let (fixture, cx) = cx.add_window_view(|_, cx| NumberBoxFixture {
+        let (fixture, mut cx) = cx.add_window_view(|_, cx| NumberBoxFixture {
             field: cx.new(|cx| {
                 RiftNumberInputState::new(
                     cx,
@@ -924,14 +924,14 @@ mod tests {
             }),
             slot_width: 220.,
         });
-        let field = fixture.read_with(cx, |fixture, _| fixture.field.clone());
+        let field = fixture.read_with(&cx, |fixture, _| fixture.field.clone());
         for slot_width in [180., 220., 260., 320., 576.] {
-            fixture.update(cx, |fixture, cx| {
+            fixture.update(&mut cx, |fixture, cx| {
                 fixture.slot_width = slot_width;
                 cx.notify();
             });
             for value in ["100000", "999999"] {
-                field.update(cx, |field, cx| field.set_content(value, cx));
+                field.update(&mut cx, |field, cx| field.set_content(value, cx));
                 cx.update(|window, cx| {
                     _ = window.draw(cx);
                     let input = field.read(cx).component_state().unwrap();

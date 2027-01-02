@@ -252,7 +252,7 @@ fn tooltip_wraps_within_window_edges_and_passes_modifier_clicks_through(cx: &mut
         clicks: Vec::new(),
     });
     let hosted = host.clone();
-    let (_, cx) = cx.add_window_view(move |window, cx| {
+    let (_, mut cx) = cx.add_window_view(move |window, cx| {
         let focus = hosted.read(cx).focus.clone();
         window.focus(&focus, cx);
         rift_root(hosted, window, cx)
@@ -269,14 +269,14 @@ fn tooltip_wraps_within_window_edges_and_passes_modifier_clicks_through(cx: &mut
         for theme in ["github-dark", "github-light"] {
             for locale in riftterm_i18n::available_locales() {
                 for (x, y) in [(0., 0.), (width - 1., 0.), (0., 499.), (width - 1., 499.)] {
-                    host.update(cx, |host, cx| {
+                    host.update(&mut cx, |host, cx| {
                         host.tip.x = px(x);
                         host.tip.y = px(y);
                         host.theme = theme;
                         host.locale = locale.to_string();
                         cx.notify();
                     });
-                    draw(cx);
+                    draw(&mut cx);
                     let bounds = cx.debug_bounds("action-link-tooltip").unwrap();
                     // Anchored rounds its final origin to whole pixels, while
                     // wrapped text can have fractional height. Allow one pixel

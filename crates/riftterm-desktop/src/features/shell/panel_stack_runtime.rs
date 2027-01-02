@@ -1750,7 +1750,7 @@ mod tests {
         let _cleanup = TestAppCleanup::new(&cx);
         let app = app_with_visible_local_session(&mut cx, test_dir.path(), "stats-header-test");
         app.update(&mut cx, |app, cx| app.sync_component_theme(cx));
-        let (_, cx) = cx.add_window_view(|_, cx| {
+        let (_, mut cx) = cx.add_window_view(|_, cx| {
             cx.observe(&app, |_, _, cx| cx.notify()).detach();
             StatsHeaderFixture(app.clone())
         });
@@ -1801,7 +1801,7 @@ mod tests {
         let _cleanup = TestAppCleanup::new(&cx);
         let app = app_with_visible_local_session(&mut cx, test_dir.path(), "header-test");
         app.update(&mut cx, |app, cx| app.sync_component_theme(cx));
-        let (fixture, cx) = cx.add_window_view(|_, cx| {
+        let (fixture, mut cx) = cx.add_window_view(|_, cx| {
             cx.observe(&app, |_, _, cx| cx.notify()).detach();
             AiPanelHeaderFixture {
                 app: app.clone(),
@@ -1929,7 +1929,7 @@ mod tests {
             app.shell.chrome.activity_bar_layout.left_bottom.clear();
             app.shell.chrome.activity_bar_layout.right_bottom.clear();
         });
-        let (fixture, cx) = cx.add_window_view(|_, _| PanelStackFixture {
+        let (fixture, mut cx) = cx.add_window_view(|_, _| PanelStackFixture {
             app: app.clone(),
             side: PanelSide::Left,
             height: 301.,
@@ -2027,7 +2027,7 @@ mod tests {
             );
             app.ai.cancel_chat_and_agent();
         });
-        let (fixture, cx) = cx.add_window_view(|_, _| FloatingPanelFixture {
+        let (fixture, mut cx) = cx.add_window_view(|_, _| FloatingPanelFixture {
             app: app.clone(),
             width: 320.,
             side: PanelSide::Left,

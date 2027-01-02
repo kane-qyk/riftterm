@@ -10,8 +10,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AppContext as _, Context, Entity, FocusHandle, IntoElement, Render, Subscription, Task,
-    WeakEntity, Window, div, prelude::*, px, rgb,
+    AppContext as _, ClipboardKind, Context, Entity, FocusHandle, IntoElement, Render,
+    Subscription, Task, WeakEntity, Window, div, prelude::*, px, rgb,
 };
 use riftterm_core::{NoteDocument, NotesSnapshot};
 use riftterm_store::{StoreDomain, store_request};
@@ -161,7 +161,10 @@ impl NoteEditor {
                 TitleMenuCommand::TerminalCopy => {
                     let text = self.markdown_preview.selected_text(cx);
                     if !text.is_empty() {
-                        cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
+                        cx.write_clipboard(
+                            ClipboardKind::Standard,
+                            gpui::ClipboardItem::new_string(text),
+                        );
                     }
                     return;
                 }

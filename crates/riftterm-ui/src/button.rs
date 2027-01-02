@@ -657,12 +657,12 @@ mod tests {
     #[gpui::test]
     fn icon_with_rich_label_renders_and_clicks_without_a_plain_label(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
-        let (host, cx) = cx.add_window_view(|_, _| RichLabelHost {
+        let (host, mut cx) = cx.add_window_view(|_, _| RichLabelHost {
             form_control: false,
             clicks: 0,
         });
         for (index, form_control) in [false, true].into_iter().enumerate() {
-            host.update(cx, |host, cx| {
+            host.update(&mut cx, |host, cx| {
                 host.form_control = form_control;
                 cx.notify();
             });
@@ -678,7 +678,7 @@ mod tests {
             assert!(label.right() <= button.right());
             assert!(button.size.width > label.size.width);
             cx.simulate_click(label.center(), gpui::Modifiers::default());
-            assert_eq!(host.read_with(cx, |host, _| host.clicks), index + 1);
+            assert_eq!(host.read_with(&cx, |host, _| host.clicks), index + 1);
         }
     }
 
@@ -712,7 +712,7 @@ mod tests {
     #[gpui::test]
     fn autofocus_supports_enter_without_stealing_focus_on_redraw(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
-        let (host, cx) = cx.add_window_view(|_, cx| AutofocusHost {
+        let (host, mut cx) = cx.add_window_view(|_, cx| AutofocusHost {
             show_button: true,
             other_focus: cx.focus_handle(),
             clicks: 0,
@@ -721,8 +721,8 @@ mod tests {
             let _ = window.draw(cx);
             assert!(window.focused(cx).is_some());
         });
-        press_enter(cx);
-        assert_eq!(host.read_with(cx, |host, _| host.clicks), 1);
+        press_enter(&mut cx);
+        assert_eq!(host.read_with(&cx, |host, _| host.clicks), 1);
 
         cx.update(|window, cx| {
             let other_focus = host.read(cx).other_focus.clone();
@@ -731,8 +731,8 @@ mod tests {
             let _ = window.draw(cx);
             assert!(host.read(cx).other_focus.is_focused(window));
         });
-        press_enter(cx);
-        assert_eq!(host.read_with(cx, |host, _| host.clicks), 1);
+        press_enter(&mut cx);
+        assert_eq!(host.read_with(&cx, |host, _| host.clicks), 1);
 
         cx.update(|window, cx| {
             host.update(cx, |host, cx| {
@@ -748,8 +748,8 @@ mod tests {
             });
             let _ = window.draw(cx);
         });
-        press_enter(cx);
-        assert_eq!(host.read_with(cx, |host, _| host.clicks), 2);
+        press_enter(&mut cx);
+        assert_eq!(host.read_with(&cx, |host, _| host.clicks), 2);
     }
 
     #[test]

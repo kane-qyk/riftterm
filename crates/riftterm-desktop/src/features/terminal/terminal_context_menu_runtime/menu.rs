@@ -1033,7 +1033,7 @@ mod tests {
         // Invoke it twice: the swatch renderer registers both an inner
         // Button on_click and an outer on_action(Confirm) with the same
         // handler, so a single physical click may dispatch it more than once.
-        let vcx = session_focus_test_window(&mut cx, &app);
+        let mut vcx = session_focus_test_window(&mut cx, &app);
         vcx.update(|window, cx| {
             handler(&ClickEvent::default(), window, cx);
             handler(&ClickEvent::default(), window, cx);
@@ -1083,7 +1083,7 @@ mod tests {
 
         // Invoke twice to prove the remove path is idempotent under the
         // renderer's double dispatch.
-        let vcx = session_focus_test_window(&mut cx, &app);
+        let mut vcx = session_focus_test_window(&mut cx, &app);
         vcx.update(|window, cx| {
             handler(&ClickEvent::default(), window, cx);
             handler(&ClickEvent::default(), window, cx);
@@ -1147,7 +1147,7 @@ mod tests {
         assert!(checked, "custom indicator must show as checked");
         assert_eq!(color, Some(0x4c_55_60));
 
-        let vcx = session_focus_test_window(&mut cx, &app);
+        let mut vcx = session_focus_test_window(&mut cx, &app);
         vcx.update(|window, cx| {
             handler(&ClickEvent::default(), window, cx);
             handler(&ClickEvent::default(), window, cx);
@@ -1239,7 +1239,7 @@ mod tests {
             assert!(app.terminal.selection.selection.is_none());
         });
 
-        let vcx = session_focus_test_window(&mut cx, &app);
+        let mut vcx = session_focus_test_window(&mut cx, &app);
         vcx.update(|window, cx| {
             handler(&ClickEvent::default(), window, cx);
         });

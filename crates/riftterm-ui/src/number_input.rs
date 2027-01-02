@@ -507,9 +507,9 @@ mod tests {
     use std::{cell::RefCell, rc::Rc};
 
     use gpui::{
-        AppContext as _, ClipboardItem, IntoElement, Modifiers, MouseButton, MouseDownEvent,
-        MouseUpEvent, ParentElement as _, Render, Styled as _, TestAppContext, VisualTestContext,
-        div, point, px,
+        AppContext as _, ClipboardItem, ClipboardKind, IntoElement, Modifiers, MouseButton,
+        MouseDownEvent, MouseUpEvent, ParentElement as _, Render, Styled as _, TestAppContext,
+        VisualTestContext, div, point, px,
     };
     use gpui_kit::component::input::{Paste, SelectAll};
 
@@ -536,19 +536,16 @@ mod tests {
         }
     }
 
-    fn number_fixture<'a>(
-        cx: &'a mut TestAppContext,
+    fn number_fixture(
+        cx: &mut TestAppContext,
         value: &str,
         options: RiftNumberInputOptions,
-    ) -> (
-        gpui::Entity<RiftNumberInputState>,
-        &'a mut VisualTestContext,
-    ) {
+    ) -> (gpui::Entity<RiftNumberInputState>, VisualTestContext) {
         cx.update(gpui_kit::init);
-        let (fixture, cx) = cx.add_window_view(|_, cx| NumberBehaviorFixture {
+        let (fixture, mut cx) = cx.add_window_view(|_, cx| NumberBehaviorFixture {
             field: cx.new(|cx| RiftNumberInputState::new(cx, value.to_string(), options)),
         });
-        let field = fixture.read_with(cx, |fixture, _| fixture.field.clone());
+        let field = fixture.read_with(&cx, |fixture, _| fixture.field.clone());
         cx.update(|window, cx| {
             window.activate_window();
             _ = window.draw(cx);
@@ -562,7 +559,7 @@ mod tests {
     fn scrollback_number_selection_keeps_editor_focus_with_accessibility_active(
         cx: &mut TestAppContext,
     ) {
-        let (field, cx) = number_fixture(
+        let (field, mut cx) = number_fixture(
             cx,
             "10000",
             RiftNumberInputOptions::default()
@@ -600,7 +597,7 @@ mod tests {
     fn native_keyboard_and_button_steps_report_one_change_and_respect_bounds(
         cx: &mut TestAppContext,
     ) {
-        let (field, cx) = number_fixture(
+        let (field, mut cx) = number_fixture(
             cx,
             "500",
             RiftNumberInputOptions::default()
@@ -644,7 +641,7 @@ mod tests {
             });
             cx.simulate_keystrokes(key);
             cx.run_until_parked();
-            assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), expected);
+            assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), expected);
         }
     }
 
@@ -652,7 +649,7 @@ mod tests {
     fn number_input_rejects_excess_digits_and_values_while_typing_and_pasting(
         cx: &mut TestAppContext,
     ) {
-        let (field, cx) = number_fixture(
+        let (field, mut cx) = number_fixture(
             cx,
             "",
             RiftNumberInputOptions::default()
@@ -669,7 +666,7 @@ mod tests {
             ("0", "100000"),
         ] {
             cx.simulate_input(text);
-            assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), expected);
+            assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), expected);
         }
         let events = Rc::new(RefCell::new(Vec::new()));
         let _subscription = cx.update(|_, cx| {
@@ -679,18 +676,21 @@ mod tests {
             })
         });
         cx.simulate_input("9");
-        assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), "100000");
+        assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), "100000");
         cx.simulate_keystrokes("home");
         cx.simulate_input("9");
-        assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), "100000");
+        assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), "100000");
         for text in ["100001", "999999", "5678945656465645", "0000000", "1.5"] {
             cx.update(|window, cx| {
                 window.dispatch_action(Box::new(SelectAll), cx);
-                cx.write_to_clipboard(ClipboardItem::new_string(text.into()));
+                cx.write_clipboard(
+                    ClipboardKind::Standard,
+                    ClipboardItem::new_string(text.into()),
+                );
                 window.dispatch_action(Box::new(Paste), cx);
             });
             cx.run_until_parked();
-            assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), "100000");
+            assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), "100000");
         }
         assert!(
             events.borrow().is_empty(),
@@ -698,12 +698,12 @@ mod tests {
         );
         cx.update(|window, cx| window.dispatch_action(Box::new(SelectAll), cx));
         cx.simulate_input("９９９９９");
-        assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), "99999");
+        assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), "99999");
         cx.update(|window, cx| window.dispatch_action(Box::new(SelectAll), cx));
         cx.simulate_keystrokes("backspace");
-        assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), "");
+        assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), "");
         cx.simulate_input("1");
-        assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), "1");
+        assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), "1");
     }
 
     #[test]
@@ -730,7 +730,7 @@ mod tests {
 
     #[gpui::test]
     fn number_commit_and_native_blur_write_back_out_of_range_drafts(cx: &mut TestAppContext) {
-        let (field, cx) = number_fixture(
+        let (field, mut cx) = number_fixture(
             cx,
             "999999",
             RiftNumberInputOptions::default()
@@ -757,7 +757,7 @@ mod tests {
                     });
             });
             cx.run_until_parked();
-            assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), value);
+            assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), value);
             events.borrow_mut().clear();
             if enter {
                 cx.simulate_keystrokes("enter");
@@ -768,7 +768,7 @@ mod tests {
                 });
             }
             cx.run_until_parked();
-            assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), expected);
+            assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), expected);
             let expected_event = if enter {
                 RiftNumberInputEvent::Submitted(expected.into())
             } else {
@@ -785,7 +785,7 @@ mod tests {
 
     #[gpui::test]
     fn shift_enter_does_not_submit(cx: &mut TestAppContext) {
-        let (field, cx) = number_fixture(cx, "100", RiftNumberInputOptions::default());
+        let (field, mut cx) = number_fixture(cx, "100", RiftNumberInputOptions::default());
         let events = Rc::new(RefCell::new(Vec::new()));
         let _subscription = cx.update(|_, cx| {
             let events = events.clone();
@@ -816,7 +816,7 @@ mod tests {
 
     #[gpui::test]
     fn decrement_button_at_minimum_enters_infinity(cx: &mut TestAppContext) {
-        let (field, cx) = number_fixture(
+        let (field, mut cx) = number_fixture(
             cx,
             "1",
             RiftNumberInputOptions::default()
@@ -826,14 +826,14 @@ mod tests {
         for (x, expected) in [(16., "∞"), (16., "∞"), (204., "1")] {
             cx.simulate_click(point(px(x), px(16.)), Modifiers::default());
             cx.run_until_parked();
-            assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), expected);
+            assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), expected);
             cx.update(|window, cx| window.draw(cx).clear(cx));
         }
     }
 
     #[gpui::test]
     fn infinity_cycle_survives_keyboard_buttons_and_blur(cx: &mut TestAppContext) {
-        let (field, cx) = number_fixture(
+        let (field, mut cx) = number_fixture(
             cx,
             "1",
             RiftNumberInputOptions::default()
@@ -842,16 +842,16 @@ mod tests {
         );
         cx.simulate_keystrokes("down");
         cx.run_until_parked();
-        assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), "∞");
+        assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), "∞");
         cx.update(|window, cx| {
             window.blur(cx);
             _ = window.draw(cx);
         });
         cx.run_until_parked();
-        assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), "∞");
+        assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), "∞");
         cx.simulate_click(point(px(204.), px(16.)), Modifiers::default());
         cx.run_until_parked();
-        assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), "1");
+        assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), "1");
         cx.update(|window, cx| {
             window.focus(&field.read(cx).component_focus_handle(cx), cx);
             _ = window.draw(cx);
@@ -869,12 +869,12 @@ mod tests {
             _ = window.draw(cx);
         });
         cx.run_until_parked();
-        assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), "∞");
+        assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), "∞");
     }
 
     #[gpui::test]
     fn native_decimal_steps_preserve_precision(cx: &mut TestAppContext) {
-        let (field, cx) = number_fixture(
+        let (field, mut cx) = number_fixture(
             cx,
             "1.00",
             RiftNumberInputOptions::default()
@@ -884,10 +884,10 @@ mod tests {
         );
         cx.simulate_keystrokes("up");
         cx.run_until_parked();
-        assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), "1.25");
+        assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), "1.25");
         cx.simulate_keystrokes("down");
         cx.run_until_parked();
-        assert_eq!(field.read_with(cx, |field, cx| field.value(cx)), "1.00");
+        assert_eq!(field.read_with(&cx, |field, cx| field.value(cx)), "1.00");
     }
 
     struct NumberLayoutFixture {
@@ -921,7 +921,7 @@ mod tests {
         cx: &mut TestAppContext,
     ) {
         cx.update(gpui_kit::init);
-        let (fixture, cx) = cx.add_window_view(|_, cx| NumberLayoutFixture {
+        let (fixture, mut cx) = cx.add_window_view(|_, cx| NumberLayoutFixture {
             count: cx.new(|cx| {
                 RiftNumberInputState::new(
                     cx,
@@ -945,7 +945,7 @@ mod tests {
         cx.update(|window, cx| {
             _ = window.draw(cx);
         });
-        fixture.read_with(cx, |fixture, cx| {
+        fixture.read_with(&cx, |fixture, cx| {
             for (field, left, width, expected) in [
                 (&fixture.count, 0., 128., "9999"),
                 (&fixture.interval, 128., 160., "60.00"),

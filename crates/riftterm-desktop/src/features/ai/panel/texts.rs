@@ -1,7 +1,9 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use gpui::{AnyElement, Context, IntoElement, Subscription, div, prelude::*, px, rgb};
+use gpui::{
+    AnyElement, ClipboardKind, Context, IntoElement, Subscription, div, prelude::*, px, rgb,
+};
 use riftterm_core::AiMessageRole;
 use riftterm_ui::notification::{RiftNotificationKind, RiftNotificationWindowExt as _};
 use riftterm_ui::text::{
@@ -438,9 +440,10 @@ impl AiPanel {
                                         .color(rgb(palette.text).opacity(0.8))
                                         .tooltip(t!("ai.copyCode"))
                                         .on_click(move |_, window, cx| {
-                                            cx.write_to_clipboard(gpui::ClipboardItem::new_string(
-                                                code.clone(),
-                                            ));
+                                            cx.write_clipboard(
+                                                ClipboardKind::Standard,
+                                                gpui::ClipboardItem::new_string(code.clone()),
+                                            );
                                             window.notify_operation(
                                                 "copy-ai-code-block",
                                                 RiftNotificationKind::Success,
@@ -502,7 +505,10 @@ impl AiPanel {
                     .icon("icons/copy.svg")
                     .disabled(copy.is_empty())
                     .on_click(move |_, _, cx| {
-                        cx.write_to_clipboard(gpui::ClipboardItem::new_string(copy.clone()));
+                        cx.write_clipboard(
+                            ClipboardKind::Standard,
+                            gpui::ClipboardItem::new_string(copy.clone()),
+                        );
                     }),
             ]
         })

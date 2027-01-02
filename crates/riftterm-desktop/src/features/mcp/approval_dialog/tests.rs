@@ -48,14 +48,10 @@ impl Render for ApprovalHost {
     }
 }
 
-fn host<'a>(
-    cx: &'a mut TestAppContext,
+fn host(
+    cx: &mut TestAppContext,
     path: &Path,
-) -> (
-    Entity<RiftTermApp>,
-    &'a mut VisualTestContext,
-    Rc<Cell<usize>>,
-) {
+) -> (Entity<RiftTermApp>, VisualTestContext, Rc<Cell<usize>>) {
     cx.update(|cx| {
         init_components(cx);
         cx.set_app_identity("dev.riftterm.test", "RiftTerm Test");
@@ -65,7 +61,7 @@ fn host<'a>(
     let host_app = app.clone();
     let presses = Rc::new(Cell::new(0));
     let lower_presses = presses.clone();
-    let (_, vcx) = cx.add_window_view(move |window, cx| {
+    let (_, mut vcx) = cx.add_window_view(move |window, cx| {
         let content = cx.new(|cx| ApprovalHost {
             app: host_app.clone(),
             lower_presses,
@@ -77,7 +73,7 @@ fn host<'a>(
         let focus = app.read(cx).terminal.input_focus().clone();
         window.focus(&focus, cx);
     });
-    draw(vcx);
+    draw(&mut vcx);
     (app, vcx, presses)
 }
 
@@ -93,7 +89,7 @@ fn draw(cx: &mut VisualTestContext) {
 }
 
 fn settle(cx: &mut VisualTestContext) {
-    cx.executor().advance_clock(Duration::from_millis(500));
+    cx.advance_clock(Duration::from_millis(500));
     draw(cx);
 }
 
@@ -175,16 +171,16 @@ fn mcp_approval_backdrop_escape_and_blur_preserve_the_request_and_block_lower_in
     let directory = TestConfigDir::new("riftterm-mcp-approval-dismissal");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx, lower_presses) = host(&mut cx, directory.path());
-    let mut reply = queue(&app, vcx, "one", "echo fixture", true);
-    draw(vcx);
+    let (app, mut vcx, lower_presses) = host(&mut cx, directory.path());
+    let mut reply = queue(&app, &mut vcx, "one", "echo fixture", true);
+    draw(&mut vcx);
     vcx.simulate_click(point(px(8.), px(80.)), Modifiers::default());
-    press_key(vcx, "escape");
+    press_key(&mut vcx, "escape");
     vcx.deactivate_window();
     vcx.update(|window, cx| window.blur(cx));
-    draw(vcx);
+    draw(&mut vcx);
     assert_eq!(lower_presses.get(), 0);
-    assert_eq!(current_id(&app, vcx).as_deref(), Some("one"));
+    assert_eq!(current_id(&app, &mut vcx).as_deref(), Some("one"));
     assert!(matches!(
         reply.try_recv(),
         Err(oneshot::error::TryRecvError::Empty)
@@ -202,9 +198,9 @@ fn mcp_approval_backdrop_escape_and_blur_preserve_the_request_and_block_lower_in
             .clone();
         text.focus(window, cx);
     });
-    press_key(vcx, "enter");
-    draw(vcx);
-    assert_eq!(current_id(&app, vcx).as_deref(), Some("one"));
+    press_key(&mut vcx, "enter");
+    draw(&mut vcx);
+    assert_eq!(current_id(&app, &mut vcx).as_deref(), Some("one"));
     assert!(matches!(
         reply.try_recv(),
         Err(oneshot::error::TryRecvError::Empty)
@@ -217,23 +213,23 @@ fn mcp_approval_initial_keyboard_focus_denies_and_restores_the_previous_focus() 
     let directory = TestConfigDir::new("riftterm-mcp-approval-keyboard");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx, _) = host(&mut cx, directory.path());
+    let (app, mut vcx, _) = host(&mut cx, directory.path());
     let previous = vcx.update(|window, cx| window.focused(cx));
-    let mut reply = queue(&app, vcx, "one", "echo fixture", false);
-    draw(vcx);
+    let mut reply = queue(&app, &mut vcx, "one", "echo fixture", false);
+    draw(&mut vcx);
     assert!(vcx.debug_bounds("mcp-approval-session").is_none());
     let deny_focus = vcx.update(|window, cx| window.focused(cx));
-    press_key(vcx, "tab");
+    press_key(&mut vcx, "tab");
     assert_ne!(vcx.update(|window, cx| window.focused(cx)), deny_focus);
-    press_key(vcx, "shift-tab");
+    press_key(&mut vcx, "shift-tab");
     assert_eq!(vcx.update(|window, cx| window.focused(cx)), deny_focus);
-    press_key(vcx, "enter");
-    settle(vcx);
+    press_key(&mut vcx, "enter");
+    settle(&mut vcx);
     assert_eq!(
         reply.try_recv().unwrap().unwrap_err().code,
         "approval_denied"
     );
-    assert!(current_id(&app, vcx).is_none());
+    assert!(current_id(&app, &mut vcx).is_none());
     assert_eq!(vcx.update(|window, cx| window.focused(cx)), previous);
 }
 
@@ -242,15 +238,15 @@ fn mcp_approval_full_script_is_copyable_and_the_footer_stays_inside_a_small_view
     let directory = TestConfigDir::new("riftterm-mcp-approval-long-script");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx, _) = host(&mut cx, directory.path());
+    let (app, mut vcx, _) = host(&mut cx, directory.path());
     vcx.simulate_resize(size(px(420.), px(360.)));
     let command = format!(
         "printf '%s' '<猫>&\"'\n{}\n{}",
         "hostname\n".repeat(60),
         "x".repeat(600)
     );
-    let _reply = queue(&app, vcx, "long", &command, true);
-    draw(vcx);
+    let _reply = queue(&app, &mut vcx, "long", &command, true);
+    draw(&mut vcx);
     vcx.update(|_, cx| {
         let text = app
             .read(cx)
@@ -283,7 +279,7 @@ fn mcp_approval_full_script_is_copyable_and_the_footer_stays_inside_a_small_view
         touch_phase: gpui::TouchPhase::Moved,
         source: gpui::ScrollSource::Pointer,
     });
-    draw(vcx);
+    draw(&mut vcx);
     assert_eq!(vcx.debug_bounds("mcp-approval-footer"), Some(footer));
 }
 
@@ -292,11 +288,11 @@ fn mcp_approval_fifo_and_duplicate_callbacks_do_not_consume_the_next_request() {
     let directory = TestConfigDir::new("riftterm-mcp-approval-fifo");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx, _) = host(&mut cx, directory.path());
-    let mut first = queue(&app, vcx, "one", "echo first", true);
-    let mut second = queue(&app, vcx, "two", "echo second", true);
-    draw(vcx);
-    assert_eq!(current_id(&app, vcx).as_deref(), Some("one"));
+    let (app, mut vcx, _) = host(&mut cx, directory.path());
+    let mut first = queue(&app, &mut vcx, "one", "echo first", true);
+    let mut second = queue(&app, &mut vcx, "two", "echo second", true);
+    draw(&mut vcx);
+    assert_eq!(current_id(&app, &mut vcx).as_deref(), Some("one"));
     let first_handle = vcx.update(|_, cx| {
         app.read(cx)
             .mcp
@@ -309,12 +305,12 @@ fn mcp_approval_fifo_and_duplicate_callbacks_do_not_consume_the_next_request() {
     });
     let deny = vcx.debug_bounds("mcp-approval-deny").unwrap().center();
     vcx.simulate_click(deny, Modifiers::default());
-    settle(vcx);
+    settle(&mut vcx);
     assert_eq!(
         first.try_recv().unwrap().unwrap_err().code,
         "approval_denied"
     );
-    assert_eq!(current_id(&app, vcx).as_deref(), Some("two"));
+    assert_eq!(current_id(&app, &mut vcx).as_deref(), Some("two"));
     vcx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.decide_presented_mcp_approval(
@@ -334,9 +330,9 @@ fn mcp_approval_fifo_and_duplicate_callbacks_do_not_consume_the_next_request() {
 
     let deny = vcx.debug_bounds("mcp-approval-deny").unwrap().center();
     vcx.simulate_click(deny, Modifiers::default());
-    settle(vcx);
-    let mut replacement = queue(&app, vcx, "one", "echo replacement", true);
-    draw(vcx);
+    settle(&mut vcx);
+    let mut replacement = queue(&app, &mut vcx, "one", "echo replacement", true);
+    draw(&mut vcx);
     vcx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.decide_presented_mcp_approval(
@@ -352,7 +348,7 @@ fn mcp_approval_fifo_and_duplicate_callbacks_do_not_consume_the_next_request() {
         replacement.try_recv(),
         Err(oneshot::error::TryRecvError::Empty)
     ));
-    assert_eq!(current_id(&app, vcx).as_deref(), Some("one"));
+    assert_eq!(current_id(&app, &mut vcx).as_deref(), Some("one"));
 }
 
 #[test]
@@ -361,8 +357,8 @@ fn mcp_approval_allow_buttons_dispatch_once_and_only_session_choice_adds_a_grant
         let directory = TestConfigDir::new("riftterm-mcp-approval-allow");
         let mut cx = TestAppContext::single();
         let _cleanup = TestAppCleanup::new(&cx);
-        let (app, vcx, _) = host(&mut cx, directory.path());
-        let mut reply = queue(&app, vcx, "one", "echo fixture", true);
+        let (app, mut vcx, _) = host(&mut cx, directory.path());
+        let mut reply = queue(&app, &mut vcx, "one", "echo fixture", true);
         // Dispatch a harmless synchronous capability, so the button path is
         // exercised without starting a shell or depending on saved credentials.
         vcx.update(|_, cx| {
@@ -387,7 +383,7 @@ fn mcp_approval_allow_buttons_dispatch_once_and_only_session_choice_adds_a_grant
                 pending.grant_key = mcp_grant_key(&pending.request);
             })
         });
-        draw(vcx);
+        draw(&mut vcx);
         let selector = if key == "once" {
             "mcp-approval-once"
         } else {
@@ -405,9 +401,9 @@ fn mcp_approval_allow_buttons_dispatch_once_and_only_session_choice_adds_a_grant
                 .clone()
         });
         vcx.simulate_click(button, Modifiers::default());
-        settle(vcx);
+        settle(&mut vcx);
         assert!(reply.try_recv().unwrap().is_ok());
-        assert!(current_id(&app, vcx).is_none());
+        assert!(current_id(&app, &mut vcx).is_none());
         vcx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.decide_presented_mcp_approval(
@@ -432,13 +428,13 @@ fn mcp_approval_expiration_under_another_dialog_does_not_close_that_dialog() {
     let directory = TestConfigDir::new("riftterm-mcp-approval-covered");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx, _) = host(&mut cx, directory.path());
-    let _reply = queue(&app, vcx, "one", "echo fixture", true);
-    draw(vcx);
+    let (app, mut vcx, _) = host(&mut cx, directory.path());
+    let _reply = queue(&app, &mut vcx, "one", "echo fixture", true);
+    draw(&mut vcx);
     let other = vcx.update(|window, cx| {
         window.open_tracked_rift_dialog(cx, |dialog, _, _| dialog.title("Other"))
     });
-    draw(vcx);
+    draw(&mut vcx);
     vcx.update(|window, cx| {
         app.update(cx, |app, cx| {
             let handle = app
@@ -459,12 +455,12 @@ fn mcp_approval_expiration_under_another_dialog_does_not_close_that_dialog() {
             );
         })
     });
-    draw(vcx);
+    draw(&mut vcx);
     assert!(vcx.update(|window, cx| other.is_top(window, cx)));
     assert!(vcx.update(|_, cx| app.read(cx).mcp.capabilities.session_grants.is_empty()));
     vcx.update(|window, cx| window.close_rift_dialog(cx));
-    settle(vcx);
-    assert!(current_id(&app, vcx).is_none());
+    settle(&mut vcx);
+    assert!(current_id(&app, &mut vcx).is_none());
     assert!(!vcx.update(|window, cx| window.has_active_rift_dialog(cx)));
 }
 
@@ -473,19 +469,19 @@ fn mcp_approval_waits_for_other_dialogs_and_survives_lock_without_a_decision() {
     let directory = TestConfigDir::new("riftterm-mcp-approval-lock");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx, _) = host(&mut cx, directory.path());
+    let (app, mut vcx, _) = host(&mut cx, directory.path());
     vcx.update(|window, cx| window.open_rift_dialog(cx, |dialog, _, _| dialog.title("Existing")));
-    let mut reply = queue(&app, vcx, "one", "echo fixture", true);
-    draw(vcx);
-    assert!(current_id(&app, vcx).is_none());
+    let mut reply = queue(&app, &mut vcx, "one", "echo fixture", true);
+    draw(&mut vcx);
+    assert!(current_id(&app, &mut vcx).is_none());
     vcx.update(|window, cx| window.close_rift_dialog(cx));
-    settle(vcx);
-    assert_eq!(current_id(&app, vcx).as_deref(), Some("one"));
+    settle(&mut vcx);
+    assert_eq!(current_id(&app, &mut vcx).as_deref(), Some("one"));
     vcx.update(|window, cx| {
         app.update(cx, |app, cx| app.apply_shared_screen_lock(true, window, cx))
     });
-    settle(vcx);
-    assert!(current_id(&app, vcx).is_none());
+    settle(&mut vcx);
+    assert!(current_id(&app, &mut vcx).is_none());
     assert!(!vcx.update(|window, cx| window.has_active_rift_dialog(cx)));
     assert!(matches!(
         reply.try_recv(),
@@ -496,15 +492,15 @@ fn mcp_approval_waits_for_other_dialogs_and_survives_lock_without_a_decision() {
             app.apply_shared_screen_lock(false, window, cx)
         })
     });
-    draw(vcx);
-    assert_eq!(current_id(&app, vcx).as_deref(), Some("one"));
+    draw(&mut vcx);
+    assert_eq!(current_id(&app, &mut vcx).as_deref(), Some("one"));
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.handle_mcp_disconnect("external-fixture", cx)
         })
     });
-    settle(vcx);
-    assert!(current_id(&app, vcx).is_none());
+    settle(&mut vcx);
+    assert!(current_id(&app, &mut vcx).is_none());
     assert_eq!(reply.try_recv().unwrap().unwrap_err().code, "cancelled");
 }
 
@@ -513,24 +509,24 @@ fn mcp_approval_waits_for_modal_children_and_withdraws_revoked_credentials() {
     let directory = TestConfigDir::new("riftterm-mcp-approval-revocation");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx, _) = host(&mut cx, directory.path());
+    let (app, mut vcx, _) = host(&mut cx, directory.path());
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             assert!(app.connection_state.begin_editor_window_open());
             cx.notify();
         })
     });
-    let mut reply = queue(&app, vcx, "one", "echo fixture", true);
-    draw(vcx);
-    assert!(current_id(&app, vcx).is_none());
+    let mut reply = queue(&app, &mut vcx, "one", "echo fixture", true);
+    draw(&mut vcx);
+    assert!(current_id(&app, &mut vcx).is_none());
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.connection_state.clear_editor_window_pending();
             cx.notify();
         })
     });
-    draw(vcx);
-    assert_eq!(current_id(&app, vcx).as_deref(), Some("one"));
+    draw(&mut vcx);
+    assert_eq!(current_id(&app, &mut vcx).as_deref(), Some("one"));
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.mcp.ephemeral_generations.lock().unwrap().insert(
@@ -552,8 +548,8 @@ fn mcp_approval_waits_for_modal_children_and_withdraws_revoked_credentials() {
             cx.notify();
         })
     });
-    settle(vcx);
-    assert!(current_id(&app, vcx).is_none());
+    settle(&mut vcx);
+    assert!(current_id(&app, &mut vcx).is_none());
     assert_eq!(reply.try_recv().unwrap().unwrap_err().code, "cancelled");
 }
 
@@ -562,9 +558,9 @@ fn mcp_approval_cancelled_request_id_cannot_authorize_a_replacement_before_redra
     let directory = TestConfigDir::new("riftterm-mcp-approval-reused-id");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx, _) = host(&mut cx, directory.path());
-    let _reply = queue(&app, vcx, "one", "echo original", true);
-    draw(vcx);
+    let (app, mut vcx, _) = host(&mut cx, directory.path());
+    let _reply = queue(&app, &mut vcx, "one", "echo original", true);
+    draw(&mut vcx);
     let old_handle = vcx.update(|_, cx| {
         app.read(cx)
             .mcp
@@ -576,7 +572,7 @@ fn mcp_approval_cancelled_request_id_cannot_authorize_a_replacement_before_redra
             .clone()
     });
     vcx.update(|_, cx| app.update(cx, |app, cx| app.handle_pending_mcp_cancel("one", cx)));
-    let mut replacement = queue(&app, vcx, "one", "echo replacement", true);
+    let mut replacement = queue(&app, &mut vcx, "one", "echo replacement", true);
     // The previous card may still be painted while events replace its request.
     vcx.update(|window, cx| {
         app.update(cx, |app, cx| {
@@ -594,9 +590,9 @@ fn mcp_approval_cancelled_request_id_cannot_authorize_a_replacement_before_redra
         replacement.try_recv(),
         Err(oneshot::error::TryRecvError::Empty)
     ));
-    settle(vcx);
+    settle(&mut vcx);
     assert!(!old_handle.is_active());
-    assert_eq!(current_id(&app, vcx).as_deref(), Some("one"));
+    assert_eq!(current_id(&app, &mut vcx).as_deref(), Some("one"));
 }
 
 #[test]
@@ -604,19 +600,19 @@ fn background_mcp_approval_posts_a_single_use_actionable_system_notification() {
     let directory = TestConfigDir::new("riftterm-mcp-approval-notification");
     let mut cx = TestAppContext::single();
     let _cleanup = TestAppCleanup::new(&cx);
-    let (app, vcx, _) = host(&mut cx, directory.path());
+    let (app, mut vcx, _) = host(&mut cx, directory.path());
     vcx.update(|_, cx| cx.set_app_identity("dev.riftterm.test", "RiftTerm Test"));
-    let mut reply = queue(&app, vcx, "notify-one", "echo secret-fixture", true);
+    let mut reply = queue(&app, &mut vcx, "notify-one", "echo secret-fixture", true);
     vcx.update(|window, _| window.activate_window());
-    draw(vcx);
+    draw(&mut vcx);
 
     vcx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.schedule_mcp_approval_notification_sync(cx)
         })
     });
-    draw(vcx);
-    assert!(vcx.shown_system_notifications().is_empty());
+    draw(&mut vcx);
+    assert!(vcx.platform().shown_system_notifications().is_empty());
 
     vcx.deactivate_window();
     vcx.update(|_, cx| {
@@ -624,9 +620,9 @@ fn background_mcp_approval_posts_a_single_use_actionable_system_notification() {
             app.schedule_mcp_approval_notification_sync(cx)
         })
     });
-    draw(vcx);
+    draw(&mut vcx);
 
-    let shown = vcx.shown_system_notifications();
+    let shown = vcx.platform().shown_system_notifications();
     assert_eq!(shown.len(), 1);
     let notification = &shown[0];
     assert!(notification.body.contains("fixture client"));
@@ -663,9 +659,10 @@ fn background_mcp_approval_posts_a_single_use_actionable_system_notification() {
         })
     });
     assert_eq!(second, McpApprovalNotificationEffect::Ignored);
-    assert!(vcx.delivered_system_notifications().is_empty());
+    assert!(vcx.platform().delivered_system_notifications().is_empty());
     assert!(
-        vcx.dismissed_system_notifications()
+        vcx.platform()
+            .dismissed_system_notifications()
             .contains(&notification.tag)
     );
 }
